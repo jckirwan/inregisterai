@@ -557,9 +557,12 @@
     align-items: center;
     gap: var(--space-2);
     counter-increment: ir-step;
+    /* A thickness step is set on the list and does not pass down by itself, so the item and its line each take it. */
+    --ir-thickness: inherit;
   }
   & > :not(:last-child)::after {
     content: '';
+    --ir-thickness: inherit;
     inline-size: var(--space-6);
     block-size: var(--ir-thickness, var(--rule-width));
     background-color: var(--color-line);
@@ -4712,6 +4715,17 @@ ir-row > ir-stack.ir\:flex:has(> ir-avatar):not(:has(> :not(ir-avatar, ir-spacer
 }
 
 /*
+ * In a row that keeps one line, what names no width gives up room first, so a card with a named width keeps it while anything
+ * beside it can still give. In the base layer, so a class that stops an item shrinking still wins. Named by the atom's mark: a
+ * rule of two element names alone is not kept for a row that no atom is round.
+ */
+@layer base {
+  :where(ir-row[narrow='keep']) > :where([data-ir-atom]:not([boxwidth])) {
+    flex-shrink: 1000;
+  }
+}
+
+/*
  * A plot has no width of its own: its drawing fills the box it is given. In a row it takes a share of the room, from the width
  * of its own middle height, and shrinks with the row. In a box that centres what it holds it takes the whole width.
  */
@@ -5276,7 +5290,8 @@ nav > ir-row > ir-link > .ir-nav-item:hover {
 [data-ir-mark].ir\:ir-segments.ir\:ir-segments-raised {
   background-color: var(--highlight-surface);
   &::after {
-    background: var(--color-surface);
+    /* The chosen fill, as the segment had: the chosen words keep their colour, which is held against this fill. */
+    background: var(--chosen-surface, var(--pick-surface));
     box-shadow: var(--shadow-low);
     border-radius: var(--radius-control);
   }

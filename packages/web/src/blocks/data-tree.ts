@@ -184,9 +184,10 @@ export class IrDataTree extends IrBlock {
     const parts: HTMLElement[] = [name];
     if (drop) parts.push(this.#field(name.id, tree.id));
     const panel = this.#part('panel', 'div');
-    const box = `${this.space(['boxheight'])} ir:overflow-auto ir:min-w-0`;
+    const tall = this.space(['boxheight']);
+    const box = `${tall} ${tall === '' ? '' : 'ir:max-h-(--ir-box-height)'} ir:overflow-auto ir:min-w-0`;
     panel.className = drop
-      ? `ir:absolute ir:top-full ir:start-0 ir:z-30 ir:min-w-full ir:max-h-[60dvh] ir:ir-frame-field ir:rounded-ir-control ir:bg-ir-field-surface ir:p-ir-1 ${box}`
+      ? `ir:absolute ir:top-full ir:start-0 ir:z-30 ir:min-w-full ${tall === '' ? 'ir:max-h-[60dvh]' : ''} ir:ir-frame-field ir:rounded-ir-control ir:bg-ir-field-surface ir:p-ir-1 ${box}`
       : box;
     panel.hidden = drop && !this.#up;
     this.fillWith(panel, [tree, none]);

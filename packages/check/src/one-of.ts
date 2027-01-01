@@ -109,8 +109,11 @@ function hasAlt(definition: Definition, image: CompositionNode): boolean {
   return given(name);
 }
 
+/** What a node's slots and children hold. What `otherwise` lists is drawn in the node's place, so it is in none of them. */
+const inside = (node: CompositionNode): readonly CompositionNode[] => childLists(node).flatMap(([name, children]) => (name === 'otherwise' ? [] : children));
+
 function pictureLink(definition: Definition, card: Card, node: CompositionNode, where: string, out: Problem[]): void {
-  const held = childLists(node).flatMap(([, children]) => children);
+  const held = inside(node);
   const image = held.length === 1 && held[0]?.use === 'image' ? held[0] : undefined;
   if (held.length > 0 && image === undefined) {
     out.push(error('IR219', `An "outside-link" in "${card.name}" holds ${held.length === 1 ? `a "${held[0]?.use ?? 'node'}"` : `${held.length} nodes`} in its picture slot, which takes one "image".`, where, held[0]?.use === 'icon' ? 'For an icon as the whole link, write "icon" and "show": "icon-only" on the outside-link, and take the picture out.' : 'Put one "image" in the outside-link, the picture that is the link. Words go in its label.'));
@@ -132,7 +135,7 @@ function pictureLink(definition: Definition, card: Card, node: CompositionNode, 
 }
 
 function buttonPicture(card: Card, node: CompositionNode, where: string, out: Problem[]): void {
-  const held = childLists(node).flatMap(([, children]) => children);
+  const held = inside(node);
   // A colour chip only shows, so it may be the picture of a button, as the swatch that opens a colour picker is.
   const chip = held[0]?.use === 'colour-area' && held[0].props?.['shape'] === 'chip' && held[0].text?.['badwords'] === undefined;
   if (held.length === 0 || (held.length === 1 && (held[0]?.use === 'image' || chip))) return;

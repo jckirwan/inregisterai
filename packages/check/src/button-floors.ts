@@ -1,4 +1,4 @@
-import { childLists, handledParts, isBind, measureContrast, ownValue, parseColour, resolveToken, stepSetting } from '@inregister/definition';
+import { childLists, handledParts, isBind, letsAreaThrough, measureContrast, ownValue, parseColour, resolveToken, stepSetting } from '@inregister/definition';
 import type { CompositionNode, Definition } from '@inregister/definition';
 import { error, warning, quoteList, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -51,6 +51,17 @@ const AREAS = [
   ...[1, 2, 3, 4, 5, 6, 7, 8].map(step => ({ key: `fill-data-${step}`, under: `--data-${step}`, where: `inside a box with "fill": "data-${step}"` })),
 ];
 type Area = string;
+
+/** The tones an inverse panel or a filled stack points at other colours, and the words' own colour. */
+const POINTED = ['--color-text', '--color-muted', '--color-secondary', '--color-action', '--color-accent', '--color-danger', '--color-success', '--color-warning'];
+
+/** The setting a tone is drawn in on a button that lets the area through: an inverse panel's own, or the fill's words. */
+function areaTone(area: (typeof AREAS)[number], setting: string, read: (name: string) => string | undefined): string {
+  if (!POINTED.includes(setting)) return setting;
+  if (area.key !== 'inverse') return `${area.under}-text`;
+  if (setting === '--color-accent') return '--inverse-accent';
+  return setting === '--color-muted' && read('--inverse-muted') !== undefined ? '--inverse-muted' : '--inverse-text';
+}
 
 /** The washes a `wash` can give: itself, or what a `match` picks between. Undefined where a value from data could give any. */
 function washSteps(value: unknown): readonly string[] | undefined {
@@ -297,11 +308,19 @@ export function checkButtonFills(definition: Definition): Problem[] {
         const fill = `${base}${state}-surface`;
         // A quiet button on an inverse panel reads settings of its own (0110), which follow its own unless the brand sets them.
         const inside = (area: Area, name: string): string => (area === 'inverse' && emphasis === 'quiet' ? name.replace('--button-quiet-press', '--inverse-quiet-hover').replace('--button-quiet', '--inverse-quiet') : name);
+        // A button that fills nothing of its own is drawn on the area, and its tone is the area's colour for that tone.
+        const through = TONED.includes(emphasis) && letsAreaThrough(base, read);
         const failing = AREAS.filter(area => held.get(area.key)?.has(emphasis) === true).flatMap(area => {
-          const shown = [`${base}${state}-text`, ...(state === '' ? tones.filter(use => use.emphasis === emphasis && held.get(area.key)?.has(`${emphasis} ${use.tone}`) === true).map(use => stepSetting(toneScale, use.tone)) : [])];
+          const toned = state === '' ? tones.filter(use => use.emphasis === emphasis && held.get(area.key)?.has(`${emphasis} ${use.tone}`) === true).map(use => stepSetting(toneScale, use.tone)) : [];
+          const drawn = through ? toned.map(name => areaTone(area, name, read)) : toned;
           const under = inside(area.key, fill);
           const value = read(under);
-          if (value === undefined) return [];
+          if (value === undefined) {
+            // A fill no brand set draws nothing, so the words lie on the area itself. Only the tones are held here.
+            const bare = !through || 'behind' in area ? undefined : drawn.map(name => ({ name, got: ratio(name, area.under, area.under) })).find(word => word.got !== undefined && word.got < wordsAtLeast);
+            return bare?.got === undefined ? [] : [{ fill: under, said: `${area.where}, "${bare.name}" has a contrast of ${bare.got.toFixed(2)}${washed}` }];
+          }
+          const shown = [`${base}${state}-text`, ...drawn];
           // Only a see-through fill lets the area through: one that cannot be laid over nothing. A solid one is the floors' to hold,
           // but for a pair the brand sets for the inverse panel alone.
           const solid = measureContrast(value, value).kind !== 'see-through';

@@ -801,6 +801,8 @@ export interface Together {
   readonly refuses?: SettingGiven;
   /** With this met, the rule says nothing: the one case where the two do go together. A list is met when all of it is. */
   readonly unless?: SettingGiven | readonly SettingGiven[];
+  /** With `refuses`: one setting only does nothing beside the other, so it is refused only where one use writes both (0222). */
+  readonly idle?: boolean;
   readonly why: string;
 }
 

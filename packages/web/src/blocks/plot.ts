@@ -94,6 +94,7 @@ export class IrPlot extends IrBlock {
   declare minheight: string;
   declare xname: string;
   declare middle: string;
+  declare shown: unknown;
 
   #kept: Kept = { drawing: undefined, at: -1, notes: [], width: 0, height: 0 };
   #box: HTMLDivElement | undefined;
@@ -153,7 +154,8 @@ export class IrPlot extends IrBlock {
     // A sunburst's nested rows are read as one list, so the note and the table say every slice.
     this.#tree = look === 'sunburst' ? branches(listOf(this.rows), this.getAttribute('within') ?? '', seriesOf(this.series)[0]?.value ?? '', row => this.#labelOf(row, xkind)) : [];
     const every = look === 'sunburst' ? this.#tree.map(one => one.row) : listOf(this.rows);
-    const shown = this.hasAttribute('shown') ? this.#list('shown') : undefined;
+    // A list is handed in as a property, and written on a tag it is JSON.
+    const shown = this.shown === '' ? undefined : Array.isArray(this.shown) ? this.shown.map(String) : this.#list('shown');
     // A series that is not shown keeps its place, so every other one keeps its name, colour and pattern.
     const series = seriesOf(this.series).map(one => (shown !== undefined && !shown.includes(one.value) ? { ...one, value: '', from: '', size: '', axis: 'start' as const } : one));
     this.#all = every.length;
