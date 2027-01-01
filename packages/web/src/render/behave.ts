@@ -9,7 +9,7 @@ import { openRuns, whenSettled } from '../blocks/runs.ts';
 import { ownValue } from '../own.ts';
 import type { BehaviourUse, CompositionNode } from '@inregister/definition';
 import { registerBaseBehaviours } from '../behaviours/base.ts';
-import { behaviourNamed } from '../behaviours/behaviour.ts';
+import { behaviourNamed, loadBehaviour } from '../behaviours/behaviour.ts';
 import type { Attached, BehaviourContext, Item, ItemsChange } from '../behaviours/behaviour.ts';
 import type { WebDefinition } from '../definition.ts';
 import { isBind, isWordRef, resolveText, resolveValue } from './resolve.ts';
@@ -124,6 +124,8 @@ export function host(element: HTMLElement, node: CompositionNode, scope: Scope, 
   let now = { node, scope };
   let attached: { use: BehaviourUse; one: Attached; last?: Readonly<Record<string, unknown>> }[] = [];
   let names = '';
+  /** Set once the atom is let go, so a behaviour that arrives late is not attached. */
+  let gone = false;
   let keys: string[] | undefined;
   /** What stands in the named groups among the items, so an option that comes or goes inside a group is told too. */
   let grouped = '';
@@ -193,6 +195,21 @@ export function host(element: HTMLElement, node: CompositionNode, scope: Scope, 
   const attachAll = (uses: readonly BehaviourUse[]): void => {
     detachAll();
     keys = undefined;
+    // One not here yet is loaded first (0225). None is attached before then, so they still run in the order written.
+    const coming = uses.flatMap(use => loadBehaviour(use.use) ?? []);
+    if (coming.length > 0) {
+      const asked = names;
+      Promise.all(coming).then(
+        () => {
+          if (gone || asked !== names) return;
+          names = '';
+          result.sync(now.node, now.scope);
+          settleBehaviours(state);
+        },
+        (error: unknown) => console.error('InRegisterAi: a behaviour did not load, so it does nothing.', error),
+      );
+      return;
+    }
     attached = uses.flatMap(use => {
       const behaviour = behaviourNamed(use.use);
       // The check refuses a behaviour that is not registered (IR151); this holds if one slips by.
@@ -241,7 +258,10 @@ export function host(element: HTMLElement, node: CompositionNode, scope: Scope, 
     leaving() {
       for (const { one } of attached) one.leaving?.();
     },
-    detach: detachAll,
+    detach() {
+      gone = true;
+      detachAll();
+    },
   };
   state.hosts.add(result);
   result.sync(node, scope);

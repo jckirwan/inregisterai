@@ -1,0 +1,5 @@
+{
+  "note": "A typical page: a header that folds, tabs, a menu, a dialog, a form, cards and a table. `bun run size` loads these beside the core, as generate's web/blocks.js would.",
+  "blocks": ["badge", "bar", "button", "card", "checkbox", "columns", "container", "disclosure", "divider", "field-error", "field-group", "field-label", "form", "heading", "icon", "image", "layer", "link", "list", "overlay", "row", "select", "skip-link", "spacer", "stack", "switch", "table", "text", "text-area", "text-field"],
+  "behaviours": ["anchor-position", "dialog-role", "disclose", "dismiss", "focus-restore", "fold-when-narrow", "gather-errors", "menu-role", "roving-focus", "select-one", "trap-focus", "type-ahead"]
+}

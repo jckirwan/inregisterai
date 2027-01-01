@@ -23,6 +23,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { elementExport, loadDefinition } from '@inregister/definition';
 import { check, formatReport, summarize } from '../../check/src/index.ts';
 import { createHash } from 'node:crypto';
+import type { BunPlugin } from 'bun';
 import { STYLESHEET_BUDGET, blocksStylesheet, stylesheetGate, tailwindPreset } from './css.ts';
 import { OLD_STYLESHEET_FILE, RELEASE, STYLESHEET_FILE, libraryFiles, productBlocks } from './library.ts';
 import { holdFolder } from './hold-folder.ts';
@@ -82,6 +83,46 @@ const REGISTER = join(WEB_SOURCE, 'blocks', 'register.ts');
 const NOTE = '// Written by the release builder. Do not edit.';
 const blocks = productBlocks(definition);
 const names = new Set(blocks.map(card => card.name));
+// The base's behaviours, one module each, as the blocks are (0225).
+const behaviours = Object.values(definition.behaviours)
+  .filter(card => /(^|[\\/])behaviours[\\/]/.test(card.file) && !card.file.startsWith('..'))
+  .sort((a, b) => a.name.localeCompare(b.name, 'en'));
+const BEHAVIOUR = join(WEB_SOURCE, 'behaviours', 'behaviour.ts');
+const LAZY_BASE = join(entryDir, 'behaviours-base.ts');
+mkdirSync(join(entryDir, 'behaviours'), { recursive: true });
+for (const card of behaviours) {
+  const at = join(entryDir, 'behaviours');
+  writeFileSync(
+    join(at, `${card.name}.ts`),
+    [NOTE, `import { behaviour } from '${from(at, join(WEB_SOURCE, 'behaviours', `${card.name}.ts`))}';`, "import { keepBase } from '../behaviours-base.ts';", 'keepBase(behaviour);', ''].join('\n'),
+  );
+}
+// What stands for the web's behaviours/base.ts in the split build: none is registered with the core, and each can be loaded.
+writeFileSync(
+  LAZY_BASE,
+  [
+    NOTE,
+    `import { behaviourLoaders, registerBehaviour, type Behaviour } from '${from(entryDir, BEHAVIOUR)}';`,
+    '/** The base behaviours loaded so far. */',
+    'export const BASE_BEHAVIOURS: Behaviour[] = [];',
+    'export function registerBaseBehaviours(): void {}',
+    'export function keepBase(behaviour: Behaviour): void {',
+    '  registerBehaviour(behaviour);',
+    '  if (!BASE_BEHAVIOURS.includes(behaviour)) BASE_BEHAVIOURS.push(behaviour);',
+    '}',
+    'behaviourLoaders({',
+    ...behaviours.map(card => `  '${card.name}': () => import('./behaviours/${card.name}.ts'),`),
+    '});',
+    '',
+  ].join('\n'),
+);
+/** Only for the split build: the CommonJS files and the server's are one piece each, and register every behaviour at once. */
+const lazyBehaviours: BunPlugin = {
+  name: 'lazy-behaviours',
+  setup(build) {
+    build.onResolve({ filter: /(^|\/|\\)base\.ts$/ }, args => (resolve(dirname(args.importer), args.path) === join(WEB_SOURCE, 'behaviours', 'base.ts') ? { path: LAZY_BASE } : undefined));
+  },
+};
 writeFileSync(
   join(entryDir, 'core.ts'),
   [
@@ -110,7 +151,10 @@ for (const card of blocks) {
     ].join('\n'),
   );
 }
-writeFileSync(join(entryDir, 'index.ts'), [NOTE, "export * from './core.ts';", ...blocks.map(card => `import './blocks/${card.name}.ts';`), ''].join('\n'));
+writeFileSync(
+  join(entryDir, 'index.ts'),
+  [NOTE, "export * from './core.ts';", ...blocks.map(card => `import './blocks/${card.name}.ts';`), ...behaviours.map(card => `import './behaviours/${card.name}.ts';`), ''].join('\n'),
+);
 // 2a2. The brand over a site's MUI theme (0099), an entry of its own so the provider in a site is only the component and the
 //      registry line. MUI is the site's: its createTheme is handed in. It needs no browser to be imported.
 writeFileSync(join(entryDir, 'mui.ts'), [NOTE, `export * from '${from(entryDir, join(WEB_SOURCE, 'mui-brand.ts'))}';`, ''].join('\n'));
@@ -133,7 +177,8 @@ writeFileSync(
 const KEEP_MODE = { 'process.env.NODE_ENV': 'process.env.NODE_ENV' };
 const web = await Bun.build({
   define: KEEP_MODE,
-  entrypoints: [join(entryDir, 'core.ts'), join(entryDir, 'index.ts'), join(entryDir, 'mui.ts'), ...blocks.map(card => join(entryDir, 'blocks', `${card.name}.ts`))],
+  entrypoints: [join(entryDir, 'core.ts'), join(entryDir, 'index.ts'), join(entryDir, 'mui.ts'), ...blocks.map(card => join(entryDir, 'blocks', `${card.name}.ts`)), ...behaviours.map(card => join(entryDir, 'behaviours', `${card.name}.ts`))],
+  plugins: [lazyBehaviours],
   root: entryDir,
   outdir: join(out, 'web'),
   naming: { entry: '[dir]/[name].[ext]', chunk: 'chunks/[name]-[hash].[ext]' },
@@ -455,6 +500,7 @@ write(
         ['./tools', { types: './web/tools.d.ts', default: './web/tools.js' }],
         // One block each, by the package's name, so a site's generated blocks.js reaches the same copy as its import of `./core` (#125).
         ['./blocks/*', './web/blocks/*.js'],
+        ['./behaviours/*', './web/behaviours/*.js'],
         [`./${STYLESHEET_FILE}`, `./web/${STYLESHEET_FILE}`],
         [`./${OLD_STYLESHEET_FILE}`, `./web/${OLD_STYLESHEET_FILE}`],
         ['./manifest.json', './web/manifest.json'],
