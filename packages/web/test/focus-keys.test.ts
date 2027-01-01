@@ -69,6 +69,7 @@ const CASES = {
   goes: { composition: [{ button: { label: 'Go to list', behaviours: [{ 'hold-focus': { to: '@handle.list', move: true } }] } }, { text: { text: 'Between' } }, { stack: { handle: 'list', children: [{ button: { label: 'First' } }] } }] },
   notes: { cards: [notices], state: noteState, actions: noteActions, composition: [save('a'), save('b'), use] },
   cover: { cards: [spin(true)], composition: [{ use: 't-spin' }] },
+  pinnedrow: { composition: [words, { stack: { align: 'start', children: [{ bar: { pinpast: true, hug: true, children: [{ button: { label: 'Act' } }] } }] } }, words, words] },
   pinned: { composition: [words, { stack: { children: [{ bar: { pinpast: true, children: [{ button: { label: 'Act' } }] } }, { text: { text: 'Under the bar' } }] } }, words, words] },
 };
 
@@ -301,6 +302,21 @@ describe('notes and covers', () => {
 });
 
 describe('a bar with pinpast', () => {
+  test('keeps its size in a stack that does not stretch it, through a change of width', async () => {
+    const page = await open('pinnedrow');
+    const see = () => run<number[]>(page, `(() => { const box = document.querySelector('ir-bar').getBoundingClientRect(); return [Math.round(box.width), Math.round(box.left), Math.round(box.top)]; })()`);
+    const [width, left, top] = await see();
+    await page.evaluate(`scrollTo(0, ${top! + 500})`);
+    await wait(page);
+    expect(await see()).toEqual([width!, left!, 0]);
+    await page.setViewportSize({ width: 700, height: 600 });
+    await wait(page);
+    // It stood at the end of the line, so it stays there.
+    expect(await see()).toEqual([width!, left! - 200, 0]);
+    expect(await run(page, `window.said.filter(one => one[0] === 'pin').map(one => one[1].pinned)`)).toEqual([true]);
+    await page.close();
+  }, 30_000);
+
   test('holds once its place is passed, keeps that place, and says so', async () => {
     const page = await open('pinned');
     const see = () => run<unknown[]>(page, `(() => { const bar = document.querySelector('ir-bar'); return [getComputedStyle(bar).position, Math.round(bar.getBoundingClientRect().top), document.documentElement.scrollHeight]; })()`);
