@@ -7,6 +7,10 @@
   "targets": { "web": "../../packages/web/src/blocks/status-dot.ts" },
   "control": "span",
   "props": {
+    "decorative?": {
+      "type": "boolean",
+      "description": "The words beside the mark already say what it means, so a screen reader passes over it. The label still says what it stands for."
+    },
     "state": "online | away | offline",
     "fill?": "scale:fill",
     "tone?": "scale:tone",

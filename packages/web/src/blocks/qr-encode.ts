@@ -1,11 +1,35 @@
 /**
- * Draws the modules of a QR code, written from the standard for this product: bytes only, error correction level M, which
- * reads with about one module in seven lost. The smallest of the forty sizes that holds the value is used.
+ * Draws the modules of a QR code, written from the standard for this product: bytes only, at one of the four error correction
+ * levels, M unless asked, which reads with about one module in seven lost. The smallest of the forty sizes that holds the value is used.
  */
 
-/** Error correction bytes in each block at level M, by version, and how many blocks there are. */
-const CHECK_BYTES = [10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24, 28, 28, 26, 26, 26, 26, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28];
-const BLOCKS = [1, 1, 1, 2, 2, 4, 4, 4, 5, 5, 5, 8, 9, 9, 10, 10, 11, 13, 14, 16, 17, 17, 18, 20, 21, 23, 25, 26, 28, 29, 31, 33, 35, 37, 38, 40, 43, 45, 47, 49];
+/** The error correction levels, from the one that loses least to the one that recovers most: about 7, 15, 25 and 30 in 100 modules. */
+export const LEVELS = ['low', 'medium', 'quarter', 'high'] as const;
+export type Level = (typeof LEVELS)[number];
+
+/** For each level: the error correction bytes in each block by version, how many blocks there are, and its two format bits. */
+const TABLES: Readonly<Record<Level, { readonly checks: readonly number[]; readonly blocks: readonly number[]; readonly bits: number }>> = {
+  low: {
+    bits: 1,
+    checks: [7, 10, 15, 20, 26, 18, 20, 24, 30, 18, 20, 24, 26, 30, 22, 24, 28, 30, 28, 28, 28, 28, 30, 30, 26, 28, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30],
+    blocks: [1, 1, 1, 1, 1, 2, 2, 2, 2, 4, 4, 4, 4, 4, 6, 6, 6, 6, 7, 8, 8, 9, 9, 10, 12, 12, 12, 13, 14, 15, 16, 17, 18, 19, 19, 20, 21, 22, 24, 25],
+  },
+  medium: {
+    bits: 0,
+    checks: [10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24, 28, 28, 26, 26, 26, 26, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28],
+    blocks: [1, 1, 1, 2, 2, 4, 4, 4, 5, 5, 5, 8, 9, 9, 10, 10, 11, 13, 14, 16, 17, 17, 18, 20, 21, 23, 25, 26, 28, 29, 31, 33, 35, 37, 38, 40, 43, 45, 47, 49],
+  },
+  quarter: {
+    bits: 3,
+    checks: [13, 22, 18, 26, 18, 24, 18, 22, 20, 24, 28, 26, 24, 20, 30, 24, 28, 28, 26, 30, 28, 30, 30, 30, 30, 28, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30],
+    blocks: [1, 1, 2, 2, 4, 4, 6, 6, 8, 8, 8, 10, 12, 16, 12, 17, 16, 18, 21, 20, 23, 23, 25, 27, 29, 34, 34, 35, 38, 40, 43, 45, 48, 51, 53, 56, 59, 62, 65, 68],
+  },
+  high: {
+    bits: 2,
+    checks: [17, 28, 22, 16, 22, 28, 26, 26, 24, 28, 24, 28, 22, 24, 24, 30, 28, 28, 26, 28, 30, 24, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30],
+    blocks: [1, 1, 2, 4, 4, 4, 5, 6, 8, 8, 11, 11, 16, 16, 18, 16, 19, 21, 25, 25, 25, 34, 30, 32, 35, 37, 40, 42, 45, 48, 51, 54, 57, 60, 63, 66, 70, 74, 77, 81],
+  },
+};
 
 /** How many modules of a version carry data and error correction: all of them less the fixed patterns. */
 function freeModules(version: number): number {
@@ -65,9 +89,9 @@ function dataBytes(value: Uint8Array, version: number, room: number): number[] {
 }
 
 /** The bytes in the order they are laid: one from each block in turn, the data first and then the error correction. */
-function interleave(data: readonly number[], version: number): number[] {
-  const blocks = BLOCKS[version - 1]!;
-  const checks = CHECK_BYTES[version - 1]!;
+function interleave(data: readonly number[], version: number, level: Level): number[] {
+  const blocks = TABLES[level].blocks[version - 1]!;
+  const checks = TABLES[level].checks[version - 1]!;
   const all = Math.floor(freeModules(version) / 8);
   const short = blocks - (all % blocks);
   const length = Math.floor(all / blocks) - checks;
@@ -131,12 +155,13 @@ function penalty(grid: readonly (readonly boolean[])[]): number {
 }
 
 /** The modules of the code for a value, a row at a time, `true` where dark. Nothing when the value is too long for any size. */
-export function qrModules(value: string): readonly (readonly boolean[])[] | undefined {
+export function qrModules(value: string, level: Level = 'medium'): readonly (readonly boolean[])[] | undefined {
+  const { checks, blocks, bits: levelBits } = TABLES[level];
   const bytes = new TextEncoder().encode(value);
   let version = 1;
   let room = 0;
   for (; version <= 40; version += 1) {
-    room = Math.floor(freeModules(version) / 8) - CHECK_BYTES[version - 1]! * BLOCKS[version - 1]!;
+    room = Math.floor(freeModules(version) / 8) - checks[version - 1]! * blocks[version - 1]!;
     if (4 + (version < 10 ? 8 : 16) + bytes.length * 8 <= room * 8) break;
   }
   if (version > 40) return undefined;
@@ -175,9 +200,9 @@ export function qrModules(value: string): readonly (readonly boolean[])[] | unde
       });
     });
   }
-  /** Which mask, under level M, written twice. */
+  /** Which level and mask, written twice. */
   const format = (mask: number): void => {
-    const bits = guarded(mask, 0x537, 10) ^ 0x5412;
+    const bits = guarded((levelBits << 3) | mask, 0x537, 10) ^ 0x5412;
     const bit = (i: number): boolean => ((bits >>> i) & 1) === 1;
     for (let i = 0; i <= 5; i += 1) set(8, i, bit(i));
     set(8, 7, bit(6));
@@ -199,7 +224,7 @@ export function qrModules(value: string): readonly (readonly boolean[])[] | unde
     }
   }
   // The bytes go up and down in columns two wide, from the right, stepping over the timing column.
-  const laid = interleave(dataBytes(bytes, version, room), version);
+  const laid = interleave(dataBytes(bytes, version, room), version, level);
   let at = 0;
   for (let right = size - 1; right >= 1; right -= 2) {
     if (right === 6) right = 5;

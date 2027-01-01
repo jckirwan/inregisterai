@@ -1,36 +1,43 @@
 import { IrBlock, reflect } from './base.ts';
 import { inline, sizeBox } from './inline.ts';
-import { qrModules } from './qr-encode.ts';
+import { toneColour } from './bar-look.ts';
+import { LEVELS, qrModules } from './qr-encode.ts';
 import { paint, shape } from './svg.ts';
 
 /** The light margin round the code, in modules, which a camera needs to find it. */
 const QUIET = 4;
 
 /**
- * `ir-qr-code`: a QR code drawn from a value. Props: `value`, `boxwidth`, `faded`. Text slot: `label` (required).
+ * `ir-qr-code`: a QR code drawn from a value. Props: `value`, `boxwidth`, `faded`, `correction`, `tone`, `ground`. Text slot: `label` (required).
  *
  * It draws one `<svg>` that a screen reader hears as a picture named by the label. The dark and light are the brand's
- * `--qr-ink` and `--qr-paper`, in a dark mode too, since a camera reads dark on light. With no label, no value, or a value
+ * `--qr-ink` and `--qr-paper`, or a `tone` for the dark and one for the `ground`. A named tone is mixed into
+ * the brand's code colour or its paper, so it stays dark or pale, in a dark mode too, since a camera reads dark on light. With no label, no value, or a value
  * too long for any code, nothing is drawn.
  */
 export class IrQrCode extends IrBlock {
-  static readonly observedAttributes = ['label', 'value', 'boxwidth', 'faded'] as const;
+  static readonly observedAttributes = ['label', 'value', 'boxwidth', 'faded', 'correction', 'tone', 'ground'] as const;
 
   declare label: string;
   declare value: string;
   declare faded: string;
+  declare correction: string;
+  declare tone: string;
+  declare ground: string;
 
   /** The value last encoded and its path, so a redraw for anything else encodes nothing again. */
-  #made: { value: string; size: number; path: string } | undefined;
+  #made: { key: string; size: number; path: string } | undefined;
 
   #svg: SVGElement | undefined;
 
   protected override update(): void {
     const label = this.getAttribute('label') ?? '';
     const value = this.getAttribute('value') ?? '';
-    if (this.#made?.value !== value) {
-      const grid = value === '' ? undefined : qrModules(value);
-      this.#made = grid === undefined ? undefined : { value, size: grid.length + QUIET * 2, path: pathOf(grid) };
+    const level = this.choice('correction', LEVELS, 'medium');
+    const key = `${level} ${value}`;
+    if (this.#made?.key !== key) {
+      const grid = value === '' ? undefined : qrModules(value, level);
+      this.#made = grid === undefined ? undefined : { key, size: grid.length + QUIET * 2, path: pathOf(grid) };
     }
     const made = this.#made;
     if (label === '' || made === undefined) {
@@ -57,7 +64,12 @@ export class IrQrCode extends IrBlock {
       svg.setAttribute('aria-label', label);
     }
     svg.setAttribute('class', 'ir:block ir:w-full');
-    svg.replaceChildren(paint(shape('rect', { width: made.size, height: made.size }), 'var(--qr-paper)'), paint(shape('path', { d: made.path }), 'var(--qr-ink)'));
+    // A tone is mixed into the brand's own dark or pale, so the two stay far apart and the code reads in every brand.
+    const tone = this.scaleStep('tone', '');
+    const ground = this.scaleStep('ground', '');
+    const ink = tone === '' ? 'var(--qr-ink)' : `color-mix(in oklab, ${toneColour(tone)} 55%, var(--qr-ink))`;
+    const paper = ground === '' ? 'var(--qr-paper)' : `color-mix(in oklab, ${toneColour(ground)} 12%, var(--qr-paper))`;
+    svg.replaceChildren(paint(shape('rect', { width: made.size, height: made.size }), paper), paint(shape('path', { d: made.path }), ink));
     if (this.firstChild !== svg || this.childNodes.length !== 1) this.replaceChildren(svg);
   }
 }

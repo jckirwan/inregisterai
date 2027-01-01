@@ -6,5 +6,27 @@
   "aliases": ["water-mark", "tiled-mark", "draft-stamp"],
   "targets": { "web": "../../packages/web/src/blocks/watermark.ts" },
   "control": "self",
-  "text": { "words": { "shape": "plain", "required": true, "purpose": "The mark, such as \"Draft\". Keep it short." } }
+  "props": {
+    "angle?": {
+      "enum": ["rising", "steep", "level", "falling"],
+      "description": "How the mark leans. Rising, the default, is a gentle slope up."
+    },
+    "spacing?": { "enum": ["close", "normal", "wide"], "description": "How much room is left round each mark." },
+    "size?": "scale:size",
+    "weight?": "scale:weight",
+    "face?": "scale:face",
+    "picture?": {
+      "type": "string",
+      "format": "image",
+      "description": "A registered picture drawn above the words in each mark, faint, such as a logo."
+    }
+  },
+  "text": {
+    "more": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "A second line under the words, such as a name or a date."
+    },
+    "words": { "shape": "plain", "required": true, "purpose": "The mark, such as \"Draft\". Keep it short." }
+  }
 }
