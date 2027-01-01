@@ -256,7 +256,10 @@ export class IrSlider extends IrInputField {
       if (upright) {
         input.style.direction = 'ltr';
         input.style.setProperty('--ir-way', 'to bottom');
-      } else input.dir = getComputedStyle(this).direction === 'rtl' ? 'ltr' : 'rtl';
+      } else {
+        // Read from `dir`, which asks for no styles: the page may still be half drawn (issue 375).
+        input.dir = this.matches(':dir(rtl)') ? 'ltr' : 'rtl';
+      }
     } else input.removeAttribute('dir');
     input.classList.toggle('ir:cursor-default', this.flag('readonly'));
     this.#dress(input);
