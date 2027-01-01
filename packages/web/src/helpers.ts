@@ -136,6 +136,12 @@ function numbersOf(list: readonly unknown[], field: string): readonly number[] {
 /** The day of the week a week may be said to start on, from 0 for Sunday. */
 const WEEKDAYS: Readonly<Record<string, number>> = { sunday: 0, monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5, saturday: 6 };
 
+/** The first month of a quarter or a year as a grid of periods writes it, such as 2026-Q3 or 2026, or nothing. */
+function periodMonth(value: unknown): string {
+  const found = typeof value === 'string' ? /^(\d{4})(?:-Q([1-4]))?$/.exec(value) : null;
+  return found === null ? '' : `${found[1]}-${two(Number(found[2] ?? 1) * 3 - 2)}`;
+}
+
 /** The days of the week or month that holds a day or a month (0178), a run of days, or the months, quarters or years (0211). */
 function daysOf(value: unknown, args: Readonly<Record<string, unknown>>, language: string): readonly { key: string; date: string; outside: boolean }[] {
   const month = readMonth(value);
@@ -1012,7 +1018,9 @@ export const HELPERS = {
     return stands(timed ? `${one.day} ${fullClock(one.time)}` : one.day, timed ? `${other.day} ${fullClock(other.time)}` : other.day, args['is']);
   },
   'date-part': (value, args) => {
-    const month = readMonth(value);
+    // A period as a grid of periods writes it: a quarter, such as 2026-Q3, is its first month, and a year is its January.
+    const period = periodMonth(value);
+    const month = period === '' ? readMonth(value) : period;
     const moment = momentOf(value);
     const day = moment?.day ?? '';
     const held = month === '' ? monthOf(day) : month;
@@ -1047,6 +1055,25 @@ export const HELPERS = {
     }
   },
   'date-days': daysOf,
+  // Whether an hour or a time of day is outside the first and the last allowed, for a column of hours or minutes (0250).
+  'time-out': (value, args) => {
+    // A column's hour or minute is a number, or a key such as "09".
+    const digits = (one: unknown): number | undefined => (typeof one === 'string' && /^\d{1,2}$/.test(one) ? Number(one) : numberOf(one));
+    const clock = typeof value === 'string' && CLOCK.test(value) ? fullClock(value).slice(0, 5) : '';
+    // With `hour`, the value is a minute of that hour. With a time, both are in it. Else the value is an hour.
+    const of = clock !== '' ? Number(clock.slice(0, 2)) : digits(Object.hasOwn(args, 'hour') ? args['hour'] : value);
+    const minute = clock !== '' ? Number(clock.slice(3, 5)) : Object.hasOwn(args, 'hour') ? digits(value) : undefined;
+    if (of === undefined || !Number.isInteger(of)) return false;
+    const period = args['period'];
+    const hour = period === 'am' || period === 'pm' ? (of % 12) + (period === 'pm' ? 12 : 0) : of;
+    if (hour < 0 || hour > 23) return false;
+    // With no minute the whole hour is asked of: it is out only when no minute of it is allowed.
+    const from = hour * 60 + (minute ?? 0);
+    const to = hour * 60 + (minute ?? 59);
+    const limit = (one: unknown): number | null => (typeof one === 'string' && CLOCK.test(one) ? Number(one.slice(0, 2)) * 60 + Number(one.slice(3, 5)) : null);
+    const [min, max] = [limit(args['min']), limit(args['max'])];
+    return (min !== null && to < min) || (max !== null && from > max);
+  },
   // The operations of 0211.
   now: (_value, args) => {
     const at = momentOf(args['at']) ?? onTheWall(new Date());

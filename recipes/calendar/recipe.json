@@ -18,5 +18,5 @@
   ],
   "parity": null,
   "reason": "no page compares it with the shadcn/ui calendar or the MUI X date calendar yet, so it is not measured",
-  "notes": "Not measured yet. One month or two are shown, with week numbers, several separate days and a jump to a month and year where asked for. Times and presets such as last week are left out: a preset is a button of the page's own that sets start and end."
+  "notes": "Not measured yet. One month or two are shown, with week numbers, several separate days and a jump to a month and year where asked for. Times are left out. Ready picks such as last week are given in presets, with their words and days."
 }

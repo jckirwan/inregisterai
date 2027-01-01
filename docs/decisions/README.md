@@ -211,6 +211,9 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0219](0219-a-rule-that-names-the-products-own-needs-no-mark.md) | A rule that names one of the product's own classes needs no mark | Components |
 | [0220](0220-a-site-says-where-each-screen-step-starts.md) | Proposed: a site says where each screen step starts | State, UI config and brand |
 | [0221](0221-a-fixed-site-ships-the-rules-of-the-settings-it-gives.md) | Proposed: a site fixed at build time ships the rules of the settings it gives. Replaces part of 0089 | Components: atoms |
+| [0249](0249-calendars-take-weeks-unpick-ready-picks-and-days-that-hold-blocks.md) | Proposed: a calendar picks weeks, lets a pick go, takes ready picks, says a wrong pick and holds blocks in its days | Components |
+| [0250](0250-a-clock-face-says-when-a-pick-is-done-and-a-column-knows-what-is-outside.md) | Proposed: a clock face says when a pick is done, and a column of times knows what is outside | Components, State |
+| [0251](0251-a-slot-may-be-written-slot-name.md) | Proposed: the shorthand writes `slot name` where a setting has the same name | Components: block registry |
 
 ## Status
 

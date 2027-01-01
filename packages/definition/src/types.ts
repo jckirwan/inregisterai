@@ -128,7 +128,7 @@ export const CLOCK_HOURS = ['12', '24'] as const;
 export type ClockHours = (typeof CLOCK_HOURS)[number];
 
 /** What a date formatter writes: the day with its year, the day and month alone, the time, or the month and its year. */
-export const DATE_SHOWS = ['date', 'day-month', 'time', 'month', 'month-name', 'year', 'weekday', 'day', 'weekday-date', 'numeric', 'date-time'] as const;
+export const DATE_SHOWS = ['date', 'day-month', 'time', 'month', 'month-name', 'year', 'weekday', 'day', 'weekday-date', 'numeric', 'date-time', 'quarter'] as const;
 export type DateShows = (typeof DATE_SHOWS)[number];
 
 /** What a bind may hand each kind of formatter in `args`, besides the value. */
@@ -204,6 +204,7 @@ const SHIPPED = [
   'taken',
   'text-direction',
   'text-changes',
+  'time-out',
   'times',
   'toggled',
   'tone-for',

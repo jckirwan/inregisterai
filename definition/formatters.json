@@ -618,5 +618,16 @@
         "gives": "Not known"
       }
     ]
+  },
+  "quarter": {
+    "purpose": "A quarter and its year, such as \"Q3 2026\", from 2026-Q3, a month or a day. Its words are format.quarter, with {quarter} and {year}.",
+    "kind": "date",
+    "shows": "quarter",
+    "word": "format.quarter",
+    "cases": [
+      { "value": "2026-Q3", "language": "en", "gives": "Q3 2026" },
+      { "value": "2026-11-05", "language": "fr", "gives": "T4 2026" },
+      { "value": null, "language": "en", "gives": "Not known" }
+    ]
   }
 }

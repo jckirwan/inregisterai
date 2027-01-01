@@ -53,7 +53,8 @@ export function place(part: HTMLElement, at: number): void {
 
 /**
  * `ir-dial`: a value picked round a circle (0202). Props: `field`, `name`, `value`, `min`, `max`, `step`, `bigstep`, `wrap`,
- * `look`, `every`, `showvalue`, `disabled`, `readonly`, `width`. Text slots: `label`, `reason`. Event: `change` with `{ value }`.
+ * `look`, `every`, `showvalue`, `disabled`, `readonly`, `width`. Text slots: `label`, `reason`. Events: `change` with `{ value }`, and `done` with
+ * `{ value }` when a press or drag on the face is let go, or Enter or Space is pressed on a clock face.
  *
  * Its one control is the browser's own range input, drawn round: it says the value, takes the focus and sends it with a form.
  * The arrow keys move by a step, Page Up and Page Down by more, Home and End to the ends. A press on the face sets the value
@@ -173,6 +174,10 @@ export class IrDial extends IrBlock {
     face.addEventListener('pointermove', event => {
       if (face.hasPointerCapture?.(event.pointerId) === true && !this.#fixed) this.#point(event, true);
     });
+    // Let go after a press or a drag on the face: the person has finished, so a page may move on (0250).
+    face.addEventListener('pointerup', event => {
+      if (face.hasPointerCapture?.(event.pointerId) === true && !this.#fixed) this.raise('done', { value: this.#value });
+    });
     this.#ring = face;
     this.#input = input;
     this.replaceChildren(face);
@@ -259,6 +264,12 @@ export class IrDial extends IrBlock {
       Home: turn.min,
       End: turn.max,
     };
+    // On a clock face, Enter or Space says the value is the one wanted, as a press does. A key that only moves says nothing.
+    if (turn.wrap && this.#look === 'clock' && (event.key === 'Enter' || event.key === ' ')) {
+      event.preventDefault();
+      if (!this.#fixed && !event.repeat) this.raise('done', { value: this.#value });
+      return;
+    }
     const to = moves[event.key];
     if (to === undefined) return;
     event.preventDefault();

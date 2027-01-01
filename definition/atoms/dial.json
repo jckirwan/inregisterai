@@ -2,7 +2,7 @@
   "name": "dial",
   "level": "atom",
   "kind": "coded",
-  "purpose": "A value picked round a circle: an angle, or an hour or minute on a clock face. The arrow keys, Home, End, Page Up and Page Down move it, a press on the face sets it, and the thumb can be dragged round. Use slider for a value on a straight line, colour-area with shape ring for a hue, and time-field for a time in a form, which a phone shows its own picker for.",
+  "purpose": "A value picked round a circle: an angle, or an hour or minute on a clock face. The arrow keys, Home, End, Page Up and Page Down move it, a press on the face sets it, and the thumb can be dragged round. change is raised as the value moves, and done once a press or drag on the face is let go, or Enter or Space is pressed on a clock face, so a page can move from hours to minutes there and not at the first arrow key. Use slider for a value on a straight line, colour-area with shape ring for a hue, and time-field for a time in a form, which a phone shows its own picker for.",
   "aliases": ["angle-slider", "clock-face", "time-clock", "circular-slider", "knob"],
   "targets": { "web": "../../packages/web/src/blocks/dial.ts" },
   "control": "input",
@@ -47,7 +47,7 @@
     { "if": "every", "needs": { "look": "clock" }, "why": "Only a clock face has numbers round it." },
     { "if": "showvalue", "refuses": { "look": "clock" }, "why": "The hand of a clock crosses the middle." }
   ],
-  "events": { "change": { "value": "number" } },
+  "events": { "change": { "value": "number" }, "done": { "value": "number" } },
   "text": {
     "label": {
       "shape": "plain",

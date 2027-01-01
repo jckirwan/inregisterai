@@ -94,6 +94,7 @@ export const HOLDS: Readonly<Record<ShippedHelper, { readonly how: 'none' | 'val
   'date-add': { how: 'none' },
   'date-test': { how: 'none' },
   'date-part': { how: 'none' },
+  'time-out': { how: 'none' },
   'date-days': { how: 'none' },
   // The operations of 0218. Each item once, with a copy of the field that labels it; a group's name is cut in keys.
   'grouped-levels': { how: 'all', of: ['value'], times: 3 },

@@ -93,6 +93,9 @@ function checkCard(name: string, formatter: Formatter, out: Problem[]): void {
   if (formatter.kind === 'ordinal' && (typeof formatter.word !== 'string' || formatter.word === '')) {
     fail(`The ordinal formatter "${name}" names no word.`, 'Add "word": the shared word whose forms place the number at {count}, one form for each ordinal rule of the language, such as { "one": "{count}st", "other": "{count}th" }.');
   }
+  if (formatter.shows === 'quarter' && (typeof formatter.word !== 'string' || formatter.word === '')) {
+    fail(`The formatter "${name}" shows a quarter and names no word.`, 'Add "word": the shared word a quarter is written with, with {quarter} and {year}, such as "Q{quarter} {year}".');
+  }
   const cases = Array.isArray(formatter.cases) ? formatter.cases : [];
   if (cases.length === 0) {
     fail(`The formatter "${name}" has no worked cases. Without them no platform can prove its version writes the right words.`, 'Add "cases": a list of { "value", "language", "gives" } examples, in more than one language, with a missing value among them.');
@@ -204,6 +207,12 @@ export function wordsFormattersNeed(definition: Definition): { readonly plain: S
       if (used.has(name)) needed.add(half);
     }
     if ((formatter.kind !== 'ordinal' && formatter.kind !== 'date') || typeof formatter.word !== 'string' || formatter.word === '') continue;
+    // A quarter's word is one text with blanks, not the forms of an ordinal (0249).
+    if (formatter.shows === 'quarter') {
+      plain.add(formatter.word);
+      if (used.has(name)) needed.add(formatter.word);
+      continue;
+    }
     if (!ordinal.has(formatter.word)) ordinal.set(formatter.word, name);
     if (used.has(name)) needed.add(formatter.word);
   }
