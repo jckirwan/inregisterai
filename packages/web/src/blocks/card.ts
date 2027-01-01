@@ -79,7 +79,7 @@ const TONE_LINES: typeof TONE_EDGES = {
  * With a `label` it is a named group by its own words, such as the panel a popover opens. Without either it says nothing of its own.
  */
 export class IrCard extends IrBlock {
-  static readonly observedAttributes = ['emphasis', 'picked', 'react', 'tone', 'labelledby', 'gap', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'label', 'maxwidth', 'shadow', 'round', 'kind', 'boxwidth', 'boxheight', 'leastwidth', 'wash', 'washedge', 'fill', 'toneedge', 'motion'] as const;
+  static readonly observedAttributes = ['emphasis', 'picked', 'react', 'tone', 'labelledby', 'gap', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'label', 'maxwidth', 'shadow', 'round', 'kind', 'boxwidth', 'boxheight', 'leastwidth', 'wash', 'washedge', 'fill', 'toneedge', 'motion', 'joinedabove'] as const;
 
   /** Whether the card named itself last time, so the group goes when the name does. */
   #named = false;

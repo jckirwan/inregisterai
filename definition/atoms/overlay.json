@@ -2,13 +2,24 @@
   "name": "overlay",
   "level": "atom",
   "kind": "coded",
-  "purpose": "The browser's own modal window, drawn once and kept, with three parts for what it holds: a top, a body and a footer. It does only what the browser does: while open, the page behind it is out of reach, unless modal is false, and Escape closes it. It holds no open state of its own: the overlay stack does. Give it a handle, and it registers into the stack by that handle; the page opens it with { \"open\": \"<handle>\" }, and it asks the stack to close itself when the browser closes it, when it is dismissed, or on { \"close\": \"<handle>\" }. A second overlay opens on top of it only when marked stacking, such as a confirm. It has no title or close button of its own: put them in its top, and name it with a label, or with labelledby pointing at the handle of a heading inside it, and describe it with describedby pointing at the words that say more. It may be an alert window, for a question that must be answered, and may put first focus in its body, in its footer or on itself. When it holds more than fits, either the whole window scrolls with its top and footer stuck to its edges, or only its body scrolls, as a region the keyboard reaches; a fade at the end of what scrolls shows there is more, until it is scrolled to the end. A top or footer with nothing in it takes no room. Each part takes the padding step all round, and less where two parts meet. It may send every set of tabs inside back to its first tab each time it opens. It may stand against one side of the screen, come in by a named motion, and be drawn on a step of the surface scale. Its width is a step of the panel scale, its height a step of the panel height scale, its words a step of the size scale, its padding a step of the space scale, its corners a step of the radius scale, its edge one of a few named edges, and the page behind it may be blurred by a step of the blur scale. It moves in and out with the brand's motion, and stays still for a person who asked for less. A site's code opens and closes it by the same handle: overlayStack().open('<handle>') and .close('<handle>').",
+  "purpose": "The browser's own modal window, drawn once and kept, with three parts for what it holds: a top, a body and a footer. It does only what the browser does: while open, the page behind it is out of reach, unless modal is false, and Escape closes it. It holds no open state of its own: the overlay stack does. Give it a handle, and it registers into the stack by that handle; the page opens it with { \"open\": \"<handle>\" }, and it asks the stack to close itself when the browser closes it, when it is dismissed, or on { \"close\": \"<handle>\" }. A second overlay opens on top of it only when marked stacking, such as a confirm. It has no title or close button of its own: put them in its top, or a close button in its corner slot, which stands in the top corner of the screen at the reading end, outside the window, on the scrim so it is always readable, still inside the window for the keyboard, and name it with a label, or with labelledby pointing at the handle of a heading inside it, and describe it with describedby pointing at the words that say more. It may be an alert window, for a question that must be answered, and may put first focus in its body, in its footer or on itself. When it holds more than fits, either the whole window scrolls with its top and footer stuck to its edges, or only its body scrolls, as a region the keyboard reaches; a fade at the end of what scrolls shows there is more, until it is scrolled to the end. A top or footer with nothing in it takes no room. Each part takes the padding step all round, and less where two parts meet. It may send every set of tabs inside back to its first tab each time it opens. It may stand against one side of the screen, come in by a named motion, and be drawn on a step of the surface scale. Its width is a step of the panel scale, its height a step of the panel height scale, its words a step of the size scale, its padding a step of the space scale, its corners a step of the radius scale, its edge one of a few named edges, and the page behind it may be blurred by a step of the blur scale. It moves in and out with the brand's motion, and stays still for a person who asked for less. A site's code opens and closes it by the same handle: overlayStack().open('<handle>') and .close('<handle>').",
   "aliases": ["modal-surface", "top-layer", "dialog-element", "overlay-stack"],
   "targets": { "web": "../../packages/web/src/blocks/overlay.ts" },
   "control": "dialog",
   "props": {
     "place?": {
-      "enum": ["center", "top", "top-start", "top-end", "start", "end", "bottom-start", "bottom", "bottom-end", "beside"],
+      "enum": [
+        "center",
+        "top",
+        "top-start",
+        "top-end",
+        "start",
+        "end",
+        "bottom-start",
+        "bottom",
+        "bottom-end",
+        "beside"
+      ],
       "description": "Where a window with no side stands: the middle of the screen, or near its top, the brand's panel margin below the edge, at its own width. An edge or a corner, such as bottom-end, stands it there, the panel margin off each edge it names, start and end following the reading direction. Beside stands beside what opened it, such as a pressed event, and in the middle where there is no room. The default is center."
     },
     "float?": {
@@ -16,8 +27,8 @@
       "description": "With true an overlay on a side stands off the edge by the brand's panel margin, with every corner rounded."
     },
     "backdrop?": {
-      "enum": ["dim", "solid", "none", "scrim"],
-      "description": "What covers the page behind it. Dim is the brand's backdrop, solid its backdrop colour with nothing through it, none leaves the page as it is, and scrim covers it with the brand's scrim wash, whose words read on it whatever is behind. The page is out of reach unless modal is false. The default is dim."
+      "enum": ["dim", "solid", "none", "scrim", "faint", "deep"],
+      "description": "What covers the page behind it. Dim is the brand's backdrop, solid its backdrop colour with nothing through it, none leaves the page as it is, and scrim covers it with the brand's scrim wash, whose words read on it whatever is behind. Faint and deep are the dimming at the strength of --dialog-backdrop-cover-faint or --dialog-backdrop-cover-deep, such as a deeper one behind a search window. The page is out of reach unless modal is false. The default is dim."
     },
     "modal?": {
       "type": "boolean",
@@ -179,7 +190,7 @@
       "purpose": "The name a screen reader gives the overlay. Leave it out only when labelledby points at a heading inside it."
     }
   },
-  "slots": ["top", "body", "footer"],
+  "slots": ["top", "body", "footer", "corner"],
   "children": "stable",
   "events": { "close": { "type": "object", "properties": {}, "required": [] } },
   "print": "hidden"

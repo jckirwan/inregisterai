@@ -16,6 +16,8 @@ const named = (value: unknown, look: string): boolean => value === look || isBin
 const CODE_MARKS = ['language', 'linenumbers', 'marked', 'added', 'removed', 'was'];
 
 const LOOKS: readonly Look[] = [
+  { settings: ['--wash-scrim-soft'], asks: (atom, given) => atom === 'stack' && named(given('scrimstrength'), 'soft') },
+  { settings: ['--wash-scrim-strong'], asks: (atom, given) => atom === 'stack' && named(given('scrimstrength'), 'strong') },
   { settings: ['--watermark-ink'], asks: atom => atom === 'watermark' },
   { settings: ['--disclosure-filled-surface'], asks: (atom, given) => atom === 'disclosure' && named(given('look'), 'filled') },
   { settings: ['--disclosure-nested-surface', '--disclosure-nested-tone'], asks: (atom, given) => atom === 'disclosure' && named(given('look'), 'nested') },

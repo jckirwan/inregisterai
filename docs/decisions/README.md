@@ -234,6 +234,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0252](0252-records-added-up-in-a-pivot.md) | Proposed: records added up in a pivot table by a named operation | State |
 | [0253](0253-tables-with-several-row-headers-no-heads-and-a-sorted-tree.md) | Proposed: a table may have several row headers, no column heads, and sort as a tree | Components, State |
 | [0254](0254-keys-in-a-grid-with-windows-over-its-cells.md) | Proposed: in a grid, a window over a cell keeps its keys, and arrows do not open anything | Components |
+| [0275](0275-one-use-takes-more-named-looks.md) | Proposed: one use takes more looks of its own, by name: corners, scrim and backdrop strength, tab rows, disclosure arrows and more | UI config and brand, components |
 
 ## Status
 

@@ -8,6 +8,7 @@ import { disabledLink } from './disabled-link.ts';
 import { describeBy, descriptionOf, spokenName } from './described.ts';
 import { drawIcon, stepIcon, withIcon } from './icons.ts';
 import { NAV_ITEM, NAV_LINE } from './nav-look.ts';
+import { asHeading } from './link-heading.ts';
 import { markOpens, newWindowIcon, newWindowWords, opensNew } from './opens.ts';
 
 const REACHES = ['tap', 'words'] as const;
@@ -39,7 +40,7 @@ const CURRENT_MARKS = ['bar', 'line', 'fill'] as const;
 export class IrLink extends IrBlock {
   protected override readonly handsOn = true;
 
-  static readonly observedAttributes = ['label', 'spokenlabel', 'description', 'to', 'size', 'weight', 'face', 'tone', 'tracking', 'leading', 'case', 'icon', 'iconplace', 'cover', 'cardhover', 'opens', 'newwindowlabel', 'tap', 'reach', 'iconalone', 'badgecount', 'badgelabel', 'badgeplace', 'badgetone', 'currenticon', 'iconsize', 'icontone', 'disabled', 'reason', 'underline', 'currentmark', 'gradient'] as const;
+  static readonly observedAttributes = ['label', 'spokenlabel', 'description', 'to', 'size', 'weight', 'face', 'tone', 'tracking', 'leading', 'case', 'icon', 'iconplace', 'cover', 'cardhover', 'opens', 'newwindowlabel', 'tap', 'reach', 'iconalone', 'badgecount', 'badgelabel', 'badgeplace', 'badgetone', 'currenticon', 'iconsize', 'icontone', 'disabled', 'reason', 'underline', 'currentmark', 'gradient', 'rank'] as const;
 
   declare label: string;
   declare disabled: string;
@@ -111,6 +112,7 @@ export class IrLink extends IrBlock {
     const short = this.choice('reach', REACHES, 'tap') === 'words';
     this.paint(short ? 'ir:inline-flex' : 'ir:inline-block');
     const link = this.inner('a');
+    asHeading(this);
     const asked = this.getAttribute('to');
     // The same rule as an outside link and rich text: a script or another place in disguise gets no address.
     const safe = asked === null || asked === '' || isSafeAddress(asked);

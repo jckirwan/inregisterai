@@ -110,12 +110,14 @@ const CORNER_LOOK: Readonly<Record<Side, string>> = {
 const SIDE_FULL = 'ir:h-dvh ir:max-h-none ir:w-full';
 
 /** What the page behind a window is covered with: the brand's dimming, the brand's backdrop colour alone, or nothing (0184). */
-const BACKDROPS = ['dim', 'solid', 'none', 'scrim'] as const;
+const BACKDROPS = ['dim', 'solid', 'none', 'scrim', 'faint', 'deep'] as const;
 const BACKDROP_CLASSES: Readonly<Record<(typeof BACKDROPS)[number], string>> = {
   dim: '',
   solid: 'ir:backdrop:bg-(--dialog-backdrop)!',
   none: 'ir:backdrop:bg-transparent!',
   scrim: 'ir:backdrop:bg-(--wash-scrim)!',
+  faint: 'ir:backdrop:bg-[color-mix(in_oklab,var(--dialog-backdrop)_var(--dialog-backdrop-cover-faint),transparent)]!',
+  deep: 'ir:backdrop:bg-[color-mix(in_oklab,var(--dialog-backdrop)_var(--dialog-backdrop-cover-deep),transparent)]!',
 };
 
 /** With `bare`, no surface of its own: only what it holds shows on the scrim behind it, drawn in the scrim's words colour. */
@@ -176,6 +178,13 @@ const FOOTER_MEETS = 'ir:pt-ir-3!';
 
 /** The names of the parts, in the order they stand. Anything placed with no slot, or an unknown one, is in the body. */
 const PARTS = ['top', 'body', 'footer'] as const;
+
+/**
+ * The corner part (0275): fixed to the top corner of the screen at the reading end, outside the window, as a close button on a
+ * lightbox is. It is inside the dialog, so the keyboard and a screen reader have it with the rest. It is drawn on the scrim, so
+ * what it holds reads whatever is behind. A window that moves is the box its fixed parts stand in, so one with a corner fades.
+ */
+const CORNER = 'ir:fixed ir:top-(--space-3) ir:end-(--space-3) ir:z-2 ir:rounded-ir-control ir:ir-area ir:ir-filled ir-wash-scrim';
 type Part = (typeof PARTS)[number];
 
 /**
@@ -287,10 +296,12 @@ export class IrOverlay extends IrBlock {
     const made = (name: Part): HTMLElement => drawn(name) ?? document.createElement('div');
     const parts = { top: made('top'), body: made('body'), footer: made('footer') };
     for (const name of PARTS) parts[name].dataset.irPart = name;
+    // A server's page has its corner already, when it has one. It is made only for a page that places something in it.
+    this.#corner = [...dialog.children].find((one): one is HTMLElement => one instanceof HTMLElement && one.dataset.irPart === 'corner');
     // What the page put in the block was moved into the dialog by `wrap`; it goes to its part below.
-    const placed = [...dialog.childNodes].filter(node => !Object.values(parts).includes(node as HTMLElement));
+    const placed = [...dialog.childNodes].filter(node => !Object.values(parts).includes(node as HTMLElement) && node !== this.#corner);
     for (const name of PARTS) if (parts[name].parentNode !== dialog) dialog.append(parts[name]);
-    for (const node of placed) parts[this.#partOf(node)].append(node);
+    for (const node of placed) this.#put(node, parts, dialog);
     dialog.addEventListener('close', () => {
       this.#leaveSide();
       this.#loose(false);
@@ -322,6 +333,22 @@ export class IrOverlay extends IrBlock {
     return parts;
   }
 
+  #corner: HTMLElement | undefined;
+
+  /** Puts a placed node in the corner when its slot says so, and else in its part. */
+  #put(node: Node, parts: Record<Part, HTMLElement>, dialog: HTMLDialogElement): void {
+    if (!(node instanceof HTMLElement) || node.dataset.irSlot !== 'corner') {
+      parts[this.#partOf(node)].append(node);
+      return;
+    }
+    if (this.#corner === undefined) {
+      this.#corner = document.createElement('div');
+      this.#corner.dataset.irPart = 'corner';
+    }
+    if (this.#corner.parentNode !== dialog) dialog.append(this.#corner);
+    this.#corner.append(node);
+  }
+
   /** The part a placed node belongs in, by the slot it came from. A text node or a marker stays in the body. */
   #partOf(node: Node): Part {
     const slot = node instanceof HTMLElement ? node.dataset.irSlot : undefined;
@@ -337,7 +364,7 @@ export class IrOverlay extends IrBlock {
     const parts = this.#parts;
     const dialog = this.#heard;
     if (parts === undefined || dialog === undefined) return;
-    for (const node of [...this.childNodes]) if (node !== dialog) parts[this.#partOf(node)].append(node);
+    for (const node of [...this.childNodes]) if (node !== dialog) this.#put(node, parts, dialog);
     PARTS.forEach((name, at) => {
       for (const node of [...parts[name].childNodes]) {
         if (!(node instanceof HTMLElement)) continue;
@@ -391,6 +418,13 @@ export class IrOverlay extends IrBlock {
     // With footerbar the footer is a bar of its own: the brand's footer surface under a thin line, with the room all round.
     const bar = this.flag('footerbar') ? 'ir:border-t-(length:--rule-width) ir:border-solid ir:border-ir-line ir:bg-(--footer-surface)! ir:before:mb-(--rule-width)' : none ? '' : FOOTER_MEETS;
     parts.footer.className = `${FOOTER} ${scrollsBody ? STILL_FOOTER : bare ? '' : STICKY_FOOTER} ${bare ? 'ir:before:hidden' : ''} ${footerEmpty ? EMPTY_FOOTER : `${room} ${bar}`}`.replace(/\s+/g, ' ').trim();
+    const corner = this.#corner;
+    if (corner !== undefined) {
+      corner.hidden = corner.childElementCount === 0;
+      corner.className = corner.hidden ? '' : CORNER;
+      this.#heard?.classList.toggle('ir:translate-none!', !corner.hidden);
+      this.#heard?.classList.toggle('ir:scale-none!', !corner.hidden);
+    }
     this.#atEnd();
   }
 

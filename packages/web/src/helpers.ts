@@ -15,6 +15,8 @@ const MOST_DATE_STEPS = 100_000;
 
 /** The most pages a list may say it has. More than this is a mistake, and draws no links. */
 const MOST_PAGES = 1_000_000;
+/** The most links the `all` part of page-window writes. */
+const MOST_ALL = 500;
 
 /** What the helpers have said on the console, each once and not on every draw. Never a value: it may be a visitor's. */
 const said = new Set<string>();
@@ -929,6 +931,9 @@ export const HELPERS = {
     const sized = args['siblings'] !== undefined || args['boundaries'] !== undefined;
     const runs = sized && count > 0 ? pageRunsBy(current, count, beside(args['siblings']), beside(args['boundaries'])) : pageRuns(current, count, asNumber(args['run']) === 4 ? 4 : 5);
     switch (args['part']) {
+      // Every page, for a row that leaves none out (0275). A row of thousands of links is no use to anyone, so it is capped.
+      case 'all':
+        return Array.from({ length: Math.min(count, MOST_ALL) }, (_, at) => link(at + 1));
       case 'first':
         return runs.first.map(link);
       case 'middle':

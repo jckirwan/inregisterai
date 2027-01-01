@@ -23,6 +23,10 @@
       "description": "The key of the chosen tab. Given, the page owns it and sets it from change. Left out, the tabs keep their own choice, starting at the first."
     },
     "density?": "scale:density",
+    "tabweight?": "scale:weight",
+    "chosenweight?": "scale:weight",
+    "barthickness?": "scale:thickness",
+    "railthickness?": "scale:thickness | none",
     "look?": {
       "enum": ["underline", "pill", "track"],
       "description": "How the row of tabs is drawn. Underline sits the tabs on a thin rule and marks the chosen one with a bar in the action colour; a brand that fills its chosen tab keeps this look unfilled with --tab-underline-surface and --tab-underline-text. Pill fills the chosen one with the brand's highlight surface. Track sits all the tabs in one muted rounded track and lifts the chosen one onto the surface. In both the chosen tab is also semibold, so it never rests on colour alone. The default is underline."
@@ -50,6 +54,16 @@
     "panelgap?": "scale:space"
   },
   "together": [
+    {
+      "if": "barthickness",
+      "refuses": { "look": ["pill", "track"] },
+      "why": "Only the underline look has a bar under the chosen tab."
+    },
+    {
+      "if": "railthickness",
+      "refuses": { "look": ["pill", "track"] },
+      "why": "Only the underline look has a rail under the tabs."
+    },
     {
       "if": "density",
       "refuses": "tap",
@@ -102,6 +116,10 @@
               "tabpadding": "@props.tabpadding",
               "numbergap": "@props.numbergap",
               "numbertone": "@props.numbertone",
+              "tabweight": "@props.tabweight",
+              "chosenweight": "@props.chosenweight",
+              "barthickness": "@props.barthickness",
+              "railthickness": "@props.railthickness",
               "behaviours": [
                 {
                   "select-one": {

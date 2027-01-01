@@ -17,6 +17,10 @@
   "targets": { "web": "../../packages/web/src/blocks/link.ts" },
   "control": "a",
   "props": {
+    "rank?": {
+      "enum": [2, 3, 4],
+      "description": "Says the link is also a heading of this rank, so a person moving by headings finds it, such as the title of a card that is the card's covering link. How it looks is still the link's own size and weight. Choose the rank that fits the page's outline."
+    },
     "to": { "type": "string", "format": "route", "description": "The route of the page to go to." },
     "size?": "scale:size",
     "weight?": "scale:weight",

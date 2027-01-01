@@ -73,6 +73,9 @@ function washSteps(value: unknown): readonly string[] | undefined {
 }
 
 type Props = Readonly<Record<string, unknown>>;
+
+/** A button, or a link drawn as one: both keep the fill and the words of their emphasis, in an area as anywhere. */
+const drawnAsButton = (block: string, props: Props): boolean => block === 'button' || (block === 'outside-link' && props['look'] === 'button');
 type Drawn = { readonly block: string; readonly props: Props; readonly at: string };
 type Place = { readonly node: CompositionNode; readonly card: Card };
 
@@ -118,7 +121,7 @@ function asked(definition: Definition): { readonly tones: readonly Use[]; readon
       .flatMap(emphasis => ([['tone', 4.5], ['icontone', 3]] as const).flatMap(([setting, min]) => toneSteps(props[setting]).map(tone => ({ emphasis, tone, min, setting }))));
   const hold = (held: Held, block: string, props: Props): void => {
     // A clear wash takes the area's words and draws no fill, so its emphasis is not drawn there.
-    if (block !== 'button' || props['wash'] === 'clear') return;
+    if (!drawnAsButton(block, props) || props['wash'] === 'clear') return;
     for (const emphasis of emphasesOf(props)) held.add(emphasis);
     for (const one of tonesOf(props)) held.add(`${one.emphasis} ${one.tone}`);
   };
@@ -161,7 +164,7 @@ function asked(definition: Definition): { readonly tones: readonly Use[]; readon
           if (typeof fill === 'string') keys.add(`fill-${fill}`);
           else if (isBind(fill)) for (const area of AREAS) if (area.key.startsWith('fill-')) keys.add(area.key);
         }
-        if (block !== 'button') continue;
+        if (!drawnAsButton(block, props)) continue;
         for (const one of emphasesOf(props)) emphases.add(one);
         hold(all, block, props);
         for (const { emphasis, tone, min, setting } of tonesOf(props)) tones.push({ emphasis, tone, min, where: `${at}.${setting}` });

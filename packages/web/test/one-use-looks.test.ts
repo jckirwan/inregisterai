@@ -1,0 +1,107 @@
+import { describe, expect, test } from 'bun:test';
+import type { Page } from 'playwright';
+import { layoutHarness } from './layout-harness.ts';
+
+/** One use takes a look of its own by a named step (0275), in Chromium, drawn as a site draws it. */
+const drawn = layoutHarness();
+const words = (key: string) => ({ text: { text: `@text.${key}` } });
+const say = words('title');
+const css = (page: Page, selector: string, property: string, pseudo?: string) =>
+  page.$$eval(selector, (all, [name, part]) => all.map(one => getComputedStyle(one, part || undefined).getPropertyValue(name!)), [property, pseudo ?? ''] as const);
+
+async function open(composition: readonly object[]): Promise<Page> {
+  const { page, problems } = await drawn.open(composition);
+  expect(problems.filter(one => !one.startsWith('IR201') && !one.startsWith('IR30'))).toEqual([]);
+  return page;
+}
+
+describe('a look for one use', () => {
+  test('a gap on an inline list is the room between its items, 0 too', async () => {
+    const page = await open([{ list: { kind: 'inline', gap: 0, children: [say, say] } }, { list: { kind: 'inline', children: [say, say] } }]);
+    expect(await css(page, 'ir-list', 'column-gap')).toEqual(['0px', '8px']);
+    await page.context().close();
+  });
+
+  test('a tag and a card take the small and medium corners', async () => {
+    const page = await open([{ tag: { label: 'SKU', round: 'small' } }, { card: { round: 'medium', padding: 2, children: [say] } }]);
+    expect([...(await css(page, 'ir-tag > span', 'border-top-left-radius')), ...(await css(page, 'ir-card', 'border-top-left-radius'))]).toEqual(['4px', '6px']);
+    await page.context().close();
+  });
+
+  test('a scrim takes a soft and a strong strength', async () => {
+    const page = await open([
+      { stack: { wash: 'scrim', scrimstrength: 'soft', children: [say] } },
+      { stack: { wash: 'scrim', scrimstrength: 'strong', children: [say] } },
+    ]);
+    expect(await css(page, 'ir-stack[wash=scrim]', 'background-color')).toEqual(['color(srgb 0 0 0 / 0.55)', 'color(srgb 0 0 0 / 0.8)']);
+    await page.context().close();
+  });
+
+  test('a disclosure turns its arrow its own way, or shows two icons, and may fill its summary alone', async () => {
+    const page = await open([
+      { disclosure: { summary: 'SKU', arrowturn: 'side', children: [say] } },
+      { disclosure: { summary: 'SKU', closedicon: 'add', openicon: 'remove', look: 'filled-summary', children: [say] } },
+    ]);
+    const first = page.locator('summary').nth(0);
+    const second = page.locator('summary').nth(1);
+    const turn = () => first.evaluate(one => getComputedStyle(one.lastElementChild!).rotate);
+    const shown = () => second.evaluate(one => [...one.querySelectorAll('[data-ir-icons] > *')].map(icon => icon.getBoundingClientRect().width > 0));
+    expect(await turn()).toBe('-90deg');
+    expect(await shown()).toEqual([true, false]);
+    await first.press('Enter');
+    await second.press('Enter');
+    expect(await turn()).toBe('0deg');
+    expect(await shown()).toEqual([false, true]);
+    expect(await second.evaluate(one => getComputedStyle(one).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');
+    await page.context().close();
+  });
+
+  test('a row of tabs takes its own weights and bar, and may have no rail', async () => {
+    const tab = { button: { label: 'SKU', emphasis: 'text' } };
+    const page = await open([{ row: { look: 'tabs', tabweight: 'regular', chosenweight: 'bold', barthickness: 'thin', railthickness: 'none', children: [tab, tab] } }]);
+    await page.$eval('button', one => one.setAttribute('aria-selected', 'true'));
+    expect(await css(page, 'ir-row button', 'font-weight')).toEqual(['700', '400']);
+    expect(await css(page, 'button[aria-selected=true]', 'height', '::after')).toEqual(['4px']);
+    expect(await css(page, 'ir-row', 'border-bottom-width')).toEqual(['0px']);
+    await page.context().close();
+  });
+
+  test('a window has a deeper backdrop and a close button in the corner of the screen', async () => {
+    const page = await open([
+      { overlay: { handle: 'win', label: 'SKU', backdrop: 'deep', corner: [{ button: { label: 'SKU', emphasis: 'quiet', 'on press': { close: 'win' } } }], body: [say] } },
+      { button: { label: 'SKU', handle: 'opener', 'on press': { open: 'win' } } },
+    ]);
+    await page.locator('ir-button button').last().click();
+    const box = await page.locator('[data-ir-part=corner]').boundingBox();
+    expect(box!.y).toBeLessThan(30);
+    expect(box!.x + box!.width).toBeGreaterThan(1150);
+    await page.keyboard.press('Tab');
+    await page.locator('[data-ir-part=corner] button').click();
+    expect(await page.$eval('dialog', one => (one as HTMLDialogElement).open)).toBe(false);
+    await page.context().close();
+  });
+
+  test('a panel leaves its top line to what is above it', async () => {
+    const page = await open([{ stack: { wash: 'muted', washedge: true, joinedabove: true, children: [say] } }]);
+    expect([...(await css(page, 'ir-stack', 'border-top-width')), ...(await css(page, 'ir-stack', 'border-bottom-width'))]).toEqual(['0px', '1px']);
+    await page.context().close();
+  });
+
+  test('a link with a rank is a heading too', async () => {
+    const page = await open([{ link: { to: '/x', label: 'SKU', rank: 3 } }]);
+    const session = await page.context().newCDPSession(page);
+    const { nodes } = (await session.send('Accessibility.getFullAXTree')) as { nodes: { role?: { value: string }; properties?: { name: string; value: { value: unknown } }[] }[] };
+    expect(nodes.filter(one => one.role?.value === 'heading').map(one => one.properties?.find(p => p.name === 'level')?.value.value)).toEqual([3]);
+    await page.context().close();
+  });
+
+  test('the current page keeps its fill under a pointer, as a button too', async () => {
+    const page = await open([{ list: { look: 'pages', children: [{ button: { label: 'SKU', emphasis: 'text' } }] } }]);
+    await page.addStyleTag({ content: '[data-brand]{--pages-current-surface:#171717}' });
+    await page.$eval('button', one => one.setAttribute('aria-current', 'page'));
+    await page.locator('button').hover();
+    await page.waitForTimeout(300);
+    expect(await css(page, 'button', 'background-color')).toEqual(['rgb(23, 23, 23)']);
+    await page.context().close();
+  });
+});

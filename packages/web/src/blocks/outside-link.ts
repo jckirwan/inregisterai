@@ -6,6 +6,7 @@ import { stepIcon, withIcon } from './icons.ts';
 import { isSafeAddress } from '../address.ts';
 import { disabledLink } from './disabled-link.ts';
 import { spokenName } from './described.ts';
+import { asHeading } from './link-heading.ts';
 import { markOpens, newWindowIcon, newWindowWords, opensNew } from './opens.ts';
 
 const LOOKS = ['link', 'button'] as const;
@@ -92,7 +93,7 @@ function stepped(step: string, emphasis: string, sized: boolean): string {
  * tone scales for the icon alone.
  */
 export class IrOutsideLink extends IrBlock {
-  static readonly observedAttributes = ['waiting', 'label', 'href', 'look', 'emphasis', 'density', 'gap', 'align', 'tone', 'download', 'opens', 'newwindowlabel', 'size', 'weight', 'face', 'case', 'underline', 'icon', 'iconplace', 'iconsize', 'icontone', 'show', 'cover', 'cardhover', 'tap', 'reach', 'leading', 'newwindowmark', 'iconframe', 'round', 'disabled', 'reason', 'spokenlabel'] as const;
+  static readonly observedAttributes = ['waiting', 'label', 'href', 'look', 'emphasis', 'density', 'gap', 'align', 'tone', 'download', 'opens', 'newwindowlabel', 'size', 'weight', 'face', 'case', 'underline', 'icon', 'iconplace', 'iconsize', 'icontone', 'show', 'cover', 'cardhover', 'tap', 'reach', 'leading', 'newwindowmark', 'iconframe', 'round', 'disabled', 'reason', 'spokenlabel', 'rank'] as const;
 
   declare label: string;
   declare disabled: string;
@@ -158,6 +159,7 @@ export class IrOutsideLink extends IrBlock {
     const frame = look === 'button' && icon !== '' ? ICON_FRAMES.find(one => one === this.getAttribute('iconframe')) : undefined;
     this.paint(look === 'button' && !bare && frame === undefined ? 'ir:block' : short ? 'ir:inline-flex' : 'ir:inline-block');
     const link = this.inner('a');
+    asHeading(this);
     this.#tell(link);
     const href = this.getAttribute('href') ?? '';
     if (href !== '' && isSafeAddress(href)) link.setAttribute('href', href.trim());
@@ -225,6 +227,7 @@ export class IrOutsideLink extends IrBlock {
   #drawPicture(): void {
     this.paint('ir:inline-block ir:max-w-full');
     const link = this.inner('a');
+    asHeading(this);
     this.#tell(link);
     const href = this.getAttribute('href') ?? '';
     if (href !== '' && isSafeAddress(href)) link.setAttribute('href', href.trim());

@@ -93,6 +93,14 @@
       "enum": ["light"],
       "description": "With wash scrim, the light scrim in place of the dark one, by the brand's --wash-scrim-light settings. Its words are dark."
     },
+    "scrimstrength?": {
+      "enum": ["soft", "strong"],
+      "description": "With wash scrim, how much this one scrim lays over its picture: soft is the brand's --wash-scrim-soft-strength and strong its --wash-scrim-strong-strength. Left out, --wash-scrim-strength. The words keep their contrast over any picture at every step."
+    },
+    "joinedabove?": {
+      "type": "boolean",
+      "description": "With washedge, leaves out the top edge and squares the top corners, because what is above draws that line, such as a panel under a row of tabs that has its own rule."
+    },
     "scrimfade?": {
       "enum": ["up", "down"],
       "description": "With wash scrim, the scrim runs to its solid colour toward the top or the bottom."
@@ -130,6 +138,17 @@
   "children": "free",
   "together": [
     { "if": "scrim", "needs": { "wash": "scrim" }, "why": "It picks which scrim, so the stack must be one." },
+    {
+      "if": "scrimstrength",
+      "needs": { "wash": "scrim" },
+      "why": "It is the strength of the scrim, so the stack must be one."
+    },
+    { "if": "scrimstrength", "refuses": "scrim", "why": "The light scrim has one strength of its own." },
+    {
+      "if": "joinedabove",
+      "needs": "washedge",
+      "why": "It leaves out the top of the wash's edge, so there must be one."
+    },
     { "if": "scrimfade", "needs": { "wash": "scrim" }, "why": "It runs the scrim to solid, so the stack must be one." },
     { "if": "backdropblur", "needs": "wash", "why": "A blur shows only through a fill that is see-through." },
     {

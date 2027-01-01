@@ -14,7 +14,7 @@
     "height?": "scale:panelheight",
     "backdropblur?": "scale:blur",
     "backdrop?": {
-      "enum": ["dim", "solid", "none", "scrim"],
+      "enum": ["dim", "solid", "none", "scrim", "faint", "deep"],
       "description": "What covers the page behind it, as the overlay's backdrop. None leaves the page as it is seen. The default is dim."
     },
     "titlesize?": "scale:size per screen",

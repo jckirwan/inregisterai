@@ -122,7 +122,7 @@ const EDGE_CLASSES = { line: '', none: 'ir:border-e-0', start: 'ir:border-e-0 ir
 
 /** `ir-stack`: places blocks one under another. Props: `gap`, `push`, `align`, `look`, `edge`, `height`, `padding`, `paddinginline`, `paddingblock`, `paddingstart`, `paddingend`, `spread`, `boxheight`, `dividers`, `wash`, `washwords`, `round`, `shadow`, `surface`, `fill`, `rowhover`, `scrim`, `scrimfade`, `backdropblur`, `foldheight`, `unseen`, `hoverwash`, `foldcorner`, `chosenfill`, `chosentone`. Slot: `items` (its children). */
 export class IrStack extends IrBlock {
-  static readonly observedAttributes = ['react', 'gap', 'push', 'align', 'look', 'edge', 'height', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'wash', 'washwords', 'round', 'shadow', 'surface', 'washedge', 'pin', 'offset', 'boxwidth', 'boxheight', 'fill', 'scrim', 'scrimfade', 'backdropblur', 'spread', 'dividers', 'foldheight', 'unseen', 'hoverwash', 'foldcorner', 'chosenfill', 'chosentone', 'shown'] as const;
+  static readonly observedAttributes = ['react', 'gap', 'push', 'align', 'look', 'edge', 'height', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'wash', 'washwords', 'round', 'shadow', 'surface', 'washedge', 'pin', 'offset', 'boxwidth', 'boxheight', 'fill', 'scrim', 'scrimfade', 'backdropblur', 'spread', 'dividers', 'foldheight', 'unseen', 'hoverwash', 'foldcorner', 'chosenfill', 'chosentone', 'shown', 'scrimstrength', 'joinedabove'] as const;
 
   declare gap: string;
   declare push: string;
