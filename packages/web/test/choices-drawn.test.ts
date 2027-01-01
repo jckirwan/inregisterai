@@ -276,3 +276,25 @@ test('a ring writes the value in its words, and words at its marks inside it', a
   }
   await page.close();
 });
+
+test('one box stands for the boxes of a part of the page, wherever each is placed in it', async () => {
+  const box = (name: string, props: Record<string, unknown> = {}) => ({ use: 'checkbox', props: { name, ...props }, text: { label: name, ...(props['disabled'] === true ? { reason: 'No' } : {}) } });
+  const page = await open([
+    { ...box('All'), behaviours: [{ use: 'tick-all', with: { over: { $bind: 'handle.days' } } }] },
+    { use: 'stack', handle: 'days', slots: { items: [{ use: 'row', slots: { items: [box('Mon', { checked: true }), box('Tue')] } }, { use: 'card', slots: { body: [box('Wed'), box('Off', { disabled: true })] } }] } },
+  ]);
+  const ticked = () => page.getByRole('checkbox').evaluateAll(all => all.map(one => ((one as HTMLInputElement).indeterminate ? 'mixed' : (one as HTMLInputElement).checked)));
+  const settles = async (wanted: readonly unknown[]) => {
+    await page.waitForTimeout(50);
+    expect(await ticked()).toEqual([...wanted]);
+  };
+  await settles(['mixed', true, false, false, false]);
+  await page.getByRole('checkbox', { name: 'All' }).press('Space');
+  await settles([true, true, true, true, false]);
+  await page.getByRole('checkbox', { name: 'Tue' }).press('Space');
+  await settles(['mixed', true, false, true, false]);
+  await page.getByRole('checkbox', { name: 'All' }).press('Space');
+  await page.getByRole('checkbox', { name: 'All' }).press('Space');
+  await settles([false, false, false, false, false]);
+  await page.close();
+});
