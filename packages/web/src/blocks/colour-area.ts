@@ -1,4 +1,4 @@
-import { channels, FORMATS, fromChannels, fromLightness, readColour, toLightness, writeColour, type Format, type Hsv } from '../colour.ts';
+import { CHANNELS, FORMATS, held, MOST, moved, readColour, writeColour, type Channel, type Format, type Hsv } from '../colour.ts';
 import { IrBlock, reflect } from './base.ts';
 import { place } from './dial.ts';
 import { wireControl } from './field.ts';
@@ -6,34 +6,6 @@ import { sentAs } from './sent.ts';
 
 const SHAPES = ['square', 'ring', 'strip', 'chip'] as const;
 type Shape = (typeof SHAPES)[number];
-const CHANNELS = ['hue', 'saturation', 'brightness', 'lightness', 'red', 'green', 'blue', 'alpha'] as const;
-
-type Channel = 'hue' | 'saturation' | 'brightness' | 'lightness' | 'red' | 'green' | 'blue' | 'alpha';
-
-/** The most a channel's slider goes to. */
-const MOST: Readonly<Record<Channel, number>> = { hue: 360, saturation: 100, brightness: 100, lightness: 100, red: 255, green: 255, blue: 255, alpha: 100 };
-
-/** The part of a colour one channel's slider shows. */
-function held(colour: Hsv, channel: Channel): number {
-  if (channel === 'hue') return colour.h;
-  if (channel === 'saturation') return colour.s * 100;
-  if (channel === 'brightness') return colour.v * 100;
-  if (channel === 'lightness') return toLightness(colour).lightness * 100;
-  if (channel === 'alpha') return colour.a * 100;
-  return channels(colour)[channel === 'red' ? 0 : channel === 'green' ? 1 : 2];
-}
-
-/** The colour with one channel moved. */
-function moved(colour: Hsv, channel: Channel, value: number): Hsv {
-  if (channel === 'hue') return { ...colour, h: value };
-  if (channel === 'saturation') return { ...colour, s: value / 100 };
-  if (channel === 'brightness') return { ...colour, v: value / 100 };
-  if (channel === 'alpha') return { ...colour, a: value / 100 };
-  if (channel === 'lightness') return fromLightness(colour.h, toLightness(colour).saturation, value / 100, colour.a);
-  const [r, g, b] = channels(colour);
-  return fromChannels(channel === 'red' ? value : r, channel === 'green' ? value : g, channel === 'blue' ? value : b, colour.a, colour.h);
-}
-
 /** Where a key takes a slider that goes from 0 to `most`, or nothing where the key is not one of its own. */
 function keyed(key: string, at: number, most: number, small: number, big: number): number | undefined {
   const next: Partial<Record<string, number>> = { ArrowRight: at + small, ArrowUp: at + small, ArrowLeft: at - small, ArrowDown: at - small, PageUp: at + big, PageDown: at - big, Home: 0, End: most };

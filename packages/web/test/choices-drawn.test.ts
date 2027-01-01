@@ -42,11 +42,11 @@ afterAll(async () => {
   rmSync(out, { recursive: true, force: true });
 }, 60_000);
 
-async function open(composition: unknown[]): Promise<Page> {
+async function open(composition: unknown[], cards: unknown[] = []): Promise<Page> {
   const page = await browser.newPage({ viewport: { width: 700, height: 600 } });
   await page.goto(`http://localhost:${server.port}/`);
   await page.waitForFunction(() => Reflect.get(window, 'ready') === true);
-  await page.evaluate(one => (Reflect.get(window, 'mountPage') as (card: unknown) => void)(one), { name: 't', level: 'page', kind: 'composition', purpose: 't', route: '/t', composition });
+  await page.evaluate(([one, others]) => (Reflect.get(window, 'mountPage') as (card: unknown, cards: unknown) => void)(one, others), [{ name: 't', level: 'page', kind: 'composition', purpose: 't', route: '/t', composition }, cards] as const);
   return page;
 }
 
@@ -212,5 +212,53 @@ test('a colour area sends its colour and its numbers with a form, and an upright
   expect((await sent())['hue']).toBe('270');
   await page.locator('form').evaluate(form => (form as HTMLFormElement).reset());
   await page.waitForFunction(() => new FormData(document.querySelector('form')!).get('opacity') === '50');
+  await page.close();
+});
+
+test('Shift with an arrow moves a slider ten steps, or its bigstep', async () => {
+  const slider = (name: string, props: Record<string, unknown>) => [
+    { use: 'field-label', props: { for: name }, text: { text: name } },
+    { use: 'slider', props: { name, field: name, value: 50, ...props } },
+  ];
+  const page = await open([...slider('plain', {}), ...slider('fine', { step: 0.5 }), ...slider('big', { bigstep: 25 })]);
+  const read = async (name: string) => {
+    await page.getByRole('slider', { name }).press('Shift+ArrowRight');
+    return page.getByRole('slider', { name }).inputValue();
+  };
+  expect([await read('plain'), await read('fine'), await read('big')]).toEqual(['60', '55', '75']);
+  await page.close();
+});
+
+test('typed colour fields hold one colour between them, whole and channel by channel, and put back what is no colour', async () => {
+  const entry = (extra: Record<string, unknown> = {}) => ({
+    behaviours: [{ use: 'colour-entry', with: { colour: { $bind: 'local.c' }, ...extra } }],
+    on: { colour: [{ set: { 'local.c': { $bind: 'event.value' } } }] },
+  });
+  const field = (use: string, name: string, extra: Record<string, unknown>, props: Record<string, unknown> = {}) => ({ use, props: { name, field: name, ...props }, text: { label: name }, ...entry(extra) });
+  const picker = {
+    name: 'typed-colour',
+    level: 'block',
+    kind: 'composition',
+    purpose: 't',
+    local: { c: { shape: 'string', start: '#336699' } },
+    composition: [field('text-field', 'Hex', {}), field('number-field', 'Red', { channel: 'red' }, { min: 0, max: 255 }), field('number-field', 'Opacity', { channel: 'alpha', format: 'hexa' }, { min: 0, max: 100 })],
+  };
+  const page = await open([{ use: 'form', slots: { body: [{ use: 'typed-colour' }] } }], [picker]);
+  const sent = () => page.locator('form').evaluate(form => Object.values(Object.fromEntries(new FormData(form as HTMLFormElement))));
+  const [hex, red, opacity] = [page.getByRole('textbox', { name: 'Hex' }), page.getByRole('spinbutton', { name: 'Red' }), page.getByRole('spinbutton', { name: 'Opacity' })];
+  expect(await sent()).toEqual(['#336699', '51', '100']);
+  await hex.press('ArrowUp');
+  expect(await sent()).toEqual(['#33669a', '51', '100']);
+  await hex.fill('abc');
+  await hex.press('Tab');
+  expect(await sent()).toEqual(['#aabbcc', '170', '100']);
+  await hex.fill('#zz');
+  await hex.press('Tab');
+  expect(await sent()).toEqual(['#aabbcc', '170', '100']);
+  await red.fill('10');
+  await red.press('Tab');
+  await opacity.fill('40');
+  await opacity.press('Tab');
+  expect(await sent()).toEqual(['#0abbcc', '10', '40']);
   await page.close();
 });

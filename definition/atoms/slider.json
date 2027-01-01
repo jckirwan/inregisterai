@@ -16,7 +16,7 @@
     "controlsize?": "scale:controlsize",
     "bigstep?": {
       "type": "number",
-      "description": "How far Page Up, Page Down and an arrow with Shift move. Left out, the browser moves a tenth of the line for the page keys."
+      "description": "How far Page Up, Page Down and an arrow with Shift move. Left out, the browser moves a tenth of the line for the page keys, and an arrow with Shift moves ten steps."
     },
     "upright?": {
       "type": "boolean",
