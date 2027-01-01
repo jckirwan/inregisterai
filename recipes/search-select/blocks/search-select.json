@@ -28,7 +28,7 @@
   "events": { "change": { "value": "string" } },
   "local": {
     "open": { "shape": "boolean", "start": false, "purpose": "Whether the panel is shown." },
-    "value": { "shape": "string", "start": "", "purpose": "The value of the option a person chose." },
+    "chosen": { "shape": "string", "start": "", "purpose": "The value of the option a person chose." },
     "words": { "shape": "string", "start": "", "purpose": "The words of the chosen option, shown on the button." },
     "typed": { "shape": "string", "start": "", "purpose": "The words in the search field." }
   },
@@ -91,7 +91,7 @@
                           "field": "@handle.search",
                           "open": "@local.open",
                           "stays": true,
-                          "picked": { "@local.value": "or", "else": "@props.value" }
+                          "picked": { "@local.chosen": "or", "else": "@props.value" }
                         }
                       }
                     ],
@@ -99,7 +99,7 @@
                     "on take": [
                       {
                         "set": {
-                          "local.value": "@event.value",
+                          "local.chosen": "@event.value",
                           "local.words": "@event.words",
                           "local.open": false,
                           "local.typed": ""

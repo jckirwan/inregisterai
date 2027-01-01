@@ -69,7 +69,7 @@ describe('small looks for a dense screen (#355)', () => {
   });
 
   test('a badge takes a dashed edge', () => {
-    expect(words(seen.dashed.inner)).toContain('ir:ir-badge-dashed');
+    expect(words(seen.dashed.inner)).toContain('ir:ir-badge-dashed!');
   });
 
   test('a field takes a face for what is typed', () => {

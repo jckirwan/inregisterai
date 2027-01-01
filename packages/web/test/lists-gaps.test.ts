@@ -131,7 +131,7 @@ describe('a data tree', () => {
 
   test('ticks a branch by its words with foldby arrow, draws a tick, and takes other arrows', async () => {
     const page = await open(tree({ tick: true, foldby: 'arrow', open: ['fruit'] }));
-    await row(page, 'fruit').locator('span:not([data-at])').first().click();
+    await row(page, 'fruit').getByText('Fruit', { exact: true }).click();
     expect(await row(page, 'fruit').getAttribute('aria-expanded')).toBe('true');
     expect(await row(page, 'fruit').getAttribute('aria-checked')).toBe('true');
     expect(await row(page, 'fruit').locator('[data-at=box]').evaluate(box => getComputedStyle(box, '::after').borderBottomStyle)).toBe('solid');
