@@ -1,0 +1,20 @@
+{
+  "name": "screen-colour",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A button that picks any colour on the screen with the browser's own eye dropper, and raises it as pick. A browser with no eye dropper shows no button, so keep a typed field or a colour area beside it.",
+  "aliases": ["eye-dropper-button"],
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "What the button says, such as \"Pick from screen\"." }
+  },
+  "events": { "pick": { "value": "string" } },
+  "composition": [
+    {
+      "button": {
+        "label": "@text.label",
+        "behaviours": ["pick-screen-colour"],
+        "on colour": { "raise": { "pick": { "value": "@event.value" } } }
+      }
+    }
+  ]
+}

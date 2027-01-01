@@ -211,6 +211,8 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0219](0219-a-rule-that-names-the-products-own-needs-no-mark.md) | A rule that names one of the product's own classes needs no mark | Components |
 | [0220](0220-a-site-says-where-each-screen-step-starts.md) | Proposed: a site says where each screen step starts | State, UI config and brand |
 | [0221](0221-a-fixed-site-ships-the-rules-of-the-settings-it-gives.md) | Proposed: a site fixed at build time ships the rules of the settings it gives. Replaces part of 0089 | Components: atoms |
+| [0237](0237-a-typed-colour-is-a-field-with-a-behaviour.md) | Proposed: a typed colour is a field with a behaviour, and a colour area sends what it picks with a form | Components: atoms, behaviours |
+| [0238](0238-one-box-may-stand-for-the-boxes-of-a-part.md) | Proposed: one box may stand for the boxes of a part of the page | Components: behaviours |
 
 ## Status
 

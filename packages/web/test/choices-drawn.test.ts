@@ -320,3 +320,25 @@ test('a button picks a colour from the screen, and is not drawn where the browse
     await page.close();
   }
 });
+
+test('the three recipes of these behaviours draw and work from their own cards', async () => {
+  const entries = loadDefinition(join(import.meta.dir, '..', '..', '..', 'definition')).entries;
+  const cards = ['all-ticks', 'colour-fields', 'screen-colour'].map(name => entries[name]);
+  const words = { hex: 'Hex', red: 'Red', green: 'Green', blue: 'Blue', opacity: 'Opacity' };
+  const page = await open(
+    [
+      { use: 'colour-fields', props: { name: 'paint' }, text: words },
+      { use: 'all-ticks', props: { name: 'all' }, text: { label: 'All' }, slots: { boxes: [{ use: 'checkbox', props: { name: 'a' }, text: { label: 'A' } }] } },
+      { use: 'screen-colour', text: { label: 'Pick' } },
+    ],
+    cards,
+  );
+  await page.getByRole('textbox', { name: 'Hex' }).fill('#102030');
+  await page.getByRole('textbox', { name: 'Hex' }).press('Tab');
+  await page.waitForTimeout(50);
+  expect(await Promise.all(['Red', 'Green', 'Blue', 'Opacity'].map(name => page.getByRole('spinbutton', { name }).inputValue()))).toEqual(['16', '32', '48', '100']);
+  await page.getByRole('checkbox', { name: 'All' }).press('Space');
+  await page.waitForTimeout(50);
+  expect(await page.getByRole('checkbox', { name: 'A', exact: true }).isChecked()).toBe(true);
+  await page.close();
+});

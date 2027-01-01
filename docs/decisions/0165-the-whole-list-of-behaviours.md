@@ -12,7 +12,7 @@
 
 - **The list is here, whole.** Each row has one outcome:
   - **Built before** (33): a behaviour, or the page drawer, did it before this record.
-  - **Built here** (37): it was missing, and is built with this record.
+  - **Built here** (40): it was missing, and is built with this record.
   - **Done elsewhere** (21): an atom, the browser, the page drawer or state does it, so a behaviour would be a second way.
   - **Left out** (11): not built on purpose, with the reason and what to use.
 - **No behaviour is code without a user.** Each one built here comes with a recipe that uses it.
@@ -126,6 +126,9 @@
 | 100 | Slide one mark to the chosen item | Built here | Behaviour `slide-mark`, in the recipe `sliding-toggles` ([0201](0201-motion-focus-timing-and-showing-parts.md)) |
 | 101 | Make panels look like one that moves | Built here | Behaviour `share-box`, in the recipe `shared-panels` ([0201](0201-motion-focus-timing-and-showing-parts.md)) |
 | 102 | Turn a part toward the pointer | Built here | Behaviour `tilt`, in the recipe `tilt-card` ([0201](0201-motion-focus-timing-and-showing-parts.md)) |
+| 103 | Type a colour, or one channel of it, and step it with the arrows | Built here | Behaviour `colour-entry`, in the recipe `colour-fields` ([0237](0237-a-typed-colour-is-a-field-with-a-behaviour.md)) |
+| 104 | Pick a colour from anywhere on the screen | Built here | Behaviour `pick-screen-colour`, in the recipe `screen-colour` ([0237](0237-a-typed-colour-is-a-field-with-a-behaviour.md)) |
+| 105 | Tick every box of a part of the page at once | Built here | Behaviour `tick-all`, in the recipe `all-ticks` ([0238](0238-one-box-may-stand-for-the-boxes-of-a-part.md)) |
 
 ## Behaviours beyond the list
 

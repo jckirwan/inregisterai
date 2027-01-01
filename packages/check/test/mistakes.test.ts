@@ -165,6 +165,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // Nor a way to write a whole card in code, one reason at a time (0137).
   'atom-is-a-card.json': ['IR723', 'IR723', 'IR723'],
   'icon-brand-b-lacks.json': ['IR803'],
+  'mark-with-no-filled-symbol.json': ['IR834', 'IR834', 'IR834'],
   'icon-set-with-script.json': ['IR801'],
   'icon-set-wrong-name-and-shape.json': ['IR808', 'IR809'],
   'font-wrong-shape.json': ['IR811'],
