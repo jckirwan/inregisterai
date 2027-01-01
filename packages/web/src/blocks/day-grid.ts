@@ -291,13 +291,16 @@ export class IrDayGrid extends IrBlock {
     const shape = `${shown} ${this.#count} ${numbered}`;
     if (shape === this.#shape) return;
     this.#shape = shape;
-    this.#months = Array.from({ length: this.#count }, () => (shown === 'day' ? this.#month(numbered, this.#count > 1) : this.#periods(shown)));
+    // A table there is takes the new rows itself, so the grid a person is reading is not thrown away as the level changes.
+    const tables = this.#months.map(one => one.table);
+    this.#months = Array.from({ length: this.#count }, (_, at) => (shown === 'day' ? this.#month(numbered, this.#count > 1, tables[at]) : this.#periods(shown, tables[at])));
     this.#cells = this.#months.flatMap(one => one.cells);
     this.#row?.replaceChildren(...this.#months.map(one => one.table));
   }
 
-  #month(numbered: boolean, captioned: boolean): Month {
-    const table = document.createElement('table');
+  #month(numbered: boolean, captioned: boolean, kept?: HTMLTableElement): Month {
+    const table = kept ?? document.createElement('table');
+    table.replaceChildren();
     table.className = 'ir:ir-days ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink';
     table.setAttribute('role', 'grid');
     // Two months side by side each say which they are, to the eye. The table's name says it to a screen reader.
@@ -340,13 +343,14 @@ export class IrDayGrid extends IrBlock {
       body.append(line);
     }
     table.append(head, body);
-    this.#listen(table);
+    if (table !== kept) this.#listen(table);
     return { table, caption, corner, heads, cells, weeks };
   }
 
   /** A page of months, quarters, years or decades: a grid with no heads, so the first Tab stop is a cell. */
-  #periods(unit: Period): Month {
-    const table = document.createElement('table');
+  #periods(unit: Period, kept?: HTMLTableElement): Month {
+    const table = kept ?? document.createElement('table');
+    table.replaceChildren();
     table.className = 'ir:ir-days ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink';
     table.setAttribute('role', 'grid');
     const body = document.createElement('tbody');
@@ -365,7 +369,7 @@ export class IrDayGrid extends IrBlock {
       line?.append(cell);
     }
     table.append(body);
-    this.#listen(table);
+    if (table !== kept) this.#listen(table);
     return { table, caption: undefined, corner: undefined, heads: [], cells, weeks: [] };
   }
 

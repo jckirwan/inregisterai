@@ -5,6 +5,6 @@
   "purpose": "Words tilted and repeated over all the room it is given, behind what they mark. It is decoration that a screen reader passes over, so say what it means in text too.",
   "aliases": ["water-mark", "tiled-mark", "draft-stamp"],
   "targets": { "web": "../../packages/web/src/blocks/watermark.ts" },
-  "control": "div",
+  "control": "self",
   "text": { "words": { "shape": "plain", "required": true, "purpose": "The mark, such as \"Draft\". Keep it short." } }
 }
