@@ -685,6 +685,8 @@ A site that follows a registry still loads only the blocks it was built with. A 
 
 It says what it left out and what it kept. Words, content, icons, images, brands and the runtime are kept whole. The shared list and `find` still hold every atom, and so does your registry.
 
+`generate` also draws each mix of three or more settings your pages give an atom, and keeps what it writes. Where it cannot, it keeps every class of that atom and says so.
+
 Name every block your own code places or draws in `keep`, even one a page also uses. `generate` cannot read the settings your code gives it, so without this a setting no page gives has no rules:
 
 ```json

@@ -198,6 +198,36 @@ describe('a site fixed at build time (0089)', () => {
     expect(lost).toEqual([]);
   });
 
+  test('keeps the classes of a mix of three settings that the list puts down to something else', () => {
+    // A card with three settings at once. The list is made to say each class that takes a setting takes one nobody gives.
+    site('three', { fixedAtBuild: true });
+    put('three/pages/contact.json', { ...CONTACT, composition: [{ use: 'region', props: { kind: 'main' }, slots: { body: [{ use: 'card', props: { emphasis: 'overlay', wash: 'accent', washedge: true }, slots: { body: [{ use: 'text', text: { text: word('intro') } }] } }] } }] });
+    const list = join(release, 'web', 'ir-atoms.needs.json');
+    const real = readFileSync(list, 'utf8');
+    const needs = JSON.parse(real) as ClassNeeds;
+    const card = needs.atoms['card'] as Record<string, string[]>;
+    const moved = Object.entries(card).flatMap(([key, names]) => (key === '' ? [] : names));
+    for (const key of Object.keys(card)) if (key !== '') delete card[key];
+    // No other atom may be what keeps them.
+    for (const atom of Object.values(needs.atoms) as Record<string, string[]>[]) for (const [key, names] of Object.entries(atom)) atom[key] = names.filter(name => !moved.includes(name));
+    card['zz-never'] = moved;
+    writeFileSync(list, JSON.stringify(needs));
+    try {
+      const ran = run(['generate', 'three', 'three-out']);
+      expect(ran.exitCode).toBe(0);
+    } finally {
+      writeFileSync(list, real);
+    }
+    const lean = read('three-out/web/ir-atoms.css').replaceAll('\\', '');
+    const html = renderPageToHtml({ definition: bundle('three-out') as never, page: 'contact-page', language: 'en' });
+    const written = new Set([...html.matchAll(/ class="([^"]*)"/g)].flatMap(match => (match[1] ?? '').split(/\s+/)));
+    const drawn = moved.filter(name => !needs.always.includes(name) && written.has(name) && read('release/web/ir-atoms.css').replaceAll('\\', '').includes(`.${name}`));
+    expect(drawn.length).toBeGreaterThan(0);
+    expect(drawn.filter(name => !lean.includes(`.${name}`))).toEqual([]);
+    // Drawn, and not kept whole: a class of the card that no mix of the site's writes is gone.
+    expect(moved.filter(name => !written.has(name) && !lean.includes(`.${name}`)).length).toBeGreaterThan(0);
+  });
+
   test('keeps what the site names in "keep", for an atom it places in code of its own', () => {
     expect(Object.keys(bundle('kept-out').entries)).toContain('slider');
     expect(read('kept-out/web/blocks.js')).toContain('/slider');
