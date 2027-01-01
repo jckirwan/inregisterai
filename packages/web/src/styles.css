@@ -3592,7 +3592,10 @@ ir-field-group[disabled='true'] .ir\:ir-tick-drawn[data-ir-disabled]:is(:checked
     background: var(--color-action);
     border-color: var(--color-action);
   }
-  /* The checkbox's tick: a turned corner, over the middle of the box, a little high since its weight is low. */
+  /*
+   * A tick: a turned corner over the middle of the box, a little high since its weight is low. It is drawn in the box's
+   * unticked surface, which every brand holds apart from the action colour, as the mixed bar shows.
+   */
   &[aria-checked='true'] > [data-at='box']::after {
     content: "";
     position: absolute;
@@ -3601,7 +3604,7 @@ ir-field-group[disabled='true'] .ir\:ir-tick-drawn[data-ir-disabled]:is(:checked
     inline-size: calc(var(--tick-size) * 0.3);
     block-size: calc(var(--tick-size) * 0.58);
     translate: -50% -50%;
-    border: solid var(--button-text);
+    border: solid var(--pick-surface);
     border-width: 0 var(--tick-mark-width) var(--tick-mark-width) 0;
     rotate: 45deg;
   }
