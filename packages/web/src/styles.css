@@ -966,7 +966,8 @@
     outline: var(--tier-border-width) solid var(--color-danger);
   }
   &:focus-visible {
-    outline: var(--ir-focus-width) solid var(--ir-focus-colour);
+    /* Worked out here: the box that draws it is not the focused element, so it has no --ir-focus-width of its own. */
+    outline: var(--focus-ring-width, var(--tier-border-width)) solid color-mix(in srgb, var(--focus-ring-color, var(--color-text)), var(--color-surface) var(--focus-ring-softness, 0%));
     outline-offset: var(--space-1);
   }
 }
@@ -5072,7 +5073,8 @@ nav > ir-row > ir-link > .ir-nav-item:hover {
 /* The focus ring round a card while something in it has focus. The control keeps its own ring. */
 @utility ir-card-ring {
   &:focus-within {
-    outline: var(--ir-focus-width) solid var(--ir-focus-colour);
+    /* Worked out here: the box that draws it is not the focused element, so it has no --ir-focus-width of its own. */
+    outline: var(--focus-ring-width, var(--tier-border-width)) solid color-mix(in srgb, var(--focus-ring-color, var(--color-text)), var(--color-surface) var(--focus-ring-softness, 0%));
     outline-offset: var(--space-1);
   }
 }
@@ -5090,7 +5092,8 @@ nav > ir-row > ir-link > .ir-nav-item:hover {
       inset: 0;
       pointer-events: none;
       opacity: 0;
-      background: radial-gradient(circle at 0 0, var(--color-action) 0 0.25rem, transparent 0.75rem) no-repeat;
+      /* The glow is at the layer's middle, so the layer is moved by halves to carry it along each edge, half of it inside. */
+      background: radial-gradient(circle at center, var(--color-action) 0 0.25rem, transparent 0.75rem) no-repeat;
       animation: ir-beam 2.4s linear 2;
     }
   }
@@ -5098,20 +5101,20 @@ nav > ir-row > ir-link > .ir-nav-item:hover {
 @keyframes ir-beam {
   0% {
     opacity: 1;
-    translate: 0 0;
+    translate: -50% -50%;
   }
   25% {
-    translate: 100% 0;
+    translate: 50% -50%;
   }
   50% {
-    translate: 100% 100%;
+    translate: 50% 50%;
   }
   75% {
-    translate: 0 100%;
+    translate: -50% 50%;
   }
   100% {
     opacity: 1;
-    translate: 0 0;
+    translate: -50% -50%;
   }
 }
 /* The plate or line slide-mark draws behind the chosen item. It sits under what the atom holds. */

@@ -13,7 +13,8 @@ const CONTROLS = 'button, a, input, select, textarea, [contenteditable]';
  *
  * Where the atom holds one block, such as a row, the blocks in that one are the ones it moves between.
  *
- * With `box`, another part is what scrolls: the atom is not made a strip, and `previous` and `next` work that part.
+ * With `box`, another part is what scrolls: the atom is not made a strip, and `previous`, `next`, `snap`, `drag` and `fade` work
+ * that part. A row there that wraps, with nothing in it that scrolls, is laid in one line so there is something to scroll.
  */
 export const behaviour: Behaviour = {
   name: 'scroll-strip',
@@ -39,8 +40,11 @@ export const behaviour: Behaviour = {
       if (boxId !== undefined) return;
       const items = context.items().map(item => item.element);
       const only = items.length === 1 ? items[0] : undefined;
-      if (only !== undefined && only.children.length > 1) only.style.flexWrap = 'nowrap';
-      element.style.overflowX = 'auto';
+      // A block's own classes are important, so what lays it as a strip is too.
+      if (only !== undefined && only.children.length > 1) only.style.setProperty('flex-wrap', 'nowrap', 'important');
+      // Each keeps its own width, or a row would squeeze them all into one view.
+      if (only !== undefined && only.children.length > 1) for (const block of blocks()) block.style.setProperty('flex-shrink', '0', 'important');
+      element.style.setProperty('overflow-x', 'auto', 'important');
       element.style.scrollSnapType = snap ? 'x mandatory' : '';
       for (const block of blocks()) block.style.scrollSnapAlign = snap ? 'start' : '';
     };
@@ -49,10 +53,24 @@ export const behaviour: Behaviour = {
       if (watched === undefined) return;
       const over = (one: Element): boolean => one.scrollWidth > one.clientWidth + 1;
       const found = over(watched) ? watched : ([...watched.querySelectorAll<HTMLElement>('*')].find(one => over(one) && /auto|scroll/.test(getComputedStyle(one).overflowX)) ?? watched);
-      if (found === strip) return;
-      strip.removeEventListener('scroll', mark);
-      strip = found;
-      strip.addEventListener('scroll', mark, { passive: true });
+      if (found === watched && !over(watched)) wrapped(watched);
+      if (found !== strip) {
+        hear(false);
+        strip = found;
+        hear(true);
+      }
+      strip.style.scrollSnapType = snap ? 'x mandatory' : '';
+      for (const block of [...strip.children] as HTMLElement[]) block.style.scrollSnapAlign = snap ? 'start' : '';
+    };
+    /** The named row this behaviour laid in one line, to give back when it goes. */
+    let laid: HTMLElement | undefined;
+    const wrapped = (row: HTMLElement): void => {
+      const style = getComputedStyle(row);
+      if (style.flexWrap !== 'wrap' || !style.flexDirection.startsWith('row')) return;
+      laid = row;
+      row.style.setProperty('flex-wrap', 'nowrap', 'important');
+      row.style.setProperty('overflow-x', 'auto', 'important');
+      for (const block of [...row.children] as HTMLElement[]) block.style.setProperty('flex-shrink', '0', 'important');
     };
     const mark = (): void => {
       if (boxId !== undefined) follow();
@@ -101,22 +119,23 @@ export const behaviour: Behaviour = {
       if (!from.dragged) {
         if (Math.abs(across) <= DRAG) return;
         from.dragged = true;
-        element.style.scrollSnapType = '';
-        element.setPointerCapture?.(event.pointerId);
+        strip.style.scrollSnapType = '';
+        strip.setPointerCapture?.(event.pointerId);
       }
-      element.scrollLeft = from.left - across;
+      strip.scrollLeft = from.left - across;
     };
     const swallow = (event: Event): void => {
       event.stopPropagation();
       event.preventDefault();
     };
     const onUp = (): void => {
-      element.removeEventListener('pointermove', onMove);
+      strip.removeEventListener('pointermove', onMove);
       if (from?.dragged === true) {
+        const pressed = strip;
         // The press that ends a drag is not a press on what is under it.
-        element.addEventListener('click', swallow, { capture: true, once: true });
-        setTimeout(() => element.removeEventListener('click', swallow, { capture: true }), 0);
-        element.style.scrollSnapType = snap ? 'x mandatory' : '';
+        pressed.addEventListener('click', swallow, { capture: true, once: true });
+        setTimeout(() => pressed.removeEventListener('click', swallow, { capture: true }), 0);
+        strip.style.scrollSnapType = snap ? 'x mandatory' : '';
       }
       from = undefined;
     };
@@ -124,13 +143,19 @@ export const behaviour: Behaviour = {
       if (!drag || previous === null || next === null || event.button !== 0 || event.pointerType !== 'mouse') return;
       if (event.target instanceof Element && event.target.closest(CONTROLS) !== null) return;
       event.preventDefault();
-      from = { x: event.clientX, left: element.scrollLeft, dragged: false };
-      element.addEventListener('pointermove', onMove);
+      from = { x: event.clientX, left: strip.scrollLeft, dragged: false };
+      strip.addEventListener('pointermove', onMove);
     };
-    strip.addEventListener('scroll', mark, { passive: true });
-    element.addEventListener('pointerdown', onDown);
-    element.addEventListener('pointerup', onUp);
-    element.addEventListener('pointercancel', onUp);
+    /** What scrolls is heard, and a mouse dragging on it. */
+    function hear(on: boolean): void {
+      const how = on ? 'addEventListener' : 'removeEventListener';
+      strip[how]('scroll', mark, { passive: true } as AddEventListenerOptions);
+      strip[how]('pointerdown', onDown as EventListener);
+      strip[how]('pointerup', onUp);
+      strip[how]('pointercancel', onUp);
+      if (!on) strip.removeEventListener('pointermove', onMove);
+    }
+    hear(true);
     const sized = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(mark);
     sized?.observe(element);
     const find = (): void => {
@@ -171,13 +196,14 @@ export const behaviour: Behaviour = {
         sized?.disconnect();
         previous?.removeEventListener('press', onPrevious);
         next?.removeEventListener('press', onNext);
-        strip.removeEventListener('scroll', mark);
-        element.removeEventListener('pointerdown', onDown);
-        element.removeEventListener('pointerup', onUp);
-        element.removeEventListener('pointercancel', onUp);
-        element.removeEventListener('pointermove', onMove);
+        hear(false);
         strip.style.maskImage = '';
-        element.style.scrollSnapType = '';
+        strip.style.scrollSnapType = '';
+        if (laid !== undefined) {
+          laid.style.removeProperty('flex-wrap');
+          laid.style.removeProperty('overflow-x');
+          for (const block of [...laid.children] as HTMLElement[]) block.style.removeProperty('flex-shrink');
+        }
       },
     };
   },
