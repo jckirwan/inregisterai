@@ -8,7 +8,8 @@ import type { Problem } from './problem.ts';
  * check knows such rules, and IR136 is the one code they raise.
  *
  * A card lists them in `together`. Each rule says: when `if` is given, `needs` must be given too, and `refuses` must not be.
- * `needs` may be a list, and then any one of them is enough. A rule with `unless` says nothing where that is met, or may be.
+ * `needs` may be a list, and then any one of them is enough. A rule with `unless` says nothing where that is met, or may be;
+ * a list there is met when every one of it is.
  * A setting is named alone (`"icon"`, given any value), with one value (`{ "look": "button" }`), or with a list of values,
  * any one of which meets it (`{ "grow": ["first", "last"] }`). A word of the card counts as a setting here. A setting left out
  * has no value, so `{ "look": "button" }` is not met by a use that leaves `look` to its default.
@@ -157,7 +158,7 @@ function fight(read: Read, rule: Together, maybe: (value: unknown) => boolean = 
 }
 
 /** Whether the rule's `unless` is met, or cannot be told before the page runs. */
-const excused = (read: Read, rule: Together, maybe?: (value: unknown) => boolean): boolean => rule.unless !== undefined && meets(read, rule.unless, maybe) !== false;
+const excused = (read: Read, rule: Together, maybe?: (value: unknown) => boolean): boolean => rule.unless !== undefined && alternatives(rule.unless).every(one => meets(read, one, maybe) !== false);
 
 /** One rule broken by one use. */
 interface Broken {
@@ -335,7 +336,7 @@ export function checkTogetherRules(card: BlockCard, out: Problem[]): void {
     const at = `${card.file}: together[${index}]`;
     if (typeof rule.why !== 'string' || rule.why.trim() === '') out.push(error('IR136', `Rule ${index + 1} of "together" on "${card.name}" does not say why.`, at, 'Give the rule a "why": one plain sentence a person reads when the check refuses a use.'));
     if (rule.needs === undefined && rule.refuses === undefined) out.push(error('IR136', `Rule ${index + 1} of "together" on "${card.name}" has no "needs" and no "refuses", so it holds nothing.`, at, 'Add "needs" or "refuses", or take the rule out.'));
-    const named = [rule.if, ...(rule.needs === undefined ? [] : alternatives(rule.needs)), rule.refuses, rule.unless];
+    const named = [rule.if, ...(rule.needs === undefined ? [] : alternatives(rule.needs)), rule.refuses, ...(rule.unless === undefined ? [] : alternatives(rule.unless))];
     for (const given of named) {
       if (given === undefined) continue;
       const { name, values } = parts(given);

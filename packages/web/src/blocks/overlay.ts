@@ -103,7 +103,7 @@ const CORNER_LOOK: Readonly<Record<Side, string>> = {
   top: 'ir:rounded-b-(--ir-corner)',
 };
 
-/** At the full step an overlay on any side fills the whole screen. */
+/** At the full step an overlay on any side fills the whole screen. With height fit it fills the width, as tall as what is in it. */
 const SIDE_FULL = 'ir:h-dvh ir:max-h-none ir:w-full';
 
 /** What the page behind a window is covered with: the brand's dimming, the brand's backdrop colour alone, or nothing (0184). */
@@ -426,7 +426,7 @@ export class IrOverlay extends IrBlock {
     const round = full ? '' : this.scaleStep('round', '');
     if (side !== undefined) {
       const float = this.flag('float') && !full;
-      const fit = this.scaleStep('height', '') === 'fit' && !full;
+      const fit = this.scaleStep('height', '') === 'fit';
       const corners = float ? (round === '' ? 'ir:rounded-ir-card' : `ir-round-${round}`) : round === '' ? '' : `ir-corner-${round} ${CORNER_LOOK[side]}`;
       const across = side === 'top' || side === 'bottom';
       let own = SIDE_SIZE[side];

@@ -138,7 +138,8 @@
     {
       "if": { "width": "full" },
       "refuses": "height",
-      "why": "An overlay at the full width already fills the whole screen, so a height step has nothing to set."
+      "unless": [{ "height": "fit" }, { "side": ["start", "end", "top", "bottom"] }],
+      "why": "An overlay at the full width already fills the whole screen, so a height step has nothing to set. Only fit on a side does: it is as tall as what is in it."
     },
     {
       "if": { "modal": false },

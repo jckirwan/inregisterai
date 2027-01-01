@@ -103,7 +103,8 @@ export class IrMeter extends IrBlock {
     this.paint(ringBlock(this, this.scaleStep('width', '')));
     const numbertone = this.scaleStep('numbertone', '');
     drawRing(this, meter, look as 'ring' | 'arc', fill, {
-      share,
+      // A ring of parts with no reading of its own has no mark across it.
+      share: sections.length > 0 && this.count('value') === undefined ? undefined : share,
       colour: this.#worst(value, min, max) ? 'var(--color-danger)' : tone === '' ? 'var(--ir-bar, var(--color-action))' : toneColour(tone),
       words,
       sections,

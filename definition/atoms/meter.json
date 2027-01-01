@@ -7,7 +7,7 @@
   "targets": { "web": "../../packages/web/src/blocks/meter.ts" },
   "control": "meter",
   "props": {
-    "value": "number",
+    "value?": "number",
     "min?": "number",
     "max?": "number",
     "low?": { "type": "number", "description": "Below this the reading counts as low." },
@@ -68,6 +68,7 @@
     }
   },
   "together": [
+    { "if": "label", "needs": ["value", "sections"], "why": "A meter shows a reading, or the parts of one." },
     {
       "if": "width",
       "needs": { "look": ["ring", "arc"] },

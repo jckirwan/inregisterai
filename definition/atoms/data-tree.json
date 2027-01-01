@@ -47,7 +47,8 @@
     "data?": {
       "type": "object",
       "values": {},
-      "description": "A JSON object, shown as a tree of its keys and values. Text of JSON works too."
+      "format": "json",
+      "description": "A JSON object, shown as a tree of its keys and values. It may be bound to text of JSON too."
     },
     "longrows?": {
       "type": "boolean",
