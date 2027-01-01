@@ -1,3 +1,7 @@
+import '../../web/src/server/dom.ts';
+import { registerOwnBlocks } from '../../../generated/web/registered.ts';
+import { renderPageToHtml } from '../../web/src/server/render-html.ts';
+import type { ClassNeeds } from '../../generate/src/fixed.ts';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -99,6 +103,7 @@ const read = (path: string): string => readFileSync(join(out, path), 'utf8');
 const bundle = (path: string) => JSON.parse(read(`${path}/web/definition.json`)) as { fixed?: boolean; entries: Record<string, Record<string, unknown>>; behaviours: Record<string, unknown>; helpers: Record<string, unknown>; formatters: Record<string, unknown> };
 const size = (text: string): number => gzipSync(text, { level: 9 }).length;
 let said = '';
+registerOwnBlocks();
 
 beforeAll(() => {
   const built = Bun.spawnSync(['bun', 'packages/release/src/cli.ts', release], { cwd: ROOT, stdout: 'pipe', stderr: 'pipe' });
@@ -150,7 +155,7 @@ describe('a site fixed at build time (0089)', () => {
     expect(read('lean-out/web/jsx.d.ts')).not.toContain('"ir-slider"');
   });
 
-  test('writes a stylesheet with the rules of those atoms, its release mark kept', () => {
+  test('writes a stylesheet with the rules of the settings those atoms are given, its release mark kept', () => {
     const full = read('release/web/ir-atoms.css');
     const lean = read('lean-out/web/ir-atoms.css');
     expect(lean).toContain('--ir-release');
@@ -161,7 +166,36 @@ describe('a site fixed at build time (0089)', () => {
     const loaded = [...read('lean-out/web/blocks.js').matchAll(/from '([^']+)'|import '([^']+)'/g)].map(match => match[1] ?? match[2] ?? '');
     const code = [...loaded.map(path => resolve(out, 'lean-out', 'web', path)), join(release, 'web', 'core.js')].map(file => readFileSync(file, 'utf8').replaceAll('\\', '')).join('\n');
     expect(gone.length).toBeGreaterThan(20);
-    for (const name of gone) expect(code.split(/[\s"'`]+/)).not.toContain(name.slice(1).replaceAll('\\', ''));
+    // A class the loaded code writes goes only where it takes a setting the site never gives (0221).
+    const needs = JSON.parse(read('release/web/ir-atoms.needs.json')) as ClassNeeds;
+    const atoms = loaded.flatMap(path => /\/([a-z-]+)\.js$/.exec(path)?.[1] ?? []);
+    expect(atoms).toContain('button');
+    const free = new Set([...needs.always, ...atoms.flatMap(atom => needs.atoms[atom]?.[''] ?? [])]);
+    const listed = new Set(atoms.flatMap(atom => Object.values(needs.atoms[atom] ?? {}).flat()));
+    const written = new Set(code.split(/[\s"'`]+/));
+    for (const name of gone.map(one => one.slice(1).replaceAll('\\', ''))) {
+      if (!written.has(name)) continue;
+      expect(free.has(name)).toBe(false);
+      expect(listed.has(name)).toBe(true);
+    }
+  });
+
+  test('no class on any of its pages lost its rule', () => {
+    const ruled = (css: string): Set<string> => new Set([...css.matchAll(/\.ir\\:(?:\\.|[\w-])+/g)].map(match => match[0].slice(1).replaceAll('\\', '')));
+    const full = ruled(read('release/web/ir-atoms.css'));
+    const lean = ruled(read('lean-out/web/ir-atoms.css'));
+    const definition = bundle('lean-out') as never;
+    const lost: string[] = [];
+    let seen = 0;
+    for (const page of ['home-page', 'contact-page']) {
+      const html = renderPageToHtml({ definition, page, language: 'en' });
+      for (const name of [...html.matchAll(/ class="([^"]*)"/g)].flatMap(match => (match[1] ?? '').replaceAll('&amp;', '&').replaceAll('&gt;', '>').split(/\s+/)).filter(one => full.has(one))) {
+        seen += 1;
+        if (!lean.has(name)) lost.push(name);
+      }
+    }
+    expect(seen).toBeGreaterThan(100);
+    expect(lost).toEqual([]);
   });
 
   test('keeps what the site names in "keep", for an atom it places in code of its own', () => {

@@ -680,12 +680,12 @@ A site that follows a registry still loads only the blocks it was built with. A 
 `generate` then writes:
 
 - `web/definition.json` with only the cards your pages reach;
-- `web/ir-atoms.css`, the release's stylesheet without the classes only other atoms write. Import it in place of the release's;
+- `web/ir-atoms.css`, the release's stylesheet with the rules of the atoms and settings your pages give, and no others ([0221](decisions/0221-a-fixed-site-ships-the-rules-of-the-settings-it-gives.md)). Import it in place of the release's;
 - `web/jsx.d.ts` with those atoms only, so `<ir-slider>` in React code fails the type check when no page uses it.
 
 It says what it left out and what it kept. Words, content, icons, images, brands and the runtime are kept whole. The shared list and `find` still hold every atom, and so does your registry.
 
-Name a block you place in code of your own, and on no page, in `keep`. In plain HTML nothing else can tell:
+Name every block your own code places or draws in `keep`, even one a page also uses. `generate` cannot read the settings your code gives it, so without this a setting no page gives has no rules:
 
 ```json
 { "fixedAtBuild": { "keep": ["slider"] } }

@@ -355,6 +355,12 @@ const written = {
   schemes: schemes.map(scheme => scheme.slice(0, -1)),
   atoms: Object.fromEntries(sorted(atoms).map(([name, parts]) => [name, Object.fromEntries(sorted(parts).map(([tag, part]) => [tag, partOf(name, tag, part)]))])),
 };
+/** Which settings each class needs, drawn in a process of its own, so that what the drawings hold on to is let go. */
+const classNeeds = (): string => {
+  const ran = Bun.spawnSync([process.execPath, join(import.meta.dir, 'needs.ts')], { stdout: 'pipe', stderr: 'inherit' });
+  if (!ran.success) throw new Error('The list of which settings each class needs could not be drawn.');
+  return ran.stdout.toString();
+};
 /** The files this writes. The cases need the first one to be there. */
 const files = async (): Promise<[string, string][]> => {
   const { savedHtmlCases, signatureCases, valuesHashCases, withCases } = await import('./cases.ts');
@@ -363,6 +369,8 @@ const files = async (): Promise<[string, string][]> => {
     ['saved-html-cases.json', `${JSON.stringify(savedHtmlCases(loadDefinition(join(ROOT, 'definition')), (block, language) => renderBlockToHtml({ definition: source, ...block, language })), null, 1)}\n`],
     ['signature-cases.json', `${JSON.stringify(signatureCases(), null, 1)}\n`],
     ['values-hash-cases.json', `${JSON.stringify(valuesHashCases(), null, 1)}\n`],
+    // For a site fixed at build time (0089, 0221).
+    ['needs.json', classNeeds()],
   ];
 };
 const FOLDER = join(ROOT, 'packages', 'generate', 'src');
