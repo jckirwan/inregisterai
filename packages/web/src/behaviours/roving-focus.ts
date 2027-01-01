@@ -1,4 +1,4 @@
-import { choicesOf, isOff, pageOf, text, truth, type Behaviour, type Item } from './behaviour.ts';
+import { choicesOf, isOff, pageOf, partAt, text, truth, type Behaviour, type Item } from './behaviour.ts';
 
 /** The chosen option of a list of options, which the Tab key goes to (the listbox pattern). */
 const isChosen = (item: Item): boolean => item.control.getAttribute('role') === 'option' && item.control.getAttribute('aria-selected') === 'true';
@@ -22,6 +22,9 @@ const ROWS = /^(article|group|listitem)$/;
  * keeps its own Tab stop and the arrows only move between them, passing over disabled ones. With `pageends` Page Up and Page
  * Down go to the first and last item. Moving onto a disabled item raises no `move`, so nothing disabled is chosen by it.
  *
+ * With `from`, a field such as a search over a menu, the down arrow in it goes to the first item shown and the up arrow to
+ * the last, and a character typed on an item goes back to the field.
+ *
  * When the item holding the stop goes from the list, the one now in its place takes it, and focus follows if it was there.
  */
 export const behaviour: Behaviour = {
@@ -34,6 +37,9 @@ export const behaviour: Behaviour = {
     let silent = false;
     let eachStop = false;
     let pageEnds = false;
+    /** The field whose up and down arrows go into the items. */
+    let field: HTMLElement | undefined;
+    const shown = (items: readonly Item[]): Item[] => items.filter(item => item.element.closest('[hidden]') === null);
     const itemsNow = (): Item[] => {
       const choices = choicesOf(context);
       return choices.length > 0 ? choices : context.items().filter(item => ROWS.test(item.control.getAttribute('role') ?? ''));
@@ -55,9 +61,12 @@ export const behaviour: Behaviour = {
     };
     const onKey = (event: KeyboardEvent): void => {
       if (event.altKey || event.ctrlKey || event.metaKey) return;
-      const items = itemsNow();
+      // With a field over them, what its filter hid is not moved to.
+      const items = field === undefined ? itemsNow() : shown(itemsNow());
       const from = items.findIndex(item => item.control === event.target);
       if (from < 0) return;
+      // A character typed on an item is typed into the field, which takes the focus before the browser types it.
+      if (field !== undefined && event.key.length === 1 && event.key !== ' ') return field.focus();
       const last = items.length - 1;
       const backwards = context.rightToLeft();
       const across = orientation !== 'vertical';
@@ -94,6 +103,18 @@ export const behaviour: Behaviour = {
       if (!silent && !isOff(item)) context.raise('move', { key: item.key, index: next + 1 });
     };
     element.addEventListener('keydown', onKey);
+    const onField = (event: Event): void => {
+      const { key, altKey, ctrlKey, metaKey, shiftKey, defaultPrevented } = event as KeyboardEvent;
+      if (defaultPrevented || altKey || ctrlKey || metaKey || shiftKey || (key !== 'ArrowDown' && key !== 'ArrowUp')) return;
+      const items = shown(itemsNow());
+      const item = items[key === 'ArrowDown' ? 0 : items.length - 1];
+      if (item === undefined) return;
+      event.preventDefault();
+      moved = item.key;
+      apply(itemsNow());
+      item.control.focus();
+      if (!silent && !isOff(item)) context.raise('move', { key: item.key, index: items.indexOf(item) + 1 });
+    };
     /** The key of the item that last had focus, so focus can follow when that item goes. */
     let focusedKey: string | undefined;
     const onFocus = (event: FocusEvent): void => {
@@ -135,8 +156,16 @@ export const behaviour: Behaviour = {
         eachStop = truth(reads['eachstop']);
         pageEnds = truth(reads['pageends']);
         apply(itemsNow());
+        const over = partAt(element, reads['from']);
+        const input = over === null ? undefined : context.controlOf(over);
+        if (input !== field) {
+          field?.removeEventListener('keydown', onField);
+          input?.addEventListener('keydown', onField);
+          field = input;
+        }
       },
       detach() {
+        field?.removeEventListener('keydown', onField);
         element.removeEventListener('keydown', onKey);
         element.removeEventListener('focusin', onFocus);
         element.removeEventListener('focusout', onLeave);

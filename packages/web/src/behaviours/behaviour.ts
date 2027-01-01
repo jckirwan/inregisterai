@@ -38,6 +38,8 @@ export interface BehaviourContext {
   controlOf(element: HTMLElement): HTMLElement;
   /** The atom's items, in page order, for a behaviour whose card says `items`. */
   items(): readonly Item[];
+  /** The element a list gave this key, at any depth inside the atom, such as one in a `columns` inside a box. */
+  keyed?(key: string): HTMLElement | undefined;
   /** The cells of the atom's control when it is a table, row by row, the header row first (#229). None for any other control. */
   cells(): readonly (readonly HTMLTableCellElement[])[];
   /**
@@ -68,6 +70,8 @@ export interface Attached {
   itemsChanged?(change: ItemsChange): void;
   /** Called before `detach` when the atom left the page while the page stays, so what was owed to a person is still done. */
   leaving?(): void;
+  /** Called before any behaviour's `leaving`, by one that holds the rest of the page out of reach, so focus can go back there. */
+  release?(): void;
   detach(): void;
 }
 
@@ -245,6 +249,11 @@ export function choicesOf(context: Pick<BehaviourContext, 'items' | 'controlOf'>
     if (isInlineMenu(item.element)) return inlineChoices(context, item.element, item.key, hidden);
     if (item.element.localName !== 'ir-option-group') {
       if (isChoice(item.control)) return [item];
+      // A disclosure's choice is its header, whether it is drawn as a summary or as a button in a heading.
+      if (item.element.localName === 'ir-disclosure') {
+        const header = item.element.querySelector<HTMLElement>(':scope > * > summary, :scope > * > * > button');
+        return header === null ? [] : [{ element: item.element, control: header, key: item.key }];
+      }
       // A button or link with a tooltip stands in a row drawn to fit it: the one control in that row is the choice (0199).
       if (item.element.localName !== 'ir-row' || !item.element.hasAttribute('fit')) return [];
       const [one, more] = [...item.element.querySelectorAll<HTMLElement>('ir-button, ir-link')];

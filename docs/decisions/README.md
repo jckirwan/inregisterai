@@ -211,6 +211,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0219](0219-a-rule-that-names-the-products-own-needs-no-mark.md) | A rule that names one of the product's own classes needs no mark | Components |
 | [0220](0220-a-site-says-where-each-screen-step-starts.md) | Proposed: a site says where each screen step starts | State, UI config and brand |
 | [0221](0221-a-fixed-site-ships-the-rules-of-the-settings-it-gives.md) | Proposed: a site fixed at build time ships the rules of the settings it gives. Replaces part of 0089 | Components: atoms |
+| [0243](0243-keys-focus-and-a-bar-that-holds-once-passed.md) | Proposed: keys alone inside a part, a toolbar's first stop, a radio let go, a turn held with a peek, focus that only comes in, and a bar held once passed | Components: atoms, behaviours |
 
 ## Status
 

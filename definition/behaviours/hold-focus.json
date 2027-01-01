@@ -1,7 +1,7 @@
 {
   "name": "hold-focus",
   "kind": "behaviour",
-  "purpose": "A press with a mouse, pen or finger on the button leaves focus in the part it points at, with the caret where it was, such as a button that shows a password inside its field. A press by key leaves focus on the button.",
+  "purpose": "A press with a mouse, pen or finger on the button leaves focus in the part it points at, with the caret where it was, such as a button that shows a password inside its field. A press by key leaves focus on the button. With move, any press, by key too, takes focus to the part, such as a button that goes to a list further down.",
   "aliases": [
     "keep-focus-on-press",
     "no-focus-steal"
@@ -18,6 +18,10 @@
       "type": "handle",
       "required": true,
       "description": "The part that keeps or takes focus, as @handle.name."
+    },
+    "move": {
+      "type": "boolean",
+      "description": "With true every press, by key too, takes focus to the first thing to press in the part, or to the part when it holds nothing to press."
     }
   },
   "wcag": [

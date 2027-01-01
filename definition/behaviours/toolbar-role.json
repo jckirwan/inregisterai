@@ -10,7 +10,8 @@
     "labelledby": { "type": "handle", "description": "The part that names the toolbar, as @handle.name. Give label or labelledby." },
     "orientation": { "type": "string", "enum": ["horizontal", "vertical", "both"], "description": "Which way the controls run, and which arrows move. With both, all four arrows move. Left out, horizontal." },
     "wrap": { "type": "boolean", "description": "Whether moving past an end goes round to the other. Left out, it does." },
-    "current": { "type": "handle", "description": "The part that holds the Tab stop until a person moves, as @handle.name. Left out, the first control." }
+    "current": { "type": "handle", "description": "The part that holds the Tab stop until a person moves, as @handle.name. Left out, the first control." },
+    "first": { "type": "string", "description": "The key of the item that holds the Tab stop until a person moves: its key from a list, else its place from 1, such as \"2\". For a page that fills a toolbar by a slot, which has no handle on the part. current wins over it." }
   },
   "aria": { "control": ["role", "aria-label", "aria-labelledby", "aria-orientation"], "items": ["role", "tabindex"] },
   "focus": "To the control the arrow key, Home or End points at.",

@@ -17,6 +17,10 @@
     "back": {
       "type": "handle",
       "description": "The part focus goes to when active turns false, as @handle.name, in place of the control that had it before."
+    },
+    "giveback": {
+      "type": "boolean",
+      "description": "With false focus is never put back: with into, a part takes focus as it opens and that is all. Left out, focus goes back."
     }
   },
   "focus": "Into the atom when active turns true and into is set; back to the control that had it before, when active turns false.",

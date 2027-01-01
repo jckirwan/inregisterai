@@ -405,10 +405,12 @@ function checkByItself(visit: Visit, use: BehaviourUse, here: string, out: Probl
 const HELD = new Set(['Mod', 'Control', 'Alt', 'Meta', 'Shift']);
 
 /** The keys of a `shortcut`, as the web target reads them: held keys, one of them more than Shift, then one key. */
-function isShortcut(keys: string): boolean {
+function isShortcut(keys: string, within: boolean): boolean {
   const parts = keys.split('+');
   const key = parts.pop() ?? '';
-  return key !== '' && !HELD.has(key) && parts.every(part => HELD.has(part)) && (/^F(?:[1-9]|1[0-2])$/.test(key) || parts.some(part => part !== 'Shift'));
+  // Inside a part that has focus, one character or a key that moves may stand alone: it is heard nowhere else (2.1.4).
+  const alone = within && parts.length === 0 && ((key.length === 1 && key !== ' ') || /^(?:Arrow(?:Left|Right|Up|Down)|Home|End|Page(?:Up|Down))$/.test(key));
+  return key !== '' && !HELD.has(key) && parts.every(part => HELD.has(part)) && (alone || /^F(?:[1-9]|1[0-2])$/.test(key) || parts.some(part => part !== 'Shift'));
 }
 
 /** IR151 and IR155: what a use gives a behaviour, against what its card reads. */
@@ -457,7 +459,7 @@ function checkFit(visit: Visit, atom: BlockCard, use: BehaviourUse, behaviour: B
     }
     const kind = typeof value;
     const fits = read.type === 'list' ? Array.isArray(value) && value.every(one => typeof one === 'string') : read.type === 'string' ? kind === 'string' && (read.enum === undefined || read.enum.includes(value as string)) : kind === read.type;
-    if (fits && behaviour.name === 'shortcut' && name === 'keys' && !isShortcut(value as string)) out.push(error('IR159', `"${card.name}" gives "shortcut" the keys "${String(value)}", which do not hold Mod, Control, Alt or Meta with one other key. A key on its own would press the button while a person types or speaks.`, at, 'Write one of Mod, Control, Alt or Meta, then "+" and the key, such as "Mod+K", or a function key such as "F8". Mod is Control, or Command on a Mac.'));
+    if (fits && behaviour.name === 'shortcut' && name === 'keys' && !isShortcut(value as string, given['within'] !== undefined)) out.push(error('IR159', `"${card.name}" gives "shortcut" the keys "${String(value)}", which do not hold Mod, Control, Alt or Meta with one other key. A key on its own would press the button while a person types or speaks.`, at, 'Write one of Mod, Control, Alt or Meta, then "+" and the key, such as "Mod+K", or a function key such as "F8". Mod is Control, or Command on a Mac. One character, or an arrow, may stand alone with "within", which hears it only while focus is inside that part.'));
     if (!fits) out.push(error('IR151', `"${card.name}" gives "${behaviour.name}" ${JSON.stringify(value)} as "${name}", which does not fit.`, at, read.enum !== undefined ? `Use one of ${quoteList(read.enum)}.` : `Give a ${read.type}, or bind it.`));
   }
   void node;

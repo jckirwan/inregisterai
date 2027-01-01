@@ -72,6 +72,7 @@ export const behaviour: Behaviour = {
           release();
         }
       },
+      release,
       detach() {
         element.removeEventListener('keydown', onKey);
         release();
