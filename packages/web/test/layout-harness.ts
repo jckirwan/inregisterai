@@ -22,7 +22,7 @@ export interface Drawn {
   readonly problems: readonly string[];
 }
 
-export function layoutHarness(): { open(composition: readonly object[], options?: { width?: number; height?: number; rtl?: boolean; motion?: boolean; touch?: boolean }): Promise<Drawn>; errors: string[] } {
+export function layoutHarness(): { open(composition: readonly object[], options?: { width?: number; height?: number; rtl?: boolean; motion?: boolean; touch?: boolean; cards?: readonly { name: string }[] }): Promise<Drawn>; errors: string[] } {
   let browser: Browser;
   let server: ReturnType<typeof Bun.serve>;
   let out: string;
@@ -64,6 +64,7 @@ export function layoutHarness(): { open(composition: readonly object[], options?
       const copy = join(beside, 'definition');
       cpSync(join(ROOT, 'definition'), copy, { recursive: true });
       for (const folder of ['recipes', 'registered', 'packages']) symlinkSync(join(ROOT, folder), join(beside, folder));
+      for (const card of options.cards ?? []) writeFileSync(join(copy, 'compositions', `${card.name}.json`), JSON.stringify(card));
       writeFileSync(join(copy, 'pages', 'layout-page.json'), JSON.stringify({ name: 'layout-page', level: 'page', route: '/layout', purpose: 'Test page.', frame: 'plain', composition }));
       const definition = loadDefinition(copy);
       const problems = check(definition).map(one => `${one.code}: ${one.message}`);

@@ -24,7 +24,7 @@ test('lists the headings of the content beside it, and goes to one', async () =>
 });
 
 test('with entries and no content it is the list it was', async () => {
-  const { page } = await open([{ 'page-contents': { label: 'On this page', entries: [{ to: '#a', label: 'A part' }] } }]);
+  const { page } = await open([{ 'page-contents': { label: 'On this page', entries: [{ to: '\\#a', label: 'A part' }] } }]);
   expect(await page.locator('main ir-link').evaluateAll(all => all.map(one => one.getAttribute('label')))).toEqual(['A part']);
   expect(await page.locator('main ir-columns').count()).toBe(0);
   await page.close();
