@@ -460,16 +460,20 @@ const visitorsLeft = (options: RenderPageOptions): number => departuresIn(option
 async function inTurns(drawing: Drawing): Promise<void> {
   const { turns = [] } = drawing;
   drawing.turns = undefined;
+  // Those that wait for something do not hold up the others.
+  const waiting: Promise<unknown>[] = [];
   for (const draw of turns) {
     await nextTurn();
     if (drawing.gone === true) return;
     try {
-      drawingWith(drawing.source, draw, drawing.page);
+      const wait = drawingWith(drawing.source, draw, drawing.page);
+      if (wait !== undefined) waiting.push(wait.catch((error: unknown) => reportError(error)));
     } catch (error) {
       // One that fails leaves what the server drew, and the others still draw.
       reportError(error);
     }
   }
+  await Promise.all(waiting);
 }
 
 /** Draws a page that was waking, now, with what is known by then. */
@@ -647,6 +651,8 @@ export function drawNow(target: HTMLElement, options: RenderPageOptions, drew?: 
       following.get(held.drawing)?.();
       // Taking its nodes off fires `blur`, and the old page must not be walked for it.
       mounted.delete(target);
+      // Nothing of it is shown again, so what it had still to draw is left.
+      held.drawing.gone = true;
     }
     // What a server drew is all there already, and what was typed on it goes back into fields that must be there.
     const inSteps = options.inSteps === true && foreign === undefined && startsAtTop();

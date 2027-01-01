@@ -18,7 +18,7 @@ import type { MessageFor } from '../contract/judge.ts';
 import { keepScheme } from './part-scheme.ts';
 import { ownValue } from '../own.ts';
 import type { ActionRef, CompositionNode, MotionStep, OnRef, OnSteps } from '@inregister/definition';
-import { drawEarly, holdDraws } from '../blocks/early.ts';
+import { drawEarly, holdDraws, type Turn } from '../blocks/early.ts';
 import { FIRST_ROWS, held as longRows, loadWindowed } from '../blocks/windowed-load.ts';
 import type { Rows, Strip } from '../blocks/windowed.ts';
 import { arrange } from './arrange.ts';
@@ -102,7 +102,7 @@ export interface Drawing {
   /** While a long page is drawn in steps: how far this step goes (0121). */
   steps?: Steps | undefined;
   /** While a page a server drew wakes: the draws of its slow blocks, each for a turn of its own once the page is taken over. */
-  turns?: (() => void)[] | undefined;
+  turns?: Turn[] | undefined;
   /** Some list on this page mounts only the rows near what is seen (0213), so what atoms hold is told where it stands. */
   windowed?: boolean;
   /** While a block that places what it holds is brought up to date: the nodes that went, taken out once it has (issue 362). */
