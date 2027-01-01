@@ -1,6 +1,6 @@
 /** The numbers of a plot (0180), with no page and no words: what each series holds, where its stacks start and the scale of an axis. */
 
-export const KINDS = ['bar', 'line', 'area', 'point'] as const;
+export const KINDS = ['bar', 'line', 'area', 'point', 'mark'] as const;
 export type MarkKind = (typeof KINDS)[number];
 
 /** One series as the page writes it: the field its values are in, and how they are drawn. */
@@ -27,6 +27,10 @@ export interface Series {
   readonly thin?: boolean | undefined;
   /** The data colour of a bar that fell below where it started. Such a bar is hollow too. */
   readonly fall?: number | undefined;
+  /** A falling bar is filled and hatched, not hollow. The hatch then says it fell, so the series takes no pattern of its own. */
+  readonly hatched?: boolean | undefined;
+  /** A narrow bar over the other bars, in the middle of their room. */
+  readonly narrow?: boolean | undefined;
 }
 
 export type Row = Readonly<Record<string, unknown>>;
@@ -75,6 +79,8 @@ export function seriesOf(value: unknown): readonly Series[] {
         dash: item['dash'] === 'solid' || item['dash'] === 'dashed' || item['dash'] === 'dotted' ? item['dash'] : undefined,
         thin: item['thin'] === true,
         fall: /^data-([1-8])$/.test(text(item['fall'])) ? Number(text(item['fall']).slice(5)) : undefined,
+        hatched: item['fallfill'] === 'hatched' && text(item['fall']) !== '',
+        narrow: item['narrow'] === true,
       };
     });
 }

@@ -42,7 +42,7 @@ export function radar(given: PlotGiven): Drawing {
   const cx = width / 2;
   const cy = height / 2;
   const room = Math.min(Math.max(0, ...labels.map(label => wide(label, em))), width / 4);
-  const outer = Math.max(Math.min(width / 2 - room - em / 2, height / 2 - em * 1.8), 1);
+  const outer = Math.max(Math.min(width / 2 - room - em, height / 2 - em * 1.8), 1);
   const count = Math.max(rows.length, 1);
   const at = (row: number, radius: number): readonly [number, number] => {
     const [x, y] = onCircle(cx, cy, radius, row / count);
@@ -77,7 +77,7 @@ export function radar(given: PlotGiven): Drawing {
       if (given.values !== undefined) parts.push(words(each.spot[0], each.spot[1] - em * 0.9, 'middle', given.write(each.value, one.axis), INK));
     }
   });
-  if (rows.length > 0) for (const mark of scale.marks) parts.push(words(cx + 3, cy - radius(mark), 'start', given.write(mark, 'start')));
+  if (rows.length > 0) for (const mark of scale.marks) parts.push(words(cx + 3, cy - radius(mark) + em * 0.6, 'start', given.write(mark, 'start')));
   const spots = rows.map((_, row) => {
     const [x, y] = at(row, outer * 0.75);
     return { x, y };
@@ -101,7 +101,9 @@ export function radial(given: PlotGiven): Drawing {
   const scale = scaleOf(low, high, given.min, given.max);
   const cx = width / 2;
   const cy = height / 2;
-  const outer = Math.max(Math.min(width, height) / 2 - (across ? 2 : em * 1.8), 1);
+  // Round the outside, the names need room at the sides as well as above and below.
+  const room = across ? 0 : Math.min(Math.max(0, ...labels.map(label => wide(label, em))), width / 4);
+  const outer = Math.max(across ? Math.min(width, height) / 2 - 2 : Math.min(width / 2 - room - em, height / 2 - em * 1.8), 1);
   const slots = [...new Set(series.flatMap((one, index) => (one.value === '' ? [] : [one.stack === '' ? `${index}` : one.stack])))];
   const count = Math.max(rows.length, 1);
   const side = (x: number): number => (rtl ? round(width - x) : round(x));
@@ -127,7 +129,7 @@ export function radial(given: PlotGiven): Drawing {
         const [start, end] = [from * sweep, to * sweep];
         if (end - start <= 0) return;
         const inside = far - thick;
-        d = `${arcPath(cx, cy, far, start, end)}L${onCircle(cx, cy, inside, end).join(' ')}A${inside} ${inside} 0 0 0 ${onCircle(cx, cy, inside, start).join(' ')}Z`;
+        d = `${arcPath(cx, cy, far, start, end)}L${onCircle(cx, cy, inside, end).join(' ')}A${inside} ${inside} 0 ${end - start > 0.5 ? 1 : 0} 0 ${onCircle(cx, cy, inside, start).join(' ')}Z`;
       } else {
         const each = 1 / count;
         const wideness = (each * 0.8) / slots.length;

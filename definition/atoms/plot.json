@@ -59,7 +59,10 @@
         "type": "object",
         "properties": {
           "value": { "type": "string", "description": "The field in each row that holds this series' figure." },
-          "kind": { "enum": ["bar", "line", "area", "point"], "description": "How it is drawn. A bar, unless said." },
+          "kind": {
+            "enum": ["bar", "line", "area", "point", "mark"],
+            "description": "How it is drawn. A bar, unless said. A mark is a short line across the row at the figure, such as a target."
+          },
           "fill": {
             "enum": ["data-1", "data-2", "data-3", "data-4", "data-5", "data-6", "data-7", "data-8"],
             "description": "Its data colour. Left out, the series take them in turn."
@@ -90,7 +93,15 @@
           },
           "fall": {
             "enum": ["data-1", "data-2", "data-3", "data-4", "data-5", "data-6", "data-7", "data-8"],
-            "description": "The data colour of a bar that ends below where it starts. Such a bar is hollow too."
+            "description": "The data colour of a bar that ends below where it starts. Such a bar is hollow too, unless fallfill says hatched. A thin one is a solid line, and one stacked with a bar falls when that bar does."
+          },
+          "fallfill": {
+            "enum": ["hollow", "hatched"],
+            "description": "How a bar that fell is filled: hollow, the default, or solid with a hatch. With hatched the bar that rose is plain."
+          },
+          "narrow": {
+            "type": "boolean",
+            "description": "A narrow bar over the other bars, in the middle of their room, such as the measured value of a bullet chart."
           }
         },
         "required": ["value"]
@@ -170,6 +181,11 @@
     },
     "endscale?": { "enum": ["even", "log"], "description": "How the end axis is divided." },
     "barwidth?": { "enum": ["thin", "regular", "wide"], "description": "How much of a row's room its bars take." },
+    "barfill?": {
+      "enum": ["solid", "soft"],
+      "description": "With soft, plain bars that lie across are a light tint with a line round them. Each row's name is written where it starts and its figure where it ends, as in a list."
+    },
+    "rowheight?": "scale:space",
     "round?": "scale:radius",
     "grid?": {
       "enum": ["value", "rows", "both", "none"],
@@ -202,7 +218,7 @@
     "keyalign?": { "enum": ["start", "center", "end"], "description": "Which side the key stands to." },
     "nokey?": {
       "type": "boolean",
-      "description": "Leaves out the key of a grid of cells, whose lines are named beside them."
+      "description": "Leaves out the key of a grid of cells, whose lines are named beside them, or of a plot on axes with one series. With more series there the key stays."
     },
     "note?": {
       "enum": ["line", "list"],
@@ -222,8 +238,8 @@
     },
     "cellgap?": { "enum": ["none", "small", "regular"], "description": "The room between cells." },
     "shade?": {
-      "enum": ["size", "tint"],
-      "description": "A larger figure is a larger and fuller cell, or, with tint, a fuller cell of the same size with its figure written in it."
+      "enum": ["size", "tint", "bands"],
+      "description": "A larger figure is a larger and fuller cell. With tint, a fuller cell of the same size with its figure written in it. With bands, a cell of the same size with the pattern and strength of its band, which the key says. Every line of the grid then takes the first series' colour."
     },
     "shape?": {
       "type": "string",
@@ -239,6 +255,46 @@
     }
   },
   "together": [
+    {
+      "if": "barfill",
+      "refuses": {
+        "look": [
+          "pie",
+          "donut",
+          "cells",
+          "radar",
+          "radial",
+          "funnel",
+          "pyramid",
+          "tree",
+          "waffle",
+          "map",
+          "flows",
+          "sunburst"
+        ]
+      },
+      "why": "It is about axes, and this look has none."
+    },
+    {
+      "if": "rowheight",
+      "refuses": {
+        "look": [
+          "pie",
+          "donut",
+          "cells",
+          "radar",
+          "radial",
+          "funnel",
+          "pyramid",
+          "tree",
+          "waffle",
+          "map",
+          "flows",
+          "sunburst"
+        ]
+      },
+      "why": "It is about axes, and this look has none."
+    },
     {
       "if": "lines",
       "refuses": {
@@ -506,7 +562,21 @@
     { "if": "zoom", "refuses": "bare", "why": "A bare plot has no room for buttons or a note of what is shown." },
     { "if": "xmin", "needs": { "xkind": "number" }, "why": "Only a number axis has ends to set." },
     { "if": "xmax", "needs": { "xkind": "number" }, "why": "Only a number axis has ends to set." },
-    { "if": "nokey", "needs": { "look": "cells" }, "why": "Only a grid has cells." },
+    {
+      "if": "nokey",
+      "refuses": {
+        "look": ["pie", "donut", "radar", "radial", "funnel", "pyramid", "tree", "waffle", "map", "flows", "sunburst"]
+      },
+      "why": "Only a grid and a plot on axes can do without their key."
+    },
+    { "if": { "barfill": "soft" }, "needs": "across", "why": "Only bars that lie across are read as a list." },
+    {
+      "if": { "barfill": "soft" },
+      "needs": { "valueplace": "inside" },
+      "why": "A light bar is read by the words written in it."
+    },
+    { "if": "rowheight", "needs": "across", "why": "Only a plot that lies across has rows one under the other." },
+    { "if": "rowheight", "refuses": "minheight", "why": "Each says how tall the plot is." },
     { "if": "cellsize", "needs": { "look": "cells" }, "why": "Only a grid has cells." },
     { "if": "cellgap", "needs": { "look": "cells" }, "why": "Only a grid has cells." },
     { "if": "shade", "needs": { "look": "cells" }, "why": "Only a grid has cells." },
