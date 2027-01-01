@@ -7,7 +7,6 @@
   "attachesTo": ["input"],
   "reads": {
     "part": { "type": "handle", "required": true, "description": "The part shown more or less of, as @handle.name." },
-    "onpicture": { "type": "boolean", "description": "The slider lies over the pictures, as the last thing in the layer's fill, and its line and knob are drawn on the divider." },
     "onpicture": { "type": "boolean", "description": "The slider lies over the pictures, as the last thing in the layer's fill, and its line and knob are drawn on the divider." }
   },
   "wcag": [
