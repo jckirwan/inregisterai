@@ -6,6 +6,10 @@
   "aliases": ["searchable-listbox", "country-picker", "combobox-button"],
   "props": {
     "name": { "type": "string", "description": "The name the typed search words are held under." },
+    "value?": {
+      "type": "string",
+      "description": "The value of the option picked from the start: the button says its words, the list opens at it, and the search field stays empty."
+    },
     "disabled?": { "type": "boolean", "description": "The button cannot be pressed, and says why in its reason." }
   },
   "text": {
@@ -20,6 +24,7 @@
   "events": { "change": { "value": "string" } },
   "local": {
     "open": { "shape": "boolean", "start": false, "purpose": "Whether the panel is shown." },
+    "value": { "shape": "string", "start": "", "purpose": "The value of the option a person chose." },
     "words": { "shape": "string", "start": "", "purpose": "The words of the chosen option, shown on the button." },
     "typed": { "shape": "string", "start": "", "purpose": "The words in the search field." }
   },
@@ -71,10 +76,25 @@
                     "gap": 0,
                     "behaviours": [
                       { "filter": { "typed": "@local.typed", "description": true } },
-                      { "active-descendant": { "field": "@handle.search", "open": "@local.open", "stays": true } }
+                      {
+                        "active-descendant": {
+                          "field": "@handle.search",
+                          "open": "@local.open",
+                          "stays": true,
+                          "picked": { "@local.value": "or", "else": "@props.value" }
+                        }
+                      }
                     ],
+                    "on named": { "set": { "local.words": "@event.words" } },
                     "on take": [
-                      { "set": { "local.words": "@event.words", "local.open": false, "local.typed": "" } },
+                      {
+                        "set": {
+                          "local.value": "@event.value",
+                          "local.words": "@event.words",
+                          "local.open": false,
+                          "local.typed": ""
+                        }
+                      },
                       { "raise": { "change": { "value": "@event.value" } } }
                     ],
                     "children": [{ "outlet": "options" }]

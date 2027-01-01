@@ -47,6 +47,9 @@ const valueOf = (item: Item): string => item.element.getAttribute('value') ?? wo
  * Options no other behaviour lists are listed by this one: shown, and the chosen one, the value of `chosen` or else the one
  * whose words are in the field, is marked, so the list opens at it.
  *
+ * With `picked`, the choice with that value is the chosen one from the start and the field is left empty, as a search field
+ * over a list is. It raises `named` with the choice's `words` once the choice is there, so a button can say them.
+ *
  * With `multiple`, taking a choice ticks or unticks it, the list stays open and the field keeps what was typed; `take` says
  * every chosen value, and `aria-selected` says which are chosen. With `sends` each chosen value also goes with the field's form.
  * With `value` the field starts with that choice's words. With `tabtakes`, Tab takes the active choice on its way out.
@@ -84,12 +87,16 @@ export const behaviour: Behaviour = {
     /** The choice the field starts with (`value`), and the one already put in it, so it goes in once. */
     let starts = '';
     let started = '';
+    /** The value picked from the start, for a field that only searches (`picked`), and the one already named. */
+    let pick = '';
+    let named = '';
     /** With `multiple`, the name every chosen value is sent under (`sends`), each as a hidden field beside the one typed in. */
     let sends = '';
     let sent: HTMLInputElement[] = [];
     /** The choice the list opens at: a chosen one, when one is shown. */
     const isChosen = (item: Item): boolean => {
       if (multiple) return picked.includes(valueOf(item));
+      if (pick !== '') return valueOf(item) === pick;
       if (given.length > 0) return given[0] === valueOf(item);
       const words = typedWords(field);
       return words !== '' && wordsOf(item) === words;
@@ -129,7 +136,7 @@ export const behaviour: Behaviour = {
         // With several choices, selected says which are chosen, and the active one is marked for the eye apart from that.
         const taken = multiple && picked.includes(valueOf(item));
         setAttr(item.control, 'aria-selected', String(multiple ? taken : item.control === active));
-        setAttr(item.element, 'data-ir-picked', multiple ? String(taken) : undefined);
+        setAttr(item.element, 'data-ir-picked', multiple ? String(taken) : pick !== '' && valueOf(item) === pick ? 'true' : undefined);
         setAttr(item.element, 'data-ir-active', multiple && item.control === active ? '' : undefined);
       }
       if (field !== null) setAttr(field, 'aria-activedescendant', active?.id || undefined);
@@ -150,7 +157,7 @@ export const behaviour: Behaviour = {
       if (!focused && !(stays && showFirst && shown())) return;
       const choices = shownItems();
       // Without focus the page is not scrolled to the list.
-      if (first ? active !== (choices[0]?.control ?? null) : !choices.some(item => item.control === active)) activate(choices[0], focused);
+      if (first ? active !== (choices[0]?.control ?? null) : !choices.some(item => item.control === active)) activate((pick !== '' && !typing ? chosenIn(choices) : undefined) ?? choices[0], focused);
     };
     const ask = (wanted: boolean): void => void context.raise('open', { open: wanted });
     const settle = (words: string): void => {
@@ -338,6 +345,14 @@ export const behaviour: Behaviour = {
           if (field.value === '') field.value = wordsOf(first);
         }
       }
+      // The words of the pick, once its choice is there, for a button that shows them.
+      if (pick !== named) {
+        const found = listedIn(context).find(item => valueOf(item) === pick);
+        if (found !== undefined) {
+          named = pick;
+          context.raise('named', { value: pick, words: wordsOf(found) });
+        }
+      }
       mark();
       ready();
       // As the list opens, it is scrolled to the chosen one.
@@ -363,6 +378,8 @@ export const behaviour: Behaviour = {
         tabTakes = truth(reads['tabtakes']);
         openOnFocus = truth(reads['openonfocus']);
         starts = typeof reads['value'] === 'string' ? reads['value'] : '';
+        pick = typeof reads['picked'] === 'string' ? reads['picked'] : '';
+        if (pick === '') named = '';
         sends = typeof reads['sends'] === 'string' ? reads['sends'] : '';
         homeEnd = truth(reads['homeend']);
         escapeKeeps = truth(reads['escapekeeps']);
