@@ -167,6 +167,7 @@ const INSIDE: Readonly<Record<string, readonly { readonly at?: string; readonly 
     { at: ':scope > dialog > [data-ir-part="top"]', names: { hidden: true } },
     { at: ':scope > dialog > [data-ir-part="body"]', names: { role: true, tabindex: true, 'aria-label': true, 'aria-labelledby': true } },
     { at: ':scope > dialog > [data-ir-part="footer"]', names: {} },
+    { at: ':scope > dialog > [data-ir-part="corner"]', names: {} },
   ],
   'ir-tag': [{ names: {} }],
   'ir-text': [{ names: { 'aria-hidden': true } }],
@@ -205,11 +206,14 @@ function clearInside(page: Taken, atom: HTMLElement, behaves: boolean): void {
 
 /** What an atom writes on the tags of what it holds. `class` is any of the product's classes. */
 const WRITES_ON_HELD: Readonly<Record<string, readonly string[]>> = {
+  'ir-columns': ['role'],
   'ir-layer': ['class'],
-  'ir-list': ['role'],
+  'ir-list': ['role', 'style:counter-increment'],
   'ir-meter': ['style:inline-size'],
   'ir-progress': ['style:inline-size'],
-  'ir-masonry': ['style:grid-column-start', 'style:grid-column-end', 'style:grid-row-start', 'style:grid-row-end'],
+  'ir-masonry': ['role', 'style:grid-column-start', 'style:grid-column-end', 'style:grid-row-start', 'style:grid-row-end'],
+  // A row the site draws is a picture of the option's words.
+  'ir-option': ['class', 'inert', 'aria-hidden'],
   'ir-schedule': ['style:display'],
   'ir-term-list': ['role', 'style:order'],
 };
@@ -337,6 +341,8 @@ function clearTag(page: Taken, { element, given }: TakenAtom, name: string, name
     // A field gives a unit or an icon in its box an id, and is described by it.
     if (attribute === 'id' && element.parentElement?.hasAttribute('data-ir-affix') === true) continue;
     if (said?.wrote.includes(attribute) === true || own?.includes(attribute) === true || held?.includes(attribute) === true) continue;
+    // A wall of blocks read as a list says so itself (0228), and a choice that is off says so on its own tag.
+    if ((attribute === 'role' && element.hasAttribute('list') && element.getAttribute(attribute) === 'list') || (attribute === 'aria-disabled' && element.hasAttribute('disabled') && name === 'ir-option')) continue;
     if (said?.behaved === true && (BEHAVED.includes(attribute) || attribute.startsWith('aria-') || attribute.startsWith('data-'))) continue;
     if (attribute === 'style') {
       if (ours) clearStyles(element, said, own, held);
