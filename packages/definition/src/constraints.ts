@@ -81,6 +81,9 @@ function compare(value: unknown, bound: unknown): number | undefined {
   return Number.isFinite(number) && typeof bound === 'number' ? Math.sign(number - bound) : undefined;
 }
 
+/** A day, a time of day, or both, as a date field, a time field and a moment write them. */
+const WHEN = /^(?=.)(\d{4}-\d{2}-\d{2})?T?(\d{2}:\d{2}(?::\d{2})?)?$/;
+
 const EMAIL = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/;
 
 function isUrl(value: string): boolean {
@@ -141,6 +144,17 @@ const CODE: Readonly<Record<string, Holds>> = {
   'open-day': (value, args, inputs) => blank(value) || (isDay(value) && closedOn(args, value, inputs) === undefined),
   'file-type': (value, args) => everyFile(value, file => typeIn(file.type, args['types'])),
   'file-size': (value, args) => everyFile(value, file => file.size <= Number(args['bytes'])),
+  'not-below': (value, args, inputs) => {
+    const field = String(args['field']);
+    const other = Object.hasOwn(inputs, field) ? inputs[field] : undefined;
+    // With either one empty there is nothing to set side by side. `required` says so of the one that must be given.
+    if (blank(value) || blank(other)) return true;
+    // Days, times and moments are written so that their words sort as they fall.
+    const written = (one: unknown): string | undefined => (typeof one === 'string' ? WHEN.exec(one)?.slice(1).map(part => (part === undefined ? '-' : 'x')).join('') : undefined);
+    const kind = written(value);
+    if (kind !== undefined) return kind === written(other) && String(value) >= String(other);
+    return numberOf(value) >= numberOf(other);
+  },
   matches: (value, args, inputs) => {
     const field = String(args['field']);
     const other = Object.hasOwn(inputs, field) ? inputs[field] : undefined;
@@ -310,6 +324,21 @@ export const CONSTRAINT_RULES: Readonly<Record<string, RuleCard>> = {
       { args: { field: 'password' }, inputs: {}, passes: true },
       { value: '', args: { field: 'password' }, inputs: { password: 'a' }, passes: false },
       { value: 'a', args: { field: 'password' }, inputs: { password: 'b' }, passes: false },
+    ],
+  },
+  'not-below': {
+    purpose: 'A number, a day or a time that is no less than another input of the same action, such as the end of a stay and its start.',
+    asks: ['end date after start date', 'end time after start time', 'compare two fields', 'greater than another field', 'to not less than from'],
+    takes: { field: 'input' },
+    fits: ['text', 'number', 'day'],
+    cases: [
+      { value: '2026-03-10', args: { field: 'from' }, inputs: { from: '2026-03-09' }, passes: true },
+      { value: '2026-03-08', args: { field: 'from' }, inputs: { from: '2026-03-09' }, passes: false },
+      { value: '09:00', args: { field: 'from' }, inputs: { from: '17:00' }, passes: false },
+      { value: '2026-03-09T17:00', args: { field: 'from' }, inputs: { from: '2026-03-09T09:00' }, passes: true },
+      { value: '9', args: { field: 'least' }, inputs: { least: '10' }, passes: false },
+      { value: '', args: { field: 'from' }, inputs: { from: '2026-03-09' }, passes: true },
+      { value: '4', args: { field: 'least' }, inputs: {}, passes: true },
     ],
   },
 };

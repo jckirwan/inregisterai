@@ -932,6 +932,7 @@ A field is matched by its `name`, so the page says nothing new.
 | `digits`, `email`, `url` | nothing | text |
 | `at-least`, `at-most` | `min`, `max` (a number, or a day as `"2026-03-09"`) | number, day |
 | `matches` | `field`, another input of the same action | any |
+| `not-below` | `field`, another input of the same action: a number, a day, a time or a moment that this one is no less than | text, number, day |
 | `not-past` | nothing | day |
 | `open-day` | `days`: a list of `{ "date", "to" }`, or `{ "call": "..." }`. If wanted, `from`: another input of the same action | day |
 | `file-type` | `types`: media types, such as `"application/pdf"` or `"image/*"` | the files of a `file-field` |
@@ -971,7 +972,7 @@ A slice says it the same way, on its own fields: `"must": { "day": ["booking.fro
 
 - The store judges every write. A write that does not fit keeps the old value and is reported, and an action sets all its values or none.
 - A value read back from storage, another tab or the address that does not fit is left out, as one that does not fit the shape is. The slice then keeps what it has, which as it joins is its starting value.
-- A field's starting value is always taken at run time, so clearing a slice, a sign-out above all, is never refused. A starting value that is not empty fits the rules (IR682). `matches` is not for a slice (IR681), since its two fields could never be changed one at a time.
+- A field's starting value is always taken at run time, so clearing a slice, a sign-out above all, is never refused. A starting value that is not empty fits the rules (IR682). `matches` and `not-below` are not for a slice (IR681), since its two fields could never be changed one at a time.
 
 A site that makes its own layer gives it `constraints: definition.contract.constraints`.
 
