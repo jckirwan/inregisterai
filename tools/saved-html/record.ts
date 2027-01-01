@@ -44,7 +44,7 @@ const NAMES_AN_ID = ['id', 'for', 'list', 'headers', 'aria-labelledby', 'aria-de
 /** What a browser does something with. Each is held to the few values the drawer was seen to write. */
 const ACTS = ['type', 'target', 'rel', 'role', 'popover', 'kind', 'preload', 'data-ir-part', 'tabindex'];
 /** What a person sees or hears of an attribute. It is words wherever it is, whatever wrote it. */
-const SAID = ['aria-label', 'aria-valuetext', 'aria-roledescription', 'alt', 'title', 'placeholder', 'abbr', 'label', 'summary'];
+const SAID = ['aria-label', 'aria-valuetext', 'aria-roledescription', 'aria-description', 'aria-placeholder', 'aria-braillelabel', 'aria-brailleroledescription', 'alt', 'title', 'placeholder', 'abbr', 'label', 'summary'];
 /** Where a browser reads an address. The recording must have seen one in each it finds, or it does not know what may be there. */
 const READS_ADDRESS = ['href', 'src', 'srcset', 'poster', 'action', 'formaction', 'cite', 'data', 'background', 'ping', 'xlink:href', 'data-ir-src'];
 /** What no drawing may write. Seen once, nothing is recorded. */
