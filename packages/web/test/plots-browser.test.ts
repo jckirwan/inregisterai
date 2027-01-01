@@ -337,7 +337,7 @@ describe('many plots at once', () => {
       const size = (): boolean => box.querySelector(':scope > svg')?.getAttribute('viewBox') === `0 0 ${box.clientWidth} ${box.clientHeight}`;
       const first = box.querySelector(':scope > svg')!.outerHTML;
       const shown = box.clientWidth > 0 && size();
-      plot.setAttribute('middle', 'Total');
+      plot.setAttribute('thickness', 'heavy');
       await wait();
       return { shown, changed: size() && box.querySelector(':scope > svg')!.outerHTML !== first, probes: box.querySelectorAll(':scope > span').length };
     }, { ...CHART, series: [{ value: 'sales' }], look: 'donut', thickness: 'thin' });
@@ -345,4 +345,72 @@ describe('many plots at once', () => {
     expect(pages.errors).toEqual([]);
     await page.close();
   }, 30_000);
+
+  test('a thickness step says how wide a ring is, in a donut and in radial bars that run across', async () => {
+    const page = await pages.open();
+    const widths: Record<string, number[]> = {};
+    for (const settings of [{ look: 'donut' }, { look: 'radial', across: 'true' }]) {
+      for (const thickness of ['thin', 'heavy', undefined]) {
+        await put(page, 'ir-plot', { ...CHART, series: [{ value: 'sales' }], ...settings, ...(thickness === undefined ? {} : { thickness }) });
+        // A ring's sector runs out along one radius and back along a smaller one.
+        const radii = await page.evaluate(() => [...document.querySelector('ir-plot svg path[d*="A"]')!.getAttribute('d')!.matchAll(/A([\d.]+) /g)].map(found => Number(found[1])));
+        (widths[settings.look] ??= []).push(Math.round(radii[0]! - radii[1]!));
+      }
+    }
+    const steps = await page.evaluate(() => ['thin', 'heavy'].map(step => {
+      const probe = document.body.appendChild(document.createElement('span'));
+      probe.className = `ir-thickness-${step}`;
+      probe.style.cssText = 'position:absolute;inline-size:var(--ir-thickness)';
+      return probe.offsetWidth;
+    }));
+    for (const [thin, heavy, unsaid] of Object.values(widths)) {
+      expect([thin, heavy]).toEqual(steps);
+      expect([thin, heavy]).not.toContain(unsaid!);
+    }
+    await page.close();
+  }, 60_000);
+});
+
+describe('many tables that keep their heads', () => {
+  test('are all measured before any is written: a change of size costs the same layouts for six as for one', async () => {
+    const page = await pages.open();
+    const session = await page.context().newCDPSession(page);
+    await session.send('Performance.enable');
+    const layouts = async (): Promise<number> => (await session.send('Performance.getMetrics')).metrics.find(one => one.name === 'LayoutCount')!.value;
+    const narrowed = async (tables: number): Promise<number> => {
+      await page.evaluate(async count => {
+        const main = document.querySelector('main')!;
+        main.style.width = '';
+        main.replaceChildren(
+          ...Array.from({ length: count }, () => {
+            const table = document.createElement('ir-table');
+            table.setAttribute('caption', 'Sales');
+            table.setAttribute('stickyheads', 'true');
+            table.setAttribute('stickycolumns', '1');
+            for (const [slot, words] of [['headers', 'Month of the year'], ['headers', 'Sales in the month'], ['cells', 'January'], ['cells', 'Twelve']]) {
+              const cell = table.appendChild(document.createElement('span'));
+              cell.dataset.irSlot = slot;
+              cell.textContent = words!;
+            }
+            return table;
+          }),
+        );
+        await new Promise(done => setTimeout(done, 300));
+      }, tables);
+      const before = await layouts();
+      // Narrow enough that each head takes another line and no column has room to stay.
+      await page.evaluate(async () => {
+        document.querySelector('main')!.style.width = '120px';
+        await new Promise(done => setTimeout(done, 300));
+      });
+      const cost = (await layouts()) - before;
+      const fitted = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('ir-table > div')].map(box => box.style.getPropertyValue('--ir-table-head') === `${box.querySelector('thead')!.offsetHeight}px`));
+      expect(fitted).toEqual(Array.from({ length: tables }, () => true));
+      return cost;
+    };
+    const one = await narrowed(1);
+    expect(await narrowed(6)).toBe(one);
+    expect(pages.errors).toEqual([]);
+    await page.close();
+  }, 60_000);
 });

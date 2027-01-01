@@ -543,46 +543,70 @@ export class IrTable extends IrBlock {
     const changed = settings !== this.#fitted;
     this.#fitted = settings;
     if (this.#watch !== undefined) {
-      if (changed) requestAnimationFrame(() => this.#fit(box, table));
+      if (changed) this.#fitSoon(box, table);
       return;
     }
     // On the next frame, since changing the box inside the watch would change what is being watched.
-    this.#watch = new ResizeObserver(() => requestAnimationFrame(() => this.#fit(box, table)));
+    this.#watch = new ResizeObserver(() => this.#fitSoon(box, table));
     this.#watch.observe(box);
     this.#watch.observe(table);
   }
 
-  #fit(box: HTMLElement, table: HTMLTableElement): void {
-    if (box.clientWidth === 0) return;
-    this.#columnsFit(box);
-    if (!this.flag('stickyheads')) return;
-    const head = `${this.#header?.offsetHeight ?? 0}px`;
-    if (box.style.getPropertyValue('--ir-table-head') !== head) box.style.setProperty('--ir-table-head', head);
+  /** The tables to be fitted at the next frame. */
+  static readonly #unfitted = new Map<IrTable, readonly [HTMLElement, HTMLTableElement]>();
+
+  /**
+   * Fits on the next frame, with every other table asked for by then: all are measured before any is written, since a size read
+   * after a write has the browser style and lay out the page again.
+   */
+  #fitSoon(box: HTMLElement, table: HTMLTableElement): void {
+    IrTable.#unfitted.set(this, [box, table]);
+    requestAnimationFrame(() => {
+      const due = [...IrTable.#unfitted];
+      IrTable.#unfitted.clear();
+      const writes = due.map(([one, parts]) => one.#fit(...parts));
+      for (const write of writes) write?.();
+    });
+  }
+
+  /** Reads how the table fits, and gives back what is to be written for it. */
+  #fit(box: HTMLElement, table: HTMLTableElement): (() => void) | undefined {
+    const room = box.clientWidth;
+    if (room === 0) return undefined;
+    const columns = this.#columnsFit(room);
+    const heads = this.flag('stickyheads');
+    const head = heads ? `${this.#header?.offsetHeight ?? 0}px` : '';
     // Where the page scrolls for a wide table, the table is treated as one that fits: the box clips nothing.
-    const paged = this.flag('pagescroll') && typeof matchMedia === 'function' && matchMedia(`(min-width: ${screenWidth('md')})`).matches;
-    const wide = !paged && table.offsetWidth > box.clientWidth + 1;
-    if (wide === this.#wide) return;
-    this.#wide = wide;
-    this.#dress(box, this.choice('look', ['plain', 'grid'] as const, 'plain') === 'grid', true);
-    table.classList.toggle(CLEAR, !wide);
+    const paged = heads && this.flag('pagescroll') && typeof matchMedia === 'function' && matchMedia(`(min-width: ${screenWidth('md')})`).matches;
+    const wide = heads && !paged && table.offsetWidth > room + 1;
+    return () => {
+      for (const [name, value] of columns.sizes) {
+        if (box.style.getPropertyValue(name) !== value) box.style.setProperty(name, value);
+      }
+      if (columns.held !== this.#held && this.#asked() !== 0) {
+        this.#held = columns.held;
+        this.update();
+      }
+      if (!heads) return;
+      if (box.style.getPropertyValue('--ir-table-head') !== head) box.style.setProperty('--ir-table-head', head);
+      if (wide === this.#wide) return;
+      this.#wide = wide;
+      this.#dress(box, this.choice('look', ['plain', 'grid'] as const, 'plain') === 'grid', true);
+      table.classList.toggle(CLEAR, !wide);
+    };
   }
 
   /** Keeps only as many columns as leave a third of the box to scroll in, and says how wide they are. */
-  #columnsFit(box: HTMLElement): void {
+  #columnsFit(room: number): { held: number; sizes: readonly (readonly [string, string])[] } {
     const heads = [...(this.#header?.lastElementChild?.children ?? [])].slice(0, this.#asked()) as HTMLElement[];
     let width = 0;
     let held = 0;
     for (const head of heads) {
-      if (width + head.offsetWidth > (box.clientWidth * 2) / 3) break;
+      if (width + head.offsetWidth > (room * 2) / 3) break;
       width += head.offsetWidth;
       held += 1;
     }
-    for (const [name, value] of [['--ir-col-1', `${heads[0]?.offsetWidth ?? 0}px`], ['--ir-table-cols', `${width}px`]] as const) {
-      if (box.style.getPropertyValue(name) !== value) box.style.setProperty(name, value);
-    }
-    if (held === this.#held || this.#asked() === 0) return;
-    this.#held = held;
-    this.update();
+    return { held, sizes: [['--ir-col-1', `${heads[0]?.offsetWidth ?? 0}px`], ['--ir-table-cols', `${width}px`]] };
   }
 
   #box: HTMLElement | undefined;

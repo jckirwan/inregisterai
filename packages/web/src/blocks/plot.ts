@@ -489,13 +489,15 @@ export class IrPlot extends IrBlock {
 
   /**
    * Reads what each drawing needs: every probe of a thickness step is put in, then everything is read, then the probes are taken
-   * out, so any number of plots has the browser style and lay out once. A thickness is read only where one is named.
+   * out, so any number of plots has the browser style and lay out once. A thickness is read only where one is named, by a probe
+   * that carries the step's own class: `--ir-thickness` does not inherit.
    */
   static #measure(plots: readonly (readonly [plot: IrPlot, box: HTMLElement, sized: HTMLElement])[]): Measured[] {
     const probes = plots.map(([plot, box]) => {
       if (!plot.hasAttribute('thickness') || !plot.isConnected) return undefined;
       const probe = document.createElement('span');
       probe.style.setProperty('position', 'absolute');
+      probe.className = plot.space(['thickness']);
       probe.style.setProperty('inline-size', 'var(--ir-thickness)');
       box.append(probe);
       return probe;
