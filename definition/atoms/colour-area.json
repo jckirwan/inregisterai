@@ -15,7 +15,8 @@
     "colour-chip"
   ],
   "targets": { "web": "../../packages/web/src/blocks/colour-area.ts" },
-  "control": "div",
+  "control": "span",
+  "remakes": ["shape"],
   "props": {
     "field?": {
       "type": "string",

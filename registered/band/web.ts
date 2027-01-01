@@ -51,6 +51,7 @@ const BUTTON_STATES_AT_REST: Readonly<Record<string, string>> = Object.fromEntri
 const SWAPS: Readonly<Record<(typeof TONES)[number], Readonly<Record<string, string>>>> = {
   plain: {},
   strong: {
+    '--watermark-ink': 'oklch(from var(--band-strong-text) calc(1 - l) 0 0 / 12%)',
     '--color-surface': 'var(--band-strong)',
     '--color-text': 'var(--band-strong-text)',
     '--color-muted': 'var(--band-strong-text)',
@@ -89,6 +90,7 @@ const SWAPS: Readonly<Record<(typeof TONES)[number], Readonly<Record<string, str
     '--ir-area-words': 'var(--band-strong-text)',
   },
   inverse: {
+    '--watermark-ink': 'oklch(from var(--band-inverse-text) calc(1 - l) 0 0 / 12%)',
     '--color-surface': 'var(--band-inverse)',
     '--color-text': 'var(--band-inverse-text)',
     '--color-muted': 'var(--band-inverse-text)',

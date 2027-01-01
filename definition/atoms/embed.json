@@ -6,6 +6,7 @@
   "aliases": ["iframe", "frame-another-site", "map-embed", "video-embed", "third-party-content"],
   "targets": { "web": "../../packages/web/src/blocks/embed.ts" },
   "control": "iframe",
+  "remakes": ["runs", "popups", "forms", "fullscreen"],
   "props": {
     "src": {
       "type": "string",

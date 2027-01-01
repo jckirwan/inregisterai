@@ -773,7 +773,7 @@ One way of picking part of a colour: a square of shades, a ring of hues, a strip
 - **Other names:** `color-area`, `colour-square`, `hue-ring`, `hue-wheel`, `colour-wheel`, `hue-slider`, `alpha-slider`, `color-slider`, `colour-chip`
 - **Drawn by:** web
 - **Can be dragged to:** move the handle; one press sets the colour where it lands. Without dragging: `change`
-- **Control:** `<div>`, made once and kept
+- **Control:** `<span>`, made once and kept; made again when `shape` changes
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/atoms/colour-area.json`
 
@@ -1365,7 +1365,7 @@ Another site's content in a frame, such as a map or a video player. Its address 
 - **Web element:** `<ir-embed>`, exported as `IrEmbed`
 - **Other names:** `iframe`, `frame-another-site`, `map-embed`, `video-embed`, `third-party-content`
 - **Drawn by:** web
-- **Control:** `<iframe>`, made once and kept
+- **Control:** `<iframe>`, made once and kept; made again when `runs` or `popups` or `forms` or `fullscreen` changes
 - **Defined in:** `definition/atoms/embed.json`
 
 **Settings**
@@ -1762,7 +1762,7 @@ Marks words as found or important. With find or terms it draws a whole text and 
 - **Web element:** `<ir-highlight>`, exported as `IrHighlight`
 - **Other names:** `mark`
 - **Drawn by:** web
-- **Control:** `<mark>`, made once and kept
+- **Control:** `<mark>`, made once and kept; made again when `find` or `terms` changes
 - **Defined in:** `definition/atoms/highlight.json`
 
 **Settings**
@@ -2781,7 +2781,7 @@ A QR code drawn from a value, such as an address for a phone to open. Put a link
 - **Web element:** `<ir-qr-code>`, exported as `IrQrCode`
 - **Other names:** `qr`, `qrcode`, `matrix-code`, `scan-code`
 - **Drawn by:** web
-- **Control:** `<div>`, made once and kept
+- **Control:** `<svg>`, made once and kept
 - **Defined in:** `definition/atoms/qr-code.json`
 
 **Settings**
@@ -4320,7 +4320,7 @@ Words tilted and repeated over all the room it is given, behind what they mark. 
 - **Web element:** `<ir-watermark>`, exported as `IrWatermark`
 - **Other names:** `water-mark`, `tiled-mark`, `draft-stamp`
 - **Drawn by:** web
-- **Control:** `<div>`, made once and kept
+- **Control:** the block itself, made once and kept
 - **Defined in:** `definition/atoms/watermark.json`
 
 **Words**

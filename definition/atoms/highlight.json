@@ -6,6 +6,7 @@
   "aliases": ["mark"],
   "targets": { "web": "../../packages/web/src/blocks/highlight.ts" },
   "control": "mark",
+  "remakes": ["find", "terms"],
   "text": { "text": { "shape": "plain", "required": true, "purpose": "The words to mark." } },
   "props": {
     "size?": "scale:size",

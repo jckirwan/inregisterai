@@ -23,6 +23,8 @@ export class IrQrCode extends IrBlock {
   /** The value last encoded and its path, so a redraw for anything else encodes nothing again. */
   #made: { value: string; size: number; path: string } | undefined;
 
+  #svg: SVGElement | undefined;
+
   protected override update(): void {
     const label = this.getAttribute('label') ?? '';
     const value = this.getAttribute('value') ?? '';
@@ -42,7 +44,10 @@ export class IrQrCode extends IrBlock {
     this.paint(`ir:block ir:min-w-0 ir:max-w-full ${width}`);
     sizeBox(this, width !== '', false);
     if (width === '') inline(this, { 'inline-size': 'var(--media-thumb)', 'max-inline-size': '' });
-    const svg = shape('svg', { viewBox: `0 0 ${made.size} ${made.size}`, 'shape-rendering': 'crispEdges' });
+    // The drawing a screen reader reads is made once and kept; one a server drew is made anew.
+    const svg = (this.#svg ??= shape('svg', { 'shape-rendering': 'crispEdges' }));
+    svg.setAttribute('viewBox', `0 0 ${made.size} ${made.size}`);
+    for (const name of ['aria-hidden', 'opacity', 'role', 'aria-label']) svg.removeAttribute(name);
     // A faded code is not for reading: it stands behind what says why.
     if (this.flag('faded')) {
       svg.setAttribute('aria-hidden', 'true');
@@ -52,8 +57,8 @@ export class IrQrCode extends IrBlock {
       svg.setAttribute('aria-label', label);
     }
     svg.setAttribute('class', 'ir:block ir:w-full');
-    svg.append(paint(shape('rect', { width: made.size, height: made.size }), 'var(--qr-paper)'), paint(shape('path', { d: made.path }), 'var(--qr-ink)'));
-    this.replaceChildren(svg);
+    svg.replaceChildren(paint(shape('rect', { width: made.size, height: made.size }), 'var(--qr-paper)'), paint(shape('path', { d: made.path }), 'var(--qr-ink)'));
+    if (this.firstChild !== svg || this.childNodes.length !== 1) this.replaceChildren(svg);
   }
 }
 
