@@ -3925,6 +3925,7 @@
       "ir:ir-blur-behind",
       "ir:ir-card-ring",
       "ir:ir-filled",
+      "ir:ir-focus-inset",
       "ir:ir-fold",
       "ir:ir-fold-corner",
       "ir:ir-fold-corner-end",

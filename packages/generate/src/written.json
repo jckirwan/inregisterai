@@ -481,7 +481,8 @@
    "show-added",
    "slides",
    "toolbar-role",
-   "tree-keys"
+   "tree-keys",
+   "unfold-cut"
   ]
  },
  "schemes": [
@@ -2312,6 +2313,7 @@
      "ir:max-w-full",
      "ir:overflow-x-auto",
      "ir:p-ir-4",
+     "ir:relative",
      "ir:rounded-ir-card",
      "ir:text-ir-ink",
      "ir:text-ir-size-body",
@@ -7190,6 +7192,7 @@
    "path": {
     "attributes": {
      "d": "plain",
+     "data-ir-track": "plain",
      "fill": "plain",
      "stroke-linecap": "plain",
      "style": "style",
@@ -8863,6 +8866,7 @@
    "path": {
     "attributes": {
      "d": "plain",
+     "data-ir-track": "plain",
      "fill": "plain",
      "stroke-linecap": "plain",
      "style": "style",
@@ -10745,7 +10749,6 @@
       "57.14%",
       "7.14%",
       "71.43%",
-      "8.59%",
       "85.71%"
      ],
      "min-block-size": [
@@ -11761,7 +11764,7 @@
       "linear-gradient(var(--ir-way, to right), var(--slider-rail) NaN%, var(--color-secondary) NaN%, var(--color-secondary) NaN%, var(--slider-rail) NaN%)",
       "var(--slider-rail)"
      ],
-     "--ir-range": [
+     "--ir-progress": [
       "transparent"
      ],
      "--ir-way": [
@@ -12095,6 +12098,7 @@
      "ir:ir-blur-behind",
      "ir:ir-card-ring",
      "ir:ir-filled",
+     "ir:ir-focus-inset",
      "ir:ir-fold",
      "ir:ir-fold-corner",
      "ir:ir-fold-corner-end",
