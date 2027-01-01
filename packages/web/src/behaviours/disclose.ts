@@ -10,6 +10,7 @@ const KINDS: Readonly<Record<string, Keyframe>> = {
   slide: { opacity: 0, translate: '-1.5rem 0' },
   scale: { opacity: 0, scale: '0.95' },
   unfold: { opacity: 0, scale: '1 0', transformOrigin: 'top' },
+  'unfold-across': { opacity: 0, scale: '0 1', transformOrigin: 'left' },
 };
 const PACES: Readonly<Record<string, readonly [string, number]>> = { quick: ['motion-quick', 1], steady: ['motion-steady', 1], slow: ['motion-steady', 2] };
 
@@ -234,20 +235,24 @@ export const behaviour: Behaviour = {
         const changed = open !== was && !first;
         first = false;
         const kind = text(reads['motion']);
-        const pose = kind === 'slide' && context.rightToLeft() ? { ...KINDS[kind], translate: '1.5rem 0' } : KINDS[kind];
+        const back = context.rightToLeft();
+        // Slide comes from the start side, and a part unfolding across opens from it.
+        const pose = back && kind === 'slide' ? { ...KINDS[kind], translate: '1.5rem 0' } : back && kind === 'unfold-across' ? { ...KINDS[kind], transformOrigin: 'right' } : KINDS[kind];
         const [setting, times] = PACES[text(reads['pace'])] ?? PACES['steady']!;
         if (open || changed) {
           leaving?.cancel();
           leaving = undefined;
           panel.inert = false;
         }
+        // The edge a part opens from is said at both ends, or it would drift from it to the middle as it moves.
+        const ends: Keyframe = pose?.['transformOrigin'] === undefined ? {} : { transformOrigin: pose['transformOrigin'] };
         // With a kind of its own it plays that backwards before it goes, out of reach while it does.
         if (changed && !open && pose !== undefined && typeof panel.animate === 'function') {
           const time = context.motion(setting) * times;
           if (time > 0) {
             const part = panel;
             part.inert = true;
-            leaving = part.animate([{}, pose], { duration: time, easing: 'ease-in', fill: 'forwards' });
+            leaving = part.animate([ends, pose], { duration: time, easing: 'ease-in', fill: 'forwards' });
             leaving.onfinish = () => {
               part.hidden = true;
               part.inert = false;
@@ -270,7 +275,7 @@ export const behaviour: Behaviour = {
           return;
         }
         // Only where it starts is said, so it ends where the page draws it.
-        const run = panel.animate([pose ?? { opacity: 0 }, {}], { duration, easing: 'ease-out' });
+        const run = panel.animate([pose ?? { opacity: 0 }, ends], { duration, easing: 'ease-out' });
         run?.finished?.then(settled, () => {});
       },
       detach() {

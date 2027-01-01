@@ -2710,13 +2710,25 @@
     "cases": [{ "value": "ar", "gives": "rtl" }, { "value": null, "language": "en", "gives": "ltr" }]
   },
   "numbered": {
-    "purpose": "Each item of a list with its place from 1, in the field place, odd for every other one from the first, and last for the final one, such as the sides of a timeline that alternate. With next, the named field of the item after is in next. Sort by place to turn a list round.",
+    "purpose": "Each item of a list with its place from 1, in the field place, odd for every other one from the first, and last for the final one, such as the sides of a timeline that alternate. With next, the named field of the item after is in next. With reverse true the list is turned round first, from the last to the first.",
     "value": "array",
     "takes": {
-      "next?": { "type": "string", "format": "field-of-value", "description": "A field of the following item to read." }
+      "next?": { "type": "string", "format": "field-of-value", "description": "A field of the following item to read." },
+      "reverse?": {
+        "type": "boolean",
+        "description": "With true the items are given from the last to the first, and their place is counted in that order."
+      }
     },
     "returns": "array",
     "cases": [
+      {
+        "value": [{ "key": "a" }, { "key": "b" }],
+        "args": { "reverse": true },
+        "gives": [
+          { "key": "b", "place": 1, "odd": true, "last": false },
+          { "key": "a", "place": 2, "odd": false, "last": true }
+        ]
+      },
       {
         "value": [{ "loading": false }, { "loading": true }],
         "args": { "next": "loading" },

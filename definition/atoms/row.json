@@ -40,6 +40,11 @@
       "type": "boolean",
       "description": "With look segments, the segments sit on a muted track and the chosen one is raised off it."
     },
+    "direction?": {
+      "enum": ["along", "down"],
+      "responsive": true,
+      "description": "Which way the items run: along the line, or down it, one under another. It may change by screen size, such as \"down md:along\". The written order is kept, so it is read and tabbed through as it is seen. Left out, along."
+    },
     "spread?": {
       "enum": ["start", "center", "end", "apart", "around", "evenly"],
       "responsive": true,
@@ -61,6 +66,10 @@
     "push?": {
       "enum": ["none", "last-end"],
       "description": "With last-end the last item sits at the end of the line it is on, such as a close button after a few words. No empty block is needed to push it, so nothing takes a line of its own when the row wraps. The default is none."
+    },
+    "shown?": {
+      "enum": ["always", "hover"],
+      "description": "With hover it is unseen until a mouse is over what holds it, or focus is in it, such as the actions in the corner of a block of code. It is still read and still in the tab order, and where there is no pointer to hover with it is always seen. Left out, always."
     },
     "gap?": "scale:space per screen",
     "overlap?": "scale:space",

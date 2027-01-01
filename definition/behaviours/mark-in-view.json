@@ -11,6 +11,11 @@
     "web": "../../packages/web/src/behaviours/mark-in-view.ts"
   },
   "reads": {
+    "line": {
+      "type": "string",
+      "enum": ["top", "third", "middle"],
+      "description": "How far down the window, or the box, a part's start must come to be the one being read: near the top, a third of the way down or the middle. Left out, third."
+    },
     "box": {
       "type": "handle",
       "description": "A box that scrolls with the parts in it, as @handle.name. Left out, the page."

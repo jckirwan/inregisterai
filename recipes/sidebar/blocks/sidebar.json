@@ -2,7 +2,7 @@
   "name": "sidebar",
   "level": "block",
   "kind": "composition",
-  "purpose": "A navigation down the side of a page, with its links in groups that have headings, and the page being shown marked. A button folds it away. Give it sidebar-group blocks, each with its heading and its links. It starts open on a wide screen and folded on a narrow one, or as collapsed says, then follows the person; Escape in it folds it and puts focus back on the button. Its fold button is drawn compact, or at its own tap size, a step of the tap scale, without changing the links the page puts in it.",
+  "purpose": "A navigation down the side of a page, with its links in groups that have headings, and the page being shown marked. A button folds it away. Give it sidebar-group blocks, each with its heading and its links. It starts open on a wide screen and folded on a narrow one, or as collapsed says, then follows the person; Escape in it folds it and puts focus back on the button. Its fold button is drawn compact, or at its own tap size, a step of the tap scale, without changing the links the page puts in it. With narrow sheet, below the foldbelow step it is not in the page: its button opens the same groups over the page as a sheet with a scrim, which holds the keyboard and which Escape, a press outside or its close button closes. Its side, width and surface may be set for one use.",
   "aliases": ["side-nav", "side-navigation", "nav-rail", "left-nav"],
   "props": {
     "collapse?": {
@@ -17,14 +17,30 @@
     "foldbelow?": {
       "enum": ["sm", "md", "lg", "xl", "2xl"],
       "description": "The screen step under which it starts folded, when collapsed is left out. The default is md."
-    }
+    },
+    "narrow?": {
+      "enum": ["fold", "sheet"],
+      "description": "What it does below the foldbelow step. With fold it starts folded where it stands. With sheet it leaves the page and opens over it as a sheet. The default is fold."
+    },
+    "side?": {
+      "enum": ["start", "end"],
+      "description": "Which side of the page it is on. At the end its line is on its start edge and its sheet comes from that side. The default is start."
+    },
+    "boxwidth?": "scale:extent",
+    "surface?": "scale:surface"
   },
   "local": {
     "open": {
       "shape": "boolean",
       "start": true,
       "purpose": "Whether the navigation shows. The sidebar's own: it starts by collapsed or the screen, then the person's button changes it."
-    }
+    },
+    "narrowed": {
+      "shape": "boolean",
+      "start": false,
+      "purpose": "Whether the screen is under the foldbelow step, so that with narrow sheet the groups are drawn in the sheet and not in the column."
+    },
+    "sheet": { "shape": "boolean", "start": false, "purpose": "Whether the sheet is over the page." }
   },
   "text": {
     "label": {
@@ -36,15 +52,51 @@
       "shape": "plain",
       "required": true,
       "purpose": "What a screen reader says for the button that folds and opens the sidebar, such as \"Menu\"."
+    },
+    "closelabel": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What a screen reader says for the sheet's close button, such as \"Close menu\". Left out, the togglelabel."
     }
   },
   "slots": ["groups"],
   "print": "hidden",
   "composition": [
     {
+      "button": {
+        "iconframe": "padded",
+        "icon": "menu",
+        "emphasis": "text",
+        "tap": { "@props.toggletap": "or", "else": "compact" },
+        "label": "@text.togglelabel",
+        "when": { "@props.narrow": "match", "to": "sheet", "then": true, "else": false },
+        "handle": "opener"
+      }
+    },
+    {
       "stack": {
         "look": { "@props.collapse": "match", "to": "rail", "then": "rail", "else": "side" },
         "gap": 1,
+        "edge": { "@props.side": "match", "to": "end", "then": "start", "else": "line" },
+        "boxwidth": "@props.boxwidth",
+        "surface": "@props.surface",
+        "handle": "column",
+        "behaviours": [
+          {
+            "fold-when-narrow": {
+              "toggle": "@handle.opener",
+              "open": "@local.sheet",
+              "below": { "@props.foldbelow": "or", "else": "md" },
+              "over": { "@props.side": "or", "else": "start" }
+            }
+          },
+          { "dialog-role": { "active": "@local.sheet", "by": "@handle.opener" } },
+          { "trap-focus": { "active": "@local.sheet" } },
+          { "hold-page": { "active": "@local.sheet", "setting": "menu" } },
+          { "focus-restore": { "active": "@local.sheet", "back": "@handle.opener" } }
+        ],
+        "on expand": { "set": { "local.sheet": "@event.open" } },
+        "on fold": [{ "set": { "local.narrowed": "@event.folded" } }, { "set": { "local.sheet": false } }],
         "children": [
           {
             "button": {
@@ -53,6 +105,12 @@
               "emphasis": "text",
               "tap": { "@props.toggletap": "or", "else": "compact" },
               "label": "@text.togglelabel",
+              "when": {
+                "@props.narrow": "match",
+                "to": "sheet",
+                "then": { "@local.narrowed": "match", "to": true, "then": false, "else": true },
+                "else": true
+              },
               "handle": "toggle",
               "behaviours": [
                 {
@@ -60,12 +118,28 @@
                     "open": "@local.open",
                     "panel": "@handle.nav",
                     "wide": { "@props.foldbelow": "or", "else": "md" },
-                    "startfolded": "@props.collapsed",
+                    "startfolded": {
+                      "@props.narrow": "match",
+                      "to": "sheet",
+                      "then": { "@props.collapsed": "or", "else": false },
+                      "else": "@props.collapsed"
+                    },
                     "escape": true
                   }
                 }
               ],
               "on expand": { "set": { "local.open": "@event.open" } }
+            }
+          },
+          {
+            "button": {
+              "iconframe": "padded",
+              "icon": "close",
+              "emphasis": "text",
+              "tap": { "@props.toggletap": "or", "else": "compact" },
+              "label": { "@text.closelabel": "or", "else": "@text.togglelabel" },
+              "when": { "@props.narrow": "match", "to": "sheet", "then": "@local.narrowed", "else": false },
+              "on press": { "set": { "local.sheet": false } }
             }
           },
           {

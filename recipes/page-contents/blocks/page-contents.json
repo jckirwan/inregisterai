@@ -13,6 +13,10 @@
         "required": ["to", "label"]
       },
       "description": "The parts, in page order: the anchor of each region as \"#name\", and its words."
+    },
+    "line?": {
+      "enum": ["top", "third", "middle"],
+      "description": "How far down the window a part's start must come to be marked as the one being read. The default is third."
     }
   },
   "text": {
@@ -33,7 +37,7 @@
           {
             "stack": {
               "gap": 0,
-              "behaviours": ["mark-in-view"],
+              "behaviours": [{ "mark-in-view": { "line": "@props.line" } }],
               "children": [
                 {
                   "link": { "to": "@one.to", "label": "@one.label", "each": "@props.entries as one", "key": "@one.to" }

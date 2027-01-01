@@ -41,6 +41,10 @@
       "type": "boolean",
       "description": "With wash, draws a thin edge in the colour that matches it (--wash-<step>-edge), or in the line colour for a wash with none."
     },
+    "shown?": {
+      "enum": ["always", "hover"],
+      "description": "With hover it is unseen until a mouse is over what holds it, or focus is in it, such as the actions in the corner of a block of code. It is still read and still in the tab order, and where there is no pointer to hover with it is always seen. Left out, always."
+    },
     "gap?": "scale:space per screen",
     "push?": "none | last-down",
     "align?": {

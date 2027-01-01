@@ -33,8 +33,8 @@ export const behaviour: Behaviour = {
       for (const item of context.items()) item.element.style.flexShrink = '';
       sized?.disconnect();
       sized = undefined;
-      element.style.flexWrap = '';
-      element.style.overflow = '';
+      element.style.removeProperty('flex-wrap');
+      element.style.removeProperty('overflow');
       element.style.maskImage = '';
     };
     const start = (): void => {
@@ -42,11 +42,12 @@ export const behaviour: Behaviour = {
       if (!playing || play === null || focused || context.lessMotion()) return;
       const items = context.items().map(item => item.element);
       if (items.length === 0 || typeof items[0]?.animate !== 'function') return;
-      element.style.flexWrap = 'nowrap';
-      element.style.overflow = 'clip';
+      // The row's own classes are important, so these are too.
+      element.style.setProperty('flex-wrap', 'nowrap', 'important');
+      element.style.setProperty('overflow', 'clip', 'important');
       element.style.maskImage = fade ? EDGES : '';
       // Each keeps its own width in the one line, such as a card with a width of its own, and the row clips what passes.
-      for (const item of items) item.style.flexShrink = '0';
+      for (const item of items) item.style.setProperty('flex-shrink', '0', 'important');
       const back = context.rightToLeft();
       const boxes = items.map(item => item.getBoundingClientRect());
       const edge = (box: DOMRect): number => (back ? -box.right : box.left);

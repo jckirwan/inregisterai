@@ -49,9 +49,10 @@
         "slide",
         "scale",
         "unfold",
+        "unfold-across",
         "drop"
       ],
-      "description": "How the part comes, and goes again before it is hidden: rise from below, drop from above, slide from the start side. Left out, it fades in and goes at once."
+      "description": "How the part comes, and goes again before it is hidden: rise from below, drop from above, slide from the start side, unfold from the top, unfold-across from the start side, such as a panel beside its button. settled is raised as the motion ends. Left out, it fades in and goes at once."
     },
     "pace": {
       "type": "string",

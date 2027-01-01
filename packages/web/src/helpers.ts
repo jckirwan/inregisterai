@@ -1352,12 +1352,14 @@ export const HELPERS = {
   numbered: (value, args) => {
     const list = listOf(value);
     const next = nameOf(args['next'] ?? '');
-    return list.map((item, index) => {
+    // Turned round first, so the place, the sides and the item after are those of the order that is drawn.
+    const drawn = args['reverse'] === true ? [...list].reverse() : list;
+    return drawn.map((item, index) => {
       const group = groupOf(item);
       if (group === undefined) return item;
       spend(4 + fieldsOf(group).length);
-      const following = next === '' ? undefined : fieldOf(list[index + 1], next);
-      return { ...group, place: index + 1, odd: index % 2 === 0, last: index === list.length - 1, ...(following === undefined ? {} : { next: following }) };
+      const following = next === '' ? undefined : fieldOf(drawn[index + 1], next);
+      return { ...group, place: index + 1, odd: index % 2 === 0, last: index === drawn.length - 1, ...(following === undefined ? {} : { next: following }) };
     });
   },
   'text-direction': (value, _args, language) => {
