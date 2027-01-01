@@ -19,6 +19,11 @@ These are settings of the `data-tree` atom, each off unless asked.
 - `removelabel` and `removed`: each ticked or chosen row is a tag in the field with a button that takes it away. The field is then a box holding the tags and the control, as a text field's box holds what stands at its start.
 - `expandicon` and `collapseicon`: the arrows of a folded and an open branch. `openicon` stays the symbol of an open branch, beside `branchicon`.
 
+### What this changes
+
+- **An atom draws two more controls.** The button on each tag of a tree's field and the rename box widen [0068](0068-no-atom-draws-a-control-it-does-not-keep.md): the atom draws and keeps them, as no composition can reach into its rows or its field.
+- **A double press renames.** This changes row 36 of [0165](0165-the-whole-list-of-behaviours.md), and the refusal in [0197](0197-lists-say-more-and-take-more-keys.md) of editing that needs a double press. Their reason still holds: a person on a phone has no F2, so a double press must never be the only way by pointer or touch.
+
 The code for renaming and tags is its own chunk, loaded when a tree first says `rename` or `removelabel` (as long rows are, 0213).
 
 ## Consequences

@@ -1,6 +1,6 @@
 # 0186. Tables span and open rows, a disclosure can head its part, and chosen files are listed
 
-**Status:** Proposed, 2026-12-31. Built for the web Changed in part by [0205](0205-tables-and-the-schedule-take-more-from-config.md).
+**Status:** Proposed, 2026-12-31. Built for the web Changed in part by [0205](0205-tables-and-the-schedule-take-more-from-config.md). Changed in part by [0253](0253-tables-with-several-row-headers-no-heads-and-a-sorted-tree.md) and by [0252](0252-records-added-up-in-a-pivot.md).
 **Waits for:** the maintainer to accept or refuse it at the merge.
 **Box:** Components: atoms and behaviours. Widens [0068](0068-no-atom-draws-a-control-it-does-not-keep.md) for one atom
 

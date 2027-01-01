@@ -2,7 +2,7 @@
 
 **Status:** Proposed, 2027-01-02
 **Waits for:** the maintainer's yes.
-**Box:** Components: atoms (link, outside-link, heading); the check. Replaces the line of [0024](0024-per-use-looks-are-named-steps.md) that says a link keeps an underline, as [0065](0065-a-link-in-a-navigation-may-drop-its-underline.md) amended it.
+**Box:** Components: atoms (link, outside-link, heading); the check. Replaces the line of [0024](0024-per-use-looks-are-named-steps.md) that says a link keeps an underline, as [0065](0065-a-link-in-a-navigation-may-drop-its-underline.md) amended it. Also replaces the refusal in [0196](0196-buttons-links-tags-and-marks.md) of a link with no line on regular words: a link that stands alone is found by its place, not by its colour.
 
 ## Context
 

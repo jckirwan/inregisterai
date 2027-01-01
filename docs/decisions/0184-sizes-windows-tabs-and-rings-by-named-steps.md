@@ -1,6 +1,6 @@
 # 0184. One box's size, a tint, a window's place, a set of tabs and the focus ring are named steps
 
-**Status:** Proposed, 2026-12-31. Follows [0024](0024-per-use-looks-are-named-steps.md), [0090](0090-a-stack-filled-with-the-brand.md) and [0116](0116-tab-looks-are-brand-settings.md). Changed by [0207](0207-fills-edges-and-words-on-a-fill.md): a box may also be filled with a data colour in full.
+**Status:** Proposed, 2026-12-31. Follows [0024](0024-per-use-looks-are-named-steps.md), [0090](0090-a-section-filled-with-the-action-colour.md) and [0116](0116-an-underlined-row-of-tabs-and-a-solid-fill-have-settings-of-their-own.md). Changed by [0207](0207-fills-edges-and-words-on-a-fill.md): a box may also be filled with a data colour in full.
 
 **Waits for:** the maintainer's merge of the change that builds it.
 

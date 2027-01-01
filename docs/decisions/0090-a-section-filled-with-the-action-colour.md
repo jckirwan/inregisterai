@@ -1,6 +1,6 @@
 # 0090. A section may be filled with the action colour, as a wash step
 
-**Status:** Accepted, 2026-12-23, with the merge of #371. Extended by [0184](0184-sizes-windows-tabs-and-rings-by-named-steps.md): more washes, on a card and a bar too. Asked for in issue [#340](https://github.com/jckirwan/inregisterai/issues/340).
+**Status:** Accepted, 2026-12-23, with the merge of #371. Extended by [0184](0184-sizes-windows-tabs-and-rings-by-named-steps.md): more washes, on a card and a bar too. Asked for in issue [#340](https://github.com/jckirwan/inregisterai/issues/340). Changed in part by [0270](0270-a-button-may-keep-its-own-look-on-a-ground.md).
 **Box:** UI config and brand: base UI config (a scale step, two settings and a floor); Components: atoms (`stack`)
 
 ## Context

@@ -1,6 +1,6 @@
 # 0200. A window may leave the page usable, be sized and be moved, and disclosures take a few more looks
 
-**Status:** Proposed, 2027-01-01. Built for the web
+**Status:** Proposed, 2027-01-01. Built for the web. Changed in part by [0240](0240-a-window-that-leaves-the-page-usable-is-left-by-a-press-and-more.md).
 **Waits for:** the maintainer to accept or refuse it at the merge.
 **Box:** Components: atoms and behaviours. UI config and brand. Changes row 43 of [0165](0165-the-whole-list-of-behaviours.md)
 

@@ -13,7 +13,7 @@ Drawing typed boxes inside `colour-area` would make a second text field and a se
 ## Decision
 
 - **A typed box is a `text-field` or a `number-field` with the behaviour `colour-entry`.** It shows the colour, or one channel of it, rewrites what is typed, puts back what is no colour, and raises `colour`. A composition holds the one colour and gives it to every part.
-- **`colour-area` sends what it picks with a form**, under `name`, `xname` and `yname`, as hidden inputs. A hidden input is no control: nobody sees, reaches or operates it. One small function makes them, and it can make nothing else.
+- **`colour-area` sends what it picks with a form**, under `name`, `xname` and `yname`, as hidden inputs. A hidden input is no control: nobody sees, reaches or operates it. This replaces the line of [0174](0174-controls-do-form-duties-share-a-track-and-take-a-size.md) that says only fields draw inputs: a picked colour must go with its form. One small function makes them, and it can make nothing else.
 - **The screen's own eye dropper is a behaviour on a button**, `pick-screen-colour`. A browser with none shows no button.
 
 ## Consequences

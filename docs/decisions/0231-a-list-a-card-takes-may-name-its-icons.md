@@ -1,6 +1,6 @@
 # 0231. A list a card takes may name its icons
 
-**Status:** Proposed, 2027-01-02. Widens [0212](0212-a-closed-list-names-an-icon-from-data.md) point 1. Box: the check, the guard at the registry door.
+**Status:** Proposed, 2027-01-02. Widens [0212](0212-a-closed-list-names-an-icon-and-settings-that-fight-are-found.md) point 1. Box: the check, the guard at the registry door.
 **Waits for:** the maintainer to accept or refuse it at the merge.
 
 ## Context

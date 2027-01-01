@@ -1,6 +1,6 @@
 # 0247. A setting may read JSON text, and a sheet may fill the width and fit its height
 
-**Status:** Proposed, 2027-01-02. Adds to [0133](0133-values-grouped-and-split-in-a-definition.md) and [0181](0181-rings-arcs-and-a-busy-area.md).
+**Status:** Proposed, 2027-01-02. Adds to [0133](0133-groups-any-of-and-a-search-over-several-fields.md) and [0181](0181-a-ring-look-and-slices-of-a-whole.md).
 **Waits for:** the maintainer to accept or refuse it at the merge.
 **Box:** Components: the overlay, meter and data-tree cards; the door (binding).
 

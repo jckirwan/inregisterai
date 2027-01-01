@@ -1,6 +1,6 @@
 # 0207. A box takes a faint tint or a full data colour, and what is in it stays readable
 
-**Status:** Proposed, 2027-01-01. Changes [0184](0184-sizes-windows-tabs-and-rings-by-named-steps.md): a box may also be filled with a data colour in full. Changed by [0215](0215-looks-for-steps-menus-ribbons-and-boxes.md): a framed icon is sized by `boxwidth` alone.
+**Status:** Proposed, 2027-01-01. Changes [0184](0184-sizes-windows-tabs-and-rings-by-named-steps.md): a box may also be filled with a data colour in full. Changed by [0215](0215-looks-for-steps-menus-ribbons-and-boxes.md): a framed icon is sized by `boxwidth` alone. Changed in part by [0275](0275-one-use-takes-more-named-looks.md).
 **Waits for:** the maintainer to accept or refuse it at the merge.
 
 **Box:** UI config and brand: brand settings and floors; components: atoms
