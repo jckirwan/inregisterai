@@ -43,7 +43,8 @@
       },
       "description": "The chosen keys. Given, the page owns them and sets them from change."
     },
-    "maxwidth?": "scale:maxwidth"
+    "maxwidth?": "scale:maxwidth",
+    "tagsize?": "scale:size"
   },
   "text": {
     "label": {

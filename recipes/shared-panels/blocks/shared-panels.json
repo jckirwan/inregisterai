@@ -54,7 +54,7 @@
                 {
                   "disclose": {
                     "open": "@local.open1",
-                    "panel": "@panel1",
+                    "panel": "@handle.panel1",
                     "motion": "fade"
                   }
                 }
@@ -75,7 +75,7 @@
                 {
                   "disclose": {
                     "open": "@local.open2",
-                    "panel": "@panel2",
+                    "panel": "@handle.panel2",
                     "motion": "fade"
                   }
                 }
@@ -98,7 +98,7 @@
         "behaviours": [
           {
             "anchor-position": {
-              "anchor": "@button1",
+              "anchor": "@handle.button1",
               "active": "@local.open1"
             }
           },
@@ -111,7 +111,7 @@
           {
             "dismiss": {
               "active": "@local.open1",
-              "besides": "@button1"
+              "besides": "@handle.button1"
             }
           }
         ],
@@ -136,7 +136,7 @@
         "behaviours": [
           {
             "anchor-position": {
-              "anchor": "@button2",
+              "anchor": "@handle.button2",
               "active": "@local.open2"
             }
           },
@@ -149,7 +149,7 @@
           {
             "dismiss": {
               "active": "@local.open2",
-              "besides": "@button2"
+              "besides": "@handle.button2"
             }
           }
         ],

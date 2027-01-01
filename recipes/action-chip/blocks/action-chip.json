@@ -20,7 +20,7 @@
     {
       "row": {
         "fit": true,
-        "narrow": "keep",
+        
         "align": "center",
         "look": "joined",
         "behaviours": ["roving-focus"],

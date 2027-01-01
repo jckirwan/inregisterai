@@ -124,7 +124,7 @@
               },
               "drawn": "button",
               "button": "@text.choose",
-              "emphasis": "outline",
+              "emphasis": "secondary",
               "icon": "upload"
             }
           },

@@ -3,7 +3,7 @@
   "level": "block",
   "kind": "composition",
   "purpose": "A passage cut to three lines, with a button that shows it all. The button is drawn only when the words are cut. The page owns whether they are shown.",
-  "aliases": ["spoiler", "expandable-text", "see-more"],
+  "aliases": ["expandable-text", "see-more"],
   "props": {
     "open?": { "type": "boolean", "description": "Whether all the words are shown. The page sets it from expand." }
   },
@@ -18,7 +18,7 @@
         "gap": 2,
         "align": "start",
         "children": [
-          { "text": { "text": "@text.words", "clamp": "3", "handle": "words" } },
+          { "text": { "text": "@text.words", "clamp": 3, "handle": "words" } },
           {
             "button": {
               "emphasis": "secondary",

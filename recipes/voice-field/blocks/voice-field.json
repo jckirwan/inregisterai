@@ -41,7 +41,7 @@
               "children": [
                 {
                   "button": {
-                    "emphasis": "outline",
+                    "emphasis": "secondary",
                     "label": "@text.speak",
                     "behaviours": [{ "dictate": { "field": "@handle.words" } }],
                     "on listening": [{ "set": { "local.listening": "@event.listening" } }, { "set": { "local.failed": false } }],

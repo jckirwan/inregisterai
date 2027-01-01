@@ -472,7 +472,9 @@ export function expandNode(node: Json, cards: CardIndex, problems: string[] = []
         problems.push(`${at}: "children" is for a block with one slot. "${use}" has ${known.slots.length === 0 ? 'none' : `${known.slots.join(', ')}. Name the slot`}`);
       }
       slots[only ?? 'children'] = expandChildren(value, cards, problems, `${at}.children`);
-    } else if (hasSlot(known.slots, key)) slots[key] = expandChildren(value, cards, problems, `${at}.${key}`);
+    }
+    // A name that is a slot and a setting is the setting unless what is written is a list, as blocks in a slot are.
+    else if (hasSlot(known.slots, key) && (Array.isArray(value) || !known.settings.has(key))) slots[key] = expandChildren(value, cards, problems, `${at}.${key}`);
     else if (known.words.has(key)) text[key] = expandValue(value);
     // A name the card does not have is kept as a setting, so the check names it as it does today.
     else props[key] = expandValue(value);
