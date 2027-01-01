@@ -1,5 +1,4 @@
 import { nextId } from './ids.ts';
-import { onceWhole } from './once-whole.ts';
 import { openRuns, whenSettled } from './runs.ts';
 import { checkStylesheets } from '../stylesheet.ts';
 import { EARLY, HOLD, MOVED, PAINTED, TAKEN } from './early.ts';
@@ -71,16 +70,11 @@ export abstract class IrBlock extends ElementBase {
     this.#ready = true;
     if (this.drawsOnBrand) watchBrand(this, block => (block as IrBlock)[REDRAW]());
     const draws = !early || this.drawsOnConnect || this.#languageMoved();
-    this.#whole = this.getAttribute('reason') === null;
     if (draws) this.update();
     // Where a reason shows is read from the brand around the block, which a block drawn off the page did not have (0120).
     if (draws || this.#madeBlocks) this.#settle();
-    if (!this.#whole) {
-      onceWhole(this, () => {
-        this.#whole = true;
-        this.#settle();
-      });
-    }
+    // One drawn off the page is not dressed again here, and has yet to be told where its reason shows.
+    if (this.getAttribute('reason') !== null) this.#askReason();
     this.#hand();
     // A framework that sets `className` or `id` after the first draw replaces what the block put there, so the block puts it back.
     if (!this.#watched && typeof MutationObserver !== 'undefined') {
@@ -336,8 +330,10 @@ export abstract class IrBlock extends ElementBase {
   #reasonId = '';
   /** The words that say why it is off, made by this block. */
   #note: HTMLElement | undefined;
-  /** Whether the page round the block is whole, so its brand can be asked without the page being styled for each block. */
-  #whole = true;
+  /** What the brand around the block last said of where its reason shows. */
+  #byBrand = false;
+  /** The blocks that wait to be told it. */
+  static #asking = new Set<IrBlock>();
   #tip: ReasonTip | undefined;
 
   /** More classes for the reason drawn beside a disabled block, such as one that gives it a line of its own. */
@@ -345,8 +341,26 @@ export abstract class IrBlock extends ElementBase {
 
   /** Whether a disabled block shows its reason on request: the brand says so in force here (`--reason-place: request`, 0120). */
   protected get reasonOnRequest(): boolean {
-    if (!this.#whole) return this.#tip !== undefined;
-    return typeof getComputedStyle === 'function' && getComputedStyle(this).getPropertyValue('--ir-reason-request').trim() === '1';
+    return this.#byBrand;
+  }
+
+  /**
+   * Asks the brand where the reason shows, once the page being put together now is whole. All the blocks that wait are read
+   * before any is written, so the browser styles the page once and not once for each (issue 375). Nothing is painted in between.
+   */
+  #askReason(): void {
+    if (IrBlock.#asking.size === 0) queueMicrotask(() => IrBlock.#tellReasons());
+    IrBlock.#asking.add(this);
+  }
+
+  static #tellReasons(): void {
+    const asking = [...IrBlock.#asking].filter(block => block.isConnected);
+    IrBlock.#asking.clear();
+    const said = asking.map(block => block.flag('disabled') && typeof getComputedStyle === 'function' && getComputedStyle(block).getPropertyValue('--ir-reason-request').trim() === '1');
+    asking.forEach((block, at) => {
+      block.#byBrand = said[at]!;
+      block.#settle(false);
+    });
   }
 
   /** What the box with the reason opens beside: the button, the tick with its words, or the field's own control. */
@@ -390,7 +404,7 @@ export abstract class IrBlock extends ElementBase {
    * A tap step sets the least size of what a person presses in this one use: its class on the block sets `--tap-min` for
    * everything inside it, from the brand's setting for that step. With no step the block reads the brand's `--tap-min`.
    */
-  #settle(): void {
+  #settle(ask = true): void {
     const own = watchedOf(this.constructor as unknown as BlockClass);
     if (own.tap) {
       const step = this.scaleStep('tap', '');
@@ -455,6 +469,8 @@ export abstract class IrBlock extends ElementBase {
       note.id = this.#reasonId;
       // A brand can change where the reason shows while the page is open.
       watchBrand(this, block => (block as IrBlock)[REDRAW]());
+      // Put where the brand last said, and moved if it says otherwise now. Off the page there is no brand to ask.
+      if (ask && this.isConnected) this.#askReason();
       // A field that drew its parts again made a new note, and the box was on the old one.
       if (this.#tip !== undefined && this.#tip.note !== note) this.#tip = this.#tip.stop();
       if (this.reasonOnRequest) this.#tip ??= new ReasonTip(this, note, () => this.#pressed());
