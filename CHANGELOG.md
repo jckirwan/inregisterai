@@ -4,6 +4,95 @@ What changed in each release of InRegisterAi: the definition format, the check, 
 
 The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.ts`. Before 1.0, a change that breaks a site raises the minor version.
 
+## 0.26.0 - 2027-01-02
+
+A release's core no longer holds every behaviour, so a page loads far less. The rest is what rebuilding other libraries' components showed was missing or broken in 0.25.0. Each new decision record, [0222](docs/decisions/0222-settings-are-refused-only-where-they-can-hold-together.md) to 0284, says what is left out, and why.
+
+### Added
+
+**Fields and choices**
+
+- Fields take `labeltone`. `text-field` takes `format: money` with `currency` and `format: percent`, and `disclose` may sit on it, so the field opens its own dialog, such as a calendar for a typed date ([0234](docs/decisions/0234-a-text-field-may-open-its-own-dialog.md)).
+- `listbox-select` takes `look`, `chips`, `framed` and a slot `end`, `button` takes `chips`, `row` takes `look: field`, `combobox` takes slots `start` and `end`, and `option` a slot `content`. `text-area` takes `signlook: tokens` ([0235](docs/decisions/0235-a-drawn-list-and-typed-words-take-more-of-a-fields-shape.md)).
+- `join-form` raises `formsent` and `formreset`, and with no `form` only tells.
+- A colour typed as words or one channel at a time: behaviour `colour-entry`, recipe `colour-fields` ([0237](docs/decisions/0237-a-typed-colour-is-a-field-with-a-behaviour.md)). Behaviour `pick-screen-colour`, recipe `screen-colour`. A colour area can send its value with a form, show it and stand upright.
+- Behaviour `tick-all` and recipe `all-ticks`: one box for the boxes of a part ([0238](docs/decisions/0238-one-box-may-stand-for-the-boxes-of-a-part.md)). A checkbox card has a content slot, and a toggle button takes `chosentone`.
+- Three brand settings for an underlined field by state: `--field-underline-line`, `-focus` and `-open` ([0275](docs/decisions/0275-one-use-takes-more-named-looks.md)).
+- Constraint `not-below`: a number, day, time or moment no less than another input of the same action ([0265](docs/decisions/0265-a-rule-across-two-inputs-and-printing-asked-from-elsewhere.md)).
+- The rich text editor has highlight, subscript, superscript, clear, rule and alignment ([0264](docs/decisions/0264-an-editor-sets-a-side-and-no-first-level-heading.md)).
+
+**Buttons, links and marks**
+
+- `ownlook` keeps the brand's own button colours on a washed, dark or picture ground. IR528 refuses it only where the words cannot be read ([0270](docs/decisions/0270-a-button-may-keep-its-own-look-on-a-ground.md)). `inheritink` does the other thing: a text button takes the colour of the words round it ([0258](docs/decisions/0258-a-button-may-take-the-colour-round-it-and-other-small-looks.md)).
+- A link that stands alone may have no underline at any weight and tone. Beside words on one line it keeps its line unless it is bold (IR197, [0272](docs/decisions/0272-a-link-that-stands-alone-may-have-no-underline.md)).
+- `outside-link` drawn as a button takes `tone` and `outline` ([0274](docs/decisions/0274-a-link-drawn-as-a-button-takes-a-tone-and-an-edge.md)). `heading` may hold the link that is its words (IR198, [0273](docs/decisions/0273-a-heading-may-hold-the-link-that-is-its-words.md)).
+- A current link may be marked by `underline`, `beside` or `solid`, with `--current-mark-width` and `--current-mark-offset` ([0271](docs/decisions/0271-the-current-link-may-be-marked-by-a-line-the-brand-places.md)).
+- A button's picture may be an avatar or a colour chip. Any button takes `paddinginline` and `paddingblock`.
+- The `radius` scale has the steps `small` and `medium`, for one use in a square brand ([0275](docs/decisions/0275-one-use-takes-more-named-looks.md)).
+
+**Lists, trees and steps**
+
+- `data-tree` takes `rename`, `removelabel`, `removed`, `choosebranch`, `depth`, `expandicon` and `collapseicon`, and its events carry the path ([0255](docs/decisions/0255-a-tree-renames-tags-and-takes-branches.md)). Recipes `choice-tags`, `transfer-list`, `transfer-tree` and `tree-link-branch`.
+- Steps may be marked by dots, and a row may draw tabs as steps. The tabs recipe takes the looks cards and steps, `barside`, `tabweight`, `chosenweight`, `barthickness` and `railthickness`, and tabs that are disabled or done. Recipe `closable-tabs` ([0259](docs/decisions/0259-steps-take-dots-and-tabs-and-tabs-close-by-a-mark.md)).
+- Page buttons take `corner`, `pageframe`, `chosentone`, `siblings` and `boundaries` ([0260](docs/decisions/0260-page-buttons-take-looks-per-use-and-a-tree-branch-may-be-a-link.md)). Recipes `pagination-every` and `pagination-every-button` show every page number.
+- A card can take a list that names its icons, checked where the list is written ([0231](docs/decisions/0231-a-list-a-card-takes-may-name-its-icons.md)).
+
+**Tables, the schedule and dates**
+
+- Operation `pivot` and recipe `pivot-table` ([0252](docs/decisions/0252-records-added-up-in-a-pivot.md)). Recipe `column-table`. `table` takes `rowheadercolumns` and `headless`, and a tree of rows can be sorted ([0253](docs/decisions/0253-tables-with-several-row-headers-no-heads-and-a-sorted-tree.md)).
+- In a grid, a menu or window over a cell keeps its keys. On a button that opens something the arrows move the grid, and Enter opens it ([0254](docs/decisions/0254-keys-in-a-grid-with-windows-over-its-cells.md)).
+- `schedule` takes resources as a tree, days together with resources, `firstday`, `weekends` and `daypress`. Recipe `event-editor` ([0246](docs/decisions/0246-items-of-a-schedule-and-a-window-beside-its-opener.md)).
+- The calendar and day grid pick several weeks, or a first and a last one, can be emptied, take ready picks and an error text, and days of a month can hold blocks ([0249](docs/decisions/0249-calendars-take-weeks-unpick-ready-picks-and-days-that-hold-blocks.md)). Formatter `quarter`, helper `time-out`, and the dial raises `done` ([0250](docs/decisions/0250-a-clock-face-says-when-a-pick-is-done-and-a-column-knows-what-is-outside.md)).
+
+**Windows, bars and layout**
+
+- `overlay` takes places at the corners and edges, `beside`, `drawback`, `backdrop: faint` or `deep`, and a slot `corner` for a close button in the corner of the screen ([0240](docs/decisions/0240-a-window-that-leaves-the-page-usable-is-left-by-a-press-and-more.md), [0275](docs/decisions/0275-one-use-takes-more-named-looks.md)). `popover` takes `shown` and raises `openchange`.
+- `bar` takes `pinpast` and raises `pin`. `shortcut` with `within` takes one key. `roving-focus` takes `from`, and `focus-restore` takes `giveback` ([0243](docs/decisions/0243-keys-focus-and-a-bar-that-holds-once-passed.md)).
+- `row` takes `direction` by screen, `columns` takes `auto` and `grow`, `columns` and `masonry` can be read as a list, and `row` and `stack` can show on hover ([0228](docs/decisions/0228-direction-and-shares-by-screen-lists-and-actions-shown-on-hover.md)). The sidebar opens as a sheet on a narrow screen ([0229](docs/decisions/0229-a-side-bar-opens-as-a-sheet-with-one-copy.md)). `disclose` unfolds sideways ([0230](docs/decisions/0230-sideways-unfold-and-the-line-a-contents-list-reads-by.md)).
+- `disclosure` takes `closedicon`, `openicon`, `arrowturn`, `arrowgap` and `look: filled-summary`. `stack` takes `scrimstrength`, and `stack` and `card` take `joinedabove` ([0275](docs/decisions/0275-one-use-takes-more-named-looks.md)).
+- Behaviour `print-when-asked` ([0265](docs/decisions/0265-a-rule-across-two-inputs-and-printing-asked-from-elsewhere.md)).
+
+**Charts, pictures and words**
+
+- `plot` takes `shade: bands`, `barfill: soft`, `rowheight`, `narrow` and `mark` for a bullet chart, `nokey` and `fallfill: hatched` ([0261](docs/decisions/0261-a-plot-lists-marks-bands-and-hatches.md)).
+- QR codes take a tone, a ground and an error level. Watermarks take a second line, an angle and a picture. Recipes `marked-code` and `moment-clock`. Carousel slides follow a drag, and the compare slider can sit on the pictures ([0232](docs/decisions/0232-what-a-picture-or-mark-may-be-asked-for.md)).
+
+**The check and the guards**
+
+- Warning IR296: an embed that will show nothing because of `frameHosts`. IR317 says when a whole number is wanted. In the shorthand, `slot name` gives a slot that shares its name with a setting ([0251](docs/decisions/0251-a-slot-may-be-written-slot-name.md)).
+- Every setting of every atom is drawn with and without it, and a setting that changes nothing fails ([0224](docs/decisions/0224-every-setting-is-drawn-with-and-without.md)).
+- `bun run size` holds the download of the core, the stylesheet and a typical page.
+
+### Changed
+
+- **The core holds less.** Each behaviour has its own file, and `generate` writes the ones your pages use ([0225](docs/decisions/0225-a-release-loads-a-behaviour-when-a-page-uses-it.md)).
+- A dialog or drawer with `modal: false` no longer holds Tab.
+- The check refuses two settings only where they can really hold together ([0222](docs/decisions/0222-settings-are-refused-only-where-they-can-hold-together.md), [0247](docs/decisions/0247-fair-cases-the-check-no-longer-refuses.md)). A tone on a see-through button takes the area's colour there ([0223](docs/decisions/0223-a-tone-on-a-see-through-button-is-the-areas.md)).
+- A `registerFrom` block that takes a name your own block lists as another name is a warning (IR133), not an error.
+- The `select` event of the data grid carries the keys of the rows picked.
+- A text button inside a tag takes the tag's words colour. In a ticked tree with `foldby: arrow`, a press on a branch's words ticks it.
+
+### Fixed
+
+- Settings that drew nothing: `text-area` `rows` and `maxrows`, `joined`, `boxgap` and `boxwidth` of a code in boxes, `invalidtone`, plot `shown` as a list, data-tree `boxheight`, list `thickness` with steps, disclosure `tap`, badge `dashed`, an avatar's `late` wait, and a month's `boxheight`.
+- Rules lost from `ir-atoms.css`: numbered code lines, fold corners, text wrap, the titled divider, the spotlight of `anchor-position`, and the schedule's line for now.
+- The plate that slides under raised segments has the chosen fill, so the chosen words can be read.
+- The current page button keeps its fill under a pointer, and a button with no fill on a bare overlay takes the scrim's words colour.
+- A page's handle reaches a window that is a composition of a composition, and `resize-parts` and `move-panel` work on one.
+- A button with `when` and `otherwise` passes the check again, and the share-bar recipe no longer clashes with `copy-button`.
+- The data grid's `select` event said 0 rows were picked.
+- A rich text editor on a page drawn by `drawPage` can be typed in at once.
+- Names round a radial plot are no longer cut, and radial rings past half a turn draw as rings.
+
+### Upgrading from 0.25.0
+
+- Run `generate` again. Without it a behaviour your page names is loaded when first needed.
+- A `match` answer that is not a step of its scale is now refused. It passed before and drew the default.
+- A link drawn as a button in a filled area is now read for contrast (IR528), so an unreadable one that passed before is refused.
+- A `gap` on an inline list now sets the room between its items. Before, it did nothing, so a list that names one will move.
+- `fold-when-narrow` raises `fold` once when first drawn narrow.
+- A link with no underline beside other words on one line is refused (IR197). Give it a line, or make it bold.
+
 ## 0.25.0 - 2027-01-01
 
 Thirty decision records come with this release, [0192](docs/decisions/0192-fields-edges-labels-and-notes.md) to 0221. Each says what is left out, and why.
