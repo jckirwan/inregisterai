@@ -97,6 +97,8 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - A `gap` on an inline list now sets the room between its items. Before, it did nothing, so a list that names one will move.
 - `fold-when-narrow` raises `fold` once when first drawn narrow.
 - A link with no underline beside other words on one line is refused (IR197). Give it a line, or make it bold.
+- A brand with a dark side may get a new warning, IR547, for `--wash-danger-solid`, and still passes. Write that fill in the dark side.
+- A brand with a more contrast side that uses `scrimstrength: soft` sets `--wash-scrim-soft: var(--wash-scrim);` in that side, or the check refuses it (IR505).
 
 ## 0.25.0 - 2027-01-01
 
