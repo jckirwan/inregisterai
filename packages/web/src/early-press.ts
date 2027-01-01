@@ -192,6 +192,9 @@ export function moveDrawnPage(from: Element, to: Element): void {
     if (value !== null && !to.hasAttribute(name)) to.setAttribute(name, value);
   }
   to.classList.add(...from.classList);
+  // The page's classes give it at least a screen of height. Left on the emptied holder, they would hold that room until it goes,
+  // and the browser would then move the scroll by as much.
+  from.removeAttribute('class');
 
   const holder = to as Element & { moveBefore?: (node: Node, before: Node | null) => void };
   const whole = from.isConnected && to.isConnected && typeof holder.moveBefore === 'function';

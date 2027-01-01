@@ -356,12 +356,11 @@ export class IrSchedule extends IrBlock {
         return cell;
       }));
     } else {
-      // The head a time view drew stays, out of sight, so no part of the grid is thrown away as the view changes.
-      const head = root.querySelector<HTMLElement>(':scope > [data-ir-part="head"]');
-      if (head !== null) {
-        head.className = 'ir:hidden';
-        head.replaceChildren();
-      }
+      // The head stands out of sight in every other view, so no part of the grid is thrown away as the view changes.
+      const head = part(root, 'div', 'head');
+      head.className = 'ir:hidden';
+      head.setAttribute('aria-hidden', 'true');
+      head.replaceChildren();
     }
     let above = root.querySelector<HTMLDivElement>(':scope > [data-ir-part="allday"]');
     const body = part(root, 'div', 'body');
