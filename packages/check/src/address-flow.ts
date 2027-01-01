@@ -523,7 +523,7 @@ export function traceValues(definition: Definition): Trace {
    * box stands before the page, so the last one is still the nearest.
    */
   const joining = (node: CompositionNode, env: Env, boxes: readonly string[]): readonly string[] => {
-    const names = (node.behaviours ?? []).flatMap(one => (one.use === 'join-form' ? (possible(one.with?.['form'], env) ?? ['*']) : [])).filter(name => name !== '');
+    const names = (node.behaviours ?? []).flatMap(one => (one.use === 'join-form' && one.with?.['form'] !== undefined ? (possible(one.with?.['form'], env) ?? ['*']) : [])).filter(name => name !== '');
     for (const name of names) joinedTo.add(name);
     return names.length === 0 ? boxes : [...new Set([...names.map(name => `join ${name}`), ...boxes])];
   };
