@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.3.1 - Unreleased
+
+For release 0.26.0 of InRegisterAi.
+
+### Fixed
+
+- A starter brand draws its watermark in the site's quiet words where the usual one is too strong for the site's colours, and the words on its light scrim are black.
+
+### By hand
+
+`upgrade` writes and lists nothing for what 0.26.0 changes. Run `generate` again, without which a behaviour your page names is loaded when first needed. Then run the check:
+
+- **A `match` answer that is not a step of its scale** is now refused. It passed before and drew the default. Give a step of the scale.
+- **A link drawn as a button in a filled area** is now read for contrast (IR528). Take another tone or look.
+- **A link with no underline beside other words on one line** is refused (IR197). Give it a line, or make it bold.
+
+Look at two things, which the check does not say:
+
+- **A `gap` on an inline list** now sets the room between its items. Before, it did nothing, so a list that names one will move.
+- **`fold-when-narrow`** raises `fold` once when first drawn narrow.
+
 ## 0.3.0 - 2027-01-01
 
 For release 0.25.0 of InRegisterAi.

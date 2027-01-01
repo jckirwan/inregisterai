@@ -480,7 +480,7 @@
         },
         "part": { "description": "Which part to give: rows or keys." },
         "level": {
-          "description": "The field of a row that says how deep it is, from 1, for rows drawn as a tree: rows are then put in order among those under the same one, and each keeps the rows under it."
+          "description": "The name of the field of a row that says how deep it is, from 1, for rows drawn as a tree: rows are then put in order among those under the same one, and each keeps the rows under it."
         }
       },
       "required": ["columns", "part"]
@@ -2892,10 +2892,14 @@
     "takes": {
       "type": "object",
       "properties": {
-        "by": { "description": "The field the rows are grouped by, or a list of up to six, the outermost first." },
-        "across": { "description": "The field whose values are the columns, or a list of two, the top one first." },
+        "by": {
+          "description": "The name of the field the rows are grouped by, or a list of up to six, the outermost first."
+        },
+        "across": {
+          "description": "The name of the field whose values are the columns, or a list of two, the top one first."
+        },
         "values": {
-          "description": "A number field, or a list of up to four, each a field name or { field, is, label }."
+          "description": "The name of the field to add up, or a list of up to four, each a name or { field, is, label }."
         },
         "is": {
           "description": "How a value with no is of its own is put together: sum, the default, count, average, least or most."

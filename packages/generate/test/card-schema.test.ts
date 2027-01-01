@@ -35,7 +35,13 @@ describe('the schema for a card in the shorthand', () => {
   });
 
   test('refuses a block with a required word left out', () => {
-    expect(validate(card([{ heading: { rank: 2 } }]))).toBe(false);
+    expect(validate(card([{ highlight: { find: 'a' } }]))).toBe(false);
+    expect(validate(card([{ highlight: { find: 'a', text: '#a' } }]))).toBe(true);
+  });
+
+  test('takes each of a list of steps of a scale as the scale\'s own steps', () => {
+    expect(validate(card([{ highlight: { text: '#a', terms: ['a'], washes: ['action'] } }]))).toBe(true);
+    expect(validate(card([{ highlight: { text: '#a', terms: ['a'], washes: ['no-such-wash'] } }]))).toBe(false);
   });
 
   test('refuses plain words where a word from the content side is needed', () => {

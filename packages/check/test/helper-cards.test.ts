@@ -16,8 +16,9 @@ describe('a shipped helper name carries the product\'s own card (0069, IR319)', 
 
   test('a card of its own for a shipped name is refused', () => {
     const found = redeclare('count', () => ({ purpose: 'The count, as words.', value: { type: 'array' }, returns: { type: 'string' }, cases: [{ value: ['a'], gives: '1' }] }));
-    expect(codes(found)).toEqual(['IR319']);
-    expect(found[0]?.where).toBe('helpers.json: count');
+    // The data-grid recipe raises a count as a number, so a card that gives words no longer fits there, twice.
+    expect(codes(found)).toEqual(['IR146', 'IR146', 'IR319']);
+    expect(found.find(problem => problem.code === 'IR319')?.where).toBe('helpers.json: count');
   });
 
   test('any one difference is refused: the shapes, keepsShape, the words or the cases', () => {

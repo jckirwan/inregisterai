@@ -2,5 +2,6 @@
   "name": "screen-colour",
   "matches": [],
   "parity": null,
-  "reason": "no page compares it with this yet, so it is not measured"
+  "reason": "no page compares it with this yet, so it is not measured",
+  "notes": "A browser with no eye dropper shows nothing, so never make it the only way to pick a colour."
 }

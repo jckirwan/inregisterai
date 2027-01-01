@@ -117,7 +117,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'helper-with-no-dot.json': ['IR326'],
   'helper-with-no-purpose.json': ['IR184'],
   'helper-copied.json': ['IR327'],
-  'redeclared-helper.json': ['IR319'],
+  'redeclared-helper.json': ['IR146', 'IR146', 'IR319'],
   'helper-sets-wrong-shape.json': ['IR311'],
   'unknown-formatter.json': ['IR314'],
   // Charts and schedules (0180, 0182).
@@ -287,7 +287,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'clamped-heading.json': ['IR129'],
   'data-colour-as-words.json': ['IR513'],
   'pressed-tone-over-a-fill.json': ['IR136'],
-  'press-wash-too-strong.json': ['IR505', 'IR528', 'IR528'],
+  'press-wash-too-strong.json': ['IR505', 'IR528', 'IR528', 'IR528'],
   'toggle-hover-unreadable.json': ['IR505', 'IR505', 'IR505', 'IR505'],
   'button-named-by-no-label.json': ['IR118'],
   'two-fields-with-one-field.json': ['IR186'],
@@ -315,7 +315,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // On the panel and on a card in it, on the light and on the dark side.
   'side-links-too-faint.json': ['IR505', 'IR505', 'IR505', 'IR505'],
   // A new window with no words to say so, and a link with no line and no heavier weight (0048).
-  'new-window-without-words.json': ['IR136', 'IR136'],
+  'new-window-without-words.json': ['IR136'],
   'opens-on-a-block-that-is-no-link.json': ['IR139'],
   // A tag with no edge and no fill, and an icon tone on a filled button (0048).
   'tag-with-no-edge-or-fill.json': ['IR136', 'IR136'],

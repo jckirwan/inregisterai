@@ -1,5 +1,5 @@
 {
-  "story": "An AI tool made an outside link open in a new window, and took the line from under its words with no heavier weight, so a screen reader is not told about the window and colour alone marks the link.",
+  "story": "An AI tool made an outside link open in a new window, and gave no words for it, so a screen reader is not told about the window.",
   "entries": [
     {
       "name": "links-page",
@@ -27,7 +27,7 @@
                     { "use": "heading", "props": { "rank": 1 }, "text": { "text": { "$bind": "content.title" } } },
                     {
                       "use": "outside-link",
-                      "props": { "href": "https://example.com/source", "opens": "new", "underline": "none" },
+                      "props": { "href": "https://example.com/source", "opens": "new" },
                       "text": { "label": { "$bind": "content.intro" } }
                     }
                   ]

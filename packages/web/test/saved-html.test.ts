@@ -135,6 +135,8 @@ describe('saved HTML (0170)', () => {
     const listed = parts.flatMap(([atom, , part]) => Object.entries(part.attributes).map(([name, holds]): [string, unknown, string] => [name, holds, atom]));
     expect(listed.filter(([name, , atom]) => /^on|^(?:srcdoc|formaction|action|srcset|is|contenteditable|data-ir-block|data-ir-page)$/i.test(name) && !(atom === '' && name.startsWith('data-ir-')))).toEqual([]);
     expect(listed.filter(([name, holds]) => /^(?:href|src|poster|to)$/.test(name) && holds !== 'address')).toEqual([]);
+    // What a screen reader says aloud is words of the definition, never any words at all.
+    expect(listed.filter(([name, holds]) => /^(?:aria-(?:label|description|valuetext|roledescription|placeholder|braille\w+)|alt|title|placeholder|abbr)$/.test(name) && holds !== 'words')).toEqual([]);
     expect(parts.flatMap(([, , part]) => Object.entries(part.styles ?? {})).filter(([name, looks]) => /^(?:position|top|left|right|bottom|background|content|cursor|filter|mask|list-style)/.test(name) || /url|image|expression/i.test(looks))).toEqual([]);
     // The rules and the check must agree on what takes an element out of its place.
     expect(rules.placementPattern).toBe(PLACEMENT.source);
