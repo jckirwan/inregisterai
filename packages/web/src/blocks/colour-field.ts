@@ -16,7 +16,7 @@ export class IrColourField extends IrInputField {
   protected override readonly type = 'color';
   #read: string | null = null;
 
-  /** The browser's control takes six hex digits only, so a colour written another way, such as hsl(), is turned into them. */
+  /** The browser's control takes six hex digits only, so a colour written another way, such as in hsl, is turned into them. */
   protected override applyValue(input: HTMLInputElement): void {
     super.applyValue(input);
     const value = this.getAttribute('value');
