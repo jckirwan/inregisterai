@@ -40,6 +40,7 @@ const isFieldLook = (block: string, name: string): boolean => name === 'look' &&
 const LOOK_CHOICES: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>> = {
   button: { iconframe: ['square', 'padded'] },
   'toggle-button': { mark: ['none'] },
+  switch: { knob: ['plain', 'ring', 'tone'] },
 };
 
 const isLookChoice = (block: string, name: string, value: unknown): boolean => ownValue(ownValue(LOOK_CHOICES, block), name)?.includes(String(value)) === true;

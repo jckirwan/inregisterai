@@ -1,0 +1,24 @@
+{
+  "name": "all-ticks",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "One box that ticks every box in the part under it, however they are placed there, such as in a grid or in cards. It is ticked when all are, and mixed when some are.",
+  "aliases": ["check-all-group", "select-all-group"],
+  "props": { "name": { "type": "string", "description": "The name the top box is sent under." } },
+  "text": { "label": { "shape": "plain", "required": true, "purpose": "What the top box says, such as \"All days\"." } },
+  "slots": ["boxes"],
+  "composition": [
+    {
+      "stack": [
+        {
+          "checkbox": {
+            "name": "@props.name",
+            "label": "@text.label",
+            "behaviours": [{ "tick-all": { "over": "@handle.boxes" } }]
+          }
+        },
+        { "stack": { "handle": "boxes", "children": [{ "outlet": "boxes" }] } }
+      ]
+    }
+  ]
+}

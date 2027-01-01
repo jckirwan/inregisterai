@@ -125,7 +125,7 @@ const OVERFLOW_CLASSES: Readonly<Record<(typeof OVERFLOWS)[number], string>> = {
  * colour. Toggle buttons, as toggle-group places them, are joined the same way, the pressed one marked as the picked one is
  * (issue 227). Anything else placed in it is not shown. Drawn by `ir-segments` in the stylesheet, from brand settings.
  */
-const SEGMENTS = 'ir:min-w-0 ir:max-w-full ir:ir-segments ir:[&>:not(ir-radio,ir-toggle-button,ir-button)]:hidden!';
+const SEGMENTS = 'ir:min-w-0 ir:max-w-full ir:ir-segments ir:[&>:not(ir-radio,ir-toggle-button,ir-button,[data-ir-reason])]:hidden!';
 
 /** A short line between two items of a row, about as tall as the words beside it. It never grows with them. */
 const BETWEEN: Readonly<Record<(typeof LINES_BETWEEN)[number], string>> = {

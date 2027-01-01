@@ -90,3 +90,31 @@ export function darkMark(colour: Hsv): boolean {
   }) as [number, number, number];
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179;
 }
+
+export const CHANNELS = ['hue', 'saturation', 'brightness', 'lightness', 'red', 'green', 'blue', 'alpha'] as const;
+
+export type Channel = (typeof CHANNELS)[number];
+
+/** The most a channel's slider goes to. */
+export const MOST: Readonly<Record<Channel, number>> = { hue: 360, saturation: 100, brightness: 100, lightness: 100, red: 255, green: 255, blue: 255, alpha: 100 };
+
+/** The part of a colour one channel's slider shows. */
+export function held(colour: Hsv, channel: Channel): number {
+  if (channel === 'hue') return colour.h;
+  if (channel === 'saturation') return colour.s * 100;
+  if (channel === 'brightness') return colour.v * 100;
+  if (channel === 'lightness') return toLightness(colour).lightness * 100;
+  if (channel === 'alpha') return colour.a * 100;
+  return channels(colour)[channel === 'red' ? 0 : channel === 'green' ? 1 : 2];
+}
+
+/** The colour with one channel moved. */
+export function moved(colour: Hsv, channel: Channel, value: number): Hsv {
+  if (channel === 'hue') return { ...colour, h: value };
+  if (channel === 'saturation') return { ...colour, s: value / 100 };
+  if (channel === 'brightness') return { ...colour, v: value / 100 };
+  if (channel === 'alpha') return { ...colour, a: value / 100 };
+  if (channel === 'lightness') return fromLightness(colour.h, toLightness(colour).saturation, value / 100, colour.a);
+  const [r, g, b] = channels(colour);
+  return fromChannels(channel === 'red' ? value : r, channel === 'green' ? value : g, channel === 'blue' ? value : b, colour.a, colour.h);
+}

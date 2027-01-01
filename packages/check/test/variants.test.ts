@@ -36,6 +36,10 @@ describe('variants (0063): named looks that point only at brand settings and ste
     expect(codes(withSet(set({ mark: 'filled' }, 'toggle-button', 'full')))).toEqual(['IR175']);
   });
 
+  test('a variant may say how a switch draws its knob', () => {
+    expect(withSet(set({ knob: 'tone' }, 'switch', 'accented'))).toEqual([]);
+  });
+
   test('IR175 a variant that holds a raw colour, size, shadow or length', () => {
     for (const [setting, value] of [['wash', '#f5f5f5'], ['size', '13px'], ['outline', 'var(--x)'], ['paddinginline', '4px'], ['round', '0 2px 4px red']] as const) {
       const problems = withSet(set({ [setting]: value }));

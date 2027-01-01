@@ -53,8 +53,8 @@
       "description": "The label is read aloud and not drawn, so only the box shows, as the box that picks a row of a data grid. It still names the box for a screen reader, and the box keeps its tap size."
     },
     "look?": {
-      "enum": ["none", "card", "chip"],
-      "description": "With card the whole card presses the box: what is in content sits above the label, the box is not drawn unless controlplace says where it goes, and a ticked card has a thicker edge and heavier words. With chip it is a round chip, filled and ticked when chosen. The default is none."
+      "enum": ["none", "card", "chip", "swatch"],
+      "description": "With card the whole card presses the box: what is in content sits above the label, the box is not drawn unless controlplace says where it goes, and a ticked card has a thicker edge and heavier words. With chip it is a round chip, filled and ticked when chosen. With swatch only what is in content shows, such as a colour-area chip, or with nothing there a disc in its tone, and a ticked one has a ring and a tick; its label is read and not drawn. The default is none."
     },
     "padding?": "scale:space",
     "chosenfill?": {
@@ -107,6 +107,8 @@
       "purpose": "Why the control is disabled. Shown beside it and read out with it."
     }
   },
+  "slots": ["content"],
+  "children": "stable",
   "events": { "change": { "value": "boolean" } },
   "print": "hidden"
 }

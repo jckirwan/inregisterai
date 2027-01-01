@@ -335,6 +335,8 @@ export interface TextSlot {
    * raises it is drawn only with them, such as the remove button of a tag. The check says when they are missing (IR216).
    */
   readonly requiredFor?: string;
+  /** Blanks the block fills itself, such as `value` in "{value} degrees", so a shared word given here keeps them. */
+  readonly blanks?: readonly string[];
   readonly purpose?: string;
 }
 

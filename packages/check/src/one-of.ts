@@ -133,8 +133,10 @@ function pictureLink(definition: Definition, card: Card, node: CompositionNode, 
 
 function buttonPicture(card: Card, node: CompositionNode, where: string, out: Problem[]): void {
   const held = childLists(node).flatMap(([, children]) => children);
-  if (held.length === 0 || (held.length === 1 && held[0]?.use === 'image')) return;
-  out.push(error('IR219', `A "button" in "${card.name}" holds ${held.length === 1 ? `a "${held[0]?.use ?? 'node'}"` : `${held.length} nodes`} in its picture slot, which takes one "image".`, where, 'Put one "image" in the button, the picture that is the button. Words go in its label.'));
+  // A colour chip only shows, so it may be the picture of a button, as the swatch that opens a colour picker is.
+  const chip = held[0]?.use === 'colour-area' && held[0].props?.['shape'] === 'chip' && held[0].text?.['badwords'] === undefined;
+  if (held.length === 0 || (held.length === 1 && (held[0]?.use === 'image' || chip))) return;
+  out.push(error('IR219', `A "button" in "${card.name}" holds ${held.length === 1 ? `a "${held[0]?.use ?? 'node'}"` : `${held.length} nodes`} in its picture slot, which takes one "image", or one "colour-area" chip.`, where, 'Put one "image" in the button, the picture that is the button, or a "colour-area" with "shape": "chip" and no "badwords". Words go in its label.'));
 }
 
 function announce(card: Card, node: CompositionNode, where: string, out: Problem[]): void {

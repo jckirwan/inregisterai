@@ -157,12 +157,43 @@ export function settingsWith(are: (setting: Schema) => boolean): (card: Definiti
   };
 }
 
+/** The atoms' icon settings that draw the named symbol while off and its filled form, `<name>-filled`, while on. */
+const PAIRED: Readonly<Record<string, readonly string[]>> = { checkbox: ['markicon'], radio: ['markicon'], switch: ['knobicon'] };
+
+/**
+ * Which settings of a block are drawn as such a pair: an atom's own, or a composition's setting that it hands to one, so an
+ * icon given where the composition is used brings its filled form too.
+ */
+function pairedSettings(definition: Definition): (use: string) => ReadonlyMap<string, string> {
+  const known = new Map<string, Map<string, string>>();
+  // Each such setting, by name, with the atom's setting it ends in.
+  const of = (use: string): ReadonlyMap<string, string> => {
+    let found = known.get(use);
+    if (found !== undefined) return found;
+    // Held before the walk, so a block inside itself ends.
+    known.set(use, (found = new Map(ownValue(PAIRED, use)?.map(one => [one, one]))));
+    const visit = (nodes: readonly CompositionNode[]): void => {
+      for (const node of nodes) {
+        for (const [setting, ends] of node.use === undefined ? [] : of(node.use)) {
+          const value = ownValue(node.props, setting);
+          if (isBind(value) && value.$bind.startsWith('props.')) found.set(value.$bind.slice('props.'.length), ends);
+        }
+        for (const [, children] of childLists(node)) visit(children);
+      }
+    };
+    visit(ownValue(definition.entries, use)?.composition ?? []);
+    return found;
+  };
+  return of;
+}
+
 /**
  * Every icon given to a setting with the format `icon`, in every page and composite, with where it was found: on a block, or
  * on a part of a composition, such as `"trigger.icon"`. A value whose name cannot be known has no name.
  */
-export function iconUses(definition: Definition): { readonly card: string; readonly file: string; readonly name: string | undefined; readonly value: unknown }[] {
-  const found: { card: string; file: string; name: string | undefined; value: unknown }[] = [];
+export function iconUses(definition: Definition): { readonly card: string; readonly file: string; readonly name: string | undefined; readonly value: unknown; readonly filledFor?: string }[] {
+  const found: { card: string; file: string; name: string | undefined; value: unknown; filledFor?: string }[] = [];
+  const paired = pairedSettings(definition);
   const iconSettings = settingsWith(setting => setting.format === 'icon');
   for (const card of Object.values(definition.entries)) {
     const take = (use: string | undefined, settings: Readonly<Record<string, unknown>> | undefined, loops: Loops): void => {
@@ -178,6 +209,9 @@ export function iconUses(definition: Definition): { readonly card: string; reado
         if (value === undefined) continue;
         const names = iconNames(definition, card, loops, value);
         for (const name of names ?? [undefined]) found.push({ card: card.name, file: card.file, name, value });
+        // The filled form is drawn while it is on, so a release carries it too.
+        const ends = use === undefined ? undefined : paired(use).get(prop);
+        if (ends !== undefined) for (const name of names ?? []) found.push({ card: card.name, file: card.file, name: `${name}-filled`, value, filledFor: ends });
       }
       for (const [prop, field] of listIcons(used)) {
         const value = ownValue(settings, prop);

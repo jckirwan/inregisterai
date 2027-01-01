@@ -1,0 +1,16 @@
+{
+  "name": "tick-all",
+  "kind": "behaviour",
+  "purpose": "Makes a checkbox stand for every box in a part of the page, such as ticks placed by a grid or in several cards. It is ticked when all of them are, mixed when some are, and a press gives every one its answer. Each raises its own change, as if the person had pressed it. A box that is off or read only is left as it is.",
+  "aliases": ["check-all", "select-all-boxes", "parent-checkbox"],
+  "targets": { "web": "../../packages/web/src/behaviours/tick-all.ts" },
+  "attachesTo": ["input"],
+  "reads": {
+    "over": { "type": "handle", "required": true, "description": "The part of the page that holds the boxes, as @handle.name, such as a columns or a stack." }
+  },
+  "wcag": [
+    { "criterion": "2.1.1", "name": "Keyboard", "how": "It is a checkbox, so Space presses it." },
+    { "criterion": "4.1.2", "name": "Name, Role, Value", "how": "It says ticked, not ticked or mixed, as the boxes it stands for are." },
+    { "criterion": "3.2.2", "name": "On Input", "how": "Only the boxes in the part it names change, and each says its own state.", "alternative": "Each box can be ticked by itself." }
+  ]
+}

@@ -55,8 +55,8 @@ describe('a release as a site receives it', () => {
       '.ir\\:data-open\\:\\[--color-muted\\:var\\(--color-text\\)\\][data-open]',
       '[role=menubar] .ir-emphasis-text',
       '.ir\\:ir-switch.ir\\:ir-switch-tone',
-      '[data-ir-track][style*=--ir-words]',
-      'ir-field-group[disabled=true] .ir\\:ir-tick-drawn[data-ir-disabled]:is(:checked,:indeterminate)',
+      '[data-ir-switchtrack][style*=--ir-words]',
+      'ir-field-group[disabled=true] .ir\\:ir-tick-drawn[data-ir-disabled]:is(:checked,[type=checkbox]:indeterminate)',
     ]);
     const sheet = postcss.parse(whole);
     // A rule folded inside its neighbour's says `&` for that one's selector.

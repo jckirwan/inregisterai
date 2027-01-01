@@ -1,0 +1,28 @@
+{
+  "story": "An AI tool drew a box as a symbol that no brand's set has a filled form of, so nothing would be drawn once it is ticked.",
+  "entries": [
+    {
+      "name": "settings-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/settings",
+      "purpose": "Lets someone change their settings.",
+      "content": {
+        "key": "home",
+        "shape": { "type": "object", "properties": { "title": { "type": "string" }, "intro": { "type": "string" } }, "required": ["title", "intro"] }
+      },
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [
+              { "use": "heading", "props": { "rank": 1 }, "text": { "text": { "$bind": "content.title" } } },
+              { "use": "text", "text": { "text": { "$bind": "content.intro" } } },
+              { "use": "checkbox", "props": { "name": "keep", "markicon": "bookmark" }, "text": { "label": { "$word": "plans.choose" } } }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

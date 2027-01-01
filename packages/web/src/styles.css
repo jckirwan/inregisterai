@@ -723,7 +723,9 @@
   position: relative;
   display: block;
   box-sizing: border-box;
-  inline-size: min(100%, calc(var(--space-1) * 56));
+  /* A width of its own, not a share of its holder's: in a row or an aligned stack the holder is as wide as what is in it. */
+  inline-size: calc(var(--space-1) * 56);
+  max-inline-size: 100%;
   ir-dial[width] & {
     inline-size: 100%;
   }
@@ -754,6 +756,14 @@
   & [data-ir-numbers] > span {
     inset: calc(50% + var(--ir-y) * var(--ir-reach) - var(--ir-thumb) / 2) auto auto calc(50% + var(--ir-x) * var(--ir-reach) - var(--ir-thumb) / 2);
     margin: 0;
+  }
+  /* Words at marks stand inside the ring and its thumb. Each is held by its edge that faces outwards, so a long one grows inwards. */
+  & [data-ir-numbers][data-ir-marks] > span {
+    --ir-reach: calc(50% - var(--ir-thumb) * 1.25);
+    inset: calc(50% + var(--ir-y) * var(--ir-reach)) auto auto calc(50% + var(--ir-x) * var(--ir-reach));
+    block-size: auto;
+    inline-size: max-content;
+    translate: calc(-50% - var(--ir-x) * 50%) calc(-50% - var(--ir-y) * 50%);
   }
   & [data-ir-thumb] {
     border-radius: 50%;
@@ -1429,8 +1439,9 @@ ir-table[data-ir-atom] tr[tabindex]:focus-visible {
     background: var(--color-action);
   }
 }
-/* A ticked box that is wrong takes the brand's fill for it, which is the action colour unless the brand says another. */
-.ir\:ir-tick-drawn[aria-invalid="true"]:is(:checked, :indeterminate) {
+/* A ticked box that is wrong takes the brand's fill for it, which is the action colour unless the brand says another. A radio
+   of a set with nothing chosen is `:indeterminate` too, so only a box's in-between state counts. */
+.ir\:ir-tick-drawn[aria-invalid="true"]:is(:checked, [type="checkbox"]:indeterminate) {
   background-color: var(--tick-wrong-surface, var(--color-action));
   border-color: var(--tick-wrong-surface, var(--color-action));
 }
@@ -1462,7 +1473,7 @@ ir-radio[upto="true"]:has(~ ir-radio input:checked) [data-ir-boxicon] > [data-ir
 }
 input:checked ~ [data-ir-boxicon] > [data-ir-when-mark="on"],
 ir-radio[upto="true"]:has(~ ir-radio input:checked) [data-ir-boxicon] > [data-ir-when-mark="on"] {
-  display: inline-block;
+  display: inline-flex;
 }
 label[data-ir-symbol]:has(> input:focus-visible:not([data-ir-focus-quiet])) {
   outline: var(--ir-focus-width) solid var(--ir-focus-colour);
@@ -1472,7 +1483,7 @@ label[data-ir-symbol]:has(> input:focus-visible:not([data-ir-focus-quiet])) {
 @media (hover: hover) {
   :has(> ir-radio[upto="true"]:hover) > ir-radio[upto="true"] [data-ir-boxicon] {
     & > [data-ir-when-mark="on"] {
-      display: inline-block;
+      display: inline-flex;
     }
     & > [data-ir-when-mark="off"] {
       display: none;
@@ -1483,7 +1494,7 @@ label[data-ir-symbol]:has(> input:focus-visible:not([data-ir-focus-quiet])) {
       display: none;
     }
     & > [data-ir-when-mark="off"] {
-      display: inline-block;
+      display: inline-flex;
     }
   }
 }
@@ -1499,7 +1510,7 @@ label[data-ir-symbol]:has(> input:focus-visible:not([data-ir-focus-quiet])) {
 }
 
 /* Words inside a switch's track and a symbol on its knob. The track grows to hold the longer word. */
-[data-ir-track] {
+[data-ir-switchtrack] {
   position: relative;
   display: inline-flex;
   flex: none;
@@ -2634,6 +2645,35 @@ a:is(.ir-current-bar, .ir-current-line)[aria-current] {
   --ir-cursor: not-allowed;
 }
 
+/*
+ * A choice whose box is not drawn (a chip, a card, a swatch, a symbol, a segment) shows that it is off on its label: the dashed
+ * edge and the disabled colour. A chosen one keeps its tick or its thicker edge, without its fill.
+ */
+label:has(> input.ir\:sr-only[data-ir-disabled]),
+.ir\:ir-segments label:has(> input[data-ir-disabled]) {
+  border: var(--tier-border-width, 1px) dashed var(--color-disabled);
+  background-color: var(--color-surface);
+  color: var(--color-disabled);
+  box-shadow: none;
+  cursor: not-allowed;
+  & * {
+    color: var(--color-disabled);
+    cursor: not-allowed;
+  }
+  &:has(> input:checked) {
+    border-width: calc(var(--tier-border-width, 1px) * 2);
+  }
+}
+
+/* A symbol has no room inside for an edge, so its edge is outside it. The focus ring takes that place while it is focused. */
+label[data-ir-symbol]:has(> input[data-ir-disabled]) {
+  border: 0;
+  &:not(:has(> input:focus-visible)) {
+    outline: var(--tier-border-width, 1px) dashed var(--color-disabled);
+    outline-offset: 2px;
+  }
+}
+
 /* A link that is off keeps its line, dashed, in place of the edge of a control. A link drawn as a button keeps the edge. */
 a[data-ir-disabled][aria-disabled='true']:not(.ir\:ir-frame-button) {
   border: 0;
@@ -2958,7 +2998,7 @@ select[aria-invalid='true']:is(.ir\:ir-frame-field, [data-ir-framed]):not(:has(o
 }
 
 /* A ticked box in a set that is off still shows what was chosen, as one that is off by itself does. */
-ir-field-group[disabled='true'] .ir\:ir-tick-drawn[data-ir-disabled]:is(:checked, :indeterminate) {
+ir-field-group[disabled='true'] .ir\:ir-tick-drawn[data-ir-disabled]:is(:checked, [type='checkbox']:indeterminate) {
   border-color: var(--color-disabled);
   background-color: var(--color-disabled);
   --button-text: var(--color-surface);
@@ -3430,7 +3470,7 @@ ir-field-group[disabled='true'] .ir\:ir-tick-drawn[data-ir-disabled]:is(:checked
     &:checked::after { content: "\2713"; }
   }
   /* A box drawn from settings keeps its mark here, in the row's own colour: a tick for a box, a dot for a radio (0195). */
-  & input.ir\:ir-tick-drawn:is(:checked, :indeterminate)::after {
+  & input.ir\:ir-tick-drawn:is(:checked, [type="checkbox"]:indeterminate)::after {
     content: "\2713";
     position: static;
     translate: none;
@@ -3441,7 +3481,7 @@ ir-field-group[disabled='true'] .ir\:ir-tick-drawn[data-ir-disabled]:is(:checked
     background: none;
     color: inherit;
   }
-  & input.ir\:ir-tick-drawn:indeterminate::after {
+  & input.ir\:ir-tick-drawn[type="checkbox"]:indeterminate::after {
     content: "\2013";
   }
   & input.ir\:ir-tick-drawn[type="radio"]:checked::after {
@@ -5300,6 +5340,22 @@ ir-colour-area {
   touch-action: none;
   forced-color-adjust: none;
 }
+/* A square and a strip fill their holder, and are never nothing where the holder is as wide as what is in it. */
+[data-ir-area],
+[data-ir-strip] {
+  min-inline-size: calc(var(--space-1) * 40);
+}
+/* An upright strip: as tall as a slider, as wide as a tap. */
+[data-ir-strip][data-ir-upright] {
+  inline-size: var(--tap-min);
+  min-inline-size: 0;
+  block-size: var(--slider-length);
+  margin-block: calc(var(--tap-min) / 2);
+  margin-inline: auto;
+  & > [role='slider'] {
+    block-size: 100%;
+  }
+}
 [data-ir-strip] > [role='slider'] {
   box-shadow: inset 0 0 0 var(--rule-width) var(--color-line-strong);
 }
@@ -5315,7 +5371,7 @@ ir-colour-area {
   box-shadow: 0 0 0 1px black;
   background: var(--ir-colour);
 }
-[data-ir-strip] [data-ir-knob],
+[data-ir-strip]:not([data-ir-upright]) [data-ir-knob],
 [data-ir-track] > [data-ir-stop] {
   inset-block-start: 50%;
 }
@@ -5333,12 +5389,16 @@ ir-colour-area {
 }
 ir-colour-area [data-ir-chip] {
   display: inline-block;
+  vertical-align: top;
   inline-size: var(--tap-min);
   block-size: var(--tap-min);
-  border-radius: calc(var(--radius-control) * 99);
   background: linear-gradient(var(--ir-colour), var(--ir-colour)), var(--ir-checks);
   box-shadow: inset 0 0 0 var(--rule-width) var(--color-line-strong);
   forced-color-adjust: none;
+}
+/* Round, unless a `round` step says another corner. */
+[data-ir-chip]:not([class*='ir-round-']) {
+  border-radius: calc(var(--radius-control) * 99);
 }
 [data-ir-chip] {
   display: inline-flex;
@@ -5346,7 +5406,6 @@ ir-colour-area [data-ir-chip] {
   justify-content: center;
   inline-size: var(--tap-min);
   block-size: var(--tap-min);
-  border-radius: calc(var(--radius-control) * 99);
   background: linear-gradient(var(--ir-colour), var(--ir-colour)), repeating-conic-gradient(var(--color-line) 0% 25%, var(--color-surface) 0% 50%) 0 0 / 0.5rem 0.5rem;
   box-shadow: inset 0 0 0 var(--rule-width) var(--color-line-strong);
   forced-color-adjust: none;
