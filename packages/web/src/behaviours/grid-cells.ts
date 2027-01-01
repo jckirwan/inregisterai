@@ -3,6 +3,18 @@ import { text, type Behaviour } from './behaviour.ts';
 /** What a person can operate inside a cell. The first one found takes focus in the cell's place. */
 const CONTROL = 'button, input, select, textarea, a[href], [tabindex]:not(td):not(th)';
 
+/** A window over a cell, such as a menu or a dialog opened from it. */
+const WINDOW = '[popover], dialog, [role="menu"], [role="listbox"], [role="dialog"]';
+
+/** Whether something is in a window its cell holds: its keys are the window's, and it takes no focus in the cell's place. */
+const inWindow = (one: Element, cell: Element): boolean => {
+  const window = one.closest(WINDOW);
+  return window !== null && window !== cell && cell.contains(window);
+};
+
+/** What a person can operate in a cell itself, not counting what is in a window it holds. */
+const controlsIn = (cell: Element): HTMLElement[] => [...cell.querySelectorAll<HTMLElement>(CONTROL)].filter(one => !inWindow(one, cell));
+
 /** Where a cell stands: the columns it covers, from 0, and the last row it reaches. */
 interface Stand { readonly from: number; readonly to: number; readonly row: number; readonly last: number }
 
@@ -77,9 +89,12 @@ export const behaviour: Behaviour = {
      * their own, and Control with Enter on the head presses the first of them.
      */
     const extras = (cell: HTMLTableCellElement): HTMLElement[] =>
-      cell.localName !== 'th' || cell.getAttribute('scope') === 'row' ? [] : [...cell.querySelectorAll<HTMLElement>(CONTROL)].slice(1).filter(one => one.closest('[aria-haspopup], [popovertarget], [data-ir-reveal]') !== null);
+      cell.localName !== 'th' || cell.getAttribute('scope') === 'row' ? [] : controlsIn(cell).slice(1).filter(one => one.closest('[aria-haspopup], [popovertarget], [data-ir-reveal]') !== null);
     /** What takes focus in a cell: the control in it, or the cell itself. */
-    const target = (cell: HTMLTableCellElement): HTMLElement => cell.querySelector<HTMLElement>(CONTROL) ?? cell;
+    const target = (cell: HTMLTableCellElement): HTMLElement => {
+      const first = cell.querySelector<HTMLElement>(CONTROL);
+      return first === null || !inWindow(first, cell) ? (first ?? cell) : (controlsIn(cell)[0] ?? cell);
+    };
 
     const apply = (): void => {
       if (applying) return;
@@ -220,7 +235,8 @@ export const behaviour: Behaviour = {
     };
 
     const onKey = (event: KeyboardEvent): void => {
-      if (event.altKey || event.metaKey) return;
+      // A key something inside has already taken, such as the arrows of a column's resize handle, is not the grid's too.
+      if (event.altKey || event.metaKey || event.defaultPrevented) return;
       const rows = grid();
       if (byRow) {
         const own = rows.findIndex(row => lineOf(row) === event.target);
@@ -230,6 +246,8 @@ export const behaviour: Behaviour = {
       if (from < 0) return;
       const column = rows[from]?.findIndex(cell => cell.contains(event.target as Node)) ?? -1;
       const held = rows[from]?.[column];
+      // A menu or a dialog open over a cell keeps every key.
+      if (held !== undefined && inWindow(event.target as Element, held)) return;
       const more = event.key === 'Enter' && event.ctrlKey && held !== undefined ? extras(held)[0] : undefined;
       if (more !== undefined) {
         event.preventDefault();
@@ -281,6 +299,17 @@ export const behaviour: Behaviour = {
       if (cell !== undefined) go(row, next, stands?.get(cell)?.from ?? next);
     };
 
+    /**
+     * The arrows on a cell's button that opens something move the grid, as everywhere in a grid, and do not open it: Enter or
+     * Space opens it. Taken before the button's own keys see them, and only while what it opens is shut.
+     */
+    const onOpener = (event: KeyboardEvent): void => {
+      const from = event.target;
+      if (!event.key.startsWith('Arrow') || !(from instanceof Element) || !from.hasAttribute('aria-haspopup') || from.getAttribute('aria-expanded') === 'true') return;
+      onKey(event);
+      if (event.defaultPrevented) event.stopPropagation();
+    };
+
     /** A press or focus by pointer moves the stop there too, so Tab comes back to where the person was. */
     const onFocus = (event: FocusEvent): void => {
       const rows = grid();
@@ -309,6 +338,7 @@ export const behaviour: Behaviour = {
       const next = event.relatedTarget;
       if (next instanceof Node && !element.contains(next)) inside = false;
     };
+    element.addEventListener('keydown', onOpener, true);
     element.addEventListener('keydown', onKey);
     const onEnter = (event: FocusEvent): void => {
       inside = true;
@@ -344,6 +374,7 @@ export const behaviour: Behaviour = {
         apply();
       },
       detach() {
+        element.removeEventListener('keydown', onOpener, true);
         element.removeEventListener('keydown', onKey);
         element.removeEventListener('focusin', onEnter);
         element.removeEventListener('focusout', onLeave);

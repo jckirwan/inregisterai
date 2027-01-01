@@ -190,6 +190,7 @@ const SHIPPED = [
   'now',
   'number-run',
   'numbered',
+  'pivot',
   'or',
   'ordered',
   'page-range',

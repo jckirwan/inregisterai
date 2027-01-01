@@ -74,10 +74,10 @@ export const behaviour: Behaviour = {
       }
       if (column) {
         const table = part.closest('table');
-        part.style.width = value === 0 ? '' : `${value}%`;
-        // A column with a width of its own is sized by its col, which comes before what its head asks.
+        // A column with a width of its own is sized by its col, which comes before what its head asks. Said as important,
+        // since a column's named step is.
         const col = table?.querySelector<HTMLElement>(`:scope > colgroup > col:nth-child(${[...(part.parentElement?.children ?? [])].indexOf(part) + 1})`);
-        if (col) col.style.width = part.style.width;
+        for (const one of col ? [part, col] : [part]) one.style.setProperty('width', value === 0 ? '' : `${value}%`, 'important');
         // Only fixed columns can be narrower than their longest word.
         if (table !== null && value !== 0) table.style.tableLayout = 'fixed';
         else if (table !== null && ![...(part.parentElement?.children ?? [])].some(head => (head as HTMLElement).style.width !== '')) table.style.tableLayout = '';

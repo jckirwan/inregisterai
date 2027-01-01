@@ -4936,8 +4936,9 @@ nav > ir-row > ir-link > .ir-nav-item:hover {
   tr:not(thead > tr):focus-within [data-ir-reveal='hover'],
   th:hover [data-ir-reveal='hover'],
   th:focus-within [data-ir-reveal='hover'],
-  .ir\:ir-group:hover [data-ir-reveal='hover'],
-  .ir\:ir-group:focus-within [data-ir-reveal='hover'],
+  /* A card does not reveal what is in a table it holds: there the row and the column head are the area. */
+  .ir\:ir-group:hover [data-ir-reveal='hover']:not(.ir\:ir-group table *),
+  .ir\:ir-group:focus-within [data-ir-reveal='hover']:not(.ir\:ir-group table *),
   [data-ir-reveal='hover']:focus-within,
   [data-ir-reveal='hover']:has([aria-expanded='true']) {
     opacity: 1;

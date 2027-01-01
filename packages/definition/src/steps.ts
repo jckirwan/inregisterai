@@ -100,6 +100,8 @@ export const HOLDS: Readonly<Record<ShippedHelper, { readonly how: 'none' | 'val
   'grouped-levels': { how: 'all', of: ['value'], times: 3 },
   // Each column's names once as words and once in a run.
   'column-groups': { how: 'all', of: ['value'], times: 2 },
+  // Each record's names once in the keys and the rows, and again in each column's names (0252).
+  pivot: { how: 'all', of: ['value'], times: 1000 },
   'first-unread': { how: 'value' },
   // The operations of 0211.
   appended: { how: 'all', of: ['value', 'item'] },

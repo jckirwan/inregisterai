@@ -1,0 +1,7 @@
+{
+  "name": "column-table",
+  "matches": [],
+  "parity": null,
+  "reason": "no page compares it with this yet, so it is not measured",
+  "notes": "For a table whose columns come from data, each with its own drawing. The kinds of drawing are a closed set in column-table-cell, which a site may change."
+}

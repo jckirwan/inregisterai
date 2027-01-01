@@ -154,7 +154,7 @@ const CLEAR = 'ir:[&_tbody_:is(a,button,input,select,textarea,summary,[tabindex]
  * With no caption, or no headers, nothing is drawn, so a table is never unnamed or without column names.
  */
 export class IrTable extends IrBlock {
-  static readonly observedAttributes = ['caption', 'numeric', 'rowheader', 'captionunseen', 'captionplace', 'padding', 'look', 'widths', 'minheight', 'firstweight', 'nowrap', 'minwidth', 'headlook', 'paddinginline', 'paddingblock', 'rowtones', 'rowhover', 'stickyheads', 'pagescroll', 'rowheadercolumn', 'sortcolumn', 'direction', 'stickycolumns', 'headfit', 'cut', 'spans', 'groupspans', 'footspans', 'detail', 'lines', 'headunseen', 'headrule', 'edge', 'headmarks', 'tintticked', 'stretch', 'groupkeys', 'levels', 'treecolumn', 'tabstop'] as const;
+  static readonly observedAttributes = ['caption', 'numeric', 'rowheader', 'captionunseen', 'captionplace', 'padding', 'look', 'widths', 'minheight', 'firstweight', 'nowrap', 'minwidth', 'headlook', 'paddinginline', 'paddingblock', 'rowtones', 'rowhover', 'stickyheads', 'pagescroll', 'rowheadercolumn', 'sortcolumn', 'direction', 'stickycolumns', 'headfit', 'cut', 'spans', 'groupspans', 'footspans', 'detail', 'lines', 'headunseen', 'headrule', 'edge', 'headmarks', 'tintticked', 'stretch', 'groupkeys', 'levels', 'treecolumn', 'tabstop', 'rowheadercolumns', 'headless'] as const;
 
   declare caption: string;
   declare numeric: string;
@@ -214,8 +214,9 @@ export class IrTable extends IrBlock {
   }
 
   set levels(next: unknown) {
+    // A list that holds the same rows in another order, as a sort does, keeps what a person opened and shut.
+    if (!sameRows(this.#levels, next)) this.#open = new WeakMap();
     this.#levels = next;
-    this.#open = new WeakMap();
     if (this.isConnected) this.redraw();
   }
 
@@ -349,6 +350,9 @@ export class IrTable extends IrBlock {
       const value = typeof one === 'object' && one !== null ? (one as { level?: unknown }).level : one;
       return typeof value === 'number' && value >= 1 ? Math.trunc(value) : 1;
     };
+    // What a cell's own room at the sides is, so a row stands in from there.
+    const own = this.scaleStep('paddinginline', '') || this.scaleStep('padding', '');
+    const side = this.getAttribute('look') === 'grid' ? 'var(--grid-padding-inline)' : own === '' ? 'var(--table-cell-padding-inline)' : `var(--space-${own})`;
     /** The rows this one is under, the nearest last. */
     const above: { readonly level: number; readonly open: boolean; readonly name: string }[] = [];
     this.#order.forEach((row, index) => {
@@ -363,7 +367,8 @@ export class IrTable extends IrBlock {
       if (list.length > 0) write(row, 'data-ir-level', String(deep));
       else row.removeAttribute('data-ir-level');
       if (cell !== undefined) {
-        cell.style.setProperty('padding-inline-start', deep > 1 ? `calc(var(--table-cell-padding-inline) + ${deep - 1} * var(--space-5))` : '');
+        // Said as important, since a class for the cell's room may be.
+        cell.style.setProperty('padding-inline-start', deep > 1 ? `calc(${side} + ${deep - 1} * var(--space-5))` : '', 'important');
         const under = above.at(-1)?.name ?? '';
         if (under === '') cell.removeAttribute('aria-description');
         else write(cell, 'aria-description', under);
@@ -660,7 +665,7 @@ export class IrTable extends IrBlock {
   }
 
   /** The columns a setting lists, counted from 1: those that hold numbers, or whose words are cut. */
-  #listed(setting: 'numeric' | 'cut' | 'stretch'): ReadonlySet<number> {
+  #listed(setting: 'numeric' | 'cut' | 'stretch' | 'rowheadercolumns'): ReadonlySet<number> {
     const listed = (this.getAttribute(setting) ?? '').split(/[\s,]+/).map(Number);
     return new Set(listed.filter(column => Number.isInteger(column) && column > 0));
   }
@@ -762,7 +767,10 @@ export class IrTable extends IrBlock {
     if (this.#box === undefined) this.#adopt();
     this.#take();
     const caption = this.getAttribute('caption') ?? '';
-    if (caption === '' || this.#heads.length === 0) {
+    // A table with no column heads says how many columns it has.
+    const headless = this.#heads.length > 0 ? 0 : Math.max(0, Math.trunc(this.count('headless') ?? 0));
+    const columns = this.#heads.length || headless;
+    if (caption === '' || columns === 0) {
       this.#box?.remove();
       this.dataset.irMissing = caption === '' ? 'caption' : 'headers';
       return;
@@ -834,7 +842,6 @@ export class IrTable extends IrBlock {
     const numbers = this.#listed('numeric');
     const cut = this.#listed('cut');
     const keep = this.flag('nowrap') ? 'ir:whitespace-nowrap' : '';
-    const columns = this.#heads.length;
 
     const header = (this.#header ??= document.createElement('thead'));
     // The groups of columns have rows of their own over the column heads, which are always the last row.
@@ -885,13 +892,15 @@ export class IrTable extends IrBlock {
     // The column that heads each row, from 0, or none.
     const named = Number(this.getAttribute('rowheadercolumn'));
     const heading = Number.isInteger(named) && named > 0 ? named - 1 : this.flag('rowheader') ? 0 : -1;
+    const listedHeads = this.#listed('rowheadercolumns');
+    const headings: ReadonlySet<number> = new Set(listedHeads.size > 0 ? [...listedHeads].map(column => column - 1) : [heading]);
     // The classes of each column are worked out once, not once for each cell of a long table (issue 362).
     const lines = grid ? 'rows' : this.choice('lines', LINES, 'rows');
     const ruled = lines === 'rows' || lines === 'both' ? CELL : CELL.replace('ir:border-b-(length:--rule-width)', '');
     const between = lines === 'columns' || lines === 'both' ? BETWEEN : '';
     const stretched = this.#listed('stretch');
     const column = (index: number, end: string): string =>
-      `${stretched.has(index + 1) ? STRETCH : ''} ${ruled} ${between} ${cut.has(index + 1) ? CUT : keep} ${grid ? GRID_CELL : `ir:align-(--table-body-align) ${room}`} ${numbers.has(index + 1) ? NUMBER : START} ${index === heading ? 'ir:font-(weight:--table-row-head-weight)' : index === 0 ? lead : ''} ${index < stays ? `${STAYS[index]} ${STAYS_CELL}` : ''} ${end}`.replace(/\s+/g, ' ').trim();
+      `${stretched.has(index + 1) ? STRETCH : ''} ${ruled} ${between} ${cut.has(index + 1) ? CUT : keep} ${grid ? GRID_CELL : `ir:align-(--table-body-align) ${room}`} ${numbers.has(index + 1) ? NUMBER : START} ${headings.has(index) ? 'ir:font-(weight:--table-row-head-weight)' : index === 0 ? lead : ''} ${index < stays ? `${STAYS[index]} ${STAYS_CELL}` : ''} ${end}`.replace(/\s+/g, ' ').trim();
     const plain = Array.from({ length: columns }, (_, index) => column(index, ''));
     const last = lines === 'rows' || lines === 'both' ? Array.from({ length: columns }, (_, index) => column(index, LAST)) : plain;
     const body = (this.#body ??= document.createElement('tbody'));
@@ -934,7 +943,7 @@ export class IrTable extends IrBlock {
       if (detailed) next += 1;
       const looks = !grid && next >= this.#cells.length ? last : plain;
       placed.forEach(({ at, across, down, held }, index) => {
-        const cell = cellAt(row, index, at === heading);
+        const cell = cellAt(row, index, headings.has(at));
         if (runs || ran) {
           span(cell, 'colspan', across);
           span(cell, 'rowspan', down);
@@ -955,7 +964,7 @@ export class IrTable extends IrBlock {
         drawn.push(detail);
       }
     }
-    this.#footing(columns, heading, [...this.#listed('numeric')], room);
+    this.#footing(columns, headings, [...this.#listed('numeric')], room);
     this.#rows = rows;
     this.#order = order;
     this.#tree();
@@ -972,15 +981,15 @@ export class IrTable extends IrBlock {
     const moveBefore = (body as { moveBefore?: (node: Node, before: Node | null) => void }).moveBefore;
     arrange(body, drawn, moveBefore === undefined ? undefined : (node, before) => moveBefore.call(body, node, before));
     // Once the rows are in the body: each cell lists the heads over it.
-    this.#headers(columns, over, heading);
+    this.#headers(columns, over, Math.min(...headings));
 
-    const parts = [title, ...(widths.length > 0 ? [this.#group] : []), header, body, ...(this.#foot.length > 0 ? [this.#footer as HTMLTableSectionElement] : [])];
+    const parts = [title, ...(widths.length > 0 ? [this.#group] : []), ...(headless > 0 ? [] : [header]), body, ...(this.#foot.length > 0 ? [this.#footer as HTMLTableSectionElement] : [])];
     if (parts.length !== table.children.length || parts.some((part, index) => table.children[index] !== part)) table.replaceChildren(...parts);
     if (table.parentElement !== box) box.replaceChildren(table);
   }
 
   /** The foot: its cells fill it row by row, each as wide as `footspans` says for its place among them. */
-  #footing(columns: number, heading: number, numbers: readonly number[], room: string): void {
+  #footing(columns: number, headings: ReadonlySet<number>, numbers: readonly number[], room: string): void {
     if (this.#foot.length === 0) {
       this.#footer?.remove();
       return;
@@ -995,7 +1004,7 @@ export class IrTable extends IrBlock {
       let index = 0;
       for (let at = 0; at < columns; index += 1) {
         const across = Math.min(columns - at, Math.max(1, Math.trunc(wide[next] || 1)));
-        const cell = cellAt(row, index, at === heading);
+        const cell = cellAt(row, index, headings.has(at));
         span(cell, 'colspan', across);
         write(cell, 'class', `${FOOT} ir:border-solid ir:border-ir-line ir:font-ir-body ir:leading-(--table-leading) ir:text-ir-ink ${room} ${numbers.includes(at + 1) ? NUMBER : START}`.replace(/\s+/g, ' ').trim());
         hold(cell, this.#foot[next]);
@@ -1028,6 +1037,17 @@ function drawnSpans(rows: readonly HTMLTableRowElement[], columns: number): read
 }
 
 /** The cell at a place in a row, a `th` for the row where it heads it, made once and kept. */
+/** Whether two lists of levels hold the same rows by their keys, each as deep and as open, whatever their order. */
+function sameRows(one: unknown, other: unknown): boolean {
+  if (!Array.isArray(one) || !Array.isArray(other) || one.length !== other.length) return false;
+  const said = (item: unknown): string => {
+    const { key, level, open } = (typeof item === 'object' && item !== null ? item : {}) as { key?: unknown; level?: unknown; open?: unknown };
+    return key === undefined ? '' : JSON.stringify([key, level, open]);
+  };
+  const held = new Set((one as readonly unknown[]).map(said));
+  return !held.has('') && (other as readonly unknown[]).every(item => held.has(said(item)));
+}
+
 function cellAt(row: HTMLTableRowElement, index: number, header: boolean): Element {
   const tag = header ? 'th' : 'td';
   let cell = row.children[index];
