@@ -210,7 +210,11 @@
     "whatElseTheAtomsDraw": "Qué más dibujan los átomos",
     "moreSettingsAndLooksAtom": "Más ajustes y aspectos, átomo por átomo. Cambia la marca o el idioma y cada uno lo sigue.",
     "backToEveryAtom": "Volver a todos los átomos",
-    "fixedBarsAndAWaiting": "Barras fijas y una pantalla de espera"
+    "fixedBarsAndAWaiting": "Barras fijas y una pantalla de espera",
+    "pivotCaption": "Unidades vendidas por región y trimestre",
+    "pivotRow": "Región y producto",
+    "pivotTotal": "Todo: ",
+    "jobsCaption": "Trabajos y lo que se puede hacer con ellos"
   },
   "d": {
     "code": "const total = prices.reduce((sum, price) => sum + price, 0);\nconsole.log(total);",
@@ -550,6 +554,115 @@
         "day": "2026-06-02",
         "count": 3,
         "first": false
+      }
+    ],
+    "records": [
+      {
+        "region": "Norte",
+        "product": "Sillas",
+        "quarter": "T1",
+        "units": 12
+      },
+      {
+        "region": "Norte",
+        "product": "Sillas",
+        "quarter": "T2",
+        "units": 7
+      },
+      {
+        "region": "Norte",
+        "product": "Mesas",
+        "quarter": "T1",
+        "units": 9
+      },
+      {
+        "region": "Norte",
+        "product": "Mesas",
+        "quarter": "T2",
+        "units": 14
+      },
+      {
+        "region": "Sur",
+        "product": "Sillas",
+        "quarter": "T1",
+        "units": 4
+      },
+      {
+        "region": "Sur",
+        "product": "Sillas",
+        "quarter": "T2",
+        "units": 11
+      },
+      {
+        "region": "Sur",
+        "product": "Mesas",
+        "quarter": "T1",
+        "units": 6
+      },
+      {
+        "region": "Sur",
+        "product": "Mesas",
+        "quarter": "T2",
+        "units": 8
+      }
+    ],
+    "sums": [
+      {
+        "field": "units",
+        "is": "sum",
+        "label": "Unidades"
+      }
+    ],
+    "jobcolumns": [
+      {
+        "key": "name",
+        "label": "Trabajo",
+        "kind": "link"
+      },
+      {
+        "key": "kinds",
+        "label": "Tipos",
+        "kind": "tags"
+      },
+      {
+        "key": "state",
+        "label": "Estado"
+      },
+      {
+        "key": "act",
+        "label": "Acciones",
+        "kind": "actions",
+        "actions": [
+          {
+            "key": "open",
+            "label": "Abrir"
+          },
+          {
+            "key": "close",
+            "label": "Cerrar trabajo"
+          }
+        ]
+      }
+    ],
+    "jobs": [
+      {
+        "key": "1",
+        "name": "Casa del norte",
+        "to": "/team",
+        "kinds": [
+          "Tejado",
+          "Urgente"
+        ],
+        "state": "Reservado"
+      },
+      {
+        "key": "2",
+        "name": "Piso del puerto",
+        "to": "/team",
+        "kinds": [
+          "Pintura"
+        ],
+        "state": "Hecho"
       }
     ]
   }

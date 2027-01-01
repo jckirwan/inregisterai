@@ -233,8 +233,8 @@ describe('a list of names and values that fits its names', () => {
 
 describe('columns the page gives', () => {
   test('are each drawn by their kind, and an action says its row', async () => {
-    const columns = [{ key: 'name', label: 'Name' }, { key: 'site', label: 'Site', kind: 'link', to: 'url' }, { key: 'tags', label: 'Tags', kind: 'tags' }, { key: 'do', label: 'Actions', kind: 'actions', actions: [{ key: 'drop', label: 'Delete' }] }];
-    const rows = [{ key: 'a', name: 'Ann', site: 'Home', url: '/a', tags: ['new', 'paid'] }, { key: 'b', name: 'Bo', site: 'Blog', url: '/b', tags: [] }];
+    const columns = [{ key: 'name', label: 'Name' }, { key: 'site', label: 'Site', kind: 'link' }, { key: 'tags', label: 'Tags', kind: 'tags' }, { key: 'do', label: 'Actions', kind: 'actions', actions: [{ key: 'drop', label: 'Delete' }] }];
+    const rows = [{ key: 'a', name: 'Ann', site: 'Home', to: '/a', tags: ['new', 'paid'] }, { key: 'b', name: 'Bo', site: 'Blog', to: '/b', tags: [] }];
     const table = { 'column-table': { caption: 'People', columns, rows, 'on act': { set: { 'local.said': { '@event.row': 'join', with: '@event.action' } } } } };
     const page = await drawn.open([table, words('@local.said')], ['column-table'], { holder: { local: { said: { shape: 'string', start: '' } } } });
     expect(await page.getByRole('link', { name: 'Home' }).getAttribute('href')).toBe('/a');

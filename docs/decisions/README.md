@@ -247,6 +247,10 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0273](0273-a-heading-may-hold-the-link-that-is-its-words.md) | Proposed: a heading may hold the link that is its words | Components: atoms (heading) |
 | [0274](0274-a-link-drawn-as-a-button-takes-a-tone-and-an-edge.md) | Proposed: a link drawn as a button takes a tone and an edge colour | Components: atoms (outside-link) |
 | [0275](0275-one-use-takes-more-named-looks.md) | Proposed: one use takes more looks of its own, by name: corners, scrim and backdrop strength, tab rows, disclosure arrows and more | UI config and brand, components |
+| [0280](0280-a-window-used-along-with-the-page-stays-open.md) | Proposed: a dialog or drawer that leaves the page usable stays open at a press outside unless `outside` is true | Components: blocks |
+| [0281](0281-a-press-waits-for-a-behaviour-on-its-way.md) | Proposed: a press on an atom whose behaviour is on its way is held, and made again once it is there | Components: behaviours |
+| [0282](0282-index-holds-the-behaviours-a-typical-page-uses.md) | Proposed: `web/index.js` holds the behaviours a typical page uses and loads the others when named | Components: behaviours |
+| [0283](0283-a-colour-chip-shows-a-gradient.md) | Proposed: a colour chip shows a gradient from its stops | Components: atoms |
 
 ## Status
 

@@ -58,7 +58,7 @@ export interface Scope {
    * The overlay at the root of this composition, when the page placed the composition with a handle: the overlay is on the
    * stack by the page's handle, so the page can open it, and the composition reads and closes it by its own.
    */
-  readonly stackAs?: { readonly handle: string; readonly id: string };
+  readonly stackAs?: { readonly root: CompositionNode; readonly handle: string; readonly id: string };
 }
 
 /** One drawn copy of a composition's local values, and the way to change them or raise the composition's events (0053). */

@@ -19,7 +19,7 @@
     {
       "row": {
         "gap": 2,
-        "narrow": "keep",
+        "narrow": "wrap",
         "align": "center",
         "children": [
           {

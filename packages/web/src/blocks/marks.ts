@@ -100,10 +100,10 @@ export class Marks {
   #listen(on: boolean): void {
     const change = on ? 'addEventListener' : 'removeEventListener';
     const field = this.#field;
-    field[change]('keydown', this.#key);
-    field[change]('input', this.#typed);
-    field[change]('pointerdown', this.#stop);
-    field[change]('pointerup', this.#press);
+    field[change]('keydown', this.#key as EventListener);
+    field[change]('input', this.#typed as EventListener);
+    field[change]('pointerdown', this.#stop as EventListener);
+    field[change]('pointerup', this.#press as EventListener);
   }
 
   /** The piece that holds a place: `test` says which of its two ends count. */

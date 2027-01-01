@@ -188,6 +188,24 @@ export function host(element: HTMLElement, node: CompositionNode, scope: Scope, 
     return reads;
   };
 
+  // Presses made before a behaviour has arrived. Nothing hears one then; each is made again once all are attached, so
+  // neither the behaviour nor the page loses it (0281). A press the browser gives a second meaning, as with Ctrl, goes by.
+  let presses: [EventTarget, MouseEvent][] = [];
+  const hold = (event: MouseEvent): void => {
+    const [target] = event.composedPath();
+    if (target === undefined || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    presses.push([target, event]);
+  };
+  const letGo = (): void => {
+    element.removeEventListener('click', hold, true);
+    const held = presses;
+    presses = [];
+    // After the behaviours have been handed what they read. One on a part since taken off the page is left.
+    if (held.length > 0) queueMicrotask(() => held.forEach(([target, event]) => (target as Node).isConnected && target.dispatchEvent(new MouseEvent('click', event))));
+  };
+
   const detachAll = (): void => {
     for (const { one } of attached) one.detach();
     attached = [];
@@ -199,6 +217,7 @@ export function host(element: HTMLElement, node: CompositionNode, scope: Scope, 
     // One not here yet is loaded first (0225). None is attached before then, so they still run in the order written.
     const coming = uses.flatMap(use => loadBehaviour(use.use) ?? []);
     if (coming.length > 0) {
+      element.addEventListener('click', hold, true);
       const asked = names;
       Promise.all(coming).then(
         () => {
@@ -207,7 +226,11 @@ export function host(element: HTMLElement, node: CompositionNode, scope: Scope, 
           result.sync(now.node, now.scope);
           settleBehaviours(state);
         },
-        (error: unknown) => console.error('InRegisterAi: a behaviour did not load, so it does nothing.', error),
+        (error: unknown) => {
+          console.error('InRegisterAi: a behaviour did not load, so it does nothing.', error);
+          // The page's own answer to a press still runs.
+          if (!gone && asked === names) letGo();
+        },
       );
       return;
     }
@@ -220,6 +243,7 @@ export function host(element: HTMLElement, node: CompositionNode, scope: Scope, 
       }
       return [{ use, one: behaviour.attach(context) }];
     });
+    letGo();
   };
 
   const result: Host = {
@@ -262,6 +286,8 @@ export function host(element: HTMLElement, node: CompositionNode, scope: Scope, 
     },
     detach() {
       gone = true;
+      presses = [];
+      element.removeEventListener('click', hold, true);
       detachAll();
     },
   };

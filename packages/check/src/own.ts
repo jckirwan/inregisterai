@@ -181,9 +181,10 @@ function checkOverlays(definition: Definition, card: Card, out: Problem[]): void
         if (inside === undefined || typeof ref !== 'object' || ref === null || !('open' in ref)) return;
         const target = overlays.get(ref.open);
         if (target === undefined) return;
-        const own = target.overlay.props?.['stacking'];
-        // A composition that hands its own `stacking` setting to its overlay is as the use sets it.
-        const stacking = target.placed !== target.overlay && isBind(own) && own.$bind.startsWith('props.') ? target.placed.props?.[own.$bind.slice('props.'.length)] : own;
+        let stacking: unknown = target.overlay.props?.['stacking'];
+        // A composition that hands its own `stacking` setting to its overlay is as the use sets it, through each one between.
+        const above = target.placed === target.overlay ? [] : [target.placed, ...target.through].reverse();
+        for (const use of above) if (isBind(stacking) && stacking.$bind.startsWith('props.')) stacking = use.props?.[stacking.$bind.slice('props.'.length)];
         if (stacking === true || isBind(stacking)) return;
         out.push(
           error(

@@ -67,7 +67,7 @@ if (existsSync(join(ROOT, 'recipes'))) copyRecipes(join(ROOT, 'recipes'), join(o
 // 2. The web runtime, split so a site loads only the blocks its pages use:
 //    web/core.js           everything the web offers except the sample definition, with no blocks
 //    web/blocks/<name>.js  one block each. Importing it registers the block (and the blocks its code makes)
-//    web/index.js          the core and every block, for a site that does not use generate's list
+//    web/index.js          the core, every block and the common behaviours, for a site that does not use generate's list
 // They are built together, so they share one copy of the core and one list of registrations.
 const entryDir = join(ROOT, 'generated', 'release', 'entries');
 // The entries' place shows in the release (its types sit under it), so it is one fixed folder. Two builds at once, such as
@@ -151,9 +151,14 @@ for (const card of blocks) {
     ].join('\n'),
   );
 }
+/**
+ * The behaviours `web/index.js` holds from the start: those a typical page uses (`tools/size/page.json`). A site with no
+ * bundler asks for each file on its own, so the rest are loaded when a page names one (0282).
+ */
+const COMMON = (JSON.parse(readFileSync(join(ROOT, 'tools', 'size', 'page.json'), 'utf8')) as { behaviours: string[] }).behaviours;
 writeFileSync(
   join(entryDir, 'index.ts'),
-  [NOTE, "export * from './core.ts';", ...blocks.map(card => `import './blocks/${card.name}.ts';`), ...behaviours.map(card => `import './behaviours/${card.name}.ts';`), ''].join('\n'),
+  [NOTE, "export * from './core.ts';", ...blocks.map(card => `import './blocks/${card.name}.ts';`), ...COMMON.map(name => `import './behaviours/${name}.ts';`), ''].join('\n'),
 );
 // 2a2. The brand over a site's MUI theme (0099), an entry of its own so the provider in a site is only the component and the
 //      registry line. MUI is the site's: its createTheme is handed in. It needs no browser to be imported.

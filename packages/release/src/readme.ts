@@ -13,7 +13,7 @@ A release of InRegisterAi: the web runtime, ${atomCount} atoms, and the check. I
 | \`web/core.js\` | The web runtime with no atoms: the page drawer, shared state, actions. It has no definition of its own: hand it yours. |
 | \`web/blocks/<name>.js\` | One atom each. Importing one registers it. \`generate\` writes \`web/blocks.js\`, which imports only the atoms your pages use. |
 | \`web/behaviours/<name>.js\` | One behaviour each. \`web/blocks.js\` imports the ones your pages use, so they work as soon as a page is drawn. One you did not import is loaded when a page first names it (record 0225). |
-| \`web/index.js\` | The runtime, every atom and every behaviour, for a site that does not use \`generate\`'s list. |
+| \`web/index.js\` | The runtime and every atom, for a site that does not use \`generate\`'s list. It holds the behaviours a typical page uses and loads any other when a page names it (record 0282). |
 | \`web/server.js\` | Draws a page to HTML on a server, under Node, with the same atoms and drawer, or one composition with \`renderBlockToHtml\`. Also gives \`firstStyles\`, \`fromContentfulRichText\`, \`fontHeadTags\` and \`earlyPress\`. |
 | \`web/editor.js\` | \`createBlockDrawer\` and \`valuesHash\`, as \`@inregister/release/editor\`: draws a block to HTML in a browser, for an editor that saves it with a post (record 0170). It starts \`web/draw-block-worker.js\`, a file your site serves. |
 | \`web/react.js\` | The React adapter, as \`@inregister/release/react\`: \`ContractProvider\`, \`useQuery\`, \`useQueries\`, \`usePageData\` and \`useName\`. It uses your own React. |

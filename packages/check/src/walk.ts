@@ -211,10 +211,20 @@ export function isOverlayCard(card: Card | undefined): boolean {
   return card !== undefined && !isPage(card) && card.kind === 'coded' && card.level === 'atom' && card.control === 'dialog';
 }
 
-/** The one overlay at the root of a composition, when it has exactly one: placed with a handle, the composition is that overlay. */
-export function rootOverlayOf(definition: Definition, card: Card | undefined): CompositionNode | undefined {
-  if (card === undefined || card.kind !== 'composition' || isPage(card)) return undefined;
-  const roots = (card.composition ?? []).filter(node => node.use !== undefined && isOverlayCard(ownValue(definition.entries, node.use)));
+/**
+ * The one overlay at the root of a composition, when it has exactly one: placed with a handle, the composition is that overlay.
+ * The root may be another such composition, such as a dialog recipe wrapped to fix its words. `through` then holds those
+ * nodes, outermost first, and `overlay` is the overlay atom at the bottom.
+ */
+export function rootOverlayOf(definition: Definition, card: Card | undefined, seen: ReadonlySet<Card> = new Set()): { readonly overlay: CompositionNode; readonly through: readonly CompositionNode[] } | undefined {
+  if (card === undefined || card.kind !== 'composition' || isPage(card) || seen.has(card)) return undefined;
+  const roots = (card.composition ?? []).flatMap(node => {
+    const used = node.use === undefined ? undefined : ownValue(definition.entries, node.use);
+    if (used === undefined) return [];
+    if (isOverlayCard(used)) return [{ overlay: node, through: [] as readonly CompositionNode[] }];
+    const below = rootOverlayOf(definition, used, new Set([...seen, card]));
+    return below === undefined ? [] : [{ overlay: below.overlay, through: [node, ...below.through] }];
+  });
   return roots.length === 1 ? roots[0] : undefined;
 }
 
@@ -222,14 +232,14 @@ export function rootOverlayOf(definition: Definition, card: Card | undefined): C
  * The overlays a card can open, close and ask about, by handle (0053): each overlay atom it places with a handle, and each
  * composition it places with a handle whose root is one overlay. With each, the node that is the overlay on the stack.
  */
-export function overlayHandles(definition: Definition, card: Card): ReadonlyMap<string, { readonly placed: CompositionNode; readonly overlay: CompositionNode }> {
-  const found = new Map<string, { placed: CompositionNode; overlay: CompositionNode }>();
+export function overlayHandles(definition: Definition, card: Card): ReadonlyMap<string, { readonly placed: CompositionNode; readonly overlay: CompositionNode; readonly through: readonly CompositionNode[] }> {
+  const found = new Map<string, { placed: CompositionNode; overlay: CompositionNode; through: readonly CompositionNode[] }>();
   const walk = (nodes: readonly CompositionNode[]): void => {
     for (const node of nodes) {
       const used = node.use === undefined ? undefined : ownValue(definition.entries, node.use);
       if (typeof node.handle === 'string' && !found.has(node.handle)) {
-        const overlay = isOverlayCard(used) ? node : rootOverlayOf(definition, used);
-        if (overlay !== undefined) found.set(node.handle, { placed: node, overlay });
+        const root = isOverlayCard(used) ? { overlay: node, through: [] } : rootOverlayOf(definition, used);
+        if (root !== undefined) found.set(node.handle, { placed: node, ...root });
       }
       for (const [, children] of childLists(node)) walk(children);
     }

@@ -59,6 +59,11 @@
       "enum": ["square", "ring", "strip", "chip"],
       "description": "A square of saturation across and brightness up, the default, a ring of hues, a strip for one channel, or a chip that only shows the colour."
     },
+    "stops?": {
+      "type": "array",
+      "items": { "type": "object", "properties": { "at": { "type": "number" }, "colour": { "type": "string" } }, "required": ["at", "colour"] },
+      "description": "On a chip, two or more colours it shows as one gradient, each with how far along it is from 0 to 100, as gradient-field raises them. They are drawn left to right, and take the place of value on the chip."
+    },
     "controlsize?": "scale:controlsize",
     "round?": "scale:radius",
     "channel?": {
@@ -93,6 +98,7 @@
     { "if": "reason", "needs": "disabled", "why": "A reason is said only for a disabled control." },
     { "if": "badwords", "needs": { "shape": "chip" }, "why": "Only the chip says it." },
     { "if": "controlsize", "needs": { "shape": "chip" }, "why": "It sizes the chip." },
+    { "if": "stops", "needs": { "shape": "chip" }, "why": "Only a chip shows a gradient." },
     { "if": "round", "needs": { "shape": "chip" }, "why": "It rounds the chip." },
     { "if": { "shape": ["ring", "strip", "chip"] }, "refuses": "yname", "why": "Only a square has a second number." },
     { "if": "yname", "refuses": "channel", "why": "Only a square has a second number." },

@@ -99,13 +99,20 @@ export function isOverlay(card: Card | undefined): boolean {
 }
 
 /**
- * The handle of the one overlay at the root of a composition, if it has exactly one. Placed with a handle, the composition
- * is that overlay to the page: the page opens it by the composition's handle.
+ * The node at the root of a composition that is its one overlay, if it has exactly one: an overlay atom with a handle, or a
+ * composition of the same kind. Placed with a handle, the composition is that overlay to the page: the page opens it by the
+ * composition's handle.
  */
-export function rootOverlay(card: Card | undefined, entries: WebDefinition['entries']): string | undefined {
-  const roots = (card?.composition ?? []).filter((node: CompositionNode) => node.use !== undefined && isOverlay(ownValue(entries, node.use)));
+export function rootOverlay(card: Card | undefined, entries: WebDefinition['entries'], seen: ReadonlySet<Card> = new Set()): CompositionNode | undefined {
+  if (card === undefined || seen.has(card)) return undefined;
+  const roots = (card.composition ?? []).filter((node: CompositionNode) => {
+    const used = node.use === undefined ? undefined : ownValue(entries, node.use);
+    if (isOverlay(used)) return true;
+    return used?.kind === 'composition' && rootOverlay(used, entries, new Set([...seen, card])) !== undefined;
+  });
   const only = roots.length === 1 ? roots[0] : undefined;
-  return typeof only?.handle === 'string' ? only.handle : undefined;
+  if (only?.use === undefined) return undefined;
+  return isOverlay(ownValue(entries, only.use)) && typeof only.handle !== 'string' ? undefined : only;
 }
 
 /** The id an overlay node is on the stack by, or nothing when the node is not an overlay with a handle. */
