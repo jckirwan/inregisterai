@@ -23,7 +23,7 @@ export function useDefinition(definition: WebDefinition): void {
   const before = JSON.stringify(latest?.manifest?.screens);
   fallback = definition;
   latest = definition;
-  if (movers.size > 0 && JSON.stringify(definition.manifest?.screens) !== before) for (const moved of [...movers]) moved();
+  if (movers.size > 0 && JSON.stringify(definition?.manifest?.screens) !== before) for (const moved of [...movers]) moved();
 }
 
 export function defaultDefinition(): WebDefinition {

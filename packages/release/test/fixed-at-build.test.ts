@@ -1,5 +1,7 @@
 import '../../web/src/server/dom.ts';
 import { registerOwnBlocks } from '../../../generated/web/registered.ts';
+import { currentDefinition, useDefinition } from '../../web/src/defaults.ts';
+import type { WebDefinition } from '../../web/src/definition.ts';
 import { renderPageToHtml } from '../../web/src/server/render-html.ts';
 import type { ClassNeeds } from '../../generate/src/fixed.ts';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
@@ -17,6 +19,7 @@ import { resolveToken, loadDefinition } from '@inregister/definition';
 const ROOT = resolve(import.meta.dir, '..', '..', '..');
 const out = mkdtempSync(join(tmpdir(), 'inregister-fixed-'));
 const release = join(out, 'release');
+const before = currentDefinition();
 
 /** What the sample site may weigh, gzipped, once it is fixed at build time. Raise one on purpose, in review. The stylesheet's went from 19.6 for a press that spreads and one halo (#478): 293 bytes, where 49 were left. */
 const BUDGET = { definition: 6 * 1024, stylesheet: 19.9 * 1024, whole: 14 * 1024 };
@@ -117,7 +120,11 @@ beforeAll(() => {
     if (name === 'lean') said = ran.stdout.toString();
   }
 }, 240_000);
-afterAll(() => rmSync(out, { recursive: true, force: true }));
+afterAll(() => {
+  // Its pages are drawn in this process, and the tests that run after it must not find a fixed site.
+  useDefinition(before as WebDefinition);
+  rmSync(out, { recursive: true, force: true });
+});
 
 describe('a site fixed at build time (0089)', () => {
   test('is off unless asked for: everything is there and no stylesheet is written', () => {
