@@ -13,7 +13,7 @@
         "align/side": "gap: anchor-position side is fixed by the composition (below)"
       },
       "events": {
-        "onOpenChange": "openchange, with open; give open to hold it on the page"
+        "onOpenChange": "openchange, with open; give shown to hold it on the page"
       },
       "parity": {
         "visual": 31.03,

@@ -38,7 +38,7 @@ const own = [
     local: { on: { shape: 'boolean', start: false, purpose: 'Whether it is shown.' } },
     composition: [
       button('Outside', { 'on press': { set: { 'local.on': true } } }),
-      { popover: { label: 'Held', open: '@local.on', panelwidth: '3xl', body: [{ text: { text: 'Held words' } }], 'on openchange': { set: { 'local.on': '@event.open' } } } },
+      { popover: { label: 'Held', shown: '@local.on', panelwidth: '3xl', body: [{ text: { text: 'Held words' } }], 'on openchange': { set: { 'local.on': '@event.open' } } } },
     ],
   },
 ];

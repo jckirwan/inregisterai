@@ -6,7 +6,7 @@
   "aliases": ["flyout", "popout", "disclosure-panel"],
   "props": {
     "buttontap?": "scale:tap",
-    "open?": {
+    "shown?": {
       "type": "boolean",
       "description": "Whether the panel is shown, when the page holds it: set it again on openchange. Left out, the popover holds it."
     },
@@ -86,14 +86,17 @@
         "behaviours": [
           {
             "disclose": {
-              "open": { "@props.open": "or", "else": "@local.open" },
+              "open": { "@props.shown": "or", "else": "@local.open" },
               "panel": "@handle.panel",
               "hover": "@props.openonhover",
               "onfocus": "@props.openonfocus"
             }
           }
         ],
-        "on expand": [{ "set": { "local.open": "@event.open" } }, { "raise": { "openchange": { "open": "@event.open" } } }]
+        "on expand": [
+          { "set": { "local.open": "@event.open" } },
+          { "raise": { "openchange": { "open": "@event.open" } } }
+        ]
       }
     },
     {
@@ -106,7 +109,7 @@
           {
             "anchor-position": {
               "anchor": "@handle.trigger",
-              "active": { "@props.open": "or", "else": "@local.open" },
+              "active": { "@props.shown": "or", "else": "@local.open" },
               "align": "@props.align",
               "gap": "panel",
               "space": "@props.gap",
@@ -117,8 +120,14 @@
               "edgepadding": "@props.edgepadding"
             }
           },
-          { "dismiss": { "active": { "@props.open": "or", "else": "@local.open" }, "besides": "@handle.trigger", "onpick": "@props.closeonpick" } },
-          { "focus-restore": { "active": { "@props.open": "or", "else": "@local.open" }, "into": true } }
+          {
+            "dismiss": {
+              "active": { "@props.shown": "or", "else": "@local.open" },
+              "besides": "@handle.trigger",
+              "onpick": "@props.closeonpick"
+            }
+          },
+          { "focus-restore": { "active": { "@props.shown": "or", "else": "@local.open" }, "into": true } }
         ],
         "on dismiss": [{ "set": { "local.open": false } }, { "raise": { "openchange": { "open": false } } }],
         "children": [{ "outlet": "body" }]
