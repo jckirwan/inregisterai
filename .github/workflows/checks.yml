@@ -196,6 +196,9 @@ jobs:
       - name: What the atoms' stylesheet costs a large page, as a ratio against the page without it
         run: bun run sheet-cost
 
+      - name: What a site downloads before its first paint (core, stylesheet and a typical page, within budget)
+        run: bun run size
+
   # The site following a registry over /live, in a real browser (tools/live-site/run.ts). Every other job builds the site
   # without INREGISTER_URL, so none of them would see a page go blank when a value from /live is drawn wrongly.
   live-site:

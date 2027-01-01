@@ -20,6 +20,7 @@ What `dist/release/` holds:
 |---|---|
 | `web/core.js` | The web runtime with no blocks: the page drawer, shared state, actions, the contract layer, `followRegistry`. It has no definition of its own |
 | `web/blocks/<name>.js` | One file per block. Importing one registers that block (and any block it is made from) |
+| `web/behaviours/<name>.js` | One file per behaviour. `web/blocks.js` imports the ones your pages use. One a page names later, as from a live definition, is loaded then and starts a moment after the page is drawn ([0225](decisions/0225-a-release-loads-a-behaviour-when-a-page-uses-it.md)) |
 | `web/index.js` | The runtime and every block together, for a site that does not use generate's list |
 | `web/server.js` | Draws a page to HTML under Node, with the same blocks and drawer |
 | `web/editor.js`, `web/draw-block-worker.js` | Draws a block to HTML in a browser, for an editor that saves it with a post ([guide](wordpress.md), [0170](decisions/0170-an-editor-draws-the-blocks-it-saves.md)). The same HTML as `web/server.js`. The second file is the worker the first one starts |
@@ -117,7 +118,7 @@ outside-link  (atom, coded)
 All 1 files are already in the shorthand.
 ```
 
-`generate` writes, among others, `web/brands.css` (every brand), `web/definition.json`, `web/blocks.js` (imports only the blocks your pages use) and `contract/client.ts`. Do not edit them. The full list is in [the definition format](definition-format.md#generated-files).
+`generate` writes, among others, `web/brands.css` (every brand), `web/definition.json`, `web/blocks.js` (imports only the blocks and behaviours your pages use) and `contract/client.ts`. Do not edit them. The full list is in [the definition format](definition-format.md#generated-files).
 
 They are not the site's code, so keep its linter off them, or a build that lints (`next build`) may fail on style rules. In a flat config (`eslint.config.js`) add `{ ignores: ["src/inregister/web/**", "src/inregister/contract/**"] },` to the list. In `.eslintrc.json` add `"ignorePatterns": ["src/inregister/web/", "src/inregister/contract/"]`.
 
@@ -204,6 +205,8 @@ Load the stylesheets, then the runtime, then define the blocks you loaded. A bra
 ```
 
 This was run against a release under Node with a DOM, and gave a real `<button>` inside `<ir-button>` with the words from `label`. Load only the blocks you use: that is what the per-block files are for.
+
+Behaviours have files of their own too. Where you draw a page without generate's `web/blocks.js`, import the ones it uses beside the blocks, such as `web/behaviours/disclose.js`, so they work the moment it is drawn. One you leave out is loaded when the page first names it.
 
 ### Beside a site's own styles
 

@@ -98,6 +98,21 @@ export function registeredBehaviours(): ReadonlyMap<string, Behaviour> {
   return registered;
 }
 
+const loaders = new Map<string, () => Promise<unknown>>();
+
+/**
+ * How to load a behaviour that is not registered yet (0225). A release's core holds none of the base's behaviours: a site's
+ * `web/blocks.js` imports the ones its pages use, and one a page first names later, as from a live definition, is loaded here.
+ */
+export function behaviourLoaders(all: Readonly<Record<string, () => Promise<unknown>>>): void {
+  for (const [name, load] of Object.entries(all)) loaders.set(name, load);
+}
+
+/** Loads a behaviour that is not registered yet, or `undefined` when nothing says how to. */
+export function loadBehaviour(name: string): Promise<unknown> | undefined {
+  return registered.has(name) ? undefined : loaders.get(name)?.();
+}
+
 const FOCUSABLE = 'button:not([disabled]), a[href], input:not([type=hidden]):not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
 
 /** What a person can reach with the Tab key inside an element, in order, leaving out what is hidden or inert. */

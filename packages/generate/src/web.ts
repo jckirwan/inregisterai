@@ -906,6 +906,32 @@ export function usedBlocks(definition: Definition): string[] {
 }
 
 /**
+ * The base behaviours the definition's pages list on their atoms, at any depth (0225). Sorted by name. Only a library's own:
+ * the definition's are registered by `web/registered.ts`.
+ */
+export function usedBehaviours(definition: Definition): string[] {
+  const names = new Set<string>();
+  const walk = (value: unknown): void => {
+    if (typeof value !== 'object' || value === null) return;
+    if (!Array.isArray(value)) for (const one of (value as { behaviours?: unknown[] }).behaviours ?? []) names.add(String((one as { use?: unknown }).use));
+    for (const inner of Object.values(value)) walk(inner);
+  };
+  const seen = new Set<string>();
+  const visit = (name: string): void => {
+    const card = definition.entries[name];
+    if (card === undefined || seen.has(name)) return;
+    seen.add(name);
+    walk(card.composition);
+    for (const inner of usedNames(card.composition)) visit(inner);
+    for (const inner of card.madeFrom ?? []) visit(inner);
+  };
+  // A site fixed at build time also loads what it keeps by name, and what its own code draws (0089).
+  if (definition.manifest.fixedAtBuild) for (const name of reach(definition).behaviours) names.add(name);
+  else for (const card of Object.values(definition.entries)) if (isPage(card)) visit(card.name);
+  return [...names].filter(name => definition.locked.includes(name) && Object.hasOwn(definition.behaviours, name)).sort();
+}
+
+/**
  * For a definition built on a released library: the library's blocks its pages use, as imports of the library's own block
  * modules. A site imports this file and the release's `web/core.js`, and loads only what its pages draw.
  */
@@ -915,6 +941,10 @@ export function libraryBlocksFile(definition: Definition, outDir: string): strin
   const from = join(outDir, 'web');
   const used = usedBlocks(definition).filter(name => definition.locked.includes(name));
   const copy = releaseCopy(definition, outDir);
+  // A release from before 0225 has every behaviour in its core, and no file of one to import.
+  const behaviours = existsSync(join(copy.root, 'web', 'behaviours')) ? usedBehaviours(definition) : [];
+  const behaviour = (name: string): string =>
+    copy.useName ? `${copy.packageName}/behaviours/${name}` : importPath(from, join(copy.root, 'web', 'behaviours', `${name}.js`));
   // Each block file registers with the runtime beside it. So the blocks are taken from the copy of the release the app's
   // own import of the package reaches, and the page has one runtime (#125).
   const target = (name: string): string =>
@@ -924,6 +954,7 @@ export function libraryBlocksFile(definition: Definition, outDir: string): strin
     `// The ${used.length} blocks of the library that this definition's pages use. Importing each one registers it.`,
     ...copy.note.map(line => `// ${line}`),
     ...used.map(name => `import '${target(name)}';`),
+    ...(behaviours.length === 0 ? [] : [`// The ${behaviours.length} behaviours those pages use.`, ...behaviours.map(name => `import '${behaviour(name)}';`)]),
     '',
   ].join('\n');
 }
