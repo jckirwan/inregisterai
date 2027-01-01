@@ -211,6 +211,9 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0219](0219-a-rule-that-names-the-products-own-needs-no-mark.md) | A rule that names one of the product's own classes needs no mark | Components |
 | [0220](0220-a-site-says-where-each-screen-step-starts.md) | Proposed: a site says where each screen step starts | State, UI config and brand |
 | [0221](0221-a-fixed-site-ships-the-rules-of-the-settings-it-gives.md) | Proposed: a site fixed at build time ships the rules of the settings it gives. Replaces part of 0089 | Components: atoms |
+| [0228](0228-direction-and-shares-by-screen-lists-and-actions-shown-on-hover.md) | Proposed: direction and shares by screen, a list of blocks, and actions shown on hover | Components |
+| [0229](0229-a-side-bar-opens-as-a-sheet-with-one-copy.md) | Proposed: a side bar opens as a sheet, with one copy of its content | Components |
+| [0230](0230-sideways-unfold-and-the-line-a-contents-list-reads-by.md) | Proposed: a sideways unfold, and the line a list of contents reads by | Components |
 
 ## Status
 
