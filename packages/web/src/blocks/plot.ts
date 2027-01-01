@@ -2,7 +2,7 @@ import { IrBlock, reflect } from './base.ts';
 import { nextId } from './ids.ts';
 import { BANDS, bandsOf, branches, listOf, numberIn, placeOf, seriesOf } from './plot-data.ts';
 import type { Branch, Row, Series } from './plot-data.ts';
-import { axes, cells, colourOf, dashOf, filled, marker, patterns, slices } from './plot-draw.ts';
+import { axes, CELL_EMS, cells, colourOf, dashOf, filled, marker, patterns, slices } from './plot-draw.ts';
 import type { Drawing, PlotGiven, RefLine } from './plot-draw.ts';
 import { held, loadLooks } from './plot-looks.ts';
 import { focusedIn } from './root.ts';
@@ -185,6 +185,15 @@ export class IrPlot extends IrBlock {
     box.setAttribute('aria-label', label);
     box.style.setProperty('block-size', `var(--media-height-${this.scaleStep('minheight', bare ? 'short' : 'regular')})`);
     if (bare && !this.hasAttribute('minheight')) box.style.setProperty('block-size', 'var(--tap-roomy)');
+    // A grid of a set cell size is only as tall as its lines of cells, and never taller than a plot is. A height said is kept.
+    const cell = look === 'cells' && !this.hasAttribute('minheight') ? CELL_EMS[this.choice('cellsize', ['fit', 'small', 'regular', 'large'] as const, 'fit')] : 0;
+    if (cell > 0) {
+      const gap = { none: 0, small: 2, regular: 4 }[this.choice('cellgap', ['none', 'small', 'regular'] as const, 'small')];
+      // Under the grid are the names of its columns, on their side where that is asked, and over it the words over chosen ones.
+      const under = this.flag('turnlabels') ? 1 + 0.6 * Math.max(0, ...labels.map(one => one.length)) : 1.8;
+      const over = this.#tops({ rows, labels }) === undefined ? 0 : 1.6;
+      box.style.setProperty('block-size', `min(calc(${series.filter(one => one.value !== '').length} * (${cell}em + ${gap}px) + ${under + over}em), var(--media-height-regular))`);
+    }
     if (zoomed) box.style.setProperty('touch-action', 'pan-y');
     else box.style.removeProperty('touch-action');
     const whole = PARTS.includes(look);

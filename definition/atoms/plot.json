@@ -218,7 +218,7 @@
     },
     "cellsize?": {
       "enum": ["fit", "small", "regular", "large"],
-      "description": "How large a cell is. Fit, the default, fills the room."
+      "description": "How large a cell is. Fit, the default, fills the room. With a set size and no minheight, the plot is only as tall as its grid."
     },
     "cellgap?": { "enum": ["none", "small", "regular"], "description": "The room between cells." },
     "shade?": {

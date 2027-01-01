@@ -510,6 +510,9 @@ export function slices(given: PlotGiven, hole: boolean): Drawing {
   };
 }
 
+/** A set cell's side, in the drawing's own letter size. `fit` has none: the cells share the room. */
+export const CELL_EMS = { fit: 0, small: 0.75, regular: 1.6, large: 2.6 } as const;
+
 /**
  * A grid of cells, a column for each row of the data and a line for each series. A larger value is a larger, fuller square,
  * never only a colour. With `tint` every cell is one size, a larger value is a fuller tint, and its figure is written in it.
@@ -525,7 +528,7 @@ export function cells(given: PlotGiven): Drawing {
   const turned = given.turn === true;
   const bottom = height - (turned ? Math.min(Math.max(0, ...labels.map(label => wide(label, em))), height / 3) + em : em * 1.8);
   const gap = { none: 0, small: 2, regular: 4 }[given.cellgap ?? 'small'];
-  const set = { fit: 0, small: 0.75, regular: 1.6, large: 2.6 }[given.cellsize ?? 'fit'] * em;
+  const set = CELL_EMS[given.cellsize ?? 'fit'] * em;
   let across = (width - left) / Math.max(rows.length, 1);
   let down = bottom / Math.max(series.length, 1);
   // A set size is kept while it fits.
