@@ -794,6 +794,8 @@ export interface Together {
   /** One setting, or a list of them of which any one is enough. */
   readonly needs?: SettingGiven | readonly SettingGiven[];
   readonly refuses?: SettingGiven;
+  /** With this met, the rule says nothing: the one case where the two do go together. */
+  readonly unless?: SettingGiven;
   readonly why: string;
 }
 

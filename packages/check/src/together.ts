@@ -8,7 +8,7 @@ import type { Problem } from './problem.ts';
  * check knows such rules, and IR136 is the one code they raise.
  *
  * A card lists them in `together`. Each rule says: when `if` is given, `needs` must be given too, and `refuses` must not be.
- * `needs` may be a list, and then any one of them is enough.
+ * `needs` may be a list, and then any one of them is enough. A rule with `unless` says nothing where that is met, or may be.
  * A setting is named alone (`"icon"`, given any value), with one value (`{ "look": "button" }`), or with a list of values,
  * any one of which meets it (`{ "grow": ["first", "last"] }`). A word of the card counts as a setting here. A setting left out
  * has no value, so `{ "look": "button" }` is not met by a use that leaves `look` to its default.
@@ -156,6 +156,9 @@ function fight(read: Read, rule: Together, maybe: (value: unknown) => boolean = 
   return two !== false && two !== undefined && !neverBoth(one, two);
 }
 
+/** Whether the rule's `unless` is met, or cannot be told before the page runs. */
+const excused = (read: Read, rule: Together, maybe?: (value: unknown) => boolean): boolean => rule.unless !== undefined && meets(read, rule.unless, maybe) !== false;
+
 /** One rule broken by one use. */
 interface Broken {
   readonly rule: Together;
@@ -165,6 +168,7 @@ interface Broken {
 function broken(rules: readonly Together[], read: Read, maybe?: (value: unknown) => boolean): Broken[] {
   const out: Broken[] = [];
   for (const rule of rules) {
+    if (excused(read, rule, maybe)) continue;
     if (rule.needs !== undefined && meets(read, rule.if, maybe) === true && needMet(read, rule.needs, maybe) === false) out.push({ rule, kind: 'needs' });
     if (rule.refuses !== undefined && fight(read, rule, maybe)) out.push({ rule, kind: 'refuses' });
   }
@@ -181,7 +185,7 @@ function rulesOf(card: BlockCard): Together[] {
 export function fightsWithin(card: BlockCard, settings: Readonly<Record<string, unknown>>): { readonly first: string; readonly other: string; readonly why: string }[] {
   const read: Read = name => ownValue(settings, name);
   return rulesOf(card)
-    .filter(rule => rule.refuses !== undefined && fight(read, rule))
+    .filter(rule => rule.refuses !== undefined && !excused(read, rule) && fight(read, rule))
     .map(rule => ({ first: saidAsGiven(rule.if, read), other: saidAsGiven(rule.refuses as SettingGiven, read), why: rule.why }));
 }
 
@@ -331,7 +335,7 @@ export function checkTogetherRules(card: BlockCard, out: Problem[]): void {
     const at = `${card.file}: together[${index}]`;
     if (typeof rule.why !== 'string' || rule.why.trim() === '') out.push(error('IR136', `Rule ${index + 1} of "together" on "${card.name}" does not say why.`, at, 'Give the rule a "why": one plain sentence a person reads when the check refuses a use.'));
     if (rule.needs === undefined && rule.refuses === undefined) out.push(error('IR136', `Rule ${index + 1} of "together" on "${card.name}" has no "needs" and no "refuses", so it holds nothing.`, at, 'Add "needs" or "refuses", or take the rule out.'));
-    const named = [rule.if, ...(rule.needs === undefined ? [] : alternatives(rule.needs)), rule.refuses];
+    const named = [rule.if, ...(rule.needs === undefined ? [] : alternatives(rule.needs)), rule.refuses, rule.unless];
     for (const given of named) {
       if (given === undefined) continue;
       const { name, values } = parts(given);

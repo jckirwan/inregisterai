@@ -27,6 +27,7 @@
     "../recipes/data-grid/blocks",
     "../recipes/date-range/blocks",
     "../recipes/dialog/blocks",
+    "../recipes/event-editor/blocks",
     "../recipes/focus-spot/blocks",
     "../recipes/shadcn-badge-variants/blocks",
     "../recipes/shadcn-control-variants/blocks",

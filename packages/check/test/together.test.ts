@@ -49,6 +49,14 @@ describe('IR136: settings that go together on one use', () => {
     expect(codes(checkPage([button({ icon: 'next', iconplace: 'end' })]))).toEqual([]);
   });
 
+  test('a rule with "unless" says nothing where that is met, or cannot be told yet', () => {
+    const schedule = (props: Record<string, unknown>): CompositionNode => ({ use: 'schedule', props: { events: [], resources: [], days: 3, ...props }, text: { label: { $word: 'nav.pricing' } } }) as CompositionNode;
+    const raised = (props: Record<string, unknown>): string[] => codes(checkPage([schedule(props)])).filter(code => code === 'IR136');
+    expect(raised({})).toEqual(['IR136']);
+    expect(raised({ view: 'days' })).toEqual(['IR136']);
+    expect(raised({ view: 'timeline' })).toEqual([]);
+  });
+
   test('a wash for a count needs a count (issue 375)', () => {
     expect(codes(checkPage([button({ badgetone: 'danger' })]))).toEqual(['IR136']);
   });

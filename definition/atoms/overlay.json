@@ -8,8 +8,8 @@
   "control": "dialog",
   "props": {
     "place?": {
-      "enum": ["center", "top"],
-      "description": "Where a window with no side stands: the middle of the screen, or near its top, the brand's panel margin below the edge, at its own width. The default is center."
+      "enum": ["center", "top", "beside"],
+      "description": "Where a window with no side stands: the middle of the screen, or near its top, the brand's panel margin below the edge, at its own width. Beside stands beside what opened it, such as a pressed event, and in the middle where there is no room. The default is center."
     },
     "float?": {
       "type": "boolean",
