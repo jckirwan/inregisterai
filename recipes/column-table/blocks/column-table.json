@@ -13,14 +13,13 @@
           "key": { "type": "string" },
           "label": { "type": "string" },
           "kind": { "enum": ["text", "link", "tags", "actions"] },
-          "to": { "type": "string" },
           "actions": { "type": "array", "items": { "type": "object", "properties": { "key": { "type": "string" }, "label": { "type": "string" } }, "required": ["key", "label"] } }
         },
         "required": ["key", "label"]
       },
-      "description": "The columns, in order. Each has a key, the words of its head and its kind: text (the default), link, tags or actions. A link column names in to the field of the row that holds the route it goes to. An actions column lists its buttons."
+      "description": "The columns, in order. Each has a key, the words of its head and its kind: text (the default), link, tags or actions. A link goes to the route the row holds under to: a field the page names could be a secret, and the check refuses one in an address (IR661). An actions column lists its buttons."
     },
-    "rows": { "type": "array", "items": { "type": "object", "properties": { "key": { "type": "string" } }, "required": ["key"] }, "description": "The rows, each with a key and a value under each column's key." }
+    "rows": { "type": "array", "items": { "type": "object", "properties": { "key": { "type": "string" }, "to": { "type": "string" } }, "required": ["key"] }, "description": "The rows, each with a key and a value under each column's key. A row that a link column draws also has to, the route it goes to." }
   },
   "text": { "caption": { "shape": "plain", "required": true, "purpose": "Says what the table shows. It names the table." } },
   "events": { "act": { "row": "string", "action": "string" } },

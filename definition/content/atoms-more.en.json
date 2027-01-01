@@ -210,7 +210,11 @@
     "whatElseTheAtomsDraw": "What else the atoms draw",
     "moreSettingsAndLooksAtom": "More settings and looks, atom by atom. Switch the brand or the language and each one follows.",
     "backToEveryAtom": "Back to every atom",
-    "fixedBarsAndAWaiting": "Fixed bars and a waiting screen"
+    "fixedBarsAndAWaiting": "Fixed bars and a waiting screen",
+    "pivotCaption": "Units sold by region and quarter",
+    "pivotRow": "Region and product",
+    "pivotTotal": "All ",
+    "jobsCaption": "Jobs and what can be done with them"
   },
   "d": {
     "code": "const total = prices.reduce((sum, price) => sum + price, 0);\nconsole.log(total);",
@@ -550,6 +554,115 @@
         "day": "2026-06-02",
         "count": 3,
         "first": false
+      }
+    ],
+    "records": [
+      {
+        "region": "North",
+        "product": "Chairs",
+        "quarter": "Q1",
+        "units": 12
+      },
+      {
+        "region": "North",
+        "product": "Chairs",
+        "quarter": "Q2",
+        "units": 7
+      },
+      {
+        "region": "North",
+        "product": "Tables",
+        "quarter": "Q1",
+        "units": 9
+      },
+      {
+        "region": "North",
+        "product": "Tables",
+        "quarter": "Q2",
+        "units": 14
+      },
+      {
+        "region": "South",
+        "product": "Chairs",
+        "quarter": "Q1",
+        "units": 4
+      },
+      {
+        "region": "South",
+        "product": "Chairs",
+        "quarter": "Q2",
+        "units": 11
+      },
+      {
+        "region": "South",
+        "product": "Tables",
+        "quarter": "Q1",
+        "units": 6
+      },
+      {
+        "region": "South",
+        "product": "Tables",
+        "quarter": "Q2",
+        "units": 8
+      }
+    ],
+    "sums": [
+      {
+        "field": "units",
+        "is": "sum",
+        "label": "Units"
+      }
+    ],
+    "jobcolumns": [
+      {
+        "key": "name",
+        "label": "Job",
+        "kind": "link"
+      },
+      {
+        "key": "kinds",
+        "label": "Kinds",
+        "kind": "tags"
+      },
+      {
+        "key": "state",
+        "label": "State"
+      },
+      {
+        "key": "act",
+        "label": "Actions",
+        "kind": "actions",
+        "actions": [
+          {
+            "key": "open",
+            "label": "Open"
+          },
+          {
+            "key": "close",
+            "label": "Close job"
+          }
+        ]
+      }
+    ],
+    "jobs": [
+      {
+        "key": "1",
+        "name": "North house",
+        "to": "/team",
+        "kinds": [
+          "Roof",
+          "Urgent"
+        ],
+        "state": "Booked"
+      },
+      {
+        "key": "2",
+        "name": "Harbour flat",
+        "to": "/team",
+        "kinds": [
+          "Paint"
+        ],
+        "state": "Done"
       }
     ]
   }

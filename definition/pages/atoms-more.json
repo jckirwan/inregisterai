@@ -219,7 +219,11 @@
         "whatElseTheAtomsDraw": "string",
         "moreSettingsAndLooksAtom": "string",
         "backToEveryAtom": "string",
-        "fixedBarsAndAWaiting": "string"
+        "fixedBarsAndAWaiting": "string",
+        "pivotCaption": "string",
+        "pivotRow": "string",
+        "pivotTotal": "string",
+        "jobsCaption": "string"
       },
       "d": {
         "code": "string",
@@ -270,7 +274,18 @@
         "stops": [{ "at": "number", "colour": "string" }],
         "endrows": ["string"],
         "columns2": [["string"]],
-        "days": [{ "day": "string", "count": "number", "first": "boolean" }]
+        "days": [{ "day": "string", "count": "number", "first": "boolean" }],
+        "records": [{ "region": "string", "product": "string", "quarter": "string", "units": "number" }],
+        "sums": [{ "field": "string", "is": "string", "label": "string" }],
+        "jobcolumns": [
+          {
+            "key": "string",
+            "label": "string",
+            "kind?": "text | link | tags | actions",
+            "actions?": [{ "key": "string", "label": "string" }]
+          }
+        ],
+        "jobs": [{ "key": "string", "name": "string", "to": "string", "kinds": ["string"], "state": "string" }]
       }
     }
   },
@@ -4721,6 +4736,25 @@
                                   }
                                 }
                               ]
+                            }
+                          },
+                          {
+                            "pivot-table": {
+                              "records": "@content.d.records",
+                              "rows": ["region", "product"],
+                              "across": ["quarter"],
+                              "values": "@content.d.sums",
+                              "total": true,
+                              "caption": "@content.w.pivotCaption",
+                              "rowlabel": "@content.w.pivotRow",
+                              "totallabel": "@content.w.pivotTotal"
+                            }
+                          },
+                          {
+                            "column-table": {
+                              "columns": "@content.d.jobcolumns",
+                              "rows": "@content.d.jobs",
+                              "caption": "@content.w.jobsCaption"
                             }
                           }
                         ]
