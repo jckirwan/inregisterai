@@ -137,7 +137,7 @@
   },
   "events": {
     "sort": { "column": "string", "direction": "string" },
-    "select": { "count": "number" },
+    "select": { "count": "number", "keys": ["string"] },
     "page": { "page": "number" }
   },
   "composition": [
@@ -217,7 +217,7 @@
                           }
                         }
                       },
-                      { "raise": { "select": { "count": 0 } } }
+                      { "raise": { "select": { "count": { "@local.chosen": "count" }, "keys": "@local.chosen" } } }
                     ]
                   }
                 },
@@ -275,7 +275,7 @@
                     "key": "@row.key",
                     "on toggle": [
                       { "set": { "local.chosen": { "@local.chosen": "toggled", "item": "@row.key" } } },
-                      { "raise": { "select": { "count": 0 } } }
+                      { "raise": { "select": { "count": { "@local.chosen": "count" }, "keys": "@local.chosen" } } }
                     ]
                   }
                 }
