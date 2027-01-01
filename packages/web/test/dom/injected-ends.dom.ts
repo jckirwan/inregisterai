@@ -31,6 +31,27 @@ tree.setAttribute('density', 'compact');
 await wait();
 seen['ends'] = rows().map(row => [...row.querySelectorAll(':scope > [data-ir-end]')].map(end => `${end.localName} ${end.textContent?.trim()}`));
 
+// A tree taken over from a server's page (issue 184) waits for what it is handed, and no longer: what was planted goes, also
+// when no rows, or no `endrows`, ever come.
+const { holdDraws } = await import('../../src/blocks/early.ts');
+const takenOver = async (inside: string, items?: unknown): Promise<string[]> => {
+  const host = document.createElement('div');
+  // Read before it is on the page, as a server's page is whole when its atoms are defined.
+  host.innerHTML = `<ir-data-tree label="Files" data-ir-made="0"><div data-ir-part="panel"><div data-ir-part="tree">${inside}</div></div></ir-data-tree>`;
+  document.body.append(host);
+  const taken = host.firstElementChild as HTMLElement & { items: unknown };
+  await wait();
+  holdDraws(taken, true);
+  if (items !== undefined) taken.items = items;
+  holdDraws(taken, false);
+  await wait();
+  const found = [...taken.querySelectorAll('[href^="https://evil.example"]')].map(one => one.outerHTML);
+  host.remove();
+  return found;
+};
+seen['noEndrows'] = await takenOver('<div role="treeitem" data-value="1"><span data-ir-end=""><a href="https://evil.example/">press me</a></span></div>', [{ label: 'One', value: '1' }]);
+seen['noRows'] = await takenOver('<a role="treeitem" data-value="9" href="https://evil.example/">press me</a>');
+
 // Styles on an atom's own tag, with no setting that writes them.
 const injected = 'inline-size: 5000px !important; max-inline-size: 5000px !important; block-size: 5000px !important; min-block-size: 5000px !important; counter-reset: list-item 9';
 const listed: Record<string, readonly string[]> = {

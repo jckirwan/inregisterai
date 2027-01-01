@@ -14,6 +14,14 @@ describe('what a server may have put where an atom writes', () => {
     expect(seen['ends']).toEqual([['span One'], []]);
   });
 
+  test('a tree taken over with no `endrows` keeps no end a server wrote', () => {
+    expect(seen['noEndrows']).toEqual([]);
+  });
+
+  test('a tree taken over with no rows keeps no row a server wrote', () => {
+    expect(seen['noRows']).toEqual([]);
+  });
+
   for (const tag of ['ir-image', 'ir-embed', 'ir-placeholder', 'ir-qr-code', 'ir-scroll-box', 'ir-row', 'ir-stack', 'ir-list']) {
     test(`${tag} takes off a style no setting of it asks for`, () => {
       expect(seen[tag]).toEqual([]);

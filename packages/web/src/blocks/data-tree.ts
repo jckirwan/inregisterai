@@ -151,7 +151,7 @@ export class IrDataTree extends IrBlock {
     this.paint(`ir:flex ir:flex-col ir:gap-ir-1 ir:min-w-0 ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ${fieldLook(this)} ${reaches(this.space(['maxwidth']), this.#is('fullwidth'))}`);
     // What a server drew from rows handed to it is left until they are handed over here, and so is one with ends until it is
     // said which rows they are for.
-    if (this.#parts.size === 0 && ((this.items === '' && this.data === '' && this.querySelector('[role="treeitem"]') !== null) || (this.querySelector('[data-ir-end] > *') !== null && listIn(this.endrows).length === 0))) return;
+    if (this.#parts.size === 0 && ((this.items === '' && this.data === '' && this.querySelector('[role="treeitem"]') !== null) || (this.querySelector('[data-ir-end] > *') !== null && listIn(this.endrows).length === 0)) && this.leftToDrawer()) return;
     this.#read();
     // A server's page has the ids its rows were drawn with, so they are kept.
     this.#id = this.#id || (/^(.*ir-datatree-\d+)-label$/.exec(this.querySelector('[data-ir-part="label"]')?.id ?? '')?.[1] ?? nextId('ir-datatree'));
