@@ -138,10 +138,15 @@ export class IrAvatar extends IrBlock {
       box.className = shown;
       picture.className = drawn;
       box.replaceChildren(picture);
-      const wait = Number.parseFloat(getComputedStyle(this).getPropertyValue('--motion-wait')) || 150;
-      this.#wait = setTimeout(() => {
-        if (picture.parentElement === box && !picture.complete) waiting();
-      }, wait);
+      const arm = (): void => {
+        const wait = Number.parseFloat(getComputedStyle(this).getPropertyValue('--motion-wait')) || 150;
+        this.#wait = setTimeout(() => {
+          if (picture.parentElement === box && !picture.complete) waiting();
+        }, wait);
+      };
+      // Drawn before it is on the page, it has no brand to read yet, so the wait is read a turn later.
+      if (this.isConnected) arm();
+      else this.#wait = setTimeout(arm, 0);
     } else waiting();
   }
 

@@ -314,7 +314,8 @@
         "tap": {
           "--tap-min": "{setting}",
           "--button-height": "{setting}",
-          "--field-height": "{setting}"
+          "--field-height": "{setting}",
+          "--disclosure-summary-height": "{setting}"
         }
       }
     },
