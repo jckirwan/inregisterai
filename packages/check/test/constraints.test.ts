@@ -205,6 +205,15 @@ describe('constraints (0125)', () => {
     expect(codes(checkWith(d => onTrial(d, { rule: 'matches', field: 'css' }, 'message')))).toEqual(['IR681']);
   });
 
+  test('IR681 not-below reads a second input too, so it is not for a slice and names another input', () => {
+    expect(codes(checkWith(d => onTrial(d, { rule: 'not-below', field: 'css' }, 'message')))).toEqual(['IR681']);
+    const problems = checkWith(d => {
+      constrain(d, 'signup.after', { rule: 'not-below', field: 'nothing' }, 'email');
+      word(d, 'constraint.signup.after', 'Pick a later one.');
+    });
+    expect(codes(problems)).toEqual(['IR681']);
+  });
+
   const DAY = '2026-03-09';
   const trialDay = (d: Mutable<Definition>): void => {
     d.contract.actions['signup.start'] = d.owners['signup']!.actions['signup.start']!;

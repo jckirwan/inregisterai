@@ -141,3 +141,18 @@ describe('grid-rows with part rows gives rows of the shape it was handed (#375)'
     expect(step('local.rows', page('keys'))).toEqual(['IR309']);
   });
 });
+
+describe('toggled and added take an item written out with bound fields (IR311)', () => {
+  const set = (via: string, args: Record<string, unknown>): string[] => step('local.rows', bind('local.rows', via, args));
+
+  test('a bound field of the right shape passes', () => {
+    expect(set('toggled', { item: { key: bind('local.anyField') } })).toEqual([]);
+    expect(set('added', { with: [{ key: bind('local.anyField') }] })).toEqual([]);
+  });
+
+  test('a field of another shape is refused, typed or bound', () => {
+    expect(set('toggled', { item: { key: 3 } })).toEqual(['IR311']);
+    expect(set('toggled', { item: { key: bind('local.whole') } })).toEqual(['IR311']);
+    expect(set('added', { with: [{ key: bind('local.whole') }] })).toEqual(['IR311']);
+  });
+});
