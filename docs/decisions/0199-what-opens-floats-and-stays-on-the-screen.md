@@ -20,6 +20,8 @@ A rebuild of other kits' menus, hover panels, tours and fixed bars fell short in
 - **A tour** dims the page round a part with `spotlight`. It must hold the keyboard with `trap-focus` (IR271), so the dimmed page is out of reach. A tour is one `tour-step` round each part, so it has any number of steps.
 - **A bar may be fixed to the screen** (`fixed`), and two hugging bars may stand at the two ends of one edge. The page is given the room they take.
 
+- **The release's sheet makes that room on the document.** Two anchors, `html[data-ir-fixed-top]` and `html[data-ir-fixed-bottom]`, join the closed list of [0051](0051-several-parts-on-one-page.md) with no `:host` twin, like the scroll padding of a bar: they style the document itself, not a part. So a part in a shadow root gets the room only where the document has the atoms' sheet too.
+
 ## What stays refused
 
 - A note that follows the pointer. The pointer can never reach it (WCAG 1.4.13).
