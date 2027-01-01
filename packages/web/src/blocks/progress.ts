@@ -75,7 +75,7 @@ export class IrProgress extends IrBlock {
       if (this.#control !== undefined && this.firstElementChild === null) this.append(this.#control);
       bar = this.inner('progress');
       bar.className = `ir:ir-bar ir:block ir:w-full ${fill} ${thickness}`.trim();
-      dressBar(bar, { tone, round, pale: track === 'pale' });
+      dressBar(bar, { tone, round, pale: track === 'pale', bare: track === 'none' });
     } else {
       bar = this.#control ?? this.querySelector(':scope > progress') ?? document.createElement('progress');
       bar.className = 'ir:sr-only';
@@ -85,7 +85,7 @@ export class IrProgress extends IrBlock {
         dropRing(this);
         this.style.removeProperty('inline-size');
         this.paint(upright ? 'ir:inline-block ir:relative' : `ir:block ir:relative ir:min-w-0 ${wide}`.trim());
-        drawBar(this, bar, { share, finish, upright, tone, round, pale: track === 'pale', danger: false, classes: `${fill} ${thickness} ${this.space(['boxheight'])}` });
+        drawBar(this, bar, { share, finish, upright, tone, round, pale: track === 'pale', bare: track === 'none', danger: false, classes: `${fill} ${thickness} ${this.space(['boxheight'])}` });
       } else {
         dropBar(this);
         this.paint(ringBlock(this, width));

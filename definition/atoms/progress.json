@@ -27,7 +27,7 @@
     "round?": "scale:radius",
     "track?": {
       "enum": ["line", "pale", "none"],
-      "description": "What is under the value. The brand's line colour, the default, a pale share of the value's own colour, or, on a ring or an arc, nothing."
+      "description": "What is under the value. The brand's line colour, the default, a pale share of the value's own colour, or nothing."
     },
     "finish?": {
       "enum": ["flat", "stripes", "flowing", "gloss", "shine"],

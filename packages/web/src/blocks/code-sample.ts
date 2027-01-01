@@ -10,6 +10,8 @@ interface Line {
 }
 
 /** The sign at the start of a line that says what changed, so it is never told by colour alone. */
+/** Written out whole, so the stylesheet's build finds it. */
+const LINE_ROW = 'ir:ir-code-line';
 const SIGNS: Readonly<Record<LineKind, string>> = { marked: '', added: '+', removed: '-' };
 
 /** The most line numbers one setting is read to. */
@@ -146,7 +148,7 @@ export class IrCodeSample extends IrBlock {
     const widest = String(first + lines.length - 1).length;
     return lines.map((line, index) => {
       const row = document.createElement('span');
-      row.className = `ir:ir-code-line${line.kind === undefined ? '' : ` ir-code-line-${line.kind}`}`;
+      row.className = `${LINE_ROW}${line.kind === undefined ? '' : ` ir-code-line-${line.kind}`}`;
       if (numbers) {
         // The number is drawn from an attribute, so selecting the code does not take it.
         const gutter = document.createElement('span');

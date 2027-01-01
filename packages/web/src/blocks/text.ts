@@ -90,7 +90,7 @@ export class IrText extends IrBlock {
     const cut = this.flag('truncate') ? this.choice('cut', ['end', 'start', 'middle'] as const, 'end') : 'end';
     // A line cut at its start or middle is cut by the parts inside it, so the paragraph is not clamped itself.
     const behaves = cut === 'end' ? this.behave() : this.behave().replace('ir:ir-clamp-1', '');
-    const wrapped = wrap === '' ? '' : ` ir:text-${wrap}`;
+    const wrapped = wrap === '' ? '' : wrap === 'wrap' ? ' ir:text-wrap' : wrap === 'balance' ? ' ir:text-balance' : ' ir:text-pretty';
     paragraph.className = `ir:font-ir-body ir-measure-${this.scaleStep('measure', 'regular')} ${own} ${looks}${lines !== '' ? ' ir:ir-keep-lines' : reserve ? ' ir:min-h-lh' : ''}${wrapped}${this.flag('gradient') ? ' ir:ir-words-fill' : ''} ${behaves}`;
     const said = this.getAttribute('strucklabel') ?? '';
     // A line through words is not read out, so without words to say what it means nothing is struck (issue 355).

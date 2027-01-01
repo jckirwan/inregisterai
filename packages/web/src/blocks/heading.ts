@@ -40,6 +40,9 @@ const RANK_TYPES: Readonly<Record<(typeof RANKS)[number], string>> = {
   '6': 'ir:ir-type-heading-4',
 };
 
+/** Written out whole, so the stylesheet's build finds each. */
+const WRAPS = { wrap: 'ir:text-wrap', balance: 'ir:text-balance', pretty: 'ir:text-pretty' } as const;
+
 /**
  * `ir-heading`: a heading. Props: `rank` (1 to 6), `size`, `weight`, `face`, `tone`, `leading`, `tracking`, `case`, `align`, `icon`, `unseen`, `wrap`, `gradient`, `pressable` and `cover`. Event: `press`, when pressable. Text slot: `text`.
  * With `icon`, a symbol from the brand's set stands before the words, in the heading's tone, so the two read as one, as a drawer's
@@ -87,7 +90,7 @@ export class IrHeading extends IrBlock {
     const icon = this.getAttribute('icon') ?? '';
     const wrap = this.choice('wrap', ['wrap', 'balance', 'pretty', ''] as const, '');
     const pressable = this.flag('pressable');
-    const wrapping = wrap !== '' ? `ir:text-${wrap}` : wide ? 'ir:[text-wrap:var(--display-wrap)]' : '';
+    const wrapping = wrap !== '' ? WRAPS[wrap] : wide ? 'ir:[text-wrap:var(--display-wrap)]' : '';
     heading.className = `${RANK_TYPES[rank]} ${tone === '' ? 'ir:text-ir-ink' : `ir-tone-${tone}`} ${leading} ${wrapping} ${wide ? 'ir:wrap-anywhere' : ''} ${size} ${this.looks(['weight', 'face', 'leading', 'tracking'])} ${this.letterCase()} ${this.flag('gradient') ? 'ir:ir-words-fill' : ''} ${this.behave()} ${icon === '' || pressable ? '' : 'ir:flex ir:items-center ir:gap-ir-2'}`;
     const words = this.getAttribute('text') ?? '';
     // The symbol takes the colour of the words, so it is in the heading's tone, and is hidden from a screen reader (0020).

@@ -44,7 +44,7 @@
     },
     "turn?": {
       "enum": ["none", "quarter", "half", "three-quarters"],
-      "description": "Draws the picture turned a quarter to the right, half way round or three quarters round, such as by a button in a full view. The room it keeps does not turn, so a quarter turn needs a ratio, with a square one and fit contain for a picture that stays whole."
+      "description": "Draws the picture turned a quarter to the right, half way round or three quarters round, such as by a button in a full view. The room it keeps does not turn, so a quarter turn needs a ratio: the turned picture stays inside that shape, with fit contain for a picture that stays whole."
     },
     "flip?": {
       "enum": ["across", "down", "both"],

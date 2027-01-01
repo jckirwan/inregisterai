@@ -24,6 +24,8 @@ export interface BarLook {
   /** A radius step for both ends, or nothing for round ends. */
   readonly round: string;
   readonly pale: boolean;
+  /** No track at all under the value. */
+  readonly bare?: boolean;
 }
 
 /** Puts the tone, the corner and the pale track on the bar, each as a property of its own, so a bar without them is as it was. */
@@ -31,7 +33,7 @@ export function dressBar(bar: HTMLElement, look: BarLook): void {
   inline(bar, {
     '--ir-bar': look.tone === '' ? '' : toneColour(look.tone),
     '--ir-bar-end': look.round === '' ? '' : `var(${CORNERS[look.round] ?? `--radius-${look.round}`})`,
-    'background-color': look.pale ? 'color-mix(in oklab, var(--ir-bar, var(--color-action)) 18%, transparent)' : '',
+    'background-color': look.bare === true ? 'transparent' : look.pale ? 'color-mix(in oklab, var(--ir-bar, var(--color-action)) 18%, transparent)' : '',
   });
 }
 

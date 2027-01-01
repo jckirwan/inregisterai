@@ -105,7 +105,9 @@ export class IrLayer extends IrBlock {
         if (content === undefined) content = child;
         else if (this.flag('waiting') && this.flag('wholescreen')) over = 'ir:fixed ir:inset-0 ir:ir-layer-dialog';
       }
-      const classes = `${across ? placed.replace('justify-self-center', 'justify-self-stretch') : placed} ${covers ? 'ir:ir-fill-children' : ''} ${this.flag('overhang') ? (OVERHANG[slot] ?? '') : ''} ${over}`.replace(/\s+/g, ' ').trim().split(' ');
+      // Later slots are drawn over earlier ones, as the card says, even over one that is positioned, such as a stretched picture.
+      const lifted = over === '' && !(this.flag('overhang') && slot in OVERHANG) ? 'ir:relative' : '';
+      const classes = `${lifted} ${across ? placed.replace('justify-self-center', 'justify-self-stretch') : placed} ${covers ? 'ir:ir-fill-children' : ''} ${this.flag('overhang') ? (OVERHANG[slot] ?? '') : ''} ${over}`.replace(/\s+/g, ' ').trim().split(' ');
       // Not `data-ir-place`, which marks the site's own content (0106): the page drawer leaves alone all that is inside it (issue 449).
       const earlier = (child.dataset['irSpot'] ?? '').split(' ').filter(one => one !== '');
       if (earlier.join(' ') === classes.join(' ')) continue;
