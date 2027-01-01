@@ -214,6 +214,8 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0225](0225-a-release-loads-a-behaviour-when-a-page-uses-it.md) | Proposed: a release loads a behaviour when a page uses it, and `bun run size` holds the download | Components: behaviour registry |
 | [0240](0240-a-window-that-leaves-the-page-usable-is-left-by-a-press-and-more.md) | Proposed: a window that leaves the page usable is left by a press outside, a link may open a preview, and a bare bar asks what is really held | Components |
 | [0243](0243-keys-focus-and-a-bar-that-holds-once-passed.md) | Proposed: keys alone inside a part, a toolbar's first stop, a radio let go, a turn held with a peek, focus that only comes in, and a bar held once passed | Components: atoms, behaviours |
+| [0246](0246-items-of-a-schedule-and-a-window-beside-its-opener.md) | Proposed: a schedule's grid holds day numbers and branches, and a window may stand beside what opened it | Components: atoms |
+| [0247](0247-fair-cases-the-check-no-longer-refuses.md) | Proposed: a setting may read JSON text, and a sheet may fill the width and fit its height | Components; the door |
 
 ## Status
 

@@ -482,6 +482,15 @@ function helperGives(scope: Scope, bind: Bind, helper: { readonly returns: Schem
     const item = held?.type === 'array' ? held.items : held;
     if (item !== undefined && !isOpen(item)) return { type: 'array', items: item };
   }
+  // `by-day` and `grouped-levels` hand on the items they were given, with fields of their own, so each item is described.
+  if (bind.via === 'by-day' || bind.via === 'grouped-levels') {
+    const item = value?.items?.type === 'object' ? value.items : undefined;
+    const added: Record<string, Schema> =
+      bind.via === 'by-day' ? { key: { type: 'string' }, of: { type: 'string' }, day: { type: 'string' } } : { key: { type: 'string' }, level: { type: 'integer' }, label: { type: 'string' }, count: { type: 'integer' } };
+    // A group's row has none of the item's own fields, so only what every row has is required of a grouped list.
+    const required = bind.via === 'by-day' ? [...new Set([...(item?.required ?? []), ...Object.keys(added)])] : ['key', 'level', 'label'];
+    return { type: 'array', items: { type: 'object', properties: { ...item?.properties, ...added }, required, ...(item?.values === undefined ? {} : { values: item.values }) } };
+  }
   if (helper.keepsShape !== true) return isOpen(helper.returns) ? undefined : helper.returns;
   return bind.via === 'plus' && value !== undefined ? plusGives(scope, bind.args ?? {}, value) : value;
 }
@@ -535,7 +544,10 @@ function checkKept(scope: Scope, bind: Bind, value: Schema, where: string, out: 
   };
   const hold = (arg: string, wanted: Schema): void => {
     if (!Object.hasOwn(args, arg)) return;
-    const issues = handedIssues(scope, ownValue(args, arg), wanted, arg);
+    const given = ownValue(args, arg);
+    // A group or a list written here may hold binds, each read where it sits (0074). What is wrong with a bind itself is said
+    // as the args are checked, so it is not said twice.
+    const issues = isBind(given) ? handedIssues(scope, given, wanted, arg) : writtenIssues(scope, given, wanted, arg, `${where}.args.${arg}`, []);
     if (issues.length > 0) refuse(arg, `What is handed to the helper "${String(bind.via)}" does not fit "${bind.$bind}": ${plainIssues(issues)}.`, `Hand over a value of the shape "${bind.$bind}" holds.`);
   };
   if (bind.via === 'toggled' && value.items !== undefined) hold('item', value.items);

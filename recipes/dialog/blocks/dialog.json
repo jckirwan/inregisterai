@@ -6,6 +6,10 @@
   "aliases": ["modal", "modal-dialog", "popup"],
   "props": {
     "width?": "scale:panel",
+    "place?": {
+      "enum": ["center", "top", "beside"],
+      "description": "Where it stands: the middle of the screen, near its top, or beside what opened it, as the overlay's place. The default is center."
+    },
     "size?": "scale:size",
     "height?": "scale:panelheight",
     "backdropblur?": "scale:blur",
@@ -125,6 +129,7 @@
     {
       "overlay": {
         "width": "@props.width",
+        "place": "@props.place",
         "height": "@props.height",
         "size": "@props.size",
         "backdropblur": "@props.backdropblur",

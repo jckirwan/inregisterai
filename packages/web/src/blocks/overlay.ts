@@ -1,11 +1,16 @@
 import { inline } from './inline.ts';
 import { IrBlock, reflect } from './base.ts';
+import type { Stay } from './overlay-beside.ts';
 import { markedFirst, tabbable } from '../behaviours/behaviour.ts';
 import { earlyOpener, openedEarly } from '../early-press.ts';
 import { focusBack } from './focus-back.ts';
 import { deepFocus, quietFocus } from '../quiet-focus.ts';
 import { rootOf } from './root.ts';
 import { blurClasses, surfaceClasses } from './panel.ts';
+
+/** Standing beside what opened it is fetched only by a page that asks for it (`place`). */
+let besideLoad: Promise<typeof import('./overlay-beside.ts')> | undefined;
+const loadBeside = (): Promise<typeof import('./overlay-beside.ts')> => (besideLoad ??= import('./overlay-beside.ts'));
 
 /** The way in and out of a centred overlay, and of the page behind it. Still for a person who asked for less motion. */
 const CENTRED_MOTION = 'ir:ir-motion-dialog';
@@ -101,7 +106,7 @@ const CORNER_LOOK: Readonly<Record<Side, string>> = {
   top: 'ir:rounded-b-(--ir-corner)',
 };
 
-/** At the full step an overlay on any side fills the whole screen. */
+/** At the full step an overlay on any side fills the whole screen. With height fit it fills the width, as tall as what is in it. */
 const SIDE_FULL = 'ir:h-dvh ir:max-h-none ir:w-full';
 
 /** What the page behind a window is covered with: the brand's dimming, the brand's backdrop colour alone, or nothing (0184). */
@@ -249,6 +254,9 @@ export class IrOverlay extends IrBlock {
   #parts: Record<Part, HTMLElement> | undefined;
   /** The value of `open` last acted on. Unset until the block is first on the page, and again once it leaves. */
   #acted: boolean | undefined;
+  /** With `place` beside: what opened it, and what keeps it beside that while it is open. */
+  #opener: Element | null = null;
+  #stay: Stay | undefined;
   /** Puts focus back where it was before the window opened, or near it. */
   #back: (() => void) | undefined;
   /** Set when the block closes the dialog only because it left the page, so that close is not raised. */
@@ -262,6 +270,7 @@ export class IrOverlay extends IrBlock {
 
   disconnectedCallback(): void {
     this.#acted = undefined;
+    this.#leaveSide();
     this.#loose(false);
     const dialog = this.#heard;
     // A modal dialog taken off the page would come back shown but not modal, so it is closed, without telling the page.
@@ -283,6 +292,7 @@ export class IrOverlay extends IrBlock {
     for (const name of PARTS) if (parts[name].parentNode !== dialog) dialog.append(parts[name]);
     for (const node of placed) parts[this.#partOf(node)].append(node);
     dialog.addEventListener('close', () => {
+      this.#leaveSide();
       this.#loose(false);
       this.#makeWay(false);
       dialog.removeAttribute('data-ir-under');
@@ -426,7 +436,7 @@ export class IrOverlay extends IrBlock {
     const round = full ? '' : this.scaleStep('round', '');
     if (side !== undefined) {
       const float = this.flag('float') && !full;
-      const fit = this.scaleStep('height', '') === 'fit' && !full;
+      const fit = this.scaleStep('height', '') === 'fit';
       const corners = float ? (round === '' ? 'ir:rounded-ir-card' : `ir-round-${round}`) : round === '' ? '' : `ir-corner-${round} ${CORNER_LOOK[side]}`;
       const across = side === 'top' || side === 'bottom';
       let own = SIDE_SIZE[side];
@@ -447,6 +457,24 @@ export class IrOverlay extends IrBlock {
     if (full) return `${CENTRED_MOTION} ${FULL} ${under}`;
     const box = this.flag('hug') && width === '' ? HUG : PANEL;
     return `${CENTRED_MOTION} ${box} ${round === '' ? 'ir:rounded-ir-card' : `ir-round-${round}`} ${width === '' ? '' : `ir-panel-${width}`} ${this.#tall()} ${under}`;
+  }
+
+  /** Whether it is to stand beside what opened it: only a window with no side, and not one that fills the screen. */
+  #wantsBeside(): boolean {
+    return this.getAttribute('place') === 'beside' && this.getAttribute('side') === null && this.scaleStep('width', '') !== 'full';
+  }
+
+  #standBeside(dialog: HTMLDialogElement): void {
+    if (!this.#wantsBeside()) return;
+    void loadBeside().then(({ standBeside }) => {
+      const opener = this.#opener;
+      if (this.#stay === undefined && dialog.open && opener !== null && opener !== dialog.ownerDocument.body) this.#stay = standBeside(dialog, opener);
+    });
+  }
+
+  #leaveSide(): void {
+    this.#stay?.end();
+    this.#stay = undefined;
   }
 
   /** Whether it leaves the page behind usable. */
@@ -578,6 +606,11 @@ export class IrOverlay extends IrBlock {
     // What describes it may be drawn after the window is, so it is looked for again a moment later.
     queueMicrotask(() => this.#describe(dialog));
 
+    // Fetched as the window is first drawn, so it is there by the time it opens.
+    if (this.#wantsBeside()) void loadBeside();
+    // Drawing it again takes off where it stands, so it is placed again.
+    this.#stay?.place();
+
     const wanted = this.flag('open');
     if (!this.isConnected || wanted === this.#acted) return;
     // Opened by a press before the runtime arrived, it stays as it is until the stack says so (issue 410).
@@ -586,7 +619,8 @@ export class IrOverlay extends IrBlock {
     if (wanted && !dialog.open) {
       this.#resetTabs(dialog);
       this.#describe(dialog);
-      this.#back = focusBack(deepFocus(dialog.ownerDocument), dialog);
+      this.#opener = deepFocus(dialog.ownerDocument);
+      this.#back = focusBack(this.#opener, dialog);
       if (modeless) {
         dialog.show();
         this.#loose(true);
@@ -595,6 +629,7 @@ export class IrOverlay extends IrBlock {
       this.#focusFirst(dialog);
       quietFocus(dialog.ownerDocument);
       this.#atEnd();
+      this.#standBeside(dialog);
     } else if (wanted) this.#back = focusBack(earlyOpener(dialog), dialog);
     else if (dialog.open) this.#close(dialog);
   }

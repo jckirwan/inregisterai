@@ -90,6 +90,8 @@ export function provides(given: Schema, wanted: Schema, path = ''): string[] {
   }
   if (wanted.type === undefined) return problems;
   const givenType = given.type ?? (given.enum !== undefined ? typeof given.enum[0] : undefined);
+  // A setting that is an object and reads its JSON text too may be handed the text.
+  if (wanted.format === 'json' && givenType === 'string') return problems;
   const fits = givenType === wanted.type || (wanted.type === 'number' && givenType === 'integer');
   if (!fits) {
     problems.push(`${at} should be ${wanted.type}, but is ${givenType ?? 'not described'}`);

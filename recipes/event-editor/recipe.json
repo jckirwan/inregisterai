@@ -1,0 +1,15 @@
+{
+  "name": "event-editor",
+  "matches": [
+    {
+      "library": "mui-x",
+      "component": "EventDialog",
+      "importFrom": "@mui/x-scheduler/event-calendar",
+      "parity": null,
+      "reason": "no page compares this component yet, so it is not measured"
+    }
+  ],
+  "parity": null,
+  "reason": "no page compares it yet, so it is not measured",
+  "notes": "Not measured yet. It asks for a title, a whole day or times, and the days. It has no repeat rule, notes or choice of resource."
+}

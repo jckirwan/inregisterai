@@ -8,8 +8,8 @@
   "control": "dialog",
   "props": {
     "place?": {
-      "enum": ["center", "top", "top-start", "top-end", "start", "end", "bottom-start", "bottom", "bottom-end"],
-      "description": "Where a window with no side stands: the middle of the screen, or near its top, the brand's panel margin below the edge, at its own width. An edge or a corner, such as bottom-end, stands it there, the panel margin off each edge it names, start and end following the reading direction. The default is center."
+      "enum": ["center", "top", "top-start", "top-end", "start", "end", "bottom-start", "bottom", "bottom-end", "beside"],
+      "description": "Where a window with no side stands: the middle of the screen, or near its top, the brand's panel margin below the edge, at its own width. An edge or a corner, such as bottom-end, stands it there, the panel margin off each edge it names, start and end following the reading direction. Beside stands beside what opened it, such as a pressed event, and in the middle where there is no room. The default is center."
     },
     "float?": {
       "type": "boolean",
@@ -144,7 +144,8 @@
     {
       "if": { "width": "full" },
       "refuses": "height",
-      "why": "An overlay at the full width already fills the whole screen, so a height step has nothing to set."
+      "unless": [{ "height": "fit" }, { "side": ["start", "end", "top", "bottom"] }],
+      "why": "An overlay at the full width already fills the whole screen, so a height step has nothing to set. Only fit on a side does: it is as tall as what is in it."
     },
     {
       "if": { "modal": false },
