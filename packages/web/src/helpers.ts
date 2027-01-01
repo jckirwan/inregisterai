@@ -647,6 +647,195 @@ function columnGroups(value: unknown, args: Readonly<Record<string, unknown>>): 
   return runs;
 }
 
+/** The most row fields, column fields and value fields `pivot` takes, and the most columns it makes (0252). */
+const MOST_PIVOT_ROWS = 6;
+const MOST_PIVOT_ACROSS = 2;
+const MOST_PIVOT_VALUES = 4;
+const MOST_PIVOT_COLUMNS = 200;
+
+/** How `pivot` may put the numbers of a group together, by name. */
+const SUMS: ReadonlySet<string> = new Set(['sum', 'count', 'average', 'least', 'most']);
+
+interface Measure {
+  readonly field: string;
+  readonly is: string;
+  readonly label: string;
+}
+
+/** The value fields of a pivot: each a field's name, or `{ field, is, label }`. What names no field is left out. */
+function measuresOf(value: unknown, is: unknown): readonly Measure[] {
+  return namesOf(value)
+    .slice(0, MOST_PIVOT_VALUES)
+    .flatMap(one => {
+      const group = groupOf(one);
+      const field = nameOf(group === undefined ? one : (fieldOf(group, 'field') ?? ''));
+      const asked = nameOf(fieldOf(group, 'is') ?? is ?? '');
+      return field === '' ? [] : [{ field, is: SUMS.has(asked) ? asked : 'sum', label: nameOf(fieldOf(group, 'label') ?? field) }];
+    });
+}
+
+/** The records of a group put together, or nothing when there is none to say. */
+function measured(items: readonly unknown[], { field, is }: Measure): number | null {
+  if (items.length === 0) return null;
+  spend(items.length);
+  let count = 0;
+  let sum = 0;
+  let least = Number.POSITIVE_INFINITY;
+  let most = Number.NEGATIVE_INFINITY;
+  for (const item of items) {
+    const held = fieldOf(item, field);
+    if (is === 'count') {
+      if (!missing(held)) count += 1;
+      continue;
+    }
+    const number = numberOf(held);
+    if (number === undefined) continue;
+    count += 1;
+    sum += number;
+    least = Math.min(least, number);
+    most = Math.max(most, number);
+  }
+  if (is === 'count') return count;
+  if (count === 0) return null;
+  return is === 'sum' ? sum : is === 'average' ? sum / count : is === 'least' ? least : most;
+}
+
+/** A group of records by the values of some fields, with the groups under it in the order they are first met. */
+interface Split {
+  readonly items: unknown[];
+  readonly under: Map<string, Split>;
+}
+
+/** Records split by one field after another. */
+function splitBy(list: readonly unknown[], by: readonly string[]): Split {
+  const root: Split = { items: [...list], under: new Map() };
+  for (const item of list) {
+    let group = root;
+    for (const field of by) {
+      const name = groupName(item, field);
+      let next = group.under.get(name);
+      if (next === undefined) group.under.set(name, (next = { items: [], under: new Map() }));
+      group = next;
+      group.items.push(item);
+    }
+  }
+  return root;
+}
+
+/** The groups under one, those with no name last, as `grouped` puts them. */
+function inside(group: Split): readonly (readonly [string, Split])[] {
+  const unnamed = group.under.get('');
+  const named = [...group.under].filter(([name]) => name !== '');
+  return unnamed === undefined ? named : [...named, ['', unnamed]];
+}
+
+/**
+ * Records made into a pivot table (0252): a row for each group of the `by` fields, as a tree, and a column for each group of
+ * the `across` fields and each value. `part` says which list: `rows`, each with its cells; `columns`; `keys`, the names over
+ * each column for a table's `groupkeys`, the first for the rows' own column; `groups`, the runs of those names for its
+ * `groups` slot; and `totals`, one cell for each column over every record.
+ */
+function pivot(value: unknown, args: Readonly<Record<string, unknown>>): readonly unknown[] {
+  const list = listOf(value);
+  const by = fieldNames(args['by'], MOST_PIVOT_ROWS);
+  const across = fieldNames(args['across'], MOST_PIVOT_ACROSS);
+  const measures = measuresOf(args['values'], args['is']);
+  const part = nameOf(args['part'] ?? 'rows');
+  if (measures.length === 0) return [];
+  spend(list.length * (by.length + across.length + 1));
+
+  /** Which column group each record is in, by the values of the `across` fields. */
+  const tupleOf = (item: unknown): string => JSON.stringify(across.map(field => groupName(item, field)));
+  const tuples: (readonly string[])[] = [];
+  const walk = (group: Split, names: readonly string[]): void => {
+    if (names.length === across.length) {
+      if (tuples.length * measures.length < MOST_PIVOT_COLUMNS) tuples.push(names);
+      return;
+    }
+    for (const [name, under] of inside(group)) walk(under, [...names, name]);
+  };
+  if (across.length > 0) walk(splitBy(list, across), []);
+  else tuples.push([]);
+  const columns = tuples.flatMap(names => measures.map(measure => ({ tuple: JSON.stringify(names), group: names, measure, total: false })));
+  if (args['total'] === true && across.length > 0) for (const measure of measures) columns.push({ tuple: '', group: [], measure, total: true });
+  const keyFor = (at: number): string => `c${at + 1}`;
+
+  if (part === 'columns') return columns.map(({ group, measure, total }, at) => ({ key: keyFor(at), group, label: measure.label, field: measure.field, is: measure.is, total }));
+  if (part === 'keys') return [[], ...columns.map(column => column.group)];
+  if (part === 'groups') {
+    const fields = across.map((_, at) => `g${at}`);
+    const named = [[], ...columns.map(column => column.group)].map(group => Object.fromEntries(fields.map((field, at) => [field, group[at] ?? ''])));
+    return columnGroups(named, { by: fields });
+  }
+
+  /** The cells of some records, one for each column. */
+  const cells = (items: readonly unknown[]): readonly { key: string; value: number | null }[] => {
+    const bucket = new Map<string, unknown[]>();
+    spend(items.length + columns.length);
+    for (const item of items) {
+      const tuple = tupleOf(item);
+      const held = bucket.get(tuple);
+      if (held === undefined) bucket.set(tuple, [item]);
+      else held.push(item);
+    }
+    return columns.map((column, at) => ({ key: keyFor(at), value: measured(column.total ? items : (bucket.get(column.tuple) ?? []), column.measure) }));
+  };
+  if (part === 'totals') return cells(list);
+
+  const open = args['open'] === undefined ? by.length : Math.max(0, Math.trunc(asNumber(args['open'])) || 0);
+  const rows: object[] = [];
+  const taken = new Set<string>();
+  const tree = (group: Split, level: number, path: string): void => {
+    for (const [name, under] of inside(group)) {
+      // Two long names may be cut to the same key, so a number tells them apart.
+      let key = `${path}/${name.slice(0, MOST_IN_KEY)}`;
+      for (let next = 2; taken.has(key); next += 1) {
+        spend(1);
+        key = `${path}/${name.slice(0, MOST_IN_KEY)} ${next}`;
+      }
+      taken.add(key);
+      const branch = level < by.length;
+      rows.push({ key, level, label: name, count: under.items.length, branch, ...(branch && level > open ? { open: false } : {}), cells: cells(under.items) });
+      if (branch) tree(under, level + 1, key);
+    }
+  };
+  if (by.length > 0) tree(splitBy(list, by), 1, '');
+  return rows;
+}
+
+/**
+ * A list drawn as a tree, put in order among those under the same one, each keeping the items under it (0253). `depth` is the
+ * field that says how deep an item is, from 1.
+ */
+function sortedTree<Item>(items: readonly Item[], depth: string, compare: (one: Item, other: Item) => number): Item[] {
+  interface Node {
+    readonly item: Item;
+    readonly under: Node[];
+  }
+  const top: Node[] = [];
+  const above: { readonly depth: number; readonly under: Node[] }[] = [];
+  for (const item of items) {
+    const deep = numberOf(fieldOf(item, depth)) ?? 1;
+    while (above.length > 0 && above[above.length - 1]!.depth >= deep) above.pop();
+    const node: Node = { item, under: [] };
+    (above[above.length - 1]?.under ?? top).push(node);
+    above.push({ depth: deep, under: node.under });
+  }
+  // Walked with a list of its own, not by calling itself: data says how deep the tree goes.
+  const out: Item[] = [];
+  const left: Node[] = [];
+  const add = (nodes: Node[]): void => {
+    nodes.sort((one, other) => compare(one.item, other.item));
+    for (let at = nodes.length - 1; at >= 0; at -= 1) left.push(nodes[at]!);
+  };
+  add(top);
+  for (let node = left.pop(); node !== undefined; node = left.pop()) {
+    out.push(node.item);
+    add(node.under);
+  }
+  return out;
+}
+
 /** The key of the first of the last `count` items, such as the first message not yet read. Empty when there is none. */
 function firstUnread(value: unknown, args: Readonly<Record<string, unknown>>): string {
   const list = listOf(value);
@@ -656,6 +845,7 @@ function firstUnread(value: unknown, args: Readonly<Record<string, unknown>>): s
 }
 
 export const HELPERS = {
+  pivot,
   'grouped-levels': groupedLevels,
   'column-groups': columnGroups,
   'first-unread': firstUnread,
@@ -771,7 +961,14 @@ export const HELPERS = {
       const right = words(b);
       return left < right ? -1 : left > right ? 1 : 0;
     };
-    const ordered = at < 0 || turn === 0 ? rows : rows.map((row, index) => ({ row, index })).sort((a, b) => turn * compare(cell(a.row), cell(b.row)) || a.index - b.index).map(one => one.row);
+    const level = nameOf(args['level'] ?? '');
+    const sorting = (one: unknown, other: unknown): number => turn * compare(cell(one), cell(other));
+    const ordered =
+      at < 0 || turn === 0
+        ? rows
+        : level !== ''
+          ? sortedTree(rows, level, sorting)
+          : rows.map((row, index) => ({ row, index })).sort((a, b) => sorting(a.row, b.row) || a.index - b.index).map(one => one.row);
     const size = pageSize(args['size']);
     const pages = size === 0 ? 1 : Math.max(1, Math.ceil(ordered.length / size));
     const page = Math.min(pages, Math.max(1, Math.trunc(asNumber(args['page'])) || 1));
@@ -899,13 +1096,17 @@ export const HELPERS = {
     const turn = args['direction'] === 'ascending' ? 1 : args['direction'] === 'descending' ? -1 : 0;
     if (by === '' || turn === 0) return [...list];
     const compare = inOrder(language);
+    const ordered = (one: unknown, other: unknown): number => {
+      const [left, right] = [fieldOf(one, by), fieldOf(other, by)];
+      const none = Number(missing(left)) - Number(missing(right));
+      if (none !== 0) return none;
+      return missing(left) ? 0 : turn * compare(left, right);
+    };
+    const level = nameOf(args['level'] ?? '');
+    if (level !== '') return sortedTree(list, level, ordered);
     return list
-      .map((item, index) => ({ item, index, field: fieldOf(item, by) }))
-      .sort((one, other) => {
-        const none = Number(missing(one.field)) - Number(missing(other.field));
-        if (none !== 0) return none;
-        return (missing(one.field) ? 0 : turn * compare(one.field, other.field)) || one.index - other.index;
-      })
+      .map((item, index) => ({ item, index }))
+      .sort((one, other) => ordered(one.item, other.item) || one.index - other.index)
       .map(one => one.item);
   },
   values: (value, args, language) => {

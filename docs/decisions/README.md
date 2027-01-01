@@ -211,6 +211,9 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0219](0219-a-rule-that-names-the-products-own-needs-no-mark.md) | A rule that names one of the product's own classes needs no mark | Components |
 | [0220](0220-a-site-says-where-each-screen-step-starts.md) | Proposed: a site says where each screen step starts | State, UI config and brand |
 | [0221](0221-a-fixed-site-ships-the-rules-of-the-settings-it-gives.md) | Proposed: a site fixed at build time ships the rules of the settings it gives. Replaces part of 0089 | Components: atoms |
+| [0252](0252-records-added-up-in-a-pivot.md) | Proposed: records added up in a pivot table by a named operation | State |
+| [0253](0253-tables-with-several-row-headers-no-heads-and-a-sorted-tree.md) | Proposed: a table may have several row headers, no column heads, and sort as a tree | Components, State |
+| [0254](0254-keys-in-a-grid-with-windows-over-its-cells.md) | Proposed: in a grid, a window over a cell keeps its keys, and arrows do not open anything | Components |
 
 ## Status
 

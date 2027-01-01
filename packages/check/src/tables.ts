@@ -6,7 +6,7 @@ import { allCards, walkCard } from './walk.ts';
 /**
  * Tables that could not be drawn as written (0186).
  *
- * IR247 a `table` puts nothing in `headers`, so it has no column names and draws nothing
+ * IR247 a `table` puts nothing in `headers` and has no `headless`, so it has no columns and draws nothing
  * IR248 `groupspans`, the `groups` slot and the column heads do not fit each other
  */
 export function checkTables(definition: Definition): Problem[] {
@@ -16,6 +16,8 @@ export function checkTables(definition: Definition): Problem[] {
     walkCard(definition, card, ({ node, where }) => {
       if (node.use !== 'table') return;
       const heads = node.slots?.['headers'] ?? [];
+      // A table with no column heads says how many columns it has (0253).
+      if (heads.length === 0 && node.props?.['headless'] !== undefined) return;
       if (heads.length === 0) {
         out.push(error('IR247', `A "table" in "${card.name}" has no headers, so it draws nothing.`, `${where}.slots`, 'Put one block for each column in its "headers" slot.'));
         return;
@@ -34,7 +36,8 @@ function grouped(card: string, node: CompositionNode, heads: readonly Compositio
   const groups = node.slots?.['groups'] ?? [];
   const wrong = (message: string, fix: string): void => void out.push(error('IR248', `A "table" in "${card}" ${message}.`, `${where}.props.groupspans`, fix));
   if (written === undefined) {
-    if (groups.length > 0) wrong('has groups and no "groupspans", so nothing says which columns each group names', 'Add "groupspans", such as "2 3": the number of columns under each group.');
+    // Keys, one for each column, name the groups from data (0218), so nothing is counted here.
+    if (groups.length > 0 && node.props?.['groupkeys'] === undefined) wrong('has groups and no "groupspans", so nothing says which columns each group names', 'Add "groupspans", such as "2 3": the number of columns under each group.');
     return;
   }
   if (typeof written !== 'string') return;

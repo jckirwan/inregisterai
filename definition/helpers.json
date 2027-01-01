@@ -478,7 +478,10 @@
         "size": {
           "description": "How many rows are on a page. Left out or not a whole number above 0, every row is on one page."
         },
-        "part": { "description": "Which part to give: rows or keys." }
+        "part": { "description": "Which part to give: rows or keys." },
+        "level": {
+          "description": "The field of a row that says how deep it is, from 1, for rows drawn as a tree: rows are then put in order among those under the same one, and each keeps the rows under it."
+        }
       },
       "required": ["columns", "part"]
     },
@@ -586,6 +589,22 @@
         ],
         "args": { "columns": [{ "key": "name" }, { "key": "age" }], "part": "other" },
         "gives": []
+      },
+      {
+        "value": [
+          { "key": "b", "level": 1, "cells": ["Books"] },
+          { "key": "z", "level": 2, "cells": ["Zoo"] },
+          { "key": "a", "level": 2, "cells": ["Atlas"] },
+          { "key": "m", "level": 1, "cells": ["Art"] }
+        ],
+        "args": {
+          "columns": [{ "key": "name" }],
+          "by": "name",
+          "direction": "ascending",
+          "level": "level",
+          "part": "keys"
+        },
+        "gives": ["m", "b", "a", "z"]
       }
     ]
   },
@@ -1837,7 +1856,12 @@
         "format": "field-of-value",
         "description": "The name of the field to sort by. Empty, the list is as it was."
       },
-      "direction": { "type": "string", "description": "ascending or descending. Anything else keeps the order." }
+      "direction": { "type": "string", "description": "ascending or descending. Anything else keeps the order." },
+      "level?": {
+        "type": "string",
+        "format": "field-of-value",
+        "description": "The field that says how deep each item is, from 1, as grouped-levels gives, for a list drawn as a tree: items are then put in order among those under the same one, and each keeps the items under it."
+      }
     },
     "returns": "array",
     "cases": [
@@ -1955,7 +1979,22 @@
         "gives": [{ "key": "z", "title": "Zebra" }, { "key": "o", "title": "Öl" }],
         "language": "sv"
       },
-      { "value": null, "args": { "by": "pages", "direction": "ascending" }, "gives": [] }
+      { "value": null, "args": { "by": "pages", "direction": "ascending" }, "gives": [] },
+      {
+        "value": [
+          { "key": "b", "level": 1, "name": "Books" },
+          { "key": "z", "level": 2, "name": "Zoo" },
+          { "key": "a", "level": 2, "name": "Atlas" },
+          { "key": "m", "level": 1, "name": "Art" }
+        ],
+        "args": { "by": "name", "direction": "ascending", "level": "level" },
+        "gives": [
+          { "key": "m", "level": 1, "name": "Art" },
+          { "key": "b", "level": 1, "name": "Books" },
+          { "key": "a", "level": 2, "name": "Atlas" },
+          { "key": "z", "level": 2, "name": "Zoo" }
+        ]
+      }
     ]
   },
   "values": {
@@ -2810,6 +2849,112 @@
       { "value": [{ "key": "a" }, { "key": "b" }, { "key": "c" }], "args": { "count": 2 }, "gives": "b" },
       { "value": [{ "key": "a" }], "args": { "count": 0 }, "gives": "" },
       { "value": [{ "key": "a" }], "args": { "count": 5 }, "gives": "a" }
+    ]
+  },
+  "pivot": {
+    "purpose": "Records made into a pivot table: a row for each group of the by fields, up to six, as one flat list in the order a tree is drawn, and a column for each group of the across fields, up to two, and each value, up to four. A value is a number field to add up, or a group with field, is and label, where is is sum, count, average, least or most. part says which list to give. rows, the default: each row has a key, its level, its label, the number of records as its count, branch (true where rows are under it), and cells, one for each column, each with the column key and its value, null where no record is. So the rows repeat a table's cells and are its levels. columns: each column with its key, the names over it as group, its label, and total for the columns that add every group across. keys: the names over each column for a table's groupkeys, one more first for the column of row names. groups: the runs of those names, for the table's groups slot. totals: the cells over every record, for a foot. Groups come in the order they are first met, so sort the records first. At most 200 columns are made.",
+    "value": "array",
+    "takes": {
+      "type": "object",
+      "properties": {
+        "by": { "description": "The field the rows are grouped by, or a list of up to six, the outermost first." },
+        "across": { "description": "The field whose values are the columns, or a list of two, the top one first." },
+        "values": {
+          "description": "A number field, or a list of up to four, each a field name or { field, is, label }."
+        },
+        "is": {
+          "description": "How a value with no is of its own is put together: sum, the default, count, average, least or most."
+        },
+        "total": {
+          "type": "boolean",
+          "description": "Adds a column for each value that adds every across group together."
+        },
+        "open": { "type": "number", "description": "How many levels of rows start open. All of them when left out." },
+        "part": {
+          "type": "string",
+          "enum": ["rows", "columns", "keys", "groups", "totals"],
+          "description": "Which list to give. rows when left out."
+        }
+      },
+      "required": ["by", "values"]
+    },
+    "returns": "array",
+    "cases": [
+      {
+        "value": [
+          { "region": "East", "year": "2025", "sales": 2 },
+          { "region": "West", "year": "2026", "sales": 3 },
+          { "region": "East", "year": "2026", "sales": 4 }
+        ],
+        "args": { "by": "region", "across": "year", "values": "sales" },
+        "gives": [
+          {
+            "key": "/East",
+            "level": 1,
+            "label": "East",
+            "count": 2,
+            "branch": false,
+            "cells": [{ "key": "c1", "value": 2 }, { "key": "c2", "value": 4 }]
+          },
+          {
+            "key": "/West",
+            "level": 1,
+            "label": "West",
+            "count": 1,
+            "branch": false,
+            "cells": [{ "key": "c1", "value": null }, { "key": "c2", "value": 3 }]
+          }
+        ]
+      },
+      {
+        "value": [
+          { "region": "East", "year": "2025", "sales": 2 },
+          { "region": "West", "year": "2026", "sales": 3 },
+          { "region": "East", "year": "2026", "sales": 4 }
+        ],
+        "args": { "by": "region", "across": "year", "values": "sales", "part": "columns", "total": true },
+        "gives": [
+          { "key": "c1", "group": ["2025"], "label": "sales", "field": "sales", "is": "sum", "total": false },
+          { "key": "c2", "group": ["2026"], "label": "sales", "field": "sales", "is": "sum", "total": false },
+          { "key": "c3", "group": [], "label": "sales", "field": "sales", "is": "sum", "total": true }
+        ]
+      },
+      {
+        "value": [
+          { "region": "East", "year": "2025", "sales": 2 },
+          { "region": "West", "year": "2026", "sales": 3 },
+          { "region": "East", "year": "2026", "sales": 4 }
+        ],
+        "args": { "by": "region", "across": "year", "values": "sales", "part": "keys" },
+        "gives": [[], ["2025"], ["2026"]]
+      },
+      {
+        "value": [
+          { "region": "East", "year": "2025", "sales": 2 },
+          { "region": "West", "year": "2026", "sales": 3 },
+          { "region": "East", "year": "2026", "sales": 4 }
+        ],
+        "args": {
+          "by": "region",
+          "across": "year",
+          "values": ["sales", { "field": "sales", "is": "count", "label": "Deals" }],
+          "part": "groups"
+        },
+        "gives": [
+          { "key": "1-2", "level": 1, "label": "2025", "span": 2 },
+          { "key": "1-4", "level": 1, "label": "2026", "span": 2 }
+        ]
+      },
+      {
+        "value": [
+          { "region": "East", "year": "2025", "sales": 2 },
+          { "region": "West", "year": "2026", "sales": 3 },
+          { "region": "East", "year": "2026", "sales": 4 }
+        ],
+        "args": { "by": "region", "across": "year", "values": "sales", "part": "totals", "is": "average" },
+        "gives": [{ "key": "c1", "value": 2 }, { "key": "c2", "value": 3.5 }]
+      },
+      { "value": null, "args": { "by": "region", "values": "sales" }, "gives": [] }
     ]
   }
 }

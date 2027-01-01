@@ -1,0 +1,53 @@
+{
+  "name": "column-table-cell",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "One cell of a column table, drawn by its column's kind: words, a link, tags, or buttons that act on the row. The column table draws it.",
+  "props": {
+    "kind?": { "enum": ["text", "link", "tags", "actions"], "description": "How the column draws its cells. Text when left out." },
+    "words?": { "type": "string", "description": "The words of a text or a link cell." },
+    "to?": { "type": "string", "description": "The route of the page a link cell goes to." },
+    "tags?": { "type": "array", "items": { "type": "string" }, "description": "The words of each tag." },
+    "actions?": {
+      "type": "array",
+      "items": { "type": "object", "properties": { "key": { "type": "string" }, "label": { "type": "string" } }, "required": ["key", "label"] },
+      "description": "The buttons of an actions cell, each with a key and its words."
+    }
+  },
+  "events": { "act": { "action": "string" } },
+  "composition": [
+    {
+      "row": {
+        "gap": 2,
+        "narrow": "keep",
+        "align": "center",
+        "children": [
+          {
+            "text": {
+              "text": "@props.words",
+              "when": { "@props.kind": "match", "to": "link", "then": false, "else": { "@props.words": "or", "else": "" } }
+            }
+          },
+          {
+            "link": {
+              "label": "@props.words",
+              "to": "@props.to",
+              "when": { "@props.kind": "match", "to": "link", "then": true, "else": false }
+            }
+          },
+          { "badge": { "label": "@tag", "each": "@props.tags as tag", "key": "@tag" } },
+          {
+            "button": {
+              "emphasis": "text",
+              "size": "small",
+              "label": "@action.label",
+              "each": "@props.actions as action",
+              "key": "@action.key",
+              "on press": { "raise": { "act": { "action": "@action.key" } } }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
