@@ -50,7 +50,7 @@ const cases: Record<string, unknown[]> = {
   place: [opens('w'), floating('bottom-end')],
   drawer: [opens('w'), button('After'), { drawer: windowWords }],
   dialog: [opens('w'), button('After'), { dialog: windowWords }],
-  kept: [opens('w'), button('After'), { drawer: { ...windowWords, outside: false } }],
+  left: [opens('w'), button('After'), { drawer: { ...windowWords, outside: true } }],
   tour: [{ 'tour-step': { open: true, title: 'Step', text: 'Words', next: 'Next', close: 'Close', target: [button('Target')] } }],
   preview: [{ 'x-preview': {} }, button('After')],
   nav: [{ row: { gap: 3, behaviours: [{ 'slide-mark': { look: 'line' } }], children: [{ 'nav-disclosure': { label: 'Start', links } }, { 'nav-disclosure': { label: 'Guides', links } }] } }],

@@ -774,9 +774,11 @@ function composite(node: CompositionNode, scope: Scope, drawing: Drawing): Body 
     const place = `${outer.place ?? ''}${(outer.repeat ?? []).map(step => `[${step}]`).join('')}>${card().name}`;
     const handles = { registry: drawing.source.manifest.name, composition: card().name, place, depth: handleDepths(card().composition ?? []) };
     // Placed with a handle, a composition whose root is one overlay is that overlay to the page, on the stack by the page's handle.
-    const root = now.node.handle === undefined ? undefined : rootOverlay(card(), drawing.source.entries);
-    const id = root === undefined || now.node.handle === undefined ? undefined : handleIdIn(outer, now.node.handle);
-    const own = { local: frame, ...(outer.overlays === undefined ? {} : { overlays: outer.overlays }), ...(root === undefined || id === undefined ? {} : { stackAs: { handle: root, id } }) };
+    // The root of a composition that is its overlay is on the stack by the id the composition was given, however deep.
+    const given = outer.stackAs?.root === now.node ? outer.stackAs.id : undefined;
+    const root = given === undefined && now.node.handle === undefined ? undefined : rootOverlay(card(), drawing.source.entries);
+    const id = given ?? (root === undefined || now.node.handle === undefined ? undefined : handleIdIn(outer, now.node.handle));
+    const own = { local: frame, ...(outer.overlays === undefined ? {} : { overlays: outer.overlays }), ...(root === undefined || id === undefined ? {} : { stackAs: { root, handle: root.handle ?? '', id } }) };
     return { props, text, content: undefined, data: {}, state: undefined, vars: {}, slots, handles, place, repeat: [], reach: reachOf(now.node, now.scope), language: drawing.language, ...own };
   };
   // This copy's own values (0053). Setting one walks the page again; each piece touches only what now reads differently.

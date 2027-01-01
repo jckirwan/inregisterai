@@ -105,7 +105,7 @@ describe('an overlay placed as a composition', () => {
 
 describe('a window that leaves the page usable', () => {
   for (const name of ['drawer', 'dialog']) {
-    test(`a ${name} lets Tab go out of it, and a press outside puts it away`, async () => {
+    test(`a ${name} lets Tab go out of it, and stays open while the page is used`, async () => {
       const page = await open(name);
       await page.getByRole('button', { name: 'Open', exact: true }).focus();
       await page.keyboard.press('Enter');
@@ -116,17 +116,17 @@ describe('a window that leaves the page usable', () => {
       expect(await run<boolean>(page, `document.activeElement.closest('dialog') === null`)).toBe(true);
       await page.mouse.click(40, 600);
       await settle(page);
-      expect(await shown(page)).toBe(false);
+      expect(await shown(page)).toBe(true);
       await page.close();
     }, 30_000);
   }
 
-  test('one that says outside false stays', async () => {
-    const page = await open('kept');
+  test('one that says outside true is put away by a press outside', async () => {
+    const page = await open('left');
     await press(page, 'Open');
     await page.mouse.click(40, 600);
     await settle(page);
-    expect(await shown(page)).toBe(true);
+    expect(await shown(page)).toBe(false);
     await page.close();
   }, 30_000);
 });
