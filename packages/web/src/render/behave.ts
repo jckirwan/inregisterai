@@ -141,6 +141,7 @@ export function host(element: HTMLElement, node: CompositionNode, scope: Scope, 
     control: () => controlIn(element, options.source()),
     controlOf: one => controlIn(one, options.source()),
     items,
+    keyed: key => [...element.querySelectorAll<HTMLElement>('*')].find(one => itemKeys.get(one) === key),
     cells() {
       const table = controlIn(element, options.source());
       // By its name, not its class, so it works wherever the page is drawn.
@@ -256,6 +257,7 @@ export function host(element: HTMLElement, node: CompositionNode, scope: Scope, 
     },
     alive: () => element.isConnected && options.still(element),
     leaving() {
+      for (const { one } of attached) one.release?.();
       for (const { one } of attached) one.leaving?.();
     },
     detach() {

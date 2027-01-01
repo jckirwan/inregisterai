@@ -36,6 +36,10 @@
       "type": "boolean",
       "description": "With true it stays on the screen wherever the page is scrolled to. Without hug it goes across the whole edge, such as a header or a bottom navigation, and takes its own room in the page, so it covers nothing; write it directly on the page, not inside another block (IR196). With hug it is a small box at a corner that may be written anywhere; it makes no room, so it can stand over the end of the page. It scrolls inside itself past most of the screen's height."
     },
+    "pinpast?": {
+      "type": "boolean",
+      "description": "With true it stands where it is written, inside whatever holds it, and once the page scrolls past that place it is held to its edge of the screen: the top, or with stick bottom the bottom, while its place is still below. Its place is kept, so nothing jumps. The page hears pin, with pinned true or false."
+    },
     "hug?": "boolean",
     "bare?": {
       "type": "boolean",
@@ -51,6 +55,7 @@
     "paddingblock?": "scale:space per screen"
   },
   "together": [
+    { "if": "pinpast", "refuses": "fixed", "why": "Fixed is held from the start, and pinpast only once its place is passed." },
     { "if": "at", "needs": "hug", "why": "A bar across the whole edge has no place along it." },
     {
       "if": "offset",
@@ -68,6 +73,7 @@
     { "if": "bare", "refuses": "surface", "why": "Bare leaves out the box that surface would colour." },
     { "if": "bare", "refuses": "edge", "why": "Bare leaves out the box that edge would draw a line on." }
   ],
+  "events": { "pin": { "pinned": "boolean" } },
   "children": "free",
   "slots": ["body"],
   "print": "hidden"

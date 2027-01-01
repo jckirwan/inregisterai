@@ -9,6 +9,10 @@
       "type": "boolean",
       "description": "Whether the note shows. The page owns it: it sets it to true to show the note, and back to false when it hears dismiss."
     },
+    "jumpkeys?": {
+      "type": "string",
+      "description": "Keys that move focus to the corner the note stands in, such as \"F8\" or \"F6\". It needs cornerlabel."
+    },
     "closebutton?": {
       "enum": ["show", "none"],
       "description": "Whether it draws its close button. With none, the note still goes by itself after a time. The default is show."
@@ -29,6 +33,16 @@
       "shape": "plain",
       "required": true,
       "purpose": "What a screen reader says for the close button, such as \"Dismiss\"."
+    },
+    "cornerlabel": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Names the corner, such as \"Notifications\". With it the corner is a place focus can rest, one Tab stop, reached by jumpkeys too."
+    },
+    "notelabel": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Names the note as a place focus can rest, such as \"Notification\". Left out, Tab stops only on its buttons."
     }
   },
   "slots": ["action"],
@@ -38,54 +52,61 @@
     {
       "stack": {
         "look": "notices",
-        "gap": 2,
-        "handle": "region",
-        "behaviours": ["live-region"],
+        "behaviours": [{ "focus-place": { "label": "@text.cornerlabel", "keys": "@props.jumpkeys" } }],
         "children": [
           {
-            "card": {
-              "emphasis": "overlay",
-              "padding": 3,
-              "when": "@props.shown",
-              "handle": "note",
-              "behaviours": [{ "timed-dismiss": { "active": "@props.shown" } }],
-              "on dismiss": { "raise": { "dismiss": { "reason": "@event.reason" } } },
+            "stack": {
+              "gap": 2,
+              "handle": "region",
+              "behaviours": ["live-region"],
               "children": [
                 {
-                  "row": {
-                    "grow": "first",
-                    "narrow": "keep",
-                    "align": "center",
-                    "gap": 3,
+                  "card": {
+                    "emphasis": "overlay",
+                    "padding": 3,
+                    "when": "@props.shown",
+                    "handle": "note",
+                    "behaviours": [{ "timed-dismiss": { "active": "@props.shown" } }, { "focus-place": { "label": "@text.notelabel" } }],
+                    "on dismiss": { "raise": { "dismiss": { "reason": "@event.reason" } } },
                     "children": [
                       {
-                        "stack": {
-                          "gap": 1,
-                          "align": "start",
+                        "row": {
+                          "grow": "first",
+                          "narrow": "keep",
+                          "align": "center",
+                          "gap": 3,
                           "children": [
-                            { "text": { "size": "small", "weight": "medium", "text": "@text.message" } },
                             {
-                              "text": {
-                                "size": "small",
-                                "tone": "muted",
-                                "text": "@text.description",
-                                "when": "@text.description"
+                              "stack": {
+                                "gap": 1,
+                                "align": "start",
+                                "children": [
+                                  { "text": { "size": "small", "weight": "medium", "text": "@text.message" } },
+                                  {
+                                    "text": {
+                                      "size": "small",
+                                      "tone": "muted",
+                                      "text": "@text.description",
+                                      "when": "@text.description"
+                                    }
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "row": { "fit": true, "gap": 2, "when": "@slots.action", "children": [{ "outlet": "action" }] }
+                            },
+                            {
+                              "button": {
+                                "iconframe": "square",
+                                "icon": "close",
+                                "label": "@text.closelabel",
+                                "when": { "@props.closebutton": "match", "to": "none", "then": false, "else": true },
+                                "handle": "close",
+                                "on press": { "raise": { "dismiss": { "reason": "close" } } }
                               }
                             }
                           ]
-                        }
-                      },
-                      {
-                        "row": { "fit": true, "gap": 2, "when": "@slots.action", "children": [{ "outlet": "action" }] }
-                      },
-                      {
-                        "button": {
-                          "iconframe": "square",
-                          "icon": "close",
-                          "label": "@text.closelabel",
-                          "when": { "@props.closebutton": "match", "to": "none", "then": false, "else": true },
-                          "handle": "close",
-                          "on press": { "raise": { "dismiss": { "reason": "close" } } }
                         }
                       }
                     ]

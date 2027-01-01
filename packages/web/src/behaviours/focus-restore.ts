@@ -11,6 +11,8 @@ import { markedFirst, partAt, tabbable, truth, type Behaviour } from './behaviou
  * control, else the first thing to press), else to the atom's control
  * when it can take focus (a panel that is a dialog), else to the first thing inside to press.
  *
+ * With `giveback` false it only moves focus in: nothing is put back.
+ *
  * With `back`, focus goes to that part instead of to the control that had it. A node in the atom marked `focusfirst` is where
  * `into` goes when no `to` is given. A press that closes the atom moves focus itself once it ends, so focus is put back after.
  *
@@ -22,6 +24,10 @@ export const behaviour: Behaviour = {
   attach(context) {
     const { element } = context;
     let active = false;
+    /** Whether focus is given back at all: a part may only want it to come in. */
+    let keeps = true;
+    /** The id of the part `back` names, kept for an atom that leaves the page while it is active. */
+    let named: unknown;
     let back: HTMLElement | null = null;
     /** Where `back` stood, noted while it was known, since it may be gone by the time focus goes back. */
     let spot: Spot | undefined;
@@ -75,6 +81,8 @@ export const behaviour: Behaviour = {
     return {
       update(reads) {
         const now = truth(reads['active']);
+        keeps = reads['giveback'] !== false;
+        named = reads['back'];
         const root = rootOf(element);
         if (part === undefined && 'host' in root) {
           part = root;
@@ -84,8 +92,11 @@ export const behaviour: Behaviour = {
           const focused = deepFocus(doc);
           // What had focus before the walk that opened this, when that walk took it off the page.
           const before = heldBefore.get(doc);
-          const hidden = before instanceof HTMLElement && !before.isConnected ? before : null;
-          back = focused instanceof HTMLElement && focused !== doc.body && !holdsFocus(element) ? focused : (hidden ?? lastOutside);
+          // Focus may be inside already, as `trap-focus` written first moves it as the atom is drawn. What had it before the
+          // walk stands. When that has gone, such as a tour's last step, the focus seen since is the one to go back to.
+          const was = before instanceof HTMLElement && before !== doc.body && !element.contains(before) ? before : null;
+          const earlier = was !== null && (was.isConnected || lastOutside?.isConnected !== true) ? was : lastOutside;
+          back = focused instanceof HTMLElement && focused !== doc.body && !holdsFocus(element) ? focused : earlier;
           const rested = element.hasAttribute('data-ir-rested');
           if (rested) back = null;
           spot = back === null ? undefined : spotOf(back);
@@ -108,7 +119,7 @@ export const behaviour: Behaviour = {
             });
           }
         }
-        if (!now && active) {
+        if (!now && active && reads['giveback'] !== false) {
           const chosen = partAt(element, reads['back']);
           const to = chosen === null ? back : (tabbable(chosen)[0] ?? context.controlOf(chosen));
           const was = chosen === null ? spot : undefined;
@@ -127,8 +138,9 @@ export const behaviour: Behaviour = {
       },
       leaving() {
         // At once, before the page looks for the nearest place for a focus that was lost.
-        if (!active || !inside || !lost()) return;
-        const aim = found(back, spot);
+        if (!keeps || !active || !inside || !lost()) return;
+        const chosen = partAt(doc.documentElement, named);
+        const aim = chosen === null ? found(back, spot) : (tabbable(chosen)[0] ?? context.controlOf(chosen));
         if (aim !== undefined) moveFocus(aim);
       },
       detach() {

@@ -213,6 +213,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0221](0221-a-fixed-site-ships-the-rules-of-the-settings-it-gives.md) | Proposed: a site fixed at build time ships the rules of the settings it gives. Replaces part of 0089 | Components: atoms |
 | [0225](0225-a-release-loads-a-behaviour-when-a-page-uses-it.md) | Proposed: a release loads a behaviour when a page uses it, and `bun run size` holds the download | Components: behaviour registry |
 | [0240](0240-a-window-that-leaves-the-page-usable-is-left-by-a-press-and-more.md) | Proposed: a window that leaves the page usable is left by a press outside, a link may open a preview, and a bare bar asks what is really held | Components |
+| [0243](0243-keys-focus-and-a-bar-that-holds-once-passed.md) | Proposed: keys alone inside a part, a toolbar's first stop, a radio let go, a turn held with a peek, focus that only comes in, and a bar held once passed | Components: atoms, behaviours |
 
 ## Status
 

@@ -63,6 +63,16 @@ describe('behaviours (0053)', () => {
     expect(codes(checkPage([overlay([{ use: 'dismiss' }])]))).toEqual(['IR151']);
   });
 
+  test('IR159 one character or a key that moves stands alone only with "within" (0243)', () => {
+    const button = (keys: string, within?: unknown): CompositionNode => ({ use: 'button', text: { label: { $word: 'plans.choose' } }, behaviours: [{ use: 'shortcut', with: { keys, ...(within === undefined ? {} : { within }) } as never }] }) as CompositionNode;
+    const row = (node: CompositionNode): CompositionNode => ({ use: 'row', handle: 'box', slots: { items: [node] } }) as CompositionNode;
+    for (const keys of ['a', '1', 'ArrowRight', 'Home']) {
+      expect(codes(checkPage([row(button(keys, { $bind: 'handle.box' }))]))).toEqual([]);
+      expect(codes(checkPage([button(keys)]))).toEqual(['IR159']);
+    }
+    expect(codes(checkPage([row(button('Escape', { $bind: 'handle.box' }))]))).toEqual(['IR159']);
+  });
+
   test('a read of words takes a shared word (#227); a word that does not exist, or one given to a read that is not words, is refused', () => {
     const group = (label: unknown): CompositionNode => ({
       use: 'option-group',
