@@ -27,6 +27,7 @@
     },
     "bare?": { "type": "boolean", "description": "With true it has no surface of its own, on the scrim backdrop." },
     "giveway?": { "type": "boolean", "description": "With true it moves aside while another window is open over it." },
+    "drawback?": { "type": "boolean", "description": "With giveway, it also draws back a little, smaller, as a sheet under another does." },
     "side?": {
       "enum": ["end", "start", "bottom", "top"],
       "description": "Which edge it slides in from. End and start follow the reading direction: end is the right in English and the left in Arabic. Bottom is a sheet that rises from the bottom, and top comes down from the top. They may grow as tall as the brand's --sheet-max. The default is end."
@@ -71,6 +72,7 @@
     }
   },
   "together": [
+    { "if": "drawback", "needs": "giveway", "why": "It draws back as it gives way, so it must give way." },
     {
       "if": { "modal": false },
       "needs": { "backdrop": "none" },
@@ -126,6 +128,7 @@
         "backdrop": "@props.backdrop",
         "bare": "@props.bare",
         "giveway": "@props.giveway",
+        "drawback": "@props.drawback",
         "footerbar": "@props.footerbar",
         "round": "@props.round",
         "labelledby": "@handle.title",

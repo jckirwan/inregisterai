@@ -8,8 +8,8 @@
   "control": "dialog",
   "props": {
     "place?": {
-      "enum": ["center", "top"],
-      "description": "Where a window with no side stands: the middle of the screen, or near its top, the brand's panel margin below the edge, at its own width. The default is center."
+      "enum": ["center", "top", "top-start", "top-end", "start", "end", "bottom-start", "bottom", "bottom-end"],
+      "description": "Where a window with no side stands: the middle of the screen, or near its top, the brand's panel margin below the edge, at its own width. An edge or a corner, such as bottom-end, stands it there, the panel margin off each edge it names, start and end following the reading direction. The default is center."
     },
     "float?": {
       "type": "boolean",
@@ -30,6 +30,10 @@
     "giveway?": {
       "type": "boolean",
       "description": "With true it moves aside while another window is open over it: a side by the brand's --drawer-push, and a centred one by drawing back a little."
+    },
+    "drawback?": {
+      "type": "boolean",
+      "description": "With true, a window on a side that gives way also draws back a little, smaller, as a sheet under another sheet does. A centred one draws back without it."
     },
     "open?": {
       "type": "boolean",
@@ -99,6 +103,8 @@
       "refuses": "place",
       "why": "An overlay at the full width fills the screen, so it has no place to move to."
     },
+    { "if": "drawback", "needs": "giveway", "why": "It draws back as it gives way, so it must give way." },
+    { "if": "drawback", "needs": "side", "why": "A centred window draws back as it gives way already." },
     { "if": "float", "needs": "side", "why": "Only an overlay on a side stands against an edge to float off." },
     {
       "if": { "width": "full" },

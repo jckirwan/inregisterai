@@ -4545,7 +4545,7 @@ html {
  */
 @utility ir-motion-drawer {
   @media (prefers-reduced-motion: no-preference) {
-    transition-property: translate, opacity, overlay, display;
+    transition-property: translate, scale, opacity, overlay, display;
     transition-duration: var(--motion-steady);
     transition-timing-function: var(--ir-pace, var(--motion-ease));
     transition-behavior: allow-discrete;

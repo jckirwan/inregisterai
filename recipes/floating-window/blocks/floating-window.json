@@ -5,6 +5,12 @@
   "purpose": "A small window that stands over the page and can be moved anywhere in it while the page is still used. Open it with { \"open\": \"<handle>\" }. Its handle is dragged, moved with the arrow keys and Home, or pressed to take it to each corner in turn. Escape and its close button close it.",
   "aliases": ["draggable-window", "floating-panel"],
   "drag": { "does": "move the window", "instead": "button" },
+  "props": {
+    "place?": {
+      "enum": ["center", "top", "top-start", "top-end", "start", "end", "bottom-start", "bottom", "bottom-end"],
+      "description": "Where it stands as it opens. Start and end follow the reading direction. The default is center."
+    }
+  },
   "text": {
     "title": { "shape": "plain", "required": true, "purpose": "The window's heading, which is also its name." },
     "movelabel": {
@@ -19,6 +25,7 @@
   "composition": [
     {
       "overlay": {
+        "place": "@props.place",
         "labelledby": "@handle.title",
         "modal": false,
         "backdrop": "none",

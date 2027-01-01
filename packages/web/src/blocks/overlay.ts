@@ -25,6 +25,9 @@ const EDGE_CLASSES: Readonly<Record<(typeof EDGES)[number], string>> = {
 
 const SCROLLS = ['dialog', 'body'] as const;
 
+/** The places off an edge a window with no side may stand at besides the middle and `top`, named as a layer's slots are. */
+const PLACES = ['top-start', 'top-end', 'start', 'end', 'bottom-start', 'bottom', 'bottom-end'];
+
 /** Where focus goes as it opens: the first thing in it (the browser's own way), the first in its body or its footer, or the window itself. */
 const FIRST_FOCUS = ['start', 'body', 'footer', 'window'] as const;
 
@@ -175,13 +178,13 @@ type Part = (typeof PARTS)[number];
  * `height` (a step of the panel height scale), `size` (a step of the size scale, for its words), `padding` (a step of the space scale, or
  * one per screen), `round` (a step of the radius scale), `edge` (`card`, `line`, `strong` or `none`), `backdropblur` (a step of the blur
  * scale), `labelledby` (the id of the heading inside that names it), `hug` (as wide as what it holds), `scrolling` (`dialog` or `body`),
- * `resettabs`, `side` (`end`, `start`, `bottom` or `top`), `motion` (`slide`, `spring`, `fade` or `none`, with a side), `surface` (a step of
+ * `resettabs`, `side` (`end`, `start`, `bottom` or `top`), `motion` (`slide`, `spring`, `fade` or `none`, with a side), `place` (`center`, `top`, or an edge or corner such as `bottom-end`, with no side), `surface` (a step of
  * the surface scale), `alert` (an alert window, role `alertdialog`), `describedby` (the id of the words inside that describe it),
  * `firstfocus` (`start`, `body`, `footer` or `window`) and `stacking`, which only the overlay stack reads. Text slot: `label`. Slots: `top`,
  * `body` and `footer`. Event: `close`.
  *
  * With `modal` false the page behind stays usable: it is shown, not made modal, and Escape anywhere closes it. With `bare` it has
- * no surface of its own, on a `scrim` backdrop. With `giveway` it moves aside while another window is open over it (0200).
+ * no surface of its own, on a `scrim` backdrop. With `giveway` it moves aside while another window is open over it (0200), and with `drawback` too it draws back smaller.
  *
  * Its control is one `<dialog>`, made once and kept (0053), holding three parts made once: the top, the body and the footer. What the
  * page puts in each slot goes in its part. It does only what the browser does: `showModal()` keeps the page behind out of reach, and
@@ -217,7 +220,7 @@ export class IrOverlay extends IrBlock {
   protected override readonly drawsOnConnect = true;
   protected override readonly handsOn = true;
 
-  static readonly observedAttributes = ['open', 'width', 'height', 'size', 'padding', 'round', 'edge', 'backdropblur', 'label', 'labelledby', 'stacking', 'hug', 'scrolling', 'resettabs', 'side', 'motion', 'surface', 'alert', 'describedby', 'firstfocus', 'shadow', 'footerbar', 'place', 'float', 'backdrop', 'modal', 'bare', 'giveway'] as const;
+  static readonly observedAttributes = ['open', 'width', 'height', 'size', 'padding', 'round', 'edge', 'backdropblur', 'label', 'labelledby', 'stacking', 'hug', 'scrolling', 'resettabs', 'side', 'motion', 'surface', 'alert', 'describedby', 'firstfocus', 'shadow', 'footerbar', 'place', 'float', 'backdrop', 'modal', 'bare', 'giveway', 'drawback'] as const;
 
   declare open: string;
   declare width: string;
@@ -398,9 +401,16 @@ export class IrOverlay extends IrBlock {
     const room = 'calc(100dvh - var(--panel-margin) * 2)';
     const tall = side === 'start' || side === 'end';
     const fit = this.scaleStep('height', '') === 'fit';
+    const place = side === null && this.scaleStep('width', '') !== 'full' ? (this.getAttribute('place') ?? '') : '';
+    // A named place keeps the brand's panel margin from its edges. The middle of an edge keeps the browser's own margin along it.
+    const stands = PLACES.includes(place) ? place : '';
+    const edge = (named: string): string => (stands === '' ? '' : stands.includes(named) ? 'var(--panel-margin)' : 'auto');
     inline(dialog, {
       // Near the top (`place`), the brand's `--dialog-top` below the edge.
-      'margin-top': side === null && this.getAttribute('place') === 'top' && this.scaleStep('width', '') !== 'full' ? 'var(--dialog-top)' : '',
+      'margin-top': place === 'top' ? 'var(--dialog-top)' : edge('top'),
+      'margin-bottom': edge('bottom'),
+      'margin-inline-start': edge('start'),
+      'margin-inline-end': edge('end'),
       inset: float ? 'var(--panel-margin)' : '',
       'max-inline-size': float ? 'calc(100% - var(--panel-margin) * 2)' : '',
       'block-size': float && tall && !fit ? room : '',
@@ -428,7 +438,8 @@ export class IrOverlay extends IrBlock {
       // As tall as what is in it, and never taller than the screen.
       const size = fit ? sized.replace('ir:h-dvh ir:max-h-none', 'ir:h-fit ir:max-h-dvh') : sized;
       const tall = across && !full ? this.#tall().replace('ir:h-[min(var(--ir-panel-height),calc(100dvh-var(--panel-margin)*2))]', 'ir:h-[min(var(--ir-panel-height),100dvh)]! ir:max-h-dvh!') : '';
-      const under = this.flag('giveway') ? UNDER_LOOK[side] : '';
+      // Moved aside, and with `drawback` drawn back a little too, as a sheet under another is.
+      const under = this.flag('giveway') ? `${UNDER_LOOK[side]} ${this.flag('drawback') ? UNDER_CENTRED : ''}` : '';
       // The auto margin across a sheet is for one narrowed by a width step; at the full width there is none to share.
       return `ir:m-0 ${size} ir:max-w-none ${sideMotion(this.choice('motion', MOTIONS, 'slide'), side)} ${SIDE_LOOK[side]} ${tall} ${under}`;
     }

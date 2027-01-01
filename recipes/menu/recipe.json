@@ -13,7 +13,7 @@
         "DropdownMenuSeparator": "divider",
         "DropdownMenuCheckboxItem / RadioItem / Sub": "gap: no menuitemcheckbox, menuitemradio or submenu",
         "DropdownMenuShortcut": "gap: key atom inside an item row not tried",
-        "align=start, w-56": "gap: no menu width or alignment"
+        "align=start, w-56": "panelwidth: 2xl is w-80; the step nearest; align"
       },
       "events": {
         "DropdownMenuItem onSelect": "on press on the item button"
