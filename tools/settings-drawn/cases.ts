@@ -158,6 +158,7 @@ export const CASES: Readonly<Record<string, AtomCase>> = {
     when: {
       value: { values: ['#993366'] },
       badwords: { props: { shape: 'chip', value: 'no colour' } },
+      stops: { props: { shape: 'chip' }, values: [[{ at: 0, colour: 'rgb(255 0 0)' }, { at: 100, colour: 'rgb(0 0 255)' }]] },
     },
     unseen: { format: 'It is how the value is written in the change the block raises, and draws nothing.' },
   },

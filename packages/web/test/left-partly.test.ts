@@ -1,10 +1,14 @@
 /** What was left partly done, each drawn in Chromium as a site draws it. */
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
+import { resolve } from 'node:path';
+import { loadDefinition } from '@inregister/definition';
 import dialog from '../../../recipes/dialog/blocks/dialog.json';
 import { drawnCases, type DrawnCases } from './dom/drawn-cases.ts';
 
 setDefaultTimeout(90_000);
 
+// On no sample page, so the bundle does not carry it.
+const chip = loadDefinition(resolve(import.meta.dir, '..', '..', '..', 'definition')).entries['colour-area'];
 const block = (name: string, composition: readonly unknown[]) => ({ name, level: 'block', kind: 'composition', purpose: 'A test block.', composition });
 const opens = { button: { label: 'Open', 'on press': { open: 'w' } } };
 const words = { title: 'Ask', closelabel: 'Close', body: [{ text: { text: 'Words' } }] };
@@ -17,6 +21,7 @@ beforeAll(async () => {
     nested: { cards: [dialog, block('x-ask', [{ dialog: words }]), block('x-asked', [{ 'x-ask': {} }])], composition: [opens, { 'x-asked': { handle: 'w' } }] },
     grid: { composition: [grid({ cellsize: 'small' })] },
     turned: { composition: [grid({ cellsize: 'small', turnlabels: true })] },
+    gradient: { cards: [chip], composition: [{ 'colour-area': { shape: 'chip', label: 'Sunset', stops: [{ at: 100, colour: 'rgb(0,0,255)' }, { at: 0, colour: 'rgb(255,0,0)' }] } }] },
   });
 }, 120_000);
 afterAll(async () => {
@@ -41,4 +46,13 @@ describe('a grid of a set cell size', () => {
       await page.close();
     });
   }
+});
+
+describe('a colour chip with stops', () => {
+  test('shows them as one gradient, in order along it, with the stylesheet a site loads', async () => {
+    const page = await pages.open('gradient');
+    const drawn = await page.evaluate(() => getComputedStyle(document.querySelector('[data-ir-chip]')!).backgroundImage);
+    expect(drawn).toStartWith('linear-gradient(to right, rgb(255, 0, 0) 0%, rgb(0, 0, 255) 100%)');
+    await page.close();
+  });
 });
