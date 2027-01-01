@@ -36,6 +36,16 @@ interface Kept {
   height: number;
 }
 
+/** What a drawing asks of the page, read before anything of it is written. */
+interface Measured {
+  width: number;
+  height: number;
+  fontSize: string | undefined;
+  direction: string | undefined;
+  /** How wide a thickness step is, in the drawing's own pixels. */
+  thick: number | undefined;
+}
+
 /** One watcher of sizes for every plot of a page. */
 let sizes: ResizeObserver | undefined;
 
@@ -84,7 +94,7 @@ export class IrPlot extends IrBlock {
   #kept: Kept = { drawing: undefined, at: -1, notes: [], width: 0, height: 0 };
   #box: HTMLDivElement | undefined;
   /** The names the drawing was made for, kept for a redraw when its size changes. */
-  #draw: (() => void) | undefined;
+  #draw: ((measured: Measured) => void) | undefined;
   /** The figures changed since the drawing was made, so it is made again whatever the size. */
   #due = false;
   /** What a person has zoomed to: the first row shown, how many, and for a map how far in and on which row. */
@@ -192,9 +202,9 @@ export class IrPlot extends IrBlock {
     if (!waits && server !== null && kept !== server) this.#paintDrawing(kept, told);
     this.#due = waits;
     if (zoomed && this.#zooming !== kept) this.#listenZoom(kept);
-    this.#draw = () => {
-      this.#paintDrawing(kept, told);
-      if (this.#due) this.#show(this.#kept.at, false);
+    this.#draw = measured => {
+      this.#paintDrawing(kept, told, kept, measured);
+      if (this.#due) this.#show(this.#kept.at, false, measured.width);
       this.#due = false;
     };
     if (typeof ResizeObserver !== 'undefined') this.#watch(kept);
@@ -394,32 +404,35 @@ export class IrPlot extends IrBlock {
   /** Draws when the box is first measured, and again when it takes another size. Watched anew, a box is measured again. */
   #watch(box: HTMLDivElement): void {
     sizes ??= new ResizeObserver(entries => {
-      for (const entry of entries) {
-        const plot = entry.target.parentElement as IrPlot | null;
-        if (plot !== null && (plot.#due || plot.#kept.width !== entry.target.clientWidth || plot.#kept.height !== entry.target.clientHeight)) plot.#draw?.();
-      }
+      // Every plot is measured before any is drawn: a size or style read after a drawing has the browser style the page again.
+      const due = entries.flatMap(({ target }) => {
+        const plot = target.parentElement as IrPlot | null;
+        return plot !== null && plot.#draw !== undefined && (plot.#due || plot.#kept.width !== target.clientWidth || plot.#kept.height !== target.clientHeight) ? [{ plot, box: target as HTMLElement }] : [];
+      });
+      const measured = IrPlot.#measure(due.map(one => [one.plot, one.box, one.box] as const));
+      due.forEach((one, at) => one.plot.#draw!(measured[at]!));
     });
     if (this.#due) sizes.unobserve(box);
     sizes.observe(box);
   }
 
-  #paintDrawing(box: HTMLDivElement, told: { rows: readonly Row[]; series: readonly Series[]; labels: readonly string[]; names: readonly string[]; lines: PlotGiven['lines']; look: (typeof LOOKS)[number]; bare: boolean; xkind: string }, sized: HTMLElement = box): void {
-    // A server has no sizes: it draws at these, and the browser draws again at the box's own.
-    const width = sized.clientWidth || 600;
-    const height = sized.clientHeight || 300;
+  #paintDrawing(box: HTMLDivElement, told: { rows: readonly Row[]; series: readonly Series[]; labels: readonly string[]; names: readonly string[]; lines: PlotGiven['lines']; look: (typeof LOOKS)[number]; bare: boolean; xkind: string }, sized: HTMLElement = box, measured?: Measured): void {
     // The box keeps its height while a look is loaded, so the drawing comes without moving the page.
     if (LOADED.includes(told.look) && !held.looks) {
       this.#later();
       return;
     }
-    const style = this.isConnected && typeof getComputedStyle === 'function' ? getComputedStyle(this) : undefined;
+    const read = measured ?? IrPlot.#measure([[this, box, sized]])[0]!;
+    // A server has no sizes: it draws at these, and the browser draws again at the box's own.
+    const width = read.width || 600;
+    const height = read.height || 300;
     // With no size there is no type to measure by either, so a page never laid out gets what a server draws.
-    const laidOut = sized.clientWidth > 0;
+    const laidOut = read.width > 0;
     const given: PlotGiven = {
       width,
       height,
-      em: (laidOut && Number.parseFloat(style?.fontSize ?? '')) || 14,
-      rtl: (style?.direction ?? this.closest('[dir]')?.getAttribute('dir')) === 'rtl',
+      em: (laidOut && Number.parseFloat(read.fontSize ?? '')) || 14,
+      rtl: (read.direction ?? this.closest('[dir]')?.getAttribute('dir')) === 'rtl',
       id: this.#id!,
       rows: told.rows,
       series: told.series,
@@ -435,7 +448,7 @@ export class IrPlot extends IrBlock {
       write: (value, axis) => this.#write(value, axis),
       writeX: value => this.#write(value, 'x'),
       middle: this.getAttribute('middle') ?? '',
-      thick: this.#thick(box),
+      thick: read.thick,
       inside: this.getAttribute('valueplace') === 'inside',
       tops: this.#tops(told),
       barShare: { thin: 0.4, regular: 0.8, wide: 1 }[this.choice('barwidth', ['thin', 'regular', 'wide'] as const, 'regular')],
@@ -464,7 +477,7 @@ export class IrPlot extends IrBlock {
     const old = box.querySelector(':scope > svg');
     if (old === null) box.prepend(svg);
     else if (!old.isEqualNode(svg)) old.replaceWith(svg);
-    this.#kept = { ...this.#kept, drawing, width: sized.clientWidth, height: sized.clientHeight };
+    this.#kept = { ...this.#kept, drawing, width: read.width, height: read.height };
   }
 
   /** Draws again once the looks have come. */
@@ -474,16 +487,27 @@ export class IrPlot extends IrBlock {
     });
   }
 
-  /** How wide a thickness step is, in the drawing's own pixels. Read only where one is named. */
-  #thick(box: HTMLElement): number | undefined {
-    if (!this.hasAttribute('thickness') || !this.isConnected) return undefined;
-    const probe = document.createElement('span');
-    probe.style.setProperty('position', 'absolute');
-    probe.style.setProperty('inline-size', 'var(--ir-thickness)');
-    box.append(probe);
-    const wide = probe.offsetWidth;
-    probe.remove();
-    return wide || undefined;
+  /**
+   * Reads what each drawing needs: every probe of a thickness step is put in, then everything is read, then the probes are taken
+   * out, so any number of plots has the browser style and lay out once. A thickness is read only where one is named, by a probe
+   * that carries the step's own class: `--ir-thickness` does not inherit.
+   */
+  static #measure(plots: readonly (readonly [plot: IrPlot, box: HTMLElement, sized: HTMLElement])[]): Measured[] {
+    const probes = plots.map(([plot, box]) => {
+      if (!plot.hasAttribute('thickness') || !plot.isConnected) return undefined;
+      const probe = document.createElement('span');
+      probe.style.setProperty('position', 'absolute');
+      probe.className = plot.space(['thickness']);
+      probe.style.setProperty('inline-size', 'var(--ir-thickness)');
+      box.append(probe);
+      return probe;
+    });
+    const read = plots.map(([plot, , sized], at): Measured => {
+      const style = plot.isConnected && typeof getComputedStyle === 'function' ? getComputedStyle(plot) : undefined;
+      return { width: sized.clientWidth, height: sized.clientHeight, fontSize: style?.fontSize, direction: style?.direction, thick: probes[at]?.offsetWidth || undefined };
+    });
+    for (const probe of probes) probe?.remove();
+    return read;
   }
 
   /** The words over the columns of a grid that the rows ask for: a row's own words, or its name where the field says true. */
@@ -686,7 +710,7 @@ export class IrPlot extends IrBlock {
   }
 
   /** Puts the note by a row, or takes it away. `spoken` says it is read out, as when the keys asked for it. */
-  #show(at: number, spoken: boolean): void {
+  #show(at: number, spoken: boolean, boxWidth?: number): void {
     const note = this.#box?.querySelector<HTMLElement>(':scope > [role="status"]');
     if (note === null || note === undefined) return;
     const spot = this.#kept.drawing?.spots[at];
@@ -700,7 +724,7 @@ export class IrPlot extends IrBlock {
       return;
     }
     // Over the mark, and turned to the other side of it past the middle, so it stays in the box.
-    const width = this.#box!.clientWidth || 600;
+    const width = (boxWidth ?? this.#box!.clientWidth) || 600;
     note.style.setProperty('left', `${Math.round(spot.x)}px`);
     note.style.setProperty('top', `${Math.round(spot.y)}px`);
     note.style.setProperty('translate', `${spot.x > width / 2 ? '-100%' : '0'} ${spot.y > 40 ? '-100%' : '0'}`);
