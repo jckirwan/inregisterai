@@ -41,11 +41,27 @@
       "description": "The dial cannot be moved. It stays in the Tab order and says why, in its reason."
     },
     "readonly?": { "type": "boolean", "description": "The value is shown and read, and cannot be changed." },
+    "marks?": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "value": { "type": "number", "description": "Where on the ring it stands." },
+          "label": {
+            "type": "string",
+            "description": "Words at the mark, from content, such as North. Left out, the number is written."
+          }
+        },
+        "required": ["value"]
+      },
+      "description": "On a ring, words or numbers written inside it at their own values. A screen reader hears a mark's words after the number."
+    },
     "width?": "scale:media"
   },
   "together": [
     { "if": "every", "needs": { "look": "clock" }, "why": "Only a clock face has numbers round it." },
-    { "if": "showvalue", "refuses": { "look": "clock" }, "why": "The hand of a clock crosses the middle." }
+    { "if": "showvalue", "refuses": { "look": "clock" }, "why": "The hand of a clock crosses the middle." },
+    { "if": "marks", "refuses": { "look": "clock" }, "why": "A clock face writes its own numbers." }
   ],
   "events": { "change": { "value": "number" } },
   "text": {
@@ -53,6 +69,12 @@
       "shape": "plain",
       "required": true,
       "purpose": "What a screen reader says for the dial, such as \"Hour\" or \"Angle\"."
+    },
+    "valuewords": {
+      "shape": "plain",
+      "blanks": ["value"],
+      "required": false,
+      "purpose": "The value with its unit or its words, with {value} where the number goes, such as \"{value} degrees\". It is said by a screen reader, and written in the middle with showvalue."
     },
     "reason": {
       "shape": "plain",

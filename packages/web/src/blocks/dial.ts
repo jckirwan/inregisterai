@@ -61,11 +61,12 @@ export function place(part: HTMLElement, at: number): void {
  * so right and up are more.
  */
 export class IrDial extends IrBlock {
-  static readonly observedAttributes = ['field', 'name', 'value', 'min', 'max', 'step', 'bigstep', 'wrap', 'look', 'every', 'showvalue', 'disabled', 'readonly', 'reason', 'width', 'label'] as const;
+  static readonly observedAttributes = ['field', 'name', 'value', 'min', 'max', 'step', 'bigstep', 'wrap', 'look', 'every', 'showvalue', 'disabled', 'readonly', 'reason', 'width', 'label', 'marks', 'valuewords'] as const;
 
   declare field: string;
   declare name: string;
   declare value: string;
+  declare marks: unknown;
 
   #ring: HTMLElement | undefined;
   #hand: HTMLElement | undefined;
@@ -185,6 +186,23 @@ export class IrDial extends IrBlock {
 
   /** The numbers round a clock face, made again only when they differ. */
   #number(turn: Turn): void {
+    // Words at their own values, inside the ring, where the page names them (`marks`).
+    const marks = this.#marked();
+    if (marks.length > 0) {
+      const named = JSON.stringify([marks, turn.min, turn.max, this.locale()]);
+      if (named === this.#numbered) return;
+      this.#numbered = named;
+      const into = this.#numbers as HTMLElement;
+      into.dataset['irMarks'] = '';
+      into.replaceChildren(...marks.map(mark => {
+        const one = document.createElement('span');
+        one.textContent = mark.label ?? this.#written(mark.value);
+        place(one, share(mark.value, turn));
+        return one;
+      }));
+      return;
+    }
+    delete (this.#numbers as HTMLElement).dataset['irMarks'];
     const holder = this.#numbers as HTMLElement;
     const every = this.#look === 'clock' ? Math.max(turn.step, Number(this.getAttribute('every')) || Math.max(turn.step, Math.round(span(turn) / 12))) : 0;
     const wanted = every === 0 ? '' : `${turn.min} ${turn.max} ${every} ${this.locale()}`;
@@ -204,13 +222,31 @@ export class IrDial extends IrBlock {
     return new Intl.NumberFormat(this.locale()).format(value);
   }
 
+  /** The marks, as a list or as JSON in the attribute. A clock face has its numbers, so it takes none. */
+  #marked(): readonly { readonly value: number; readonly label?: string }[] {
+    let given = this.marks;
+    if (typeof given === 'string') {
+      try {
+        given = given.trim() === '' ? [] : (JSON.parse(given) as unknown);
+      } catch {
+        given = [];
+      }
+    }
+    if (this.#look === 'clock' || !Array.isArray(given)) return [];
+    return given.filter((one): one is { value: number; label?: string } => typeof (one as { value?: unknown } | null)?.value === 'number');
+  }
+
   #draw(turn: Turn): void {
     const face = this.#ring as HTMLElement;
     const off = this.flag('disabled');
     const value = this.#value;
     const words = this.#written(value);
+    // The number written into the page's own words for it, such as a unit (`valuewords`), and a mark's words when it stands on one.
+    const phrase = this.getAttribute('valuewords') ?? '';
+    const said = phrase.includes('{value}') ? phrase.replaceAll('{value}', words) : words;
+    const on = this.#marked().find(mark => mark.value === value)?.label;
     const input = this.#input as HTMLInputElement;
-    this.pass(input, 'aria-valuetext', words);
+    this.pass(input, 'aria-valuetext', on === undefined || on === '' ? said : `${said}, ${on}`);
     this.pass(input, 'aria-disabled', off ? 'true' : null);
     this.pass(input, 'aria-readonly', this.flag('readonly') ? 'true' : null);
     this.pass(face, 'data-ir-off', off ? 'true' : null);
@@ -219,7 +255,7 @@ export class IrDial extends IrBlock {
     place(this.#thumb as HTMLElement, at);
     // On a clock face the thumb is filled and says the chosen number, also one between the written numbers.
     this.setText(this.#thumb as Node, this.#look === 'clock' ? words : '');
-    this.setText(this.#middle as Node, this.flag('showvalue') ? words : '');
+    this.setText(this.#middle as Node, this.flag('showvalue') ? said : '');
     input.value = String(value);
     // As a native control that is off, it sends nothing, and it stays in the Tab order.
     this.pass(input, 'name', off ? null : this.getAttribute('name'));

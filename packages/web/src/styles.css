@@ -761,6 +761,11 @@
     align-items: center;
     justify-content: center;
   }
+  /* Words at marks stand inside the ring, clear of it and of its thumb. */
+  & [data-ir-numbers][data-ir-marks] > span {
+    --ir-reach: calc(50% - var(--ir-thumb) * 1.5);
+    white-space: nowrap;
+  }
   & [data-ir-middle] {
     position: absolute;
     inset: 0;

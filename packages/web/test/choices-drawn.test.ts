@@ -262,3 +262,17 @@ test('typed colour fields hold one colour between them, whole and channel by cha
   expect(await sent()).toEqual(['#0abbcc', '10', '40']);
   await page.close();
 });
+
+test('a ring writes the value in its words, and words at its marks inside it', async () => {
+  const page = await open([
+    { use: 'dial', props: { name: 'a', field: 'a', value: 90, min: 0, max: 360, showvalue: true, marks: [{ value: 0, label: 'North' }, { value: 90, label: 'East' }] }, text: { label: 'Bearing', valuewords: '{value} degrees' } },
+  ]);
+  expect(await page.getByRole('slider', { name: 'Bearing' }).getAttribute('aria-valuetext')).toBe('90 degrees, East');
+  expect(await page.locator('[data-ir-middle]').textContent()).toBe('90 degrees');
+  const face = (await page.locator('[data-ir-dial]').boundingBox())!;
+  for (const word of ['North', 'East']) {
+    const box = (await page.getByText(word, { exact: true }).boundingBox())!;
+    expect(box.x > face.x && box.y > face.y && box.x + box.width < face.x + face.width && box.y + box.height < face.y + face.height).toBe(true);
+  }
+  await page.close();
+});
