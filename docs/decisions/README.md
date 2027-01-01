@@ -211,6 +211,8 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0219](0219-a-rule-that-names-the-products-own-needs-no-mark.md) | A rule that names one of the product's own classes needs no mark | Components |
 | [0220](0220-a-site-says-where-each-screen-step-starts.md) | Proposed: a site says where each screen step starts | State, UI config and brand |
 | [0221](0221-a-fixed-site-ships-the-rules-of-the-settings-it-gives.md) | Proposed: a site fixed at build time ships the rules of the settings it gives. Replaces part of 0089 | Components: atoms |
+| [0264](0264-an-editor-sets-a-side-and-no-first-level-heading.md) | Proposed: rich text says which side a block is set on, and has no first-level heading | Components: atoms, behaviours |
+| [0265](0265-a-rule-across-two-inputs-and-printing-asked-from-elsewhere.md) | Proposed: a rule across two inputs, and a print asked for from another composition | State: constraints; Components: behaviours |
 
 ## Status
 
