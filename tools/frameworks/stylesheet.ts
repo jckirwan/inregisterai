@@ -38,6 +38,8 @@ const FLEX_HIDDEN = '<div id="flex-hidden" class="flex hidden"><span>Host</span>
 function classNames(css: string): string[] {
   const names = new Set<string>();
   postcss.parse(css).walkRules(rule => {
+    // A step of an animation, such as 99.9%, names no class.
+    if (rule.parent?.type === 'atrule' && (rule.parent as postcss.AtRule).name === 'keyframes') return;
     for (const match of rule.selector.matchAll(/\.((?:\\[0-9a-fA-F]{1,6}\s?|\\.|[\w-])+)/g)) {
       names.add((match[1] ?? '').replace(/\\([0-9a-fA-F]{1,6})\s?/g, (_, hex: string) => String.fromCodePoint(Number.parseInt(hex, 16))).replace(/\\(.)/g, '$1'));
     }
@@ -218,19 +220,23 @@ export async function checkStylesheet(browser: Browser, script: string): Promise
   const blocks = await blocksStylesheet(WEB_SOURCE, blockElementNames(definition), (definition.manifest.registerFrom ?? []).map(folder => resolve(definition.root, folder)));
   const brand = readFileSync(join(root, 'generated', 'web', 'brands.css'), 'utf8');
   const ours = classNames(blocks).sort();
-  const sources: HostSources = { markup: [...ours, 'flex', 'hidden'], code: script };
+  // The names a host would write for the same looks, which read none of the product's own settings. One of the product's own is not a host's to use, and is styled (record 0219).
+  const theirs = [...new Set(ours.map(name => name.replace(/^ir[:-]/, '')))].filter(name => !/^ir[:-]|var\(--/.test(name)).sort();
+  const unprefixed = ours.filter(name => !/^ir[:-]/.test(name));
+  const sources: HostSources = { markup: [...ours, ...theirs, 'flex', 'hidden'], code: script };
   const hosts: Readonly<Record<string, string>> = {
     none: '',
     'tailwind-3': await tailwind3Host(sources),
     'tailwind-4': await tailwind4Host(sources),
     normalize: readFileSync(join(root, 'node_modules', 'modern-normalize', 'modern-normalize.css'), 'utf8'),
   };
-  // The host's own elements: a box and a button with each class name the atoms' stylesheet has.
-  const hostMarkup = ours.map(name => `<div class="${name.replaceAll('"', '&quot;')}"><span>Host</span><button class="${name.replaceAll('"', '&quot;')}">Host</button></div>`).join('\n');
-  // The rules for the atoms' classes sit inside one rule for the scopes (see `scopedToBlocks`): every copy of it is taken off.
-  const unscoped = blocks.replaceAll(/:where\(\[data-ir-page\][^()]*\)(\s*\{)/g, ':where(html)$1');
+  // The host's own elements: a box and a button with each class name the atoms' stylesheet has, as a host would write it.
+  const hostMarkup = theirs.map(name => `<div class="${name.replaceAll('"', '&quot;')}"><span>Host</span><button class="${name.replaceAll('"', '&quot;')}">Host</button></div>`).join('\n');
+  // A rule that names none of the product's own asks for an atom or a page around its element (see `scopedToBlocks`): any page does here.
+  const unscoped = blocks.replaceAll(/\[data-ir-(?:atom|page)\](?=[\s,)])/g, ':root');
   const failures: string[] = [];
   if (unscoped === blocks) failures.push('could not find the scope rule of the atoms stylesheet');
+  if (unprefixed.length > 0) failures.push(`the atoms stylesheet has class names with no ir: or ir- before them, which a host may use: ${unprefixed.slice(0, 20).join(' ')}`);
   if (!/@layer inregister\s*\{/.test(blocks)) failures.push('the atoms stylesheet is not in the inregister layer');
 
   let display: { seen: number; wrong: string[] } = { seen: 0, wrong: [] };

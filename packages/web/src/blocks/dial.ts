@@ -41,11 +41,14 @@ export function valueAt(part: number, turn: Turn): number {
   return settle(turn.min + ((((raw - turn.min) % whole) + whole) % whole), turn);
 }
 
+/** To four places: the last digits of a sine are not the same on every machine, and a server's page is compared with a browser's. */
+const four = (value: number): string => String(Math.round(value * 10_000) / 10_000 + 0);
+
 /** Places a part on the circle, this share of a turn from the top. The stylesheet says how far out it stands. */
 export function place(part: HTMLElement, at: number): void {
   const angle = at * 2 * Math.PI;
-  part.style.setProperty('--ir-x', String(Math.sin(angle)));
-  part.style.setProperty('--ir-y', String(-Math.cos(angle)));
+  part.style.setProperty('--ir-x', four(Math.sin(angle)));
+  part.style.setProperty('--ir-y', four(-Math.cos(angle)));
 }
 
 /**

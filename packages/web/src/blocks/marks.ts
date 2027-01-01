@@ -39,6 +39,8 @@ export class Marks {
   readonly #copy = document.createElement('div');
   readonly #field: HTMLTextAreaElement;
   #signs = '';
+  /** The signs and the words the copy was last drawn with. */
+  #drawn: string | undefined;
   #sized: ResizeObserver | undefined;
 
   constructor(field: HTMLTextAreaElement) {
@@ -59,7 +61,9 @@ export class Marks {
   readonly #draw = (): void => {
     const field = this.#field;
     const copy = this.#copy;
-    copy.replaceChildren(
+    const drawn = `${this.#signs}\n${field.value}`;
+    // A box of another size has the same words.
+    if (drawn !== this.#drawn) copy.replaceChildren(
       ...marked(field.value, this.#signs).map((piece, at) => {
         if (at % 2 === 0) return document.createTextNode(piece);
         const mark = document.createElement('mark');
@@ -69,6 +73,7 @@ export class Marks {
       // A last empty line keeps its height, as it does in the box.
       document.createTextNode('\u200b'),
     );
+    this.#drawn = drawn;
     Object.assign(copy.style, { top: `${field.offsetTop}px`, left: `${field.offsetLeft}px`, width: `${field.offsetWidth}px`, height: `${field.offsetHeight}px` });
     this.#follow();
   };

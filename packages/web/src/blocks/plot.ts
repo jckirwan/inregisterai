@@ -136,7 +136,8 @@ export class IrPlot extends IrBlock {
     const zoomed = this.flag('zoom');
     this.paint(`ir:flex ${zoomed ? 'ir:flex-row ir:flex-wrap ir:justify-end' : 'ir:flex-col'} ir:gap-ir-2 ir:min-w-0 ir:font-ir-body ${this.looks(['size']) || 'ir:text-ir-size-small'} ir:text-ir-ink ${this.looks(['maxwidth'])} ${this.space(['thickness'])}`.trim());
     // What a server drew: rows and series are handed over, and are not in the HTML, so one with figures is left as it is until they come.
-    const server = this.#box === undefined ? (this.firstElementChild as HTMLElement | null) : null;
+    // The key may stand before the box.
+    const server = this.#box === undefined ? this.querySelector<HTMLElement>(':scope > [role="application"]') : null;
     if (server !== null && (!this.rows || !this.series) && this.querySelector(':scope table > tbody > tr') !== null && this.leftToDrawer()) return;
     // A look not yet loaded leaves what a server drew as it is, so nothing moves while it comes.
     if (server !== null && !held.looks && LOADED.includes(this.getAttribute('look') ?? '') && server.querySelector(':scope > svg') !== null) {
@@ -225,7 +226,8 @@ export class IrPlot extends IrBlock {
    */
   #take(drawn: HTMLElement, server: HTMLElement): void {
     const made = [...drawn.childNodes] as HTMLElement[];
-    const box = made[0] as HTMLDivElement;
+    const box = this.#box!;
+    const first = made.indexOf(box);
     const svg = box.querySelector(':scope > svg');
     const old = server.querySelector(':scope > svg');
     if (svg === null) {
@@ -233,15 +235,15 @@ export class IrPlot extends IrBlock {
       const rest = [...server.childNodes].filter(node => node !== old);
       const settings = server.getAttributeNames();
       const same = settings.length === box.getAttributeNames().length && settings.every(name => server.getAttribute(name) === box.getAttribute(name));
-      if (same && rest.length === box.childNodes.length && rest.every((node, at) => node.isEqualNode(box.childNodes[at]!))) made[0] = server as HTMLDivElement;
+      if (same && rest.length === box.childNodes.length && rest.every((node, at) => node.isEqualNode(box.childNodes[at]!))) made[first] = server as HTMLDivElement;
     } else if (old !== null && !old.isEqualNode(svg)) {
       // The two boxes are compared without their drawings, and the one kept takes the new one.
       old.remove();
       svg.remove();
       const same = server.isEqualNode(box);
       (same ? server : box).prepend(svg);
-      if (same) made[0] = server as HTMLDivElement;
-    } else if (server.isEqualNode(box)) made[0] = server as HTMLDivElement;
+      if (same) made[first] = server as HTMLDivElement;
+    } else if (server.isEqualNode(box)) made[first] = server as HTMLDivElement;
     const focused = focusedIn(server) === server;
     const own = (): ChildNode[] => [...this.childNodes].filter(node => !slotted(node));
     made.forEach((node, at) => {
@@ -250,7 +252,7 @@ export class IrPlot extends IrBlock {
       else if (there !== node && !there.isEqualNode(node)) there.replaceWith(node);
     });
     for (const extra of own().slice(made.length)) extra.remove();
-    if (this.firstChild === server) {
+    if (server.parentNode === this) {
       this.#box = server as HTMLDivElement;
       this.#listen(this.#box);
       return;
@@ -482,6 +484,8 @@ export class IrPlot extends IrBlock {
     svg.setAttribute('class', 'ir:block ir:absolute ir:inset-0');
     // The drawing places its own words, so its direction is fixed. The browser still orders the letters of each.
     svg.style.setProperty('direction', 'ltr');
+    // Said here too: before the stylesheet is there, a drawing in a line of words makes its box taller, which draws it again.
+    svg.style.setProperty('display', 'block');
     svg.append(...drawing.parts);
     const old = box.querySelector(':scope > svg');
     if (old === null) box.prepend(svg);
@@ -505,6 +509,7 @@ export class IrPlot extends IrBlock {
     const probes = plots.map(([plot, box]) => {
       if (!plot.hasAttribute('thickness') || !plot.isConnected) return undefined;
       const probe = document.createElement('span');
+      probe.dataset['irProbe'] = '';
       probe.style.setProperty('position', 'absolute');
       probe.className = plot.space(['thickness']);
       probe.style.setProperty('inline-size', 'var(--ir-thickness)');

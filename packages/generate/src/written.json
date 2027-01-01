@@ -4066,12 +4066,10 @@
     },
     "styles": {
      "--ir-x": [
-      "#",
-      "#e#"
+      "#"
      ],
      "--ir-y": [
-      "#",
-      "#e#"
+      "#"
      ],
      "transform": [
       "rotate(0.0196078431372549turn)",
@@ -8727,6 +8725,9 @@
      ],
      "direction": [
       "ltr"
+     ],
+     "display": [
+      "block"
      ],
      "inline-size": [
       "#em"

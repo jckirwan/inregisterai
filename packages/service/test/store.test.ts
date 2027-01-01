@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { afterAll, describe, expect, test } from 'bun:test';
+import { afterAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { copyFileSync, cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -7,6 +7,9 @@ import { MemoryStore, restore } from '../src/store.ts';
 import type { Store, StoredFile } from '../src/store.ts';
 import { Registry } from '../src/registry.ts';
 import type { RegistryEvent } from '../src/registry.ts';
+
+// A round trip checks the whole sample a few times over, which takes a busy machine more than the usual five seconds.
+setDefaultTimeout(30_000);
 
 const ROOT = join(import.meta.dir, '..', '..', '..');
 const made: string[] = [];

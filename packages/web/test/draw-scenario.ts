@@ -27,6 +27,8 @@ function blockOf(node: Node): string {
   return name(node);
 }
 
+/** What a plot puts in its box to read the width of a line, and takes out in the same turn: it shows nothing. */
+const probe = (node: Node): boolean => node instanceof HTMLElement && node.dataset['irProbe'] !== undefined;
 /** A plot's drawing, or a part of it. It is made at the size of its box, which a server does not know, so the browser puts its own in its place. */
 const ofDrawing = (node: Node, target: Node): boolean => target instanceof Element && target.parentElement?.localName === 'ir-plot' && name(node) === 'svg';
 
@@ -40,7 +42,8 @@ async function watch(root: Element, step: () => void, served = false): Promise<S
   await settle();
   seen.push(...observer.takeRecords());
   observer.disconnect();
-  const records = seen.filter(record => !served || record.type !== 'childList' || ![...record.addedNodes, ...record.removedNodes].every(node => ofDrawing(node, record.target)));
+  const drawn = seen.filter(record => record.type !== 'childList' || ![...record.addedNodes, ...record.removedNodes].every(probe));
+  const records = drawn.filter(record => !served || record.type !== 'childList' || ![...record.addedNodes, ...record.removedNodes].every(node => ofDrawing(node, record.target)));
   const after = new Set(root.querySelectorAll('*'));
   return {
     elements: Math.max(before.length, after.size),
