@@ -1,0 +1,106 @@
+{
+  "name": "closable-tabs",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A row of tabs a person can close and add to, such as open files. Each tab ends in a close mark, and Delete closes the tab with focus. The page owns the list: on close takes the tab with that key out (the helper dropped), and on add puts one more in, with a key no other has (the helper appended). When the chosen tab goes, the one now in its place is chosen. Give each tab its words, and the words of its panel where it has any.",
+  "aliases": ["editable-tabs", "closeable-tabs", "add-and-close-tabs"],
+  "props": {
+    "tabs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": { "key": { "type": "string" }, "label": { "type": "string" }, "body": { "type": "string" } },
+        "required": ["key", "label"]
+      },
+      "description": "The tabs in order, each with a key, its words and the words of its panel."
+    },
+    "selected?": {
+      "type": "string",
+      "description": "The key of the chosen tab. Given, the page owns it and sets it from change. Left out, the tabs keep their own choice, starting at the first."
+    }
+  },
+  "local": {
+    "chosen": {
+      "shape": "string",
+      "start": "",
+      "purpose": "The tab a person chose, read only while the page gives no selected (0057)."
+    }
+  },
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "What a screen reader calls the row of tabs." },
+    "add": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the button that adds a tab says, such as \"New tab\"."
+    }
+  },
+  "events": { "change": { "key": "string" }, "close": { "key": "string" }, "add": {} },
+  "composition": [
+    {
+      "stack": {
+        "gap": 4,
+        "children": [
+          { "text": { "unseen": true, "text": "@text.label", "handle": "name" } },
+          {
+            "row": {
+              "align": "center",
+              "narrow": "wrap",
+              "gap": 2,
+              "children": [
+                {
+                  "row": {
+                    "look": "tabs",
+                    "fit": true,
+                    "behaviours": [
+                      {
+                        "select-one": {
+                          "selected": { "@props.selected": "or", "else": "@local.chosen" },
+                          "panels": "@handle.panel",
+                          "labelledby": "@handle.name"
+                        }
+                      },
+                      { "roving-focus": { "current": { "@props.selected": "or", "else": "@local.chosen" } } },
+                      { "remove-item": { "mark": true } }
+                    ],
+                    "on choose": [
+                      { "set": { "local.chosen": "@event.key" } },
+                      { "raise": { "change": { "key": "@event.key" } } }
+                    ],
+                    "on move": [
+                      { "set": { "local.chosen": "@event.key" } },
+                      { "raise": { "change": { "key": "@event.key" } } }
+                    ],
+                    "on dropitem": { "raise": { "close": { "key": "@event.key" } } },
+                    "children": [
+                      {
+                        "button": {
+                          "emphasis": "text",
+                          "icon": "close",
+                          "iconplace": "end",
+                          "label": "@tab.label",
+                          "each": "@props.tabs as tab",
+                          "key": "@tab.key"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "button": { "emphasis": "text", "icon": "add", "label": "@text.add", "on press": { "raise": "add" } }
+                }
+              ]
+            }
+          },
+          {
+            "stack": {
+              "each": "@props.tabs as tab",
+              "key": "@tab.key",
+              "handle": "panel",
+              "children": [{ "text": { "text": "@tab.body" } }]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -553,10 +553,13 @@
 @utility ir-steps {
   counter-reset: ir-step;
   & > * {
-    display: flex;
     align-items: center;
     gap: var(--space-2);
     counter-increment: ir-step;
+  }
+  /* Named twice over: a button's own element is drawn inline by a class of the same weight, which would leave no room for its line. */
+  & > :is(*, ir-button) {
+    display: flex;
   }
   & > :not(:last-child)::after {
     content: '';
@@ -574,10 +577,23 @@
     border: var(--rule-width) solid currentColor;
     border-radius: calc(infinity * 1px);
   }
-  & button[aria-current='step']::before {
+  & button:is([aria-current='step'], [aria-selected='true'])::before {
     border-color: var(--ir-chosen-tone, var(--color-text));
     background-color: var(--ir-chosen-tone, var(--color-text));
     color: var(--color-surface);
+  }
+  & button[data-ir-done]::before {
+    content: none;
+  }
+}
+
+/* Steps marked by a small dot in place of the number, filled for the current one (0258). A done step still shows the check. */
+@utility ir-steps-dot {
+  & > * {
+    --ir-marker-size: var(--space-3);
+  }
+  & button::before {
+    content: '';
   }
   & button[data-ir-done]::before {
     content: none;
@@ -592,7 +608,8 @@
     text-align: center;
   }
   & > :not(:last-child)::after {
-    margin-block-start: calc(var(--ir-marker-size, var(--badge-height)) / 2);
+    /* To the middle of the marker, which stands the button's own room down. */
+    margin-block-start: calc(var(--space-2) + (var(--ir-marker-size, var(--badge-height)) - var(--ir-thickness, var(--rule-width))) / 2);
     align-self: flex-start;
   }
 }
@@ -2355,13 +2372,18 @@ a:is(.ir-current-bar, .ir-current-line)[aria-current] {
   --ir-current-colour: var(--nav-current-mark, var(--color-action));
   color: var(--nav-current-text, var(--color-text));
 }
+.ir-current-solid.ir-current-solid[aria-current] {
+  background-color: var(--color-action);
+  color: var(--color-surface);
+  font-weight: var(--weight-bold, 700);
+}
 .ir-current-fill.ir-current-fill[aria-current] {
   background-color: var(--nav-current-surface, var(--highlight-surface));
   color: var(--nav-current-text, var(--color-text));
   font-weight: var(--weight-bold, 700);
 }
 @media (forced-colors: active) {
-  :is(.ir-current-bar, .ir-current-line, .ir-current-fill)[aria-current] {
+  :is(.ir-current-bar, .ir-current-line, .ir-current-fill, .ir-current-solid)[aria-current] {
     text-decoration: underline double;
   }
 }
@@ -2542,6 +2564,10 @@ a:is(.ir-current-bar, .ir-current-line)[aria-current] {
   & button {
     justify-content: flex-start;
   }
+  /* Each button fills its element, which is stretched to the widest, so the chosen mark stands on the rail at either side. */
+  & > * > button {
+    inline-size: 100%;
+  }
   & button[aria-selected='true']::after {
     inset-block: 0;
     inset-inline: 0 auto;
@@ -2611,6 +2637,26 @@ a:is(.ir-current-bar, .ir-current-line)[aria-current] {
 }
 .ir-case-title.ir-case-title {
   text-transform: capitalize;
+}
+
+/*
+ * A button with no box that takes the colour of the words round it, such as on a filled bar (0258). The words are read on the
+ * fill as the words round them are. Under a pointer they are underlined, and an icon alone is edged, so the fill is not changed.
+ */
+.ir-inheritink.ir-inheritink:not([aria-disabled='true']) {
+  color: inherit;
+  background-color: transparent;
+  @media (hover: hover) {
+    &:hover {
+      text-decoration-line: underline;
+    }
+    &:hover[aria-label] {
+      box-shadow: inset 0 0 0 var(--rule-width) currentColor;
+    }
+  }
+  &::before {
+    display: none;
+  }
 }
 
 /*
@@ -4735,6 +4781,18 @@ nav > ir-row > ir-link > .ir-nav-item:hover {
   }
   & :is(a, button):focus-visible {
     background-color: var(--highlight-surface);
+  }
+  /* One use's own corner, edge and current fill, over the brand's (0258). */
+  &[corner] :is(a, button) {
+    border-radius: var(--ir-corner);
+  }
+  &.ir-pageframe :is(a, button) {
+    border-color: var(--pages-edge, var(--color-line));
+  }
+  &[chosentone] :is(a, button)[aria-current="page"] {
+    border-color: var(--ir-chosen-tone);
+    background-color: var(--ir-chosen-tone);
+    color: var(--color-surface);
   }
   & :is(a, button)[aria-current="page"] {
     border-color: var(--pages-current-edge);

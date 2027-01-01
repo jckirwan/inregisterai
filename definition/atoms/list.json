@@ -41,6 +41,10 @@
       "enum": ["small", "regular", "large"],
       "description": "With look steps, how large the ring round each number is. The default is small, the badge's height."
     },
+    "stepmarker?": {
+      "enum": ["number", "dot"],
+      "description": "With look steps, what stands before each step's words: its number in a ring, the default, or a small dot, filled for the current step. A done step still shows the check."
+    },
     "labelplace?": {
       "enum": ["beside", "below"],
       "description": "With look steps, where each step's words sit. The default is beside its number."
@@ -55,6 +59,11 @@
       "enum": ["wrap", "scroll"],
       "description": "With look steps, what happens when the steps do not fit on one line. Wrap, the default, puts them on a second line. Scroll keeps them on one line that scrolls sideways."
     },
+    "corner?": "scale:radius",
+    "pageframe?": {
+      "type": "boolean",
+      "description": "With the pages look, every page link or button has an edge in the line colour, such as a row of outlined pages. The brand's --pages-edge is drawn where it sets one. The current page keeps its own edge."
+    },
     "equal?": {
       "type": "boolean",
       "description": "With look steps, the steps share the width of the list, and the line between two takes what their words leave."
@@ -65,10 +74,22 @@
     }
   },
   "together": [
+    { "if": "stepmarker", "needs": { "look": "steps" }, "why": "Only steps have a marker before their words." },
+    { "if": "stepmarker", "refuses": "markersize", "why": "A dot has one size." },
+    {
+      "if": "corner",
+      "needs": { "look": "pages" },
+      "why": "It rounds the page links and buttons, and only the pages look draws them."
+    },
+    {
+      "if": "pageframe",
+      "needs": { "look": "pages" },
+      "why": "It edges the page links and buttons, and only the pages look draws them."
+    },
     {
       "if": "chosentone",
-      "needs": { "look": "steps" },
-      "why": "It fills the current step's ring, and only steps have one."
+      "needs": { "look": ["steps", "pages"] },
+      "why": "It fills the ring of the current step, or the current page, and only steps and pages have one."
     },
     {
       "if": "chosentone",

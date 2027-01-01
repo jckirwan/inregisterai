@@ -5,7 +5,10 @@
   "aliases": ["delete-key", "removable-items", "backspace-remove"],
   "targets": { "web": "../../packages/web/src/behaviours/remove-item.ts" },
   "items": true,
-  "reads": {},
+  "reads": {
+    "mark": { "type": "boolean", "description": "With true the icon at the end of each item is its close mark: a press on it raises dropitem in place of the item's own press, and each item says Delete is its key. Give each item an icon at its end." }
+  },
+  "aria": { "items": ["aria-keyshortcuts"] },
   "raises": { "dropitem": { "key": "string", "index": "number" } },
   "focus": "On the next item once one is gone, else on the one before, which the page does for anything with focus that goes.",
   "keys": ["Delete", "Backspace"],

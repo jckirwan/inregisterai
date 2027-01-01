@@ -211,6 +211,9 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0219](0219-a-rule-that-names-the-products-own-needs-no-mark.md) | A rule that names one of the product's own classes needs no mark | Components |
 | [0220](0220-a-site-says-where-each-screen-step-starts.md) | Proposed: a site says where each screen step starts | State, UI config and brand |
 | [0221](0221-a-fixed-site-ships-the-rules-of-the-settings-it-gives.md) | Proposed: a site fixed at build time ships the rules of the settings it gives. Replaces part of 0089 | Components: atoms |
+| [0258](0258-a-button-may-take-the-colour-round-it-and-other-small-looks.md) | Proposed: a button may take the colour round it, and other small looks | Components: atoms |
+| [0259](0259-steps-take-dots-and-tabs-and-tabs-close-by-a-mark.md) | Proposed: steps take dots and tabs, and tabs close by a mark | Components: atoms, behaviours |
+| [0260](0260-page-buttons-take-looks-per-use-and-a-tree-branch-may-be-a-link.md) | Proposed: page buttons take looks per use, and a tree branch may be a link | Components: atoms, behaviours |
 
 ## Status
 

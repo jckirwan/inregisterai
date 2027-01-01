@@ -1,0 +1,67 @@
+{
+  "name": "tree-link-branch",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A branch of a tree that is also a link, such as a section with a page of its own and pages under it. The link names the row: Enter follows it, and Space, the arrows and the button beside it show and fold what is under it. Put it in a tree, with tree-branch, tree-leaf or more tree-link-branch blocks in it.",
+  "aliases": ["tree-section-link", "navigation-tree-branch"],
+  "props": {
+    "to": "string:route",
+    "startopen?": { "type": "boolean", "description": "Whether it is open when the page is first drawn." }
+  },
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "The words of the link." },
+    "fold": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the button that shows and folds the branch is called, such as \"Show the pages under this one\"."
+    }
+  },
+  "slots": ["items"],
+  "local": { "open": { "shape": "boolean", "start": false, "purpose": "Whether what is in it is shown." } },
+  "composition": [
+    {
+      "stack": {
+        "gap": 0,
+        "children": [
+          {
+            "row": {
+              "narrow": "keep",
+              "align": "center",
+              "gap": 1,
+              "children": [
+                {
+                  "button": {
+                    "emphasis": "text",
+                    "icon": "down",
+                    "iconframe": "square",
+                    "label": "@text.fold",
+                    "behaviours": [
+                      {
+                        "disclose": {
+                          "open": "@local.open",
+                          "panel": "@handle.inside",
+                          "startfolded": { "@props.startopen": "not" }
+                        }
+                      }
+                    ],
+                    "on expand": { "set": { "local.open": "@event.open" } }
+                  }
+                },
+                { "link": { "to": "@props.to", "label": "@text.label" } }
+              ]
+            }
+          },
+          {
+            "stack": {
+              "gap": 0,
+              "paddingstart": 0,
+              "paddinginline": 4,
+              "handle": "inside",
+              "children": [{ "outlet": "items" }]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

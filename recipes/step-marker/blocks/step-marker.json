@@ -15,6 +15,10 @@
       "description": "The steps in order, each with a key, its words and, once it is done, done."
     },
     "current": { "type": "string", "description": "The key of the step a person is at." },
+    "stepmarker?": {
+      "enum": ["number", "dot"],
+      "description": "What stands before each step's words: its number in a ring, the default, or a small dot, as steps in a line of text."
+    },
     "chosentone?": "scale:tone",
     "thickness?": "scale:thickness",
     "labelplace?": {
@@ -40,6 +44,7 @@
         "kind": "bare",
         "look": "steps",
         "chosentone": "@props.chosentone",
+        "stepmarker": "@props.stepmarker",
         "thickness": "@props.thickness",
         "labelplace": "@props.labelplace",
         "overflow": "@props.overflow",
