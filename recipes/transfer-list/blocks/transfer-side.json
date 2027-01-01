@@ -1,0 +1,503 @@
+{
+  "name": "transfer-side",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "One side of a transfer list: its heading, a box that ticks every row shown, the rows each with a box, and with pagesize the page shown and buttons for the page before and after. With columns the rows are a table. It raises tick with every ticked key.",
+  "aliases": [
+    "transfer-panel"
+  ],
+  "props": {
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "cells": {
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "label"
+        ]
+      },
+      "description": "The rows on this side."
+    },
+    "columns": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label"
+        ]
+      },
+      "description": "The columns of a table, each row then giving its cells in their order. Empty, the rows are a list of checkboxes."
+    },
+    "ticked": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The ticked keys of this side."
+    },
+    "pagesize?": {
+      "type": "number",
+      "description": "How many rows are shown at a time. Left out, every row."
+    }
+  },
+  "text": {
+    "title": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Names the side, such as \"Available\"."
+    },
+    "selectall": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Names the box that ticks every row shown, such as \"Select all\"."
+    },
+    "previouslabel": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Names the button for the page before."
+    },
+    "nextlabel": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Names the button for the page after."
+    },
+    "pagesword": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "The word between the page and the number of pages, such as \"of\"."
+    },
+    "previousreason": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Why the button for the page before cannot be pressed."
+    },
+    "nextreason": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Why the button for the page after cannot be pressed."
+    }
+  },
+  "together": [
+    {
+      "if": "pagesize",
+      "needs": "previouslabel",
+      "why": "The page buttons and the page's place need their words."
+    },
+    {
+      "if": "pagesize",
+      "needs": "nextlabel",
+      "why": "The page buttons and the page's place need their words."
+    },
+    {
+      "if": "pagesize",
+      "needs": "pagesword",
+      "why": "The page buttons and the page's place need their words."
+    },
+    {
+      "if": "pagesize",
+      "needs": "previousreason",
+      "why": "The page buttons and the page's place need their words."
+    },
+    {
+      "if": "pagesize",
+      "needs": "nextreason",
+      "why": "The page buttons and the page's place need their words."
+    }
+  ],
+  "events": {
+    "tick": {
+      "ticked": [
+        "string"
+      ]
+    }
+  },
+  "local": {
+    "page": {
+      "shape": "number",
+      "start": 1,
+      "purpose": "The page shown, from 1."
+    }
+  },
+  "composition": [
+    {
+      "stack": {
+        "gap": 2,
+        "children": [
+          {
+            "text": {
+              "weight": "semibold",
+              "text": "@text.title",
+              "handle": "title"
+            }
+          },
+          {
+            "stack": {
+              "gap": 2,
+              "when": {
+                "@props.columns.length": "equals",
+                "to": 0
+              },
+              "children": [
+                {
+                  "checkbox": {
+                    "name": "all",
+                    "checked": {
+                      "@props.ticked": "holds-all",
+                      "all": {
+                        "@props.rows": "grid-rows",
+                        "columns": "@props.columns",
+                        "by": "",
+                        "direction": "none",
+                        "page": "@local.page",
+                        "size": "@props.pagesize",
+                        "part": "keys"
+                      }
+                    },
+                    "mixed": {
+                      "@props.ticked": "holds-part",
+                      "all": {
+                        "@props.rows": "grid-rows",
+                        "columns": "@props.columns",
+                        "by": "",
+                        "direction": "none",
+                        "page": "@local.page",
+                        "size": "@props.pagesize",
+                        "part": "keys"
+                      }
+                    },
+                    "label": {
+                      "@text.selectall": "join",
+                      "with": "@text.title"
+                    },
+                    "on change": [
+                      {
+                        "raise": {
+                          "tick": {
+                            "ticked": {
+                              "@event.value": "match",
+                              "to": true,
+                              "then": {
+                                "@props.ticked": "added",
+                                "with": {
+                                  "@props.rows": "grid-rows",
+                                  "columns": "@props.columns",
+                                  "by": "",
+                                  "direction": "none",
+                                  "page": "@local.page",
+                                  "size": "@props.pagesize",
+                                  "part": "keys"
+                                }
+                              },
+                              "else": {
+                                "@props.ticked": "dropped",
+                                "keys": {
+                                  "@props.rows": "grid-rows",
+                                  "columns": "@props.columns",
+                                  "by": "",
+                                  "direction": "none",
+                                  "page": "@local.page",
+                                  "size": "@props.pagesize",
+                                  "part": "keys"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "list": {
+                    "kind": "bare",
+                    "gap": 1,
+                    "labelledby": "@handle.title",
+                    "children": [
+                      {
+                        "checkbox": {
+                          "name": "@one.key",
+                          "checked": {
+                            "@props.ticked": "holds",
+                            "item": "@one.key"
+                          },
+                          "label": "@one.label",
+                          "each": {
+                            "@props.rows": "grid-rows",
+                            "columns": "@props.columns",
+                            "by": "",
+                            "direction": "none",
+                            "page": "@local.page",
+                            "size": "@props.pagesize",
+                            "part": "rows"
+                          },
+                          "as": "one",
+                          "key": "@one.key",
+                          "on change": [
+                            {
+                              "raise": {
+                                "tick": {
+                                  "ticked": {
+                                    "@props.ticked": "toggled",
+                                    "item": "@one.key"
+                                  }
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "table": {
+              "when": {
+                "@props.columns.length": "compare",
+                "is": "above",
+                "than": 0
+              },
+              "caption": "@text.title",
+              "captionunseen": true,
+              "headers": [
+                {
+                  "checkbox": {
+                    "name": "all",
+                    "checked": {
+                      "@props.ticked": "holds-all",
+                      "all": {
+                        "@props.rows": "grid-rows",
+                        "columns": "@props.columns",
+                        "by": "",
+                        "direction": "none",
+                        "page": "@local.page",
+                        "size": "@props.pagesize",
+                        "part": "keys"
+                      }
+                    },
+                    "mixed": {
+                      "@props.ticked": "holds-part",
+                      "all": {
+                        "@props.rows": "grid-rows",
+                        "columns": "@props.columns",
+                        "by": "",
+                        "direction": "none",
+                        "page": "@local.page",
+                        "size": "@props.pagesize",
+                        "part": "keys"
+                      }
+                    },
+                    "label": {
+                      "@text.selectall": "join",
+                      "with": "@text.title"
+                    },
+                    "on change": [
+                      {
+                        "raise": {
+                          "tick": {
+                            "ticked": {
+                              "@event.value": "match",
+                              "to": true,
+                              "then": {
+                                "@props.ticked": "added",
+                                "with": {
+                                  "@props.rows": "grid-rows",
+                                  "columns": "@props.columns",
+                                  "by": "",
+                                  "direction": "none",
+                                  "page": "@local.page",
+                                  "size": "@props.pagesize",
+                                  "part": "keys"
+                                }
+                              },
+                              "else": {
+                                "@props.ticked": "dropped",
+                                "keys": {
+                                  "@props.rows": "grid-rows",
+                                  "columns": "@props.columns",
+                                  "by": "",
+                                  "direction": "none",
+                                  "page": "@local.page",
+                                  "size": "@props.pagesize",
+                                  "part": "keys"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ],
+                    "labelunseen": true
+                  }
+                },
+                {
+                  "text": {
+                    "size": "small",
+                    "text": "@column.label",
+                    "each": "@props.columns as column",
+                    "key": "@column.key"
+                  }
+                }
+              ],
+              "cells": [
+                {
+                  "transfer-row": {
+                    "rowkey": "@one.key",
+                    "cells": "@one.cells",
+                    "label": "@one.label",
+                    "checked": {
+                      "@props.ticked": "holds",
+                      "item": "@one.key"
+                    },
+                    "each": {
+                      "@props.rows": "grid-rows",
+                      "columns": "@props.columns",
+                      "by": "",
+                      "direction": "none",
+                      "page": "@local.page",
+                      "size": "@props.pagesize",
+                      "part": "rows"
+                    },
+                    "as": "one",
+                    "key": "@one.key",
+                    "on toggle": [
+                      {
+                        "raise": {
+                          "tick": {
+                            "ticked": {
+                              "@props.ticked": "toggled",
+                              "item": "@one.key"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "row": {
+              "align": "center",
+              "gap": 2,
+              "spread": "end",
+              "when": "@props.pagesize",
+              "children": [
+                {
+                  "text": {
+                    "size": "small",
+                    "text": {
+                      "@local.page": "page-step",
+                      "by": 0,
+                      "count": {
+                        "@props.rows": "grid-pages",
+                        "size": "@props.pagesize"
+                      }
+                    }
+                  }
+                },
+                {
+                  "text": {
+                    "size": "small",
+                    "text": "@text.pagesword"
+                  }
+                },
+                {
+                  "text": {
+                    "size": "small",
+                    "text": {
+                      "@props.rows": "grid-pages",
+                      "size": "@props.pagesize"
+                    }
+                  }
+                },
+                {
+                  "button": {
+                    "iconframe": "padded",
+                    "icon": "chevron-left",
+                    "emphasis": "text",
+                    "disabled": {
+                      "@local.page": "compare",
+                      "is": "at-most",
+                      "than": 1
+                    },
+                    "label": "@text.previouslabel",
+                    "reason": "@text.previousreason",
+                    "on press": [
+                      {
+                        "set": {
+                          "local.page": {
+                            "@local.page": "page-step",
+                            "by": -1,
+                            "count": {
+                              "@props.rows": "grid-pages",
+                              "size": "@props.pagesize"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "button": {
+                    "iconframe": "padded",
+                    "icon": "chevron-right",
+                    "emphasis": "text",
+                    "disabled": {
+                      "@local.page": "compare",
+                      "is": "at-least",
+                      "than": {
+                        "@props.rows": "grid-pages",
+                        "size": "@props.pagesize"
+                      }
+                    },
+                    "label": "@text.nextlabel",
+                    "reason": "@text.nextreason",
+                    "on press": [
+                      {
+                        "set": {
+                          "local.page": {
+                            "@local.page": "page-step",
+                            "by": 1,
+                            "count": {
+                              "@props.rows": "grid-pages",
+                              "size": "@props.pagesize"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

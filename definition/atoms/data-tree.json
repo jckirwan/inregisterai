@@ -8,6 +8,7 @@
     "cascader",
     "column-browser",
     "rich-tree-view",
+    "tree-rename",
     "json-viewer",
     "tree-grid",
     "nested-data",
@@ -74,6 +75,18 @@
       "enum": ["press", "hover"],
       "description": "With hover a pointer over a branch opens it too. A press and the arrows always do."
     },
+    "choosebranch?": {
+      "type": "boolean",
+      "description": "A press or Enter on a branch chooses it as well as opening it, so any level can be the answer. With tick a branch is ticked by its box."
+    },
+    "depth?": {
+      "type": "integer",
+      "description": "How many levels are shown, so in columns how many columns. A row at the last level has nothing to open. Left out, all of them."
+    },
+    "rename?": {
+      "type": "boolean",
+      "description": "A row's words can be changed in place: F2 or a double press on it, Enter to keep them, Escape to leave them. It raises rename."
+    },
     "endrows?": ["string"],
     "move?": {
       "type": "boolean",
@@ -109,6 +122,8 @@
     "labelunseen?": { "type": "boolean", "description": "The label is read and not shown." },
     "branchicon?": "string:icon",
     "openicon?": "string:icon",
+    "expandicon?": "string:icon",
+    "collapseicon?": "string:icon",
     "leaficon?": "string:icon",
     "aftericon?": "string:icon",
     "arrowicon?": "string:icon",
@@ -129,6 +144,13 @@
     { "if": "ticked", "needs": "tick", "why": "Ticked values are kept only where rows can be ticked." },
     { "if": "move", "needs": "hint", "why": "A person must be told what the keys do." },
     { "if": "move", "needs": "moved", "why": "A move is said aloud." },
+    { "if": "rename", "needs": "renamelabel", "why": "The box the new words are typed in needs a name." },
+    { "if": "rename", "needs": "hint", "why": "A person must be told what the keys do." },
+    { "if": "rename", "refuses": "drop", "why": "A field chooses; it does not rename." },
+    { "if": "rename", "refuses": "data", "why": "The keys of an object are not a person's words." },
+    { "if": "removelabel", "needs": "drop", "why": "Only a field shows tags." },
+    { "if": "removelabel", "needs": "removed", "why": "A tag taken away is said aloud." },
+    { "if": "choosebranch", "refuses": "tick", "why": "A branch is ticked by its box." },
     { "if": "move", "refuses": "drop", "why": "A field chooses; it does not rearrange." },
     { "if": "search", "needs": "drop", "why": "The box to type in is the field. A tree on the page takes find." },
     { "if": "search", "needs": "none", "why": "A search that finds nothing must say so." },
@@ -143,8 +165,9 @@
   "slots": ["ends"],
   "children": "stable",
   "events": {
-    "select": { "value": "string", "values": ["string"] },
-    "tick": { "value": "string", "values": ["string"], "picked": [{ "key": "string", "label": "string" }] },
+    "select": { "value": "string", "values": ["string"], "path": ["string"], "paths": [["string"]] },
+    "tick": { "value": "string", "values": ["string"], "picked": [{ "key": "string", "label": "string" }], "path": ["string"], "paths": [["string"]] },
+    "rename": { "value": "string", "label": "string", "items!": [{ "[key]": {} }] },
     "open": { "value": "string", "open": "boolean" },
     "move": { "value": "string", "parent": "string", "place": "number", "items!": [{ "[key]": {} }] }
   },
@@ -163,12 +186,27 @@
     "hint": {
       "shape": "plain",
       "required": false,
-      "purpose": "What a screen reader says after a row that can be moved, such as \"Alt and the arrows move it.\" Needed with move."
+      "purpose": "What a screen reader says after a row that can be moved or renamed, such as \"Alt and the arrows move it. F2 renames it.\" Needed with move and with rename."
     },
     "moved": {
       "shape": "plain",
       "required": false,
       "purpose": "Said after a row's words when it has moved, such as \"moved\". Needed with move."
+    },
+    "renamelabel": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Names the box a row's new words are typed in, such as \"Name\". Needed with rename."
+    },
+    "removelabel": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What the button of a tag in the field says before the tag's words, such as \"Remove\". Given, each ticked or chosen row is a tag that can be taken away there."
+    },
+    "removed": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Said when a tag is taken away, before its words, such as \"Removed\". Needed with removelabel."
     },
     "loading": { "shape": "plain", "required": false, "purpose": "Shown in a branch while its rows are on their way." },
     "none": {

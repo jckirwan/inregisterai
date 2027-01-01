@@ -1,0 +1,7 @@
+{
+  "name": "transfer-list",
+  "matches": [],
+  "parity": null,
+  "reason": "no page compares it with this yet, so it is not measured",
+  "notes": "A transfer list of two sides, each a list of checkboxes or, with columns, a table, paged with pagesize. Change its blocks to add a search field or other move buttons."
+}

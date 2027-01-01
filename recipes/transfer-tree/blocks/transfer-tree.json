@@ -1,0 +1,252 @@
+{
+  "name": "transfer-tree",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A transfer list whose first side is a tree: ticking rows in the tree puts them on the second side, and each one there has a button that takes it back. A ticked branch is one row for all in it. It raises change with the ticked values.",
+  "aliases": [
+    "tree-transfer"
+  ],
+  "props": {
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "values": {}
+            }
+          }
+        },
+        "required": [
+          "label"
+        ]
+      },
+      "description": "The rows, nested, each with a label, a value and its own items."
+    }
+  },
+  "text": {
+    "fromlabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Names the tree, such as \"Available\"."
+    },
+    "tolabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Names the second side, such as \"Chosen\"."
+    },
+    "removelabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a button says before its row's words, such as \"Remove\"."
+    },
+    "removed": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Said when a row is taken back, before its words, such as \"Removed\"."
+    },
+    "none": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Shown while nothing is chosen."
+    }
+  },
+  "print": "hidden",
+  "events": {
+    "change": {
+      "values": [
+        "string"
+      ]
+    }
+  },
+  "local": {
+    "picked": {
+      "shape": [
+        {
+          "key": "string",
+          "label": "string"
+        }
+      ],
+      "start": [],
+      "purpose": "The ticked rows, each branch once."
+    },
+    "said": {
+      "shape": "string",
+      "start": "",
+      "purpose": "The spoken words after a row is taken back."
+    }
+  },
+  "composition": [
+    {
+      "columns": {
+        "min": "regular",
+        "gap": 4,
+        "children": [
+          {
+            "data-tree": {
+              "tick": true,
+              "items": "@props.items",
+              "ticked": {
+                "@local.picked": "values",
+                "field": "key"
+              },
+              "label": "@text.fromlabel",
+              "on tick": [
+                {
+                  "set": {
+                    "local.picked": "@event.picked"
+                  }
+                },
+                {
+                  "set": {
+                    "local.said": ""
+                  }
+                },
+                {
+                  "raise": {
+                    "change": {
+                      "values": "@event.values"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "stack": {
+              "gap": 2,
+              "children": [
+                {
+                  "text": {
+                    "weight": "semibold",
+                    "text": "@text.tolabel",
+                    "handle": "title"
+                  }
+                },
+                {
+                  "list": {
+                    "kind": "bare",
+                    "gap": 1,
+                    "labelledby": "@handle.title",
+                    "behaviours": [
+                      "remove-item"
+                    ],
+                    "on dropitem": [
+                      {
+                        "set": {
+                          "local.picked": {
+                            "@local.picked": "dropped",
+                            "keys": [
+                              "@event.key"
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "raise": {
+                          "change": {
+                            "values": {
+                              "@local.picked": "values",
+                              "field": "key"
+                            }
+                          }
+                        }
+                      }
+                    ],
+                    "children": [
+                      {
+                        "row": {
+                          "gap": 2,
+                          "align": "center",
+                          "spread": "apart",
+                          "each": "@local.picked",
+                          "as": "one",
+                          "key": "@one.key",
+                          "children": [
+                            {
+                              "text": {
+                                "text": "@one.label"
+                              }
+                            },
+                            {
+                              "button": {
+                                "iconframe": "padded",
+                                "icon": "close",
+                                "emphasis": "text",
+                                "density": "compact",
+                                "iconsize": "small",
+                                "label": {
+                                  "@text.removelabel": "join",
+                                  "with": "@one.label"
+                                },
+                                "on press": [
+                                  {
+                                    "set": {
+                                      "local.said": {
+                                        "@text.removed": "join",
+                                        "with": "@one.label"
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "set": {
+                                      "local.picked": {
+                                        "@local.picked": "dropped",
+                                        "keys": [
+                                          "@one.key"
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "raise": {
+                                      "change": {
+                                        "values": {
+                                          "@local.picked": "values",
+                                          "field": "key"
+                                        }
+                                      }
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "text": {
+                    "size": "small",
+                    "text": "@text.none",
+                    "when": {
+                      "@local.picked.length": "compare",
+                      "is": "below",
+                      "than": 1
+                    }
+                  }
+                },
+                {
+                  "announce": {
+                    "text": "@local.said"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

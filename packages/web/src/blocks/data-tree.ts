@@ -3,8 +3,9 @@ import { FIRST_ROWS, held as longRows, loadWindowed } from './windowed-load.ts';
 import type { Strip } from './windowed.ts';
 import { isSafeAddress } from '../address.ts';
 import { IrBlock, reflect } from './base.ts';
+import { extras, loadExtras } from './data-tree-extras-load.ts';
 import { asData, byValue, chainOf, columnsOf, listIn, move, parse, rowsOfData, shown, tickStates, toggleTick, type Shown, type Tick, type TreeNode } from './data-tree-model.ts';
-import { FIELD_CLASSES, fieldLook, markRequired, reaches, wireControl } from './field.ts';
+import { FIELD_BASE, FIELD_CLASSES, fieldLook, markRequired, reaches, wireControl } from './field.ts';
 import { drawIcon } from './icons.ts';
 import { nextId } from './ids.ts';
 import { focusedIn } from './root.ts';
@@ -27,6 +28,10 @@ function nameEnd(row: HTMLElement, box: HTMLElement): void {
  *
  * The slot `ends` takes any blocks, one for each row named in `endrows`, in order; each stands at the end of its row (0216).
  *
+ * With `rename`, F2 or a double press on a row changes its words in place. With `removelabel` on a field that takes several,
+ * each is a tag with a button that takes it away (0255). With `choosebranch` a press on a branch chooses it as it opens it,
+ * and `depth` is how many levels are shown.
+ *
  * In a field (`drop`) focus stays on the field and `aria-activedescendant` names the row the keys are on. It holds a
  * person's own choice, ticks, open rows and moves until the page gives new ones. It raises `select`, `tick`, `open` and
  * `move`. With no label nothing is drawn.
@@ -42,6 +47,7 @@ export class IrDataTree extends IrBlock {
   static readonly observedAttributes = [
     'label', 'items', 'data', 'longrows', 'layout', 'select', 'selected', 'tick', 'ticked', 'open', 'foldby', 'openon', 'move', 'lines', 'find', 'first', 'last',
     'drop', 'search', 'shows', 'endrows', 'name', 'required', 'readonly', 'disabled', 'reason', 'maxwidth', 'fullwidth', 'boxheight', 'density',
+    'choosebranch', 'depth', 'rename', 'renamelabel', 'removelabel', 'removed', 'expandicon', 'collapseicon',
     'branchicon', 'openicon', 'leaficon', 'aftericon', 'arrowicon', 'look', 'labelunseen', 'placeholder', 'clear', 'hint', 'moved', 'loading', 'none', 'outside',
   ] as const;
 
@@ -75,6 +81,10 @@ export class IrDataTree extends IrBlock {
   #up = false;
   /** What has been typed in the field to look rows up. */
   #typed = '';
+  /** The row whose words are being changed. */
+  #renaming = '';
+  /** The field's tags, by value. */
+  #tags = new Map<string, HTMLElement>();
   /** The row picked up to be moved by pressing another. */
   #carried = '';
   #heard = new Set<string>();
@@ -122,7 +132,7 @@ export class IrDataTree extends IrBlock {
   #read(): void {
     const data: unknown = this.data;
     const items: unknown = this.items;
-    const bounds = { first: this.#says('first'), last: this.#says('last'), outside: this.#says('outside') };
+    const bounds = { first: this.#says('first'), last: this.#says('last'), outside: this.#says('outside'), depth: Number(this.#says('depth')) || 0 };
     const key = JSON.stringify([bounds, typeof data === 'string' ? data : '', typeof items === 'string' ? items : '']);
     const source = [items, data, key];
     if (source.some((one, index) => one !== this.#source[index])) {
@@ -181,6 +191,8 @@ export class IrDataTree extends IrBlock {
     // What a server left in it was never announced here.
     if (status.childElementCount > 0) status.replaceChildren();
     this.#takeEnds();
+    // The code for renaming and tags is here before either is first asked of it.
+    if ((this.#is('rename') || this.#says('removelabel') !== '') && extras.held === undefined) loadExtras(() => (this.isConnected ? this.redraw() : undefined));
     const parts: HTMLElement[] = [name];
     if (drop) parts.push(this.#field(name.id, tree.id));
     const panel = this.#part('panel', 'div');
@@ -197,7 +209,7 @@ export class IrDataTree extends IrBlock {
     this.fillWith(holder, drop ? [parts.pop()!, panel] : [panel]);
     parts.push(holder);
     const hint = this.#says('hint');
-    if (this.#is('move') && hint !== '') {
+    if ((this.#is('move') || this.#is('rename')) && hint !== '') {
       const note = this.#part('hint', 'span');
       note.id = `${this.#id}-hint`;
       note.className = 'ir:sr-only';
@@ -228,14 +240,19 @@ export class IrDataTree extends IrBlock {
     const density = this.scaleStep('density', '');
     control.className = `${FIELD_CLASSES} ir:flex ir:flex-wrap ir:items-center ir:gap-ir-1 ir:text-start ir:cursor-pointer ${density === '' ? '' : `ir-density-${density}`}`;
     const text = this.#words();
+    // Tags with a button each need a box round the field: a button cannot stand inside the one that opens the tree.
+    const words_ = this.#says('removelabel');
+    const held = words_ !== '' && (this.#is('tick') || this.#says('select') === 'many') ? extras.held : undefined;
+    const box = held === undefined ? undefined : this.#part('tags', 'span');
     const placeholder = this.#says('placeholder');
     if (control instanceof HTMLInputElement) {
       control.type = 'text';
       control.autocomplete = 'off';
       control.setAttribute('aria-autocomplete', 'list');
-      const value = this.#up ? this.#typed : text.join(', ');
+      const said = box === undefined ? text.join(', ') : '';
+      const value = this.#up ? this.#typed : said;
       if (control.value !== value) control.value = value;
-      control.placeholder = this.#up ? text.join(', ') || placeholder : placeholder;
+      control.placeholder = this.#up ? said || placeholder : box !== undefined && text.length > 0 ? '' : placeholder;
       control.readOnly = this.#is('readonly') || this.#is('disabled');
     } else {
       control.type = 'button';
@@ -247,6 +264,13 @@ export class IrDataTree extends IrBlock {
         if (index > 0) chip.dataset['irNext'] = '';
         return chip;
       });
+      // With tags beside it, the button still says what it holds.
+      if (box !== undefined && text.length > 0) {
+        const all = document.createElement('span');
+        all.className = 'ir:sr-only';
+        all.textContent = text.join(', ');
+        words.splice(0, words.length, all);
+      }
       const arrow = drawIcon(this.#says('arrowicon') || 'down');
       arrow.classList.add('ir:ms-auto');
       this.fillWith(control, [...words, arrow]);
@@ -261,6 +285,10 @@ export class IrDataTree extends IrBlock {
     this.pass(control, 'aria-readonly', this.#is('readonly') ? 'true' : null);
     const field = this.#says('name');
     if (field !== '') wireControl(control, field);
+    control.toggleAttribute('data-ir-framed', box !== undefined);
+    if (box !== undefined) {
+      control.className = 'ir:flex ir:flex-1 ir:items-center ir:gap-ir-1 ir:min-w-24 ir:min-h-ir-tap ir:border-0 ir:bg-transparent ir:p-0 ir:outline-hidden ir:text-start ir:cursor-pointer ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink';
+    }
     const parts: HTMLElement[] = [control];
     const clear = this.#says('clear');
     // Always there when the tree can be cleared, so showing it never moves the field and loses its focus.
@@ -280,7 +308,19 @@ export class IrDataTree extends IrBlock {
       sent.value = (this.#is('tick') ? this.#ticked : this.#selected).join(',');
       parts.push(sent);
     }
-    this.fillWith(row, parts);
+    if (box === undefined) this.fillWith(row, parts);
+    else {
+      box.className = `${FIELD_BASE} ir:flex ir:flex-1 ir:flex-wrap ir:items-center ir:gap-ir-1 ir:py-ir-1 ${density === '' ? '' : `ir-density-${density}`}`;
+      box.setAttribute('data-ir-field-box', '');
+      const off = this.#is('readonly') || this.#is('disabled');
+      const chosen = this.#is('tick') ? this.#tops() : this.#selected.flatMap(value => this.#all.get(value) ?? []);
+      const words = this.#words();
+      const chips = held!.tags(box, chosen.map((node, index) => ({ value: node.value, label: words[index]! })), words_, this.#id, this.#tags);
+      for (const chip of chips) (chip.lastElementChild as HTMLElement).hidden = off;
+      // Only what is out of place moves, so the control keeps the keys.
+      this.#place(box, [...chips, control, ...(parts.length > 1 && parts[1]!.localName === 'button' ? [parts[1]!] : [])]);
+      this.#place(row, [box, ...parts.filter(one => one.localName === 'input' && (one as HTMLInputElement).type === 'hidden')]);
+    }
     return row;
   }
 
@@ -334,7 +374,8 @@ export class IrDataTree extends IrBlock {
       for (const row of tree.querySelectorAll<HTMLElement>('[role="treeitem"][data-value]')) this.#rows.set(row.dataset['value'] ?? '', row);
     }
     const drawnGroups = columns && this.#groups.length === 0 ? [...tree.children].filter(child => child.getAttribute('role') === 'group') : [];
-    const made = (mounted === undefined ? flat : mounted.map(index => flat[index]!)).map(one => this.#keep(this.#row(one, states)));
+    // A row being renamed is left as it is, so its box keeps the keys and what is typed.
+    const made = (mounted === undefined ? flat : mounted.map(index => flat[index]!)).map(one => (one.node.value === this.#renaming && this.#rows.get(one.node.value)) || this.#keep(this.#row(one, states)));
     this.#placeEnds(made);
     this.#rows = new Map(made.map(row => [row.dataset['value'] ?? '', row]));
     if (columns) {
@@ -523,7 +564,7 @@ export class IrDataTree extends IrBlock {
         row.append(guide);
       }
       // Before the box: the arrow, turned down when open.
-      const arrow = mark('arrow', branch ? drawIcon(open ? 'down' : 'next') : undefined);
+      const arrow = mark('arrow', branch ? this.#arrow(open) : undefined);
       row.append(arrow);
     }
     if (states !== undefined) row.append(mark('box'));
@@ -560,7 +601,7 @@ export class IrDataTree extends IrBlock {
       named.push(why);
     }
     if (columns && branch) {
-      const arrow = mark('arrow', drawIcon('next'));
+      const arrow = mark('arrow', this.#arrow(false));
       arrow.classList.add('ir:ms-auto');
       row.append(arrow);
     }
@@ -573,11 +614,57 @@ export class IrDataTree extends IrBlock {
       row.draggable = !this.#is('readonly');
       if (this.#says('hint') !== '') row.setAttribute('aria-describedby', `${this.#id}-hint`);
     }
+    if (this.#is('rename') && !drop && !node.off && !link && this.#says('hint') !== '') row.setAttribute('aria-describedby', `${this.#id}-hint`);
     if (ended) {
       named.forEach((part, at) => (part.id = `${row.id}-name${at}`));
       row.setAttribute('aria-labelledby', named.map(part => part.id).join(' '));
     }
     return row;
+  }
+
+  /** The mark of a folded or open branch: the brand's, or the one the use names. */
+  #arrow(open: boolean): HTMLElement {
+    return drawIcon(this.#says(open ? 'collapseicon' : 'expandicon') || (open ? 'down' : 'next'));
+  }
+
+  /** Changes a row's words in place (0255). */
+  #rename(node: TreeNode): void {
+    const row = this.#rowOf(node.value);
+    if (!this.#is('rename') || this.#is('drop') || this.#is('readonly') || this.#is('disabled') || node.off || this.#renaming !== '' || row === undefined || row.localName === 'a') return;
+    const words = row.querySelector(':scope > span.ir\\:wrap-anywhere:not([data-at])');
+    if (words === null || extras.held === undefined) return;
+    this.#renaming = node.value;
+    const dragged = row.draggable;
+    row.draggable = false;
+    extras.held.rename(words, node.label, this.#says('renamelabel'), (label, byKey) => {
+      this.#renaming = '';
+      row.draggable = dragged;
+      const changed = label !== null && label !== '' && label !== node.label;
+      if (changed) {
+        // Its value is kept with it, so a row told apart by its words stays the same row.
+        node.label = label;
+        node.raw = { ...node.raw, value: node.value, label };
+      }
+      // The box goes, and the row is drawn again.
+      row.querySelector(':scope > input')?.remove();
+      this.#rows.delete(node.value);
+      this.#draw();
+      if (byKey) this.#rowOf(node.value)?.focus();
+      if (changed) this.raise('rename', { value: node.value, label, items: asData(this.#roots) });
+    });
+  }
+
+  /** Takes a tag of the field away (0255), and puts the keys on the next one, the one before, or the field. */
+  #untag(value: string): void {
+    const node = this.#all.get(value);
+    if (node === undefined || this.#is('readonly') || this.#is('disabled')) return;
+    const at = [...this.#tags.keys()].indexOf(value);
+    if (this.#is('tick')) this.#tick(node);
+    else this.#choose(node);
+    const left = [...(this.#parts.get('tags')?.querySelectorAll<HTMLElement>('[data-ir-untag]') ?? [])];
+    (left[Math.min(Math.max(at, 0), left.length - 1)] ?? this.#parts.get('control'))?.focus();
+    const status = this.#parts.get('said');
+    if (status !== undefined && this.#says('removed') !== '') status.textContent = `${this.#says('removed')} ${node.label}`;
   }
 
   #word(): string {
@@ -609,7 +696,8 @@ export class IrDataTree extends IrBlock {
     if (node.off || this.#is('readonly')) return;
     this.#ticked = toggleTick(this.#roots, new Set(this.#ticked), node);
     this.#redrawn();
-    this.raise('tick', { value: node.value, values: [...this.#ticked], picked: this.#tops().map(one => ({ key: one.value, label: one.label })) });
+    const tops = this.#tops();
+    this.raise('tick', { value: node.value, values: [...this.#ticked], picked: tops.map(one => ({ key: one.value, label: one.label })), path: this.#path(node), paths: tops.map(one => this.#path(one)) });
   }
 
   #choose(node: TreeNode): void {
@@ -618,7 +706,13 @@ export class IrDataTree extends IrBlock {
     if (select === 'many') this.#selected = this.#selected.includes(node.value) ? this.#selected.filter(one => one !== node.value) : [...this.#selected, node.value];
     else if (select === 'one') this.#selected = [node.value];
     this.#redrawn();
-    this.raise('select', { value: node.value, values: select === '' ? [node.value] : [...this.#selected] });
+    const values = select === '' ? [node.value] : [...this.#selected];
+    this.raise('select', { value: node.value, values, path: this.#path(node), paths: values.map(value => this.#path(this.#all.get(value))) });
+  }
+
+  /** The values from the top row down to one. */
+  #path(node: TreeNode | undefined): string[] {
+    return chainOf(node).map(one => one.value);
   }
 
   /** What a press or Enter does with a row. A link goes by itself. */
@@ -629,13 +723,14 @@ export class IrDataTree extends IrBlock {
     const columns = this.#says('layout') === 'columns';
     const isOpen = columns ? chainOf(this.#all.get(this.#column)).includes(node) : this.#open.has(node.value);
     if (this.#is('tick')) {
-      if (branch) this.#unfold(node, columns || !isOpen);
+      // By the arrow alone, a press on a branch's words ticks it and folds nothing.
+      if (branch && this.#says('foldby') !== 'arrow') this.#unfold(node, columns || !isOpen);
       else this.#tick(node);
       return this.#draw();
     }
     const select = this.#says('select') || (this.#is('drop') ? 'one' : '');
     // By the arrow alone, a press on a branch's words chooses it and folds nothing.
-    const chooses = !branch || this.#says('foldby') === 'arrow' || (!this.#is('drop') && select === 'one');
+    const chooses = !branch || this.#is('choosebranch') || this.#says('foldby') === 'arrow' || (!this.#is('drop') && select === 'one');
     if (branch && this.#says('foldby') !== 'arrow') this.#unfold(node, columns || !isOpen);
     if (chooses) {
       this.#choose(node);
@@ -751,6 +846,8 @@ export class IrDataTree extends IrBlock {
       // A link is not pressed by Space by itself, and its press does the rest.
       else if (!drop && node.href !== '' && !node.off) this.#rowOf(node.value)?.click();
       else this.#act(node);
+    } else if (key === 'F2' && this.#is('rename') && !drop) {
+      this.#rename(node);
     } else if (key === 'Escape' && this.#carried !== '') {
       this.#carried = '';
       this.#draw();
@@ -782,13 +879,15 @@ export class IrDataTree extends IrBlock {
 
   #onClick = (event: MouseEvent): void => {
     const target = event.target as Element;
+    const untag = target.closest<HTMLElement>('[data-ir-untag]');
+    if (untag !== null && this.contains(untag)) return this.#untag(untag.dataset['irUntag']!);
     if (this.#is('drop')) {
       if (this.#parts.get('clear')?.contains(target)) {
         this.#selected = [];
         this.#ticked = [];
         this.redraw();
         this.#parts.get('control')?.focus();
-        this.raise(this.#is('tick') ? 'tick' : 'select', { value: '', values: [] });
+        this.raise(this.#is('tick') ? 'tick' : 'select', { value: '', values: [], path: [], paths: [] });
         return;
       }
       if (this.#parts.get('control')?.contains(target)) return this.#show(this.#is('search') ? true : !this.#up);
@@ -806,10 +905,12 @@ export class IrDataTree extends IrBlock {
       this.#active = node.value;
       return this.#draw();
     }
-    if (at === 'arrow' && this.#says('layout') !== 'columns') {
+    // In columns the arrow opens by itself only where a press on the words folds nothing.
+    const columns = this.#says('layout') === 'columns';
+    if (at === 'arrow' && (!columns || this.#says('foldby') === 'arrow')) {
       event.preventDefault();
       this.#active = node.value;
-      if (!node.off) this.#unfold(node, !this.#open.has(node.value));
+      if (!node.off) this.#unfold(node, columns || !this.#open.has(node.value));
       return this.#draw();
     }
     if (at === 'box') {
@@ -836,6 +937,12 @@ export class IrDataTree extends IrBlock {
     };
     add('keydown', 'keydown', this.#onKey);
     add('click', 'click', this.#onClick);
+    if (this.#is('rename')) {
+      add('dblclick', 'dblclick', event => {
+        const node = this.#nodeAt(event.target);
+        if (node !== undefined && (event.target as Element).closest('[data-at], [data-ir-end]') === null) this.#rename(node);
+      });
+    }
     add('focusin', 'focusin', event => {
       const node = this.#nodeAt(event.target);
       if (node === undefined || this.#is('drop') || node.value === this.#active) return;

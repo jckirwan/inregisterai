@@ -3,7 +3,8 @@
 /** One row, and what is in it. */
 export interface TreeNode {
   readonly value: string;
-  readonly label: string;
+  /** A person may rename a row. */
+  label: string;
   readonly detail: string;
   readonly tone: string;
   readonly href: string;
@@ -12,8 +13,10 @@ export interface TreeNode {
   off: boolean;
   /** Has rows the page has not given yet. */
   readonly more: boolean;
-  /** As it was given, so a moved tree is handed back with all its fields. */
-  readonly raw: Readonly<Record<string, unknown>>;
+  /** As it was given, so a moved or renamed tree is handed back with all its fields. */
+  raw: Readonly<Record<string, unknown>>;
+  /** Its rows are below the levels shown. */
+  readonly cut?: boolean;
   children: TreeNode[];
   parent: TreeNode | undefined;
 }
@@ -23,6 +26,8 @@ export interface Bounds {
   readonly last: string;
   /** Why a row outside the bounds cannot be used. */
   readonly outside: string;
+  /** How many levels are shown; 0 for all of them. */
+  readonly depth?: number;
 }
 
 const NO_BOUNDS: Bounds = { first: '', last: '', outside: '' };
@@ -52,6 +57,7 @@ export function parse(items: unknown, bounds: Bounds = NO_BOUNDS, parent?: TreeN
     const raw = one as Record<string, unknown>;
     const label = said(raw['label']);
     const at = said(raw['at']);
+    const cut = (bounds.depth ?? 0) > 0 && depth + 1 >= bounds.depth!;
     const outside = at !== '' && ((bounds.first !== '' && at < bounds.first) || (bounds.last !== '' && at > bounds.last));
     const node: TreeNode = {
       value: said(raw['value']) || (parent === undefined ? label : `${parent.value}/${label}`),
@@ -61,12 +67,13 @@ export function parse(items: unknown, bounds: Bounds = NO_BOUNDS, parent?: TreeN
       href: said(raw['href']),
       reason: said(raw['reason']) || (outside ? bounds.outside : ''),
       off: raw['disabled'] === true || outside,
-      more: raw['more'] === true,
+      more: raw['more'] === true && !cut,
+      cut,
       raw,
       children: [],
       parent,
     };
-    node.children = parse(raw['items'], bounds, node, depth + 1);
+    node.children = cut ? [] : parse(raw['items'], bounds, node, depth + 1);
     // A row whose every row is outside the bounds has nothing to open it for.
     if (!node.off && node.children.length > 0 && bounds.outside !== '' && node.children.every(child => child.off && child.reason === bounds.outside)) node.off = true;
     out.push(node);
@@ -178,7 +185,8 @@ export function move(roots: TreeNode[], node: TreeNode, parent: TreeNode | undef
 
 /** The tree as data again, in the order it now stands. */
 export function asData(nodes: readonly TreeNode[]): Record<string, unknown>[] {
-  return nodes.map(node => (node.children.length > 0 || 'items' in node.raw ? { ...node.raw, items: asData(node.children) } : { ...node.raw }));
+  // Rows below the levels shown go back as they came.
+  return nodes.map(node => (!node.cut && (node.children.length > 0 || 'items' in node.raw) ? { ...node.raw, items: asData(node.children) } : { ...node.raw }));
 }
 
 /** One row as it is shown: how deep, its place among its siblings, and which levels above it go on below. */
