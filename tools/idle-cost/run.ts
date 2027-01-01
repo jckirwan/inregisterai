@@ -65,6 +65,29 @@ async function counted(session: CDPSession): Promise<Idle> {
   return { styleRecalcs: of('RecalcStyleCount'), layouts: of('LayoutCount'), scriptMs: of('ScriptDuration') * 1_000 };
 }
 
+/**
+ * Waits for a stretch as long as the one measured in which no slow loop starts over. The browser works out styles each time a loop
+ * does, so a page with many slow loops was over its budget or not by the moment it was looked at. Only loops longer than the
+ * stretch are waited for: they start over rarely on purpose (issue 423). A shorter one starts over in any stretch, and is counted.
+ */
+async function betweenSlowLoops(page: Page, stretch: number): Promise<void> {
+  const next = (): Promise<number> =>
+    page.evaluate(stretch => {
+      const starts = document.getAnimations().flatMap(one => {
+        const { duration, delay = 0, iterations } = one.effect?.getTiming() ?? {};
+        if (one.playState !== 'running' || iterations !== Infinity || typeof duration !== 'number' || duration <= stretch || typeof one.currentTime !== 'number') return [];
+        const into = one.currentTime - delay;
+        return [into < 0 ? -into : duration - (into % duration)];
+      });
+      return Math.max(0, ...starts.filter(left => left < stretch));
+    }, stretch);
+  const until = performance.now() + WAIT;
+  for (let left = await next(); left > 0; left = await next()) {
+    if (performance.now() > until) throw new Error('The slow loops of this page leave no stretch to measure in: some start over at any moment.');
+    await page.waitForTimeout(left + 100);
+  }
+}
+
 /** Loads a route, waits for it to come to rest, then counts what it does untouched. */
 async function measure(browser: Browser, address: string, moving: readonly string[], paused: readonly string[], busy: boolean): Promise<{ idle: Idle; failures: string[] }> {
   const context = await browser.newContext({ viewport: VIEWPORT, reducedMotion: 'no-preference' });
@@ -102,6 +125,8 @@ async function measure(browser: Browser, address: string, moving: readonly strin
     if (gone.length > 0) failures.push(`leftBusy names ${gone.join(', ')}, which is not running here: take it out of budgets.json`);
     const session = await context.newCDPSession(page);
     await session.send('Performance.enable');
+    // With room for the time it takes to ask.
+    await betweenSlowLoops(page, budgets.idleSeconds * 1_000 + 300);
     const before = await counted(session);
     await page.waitForTimeout(budgets.idleSeconds * 1_000);
     const after = await counted(session);
