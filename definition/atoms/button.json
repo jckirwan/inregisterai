@@ -206,6 +206,11 @@
     { "if": "inheritink", "refuses": "tone", "why": "Both set the colour of the words." },
     { "if": "inheritink", "refuses": "icontone", "why": "Both set the colour of the icon." },
     { "if": "inheritink", "refuses": "wash", "why": "A wash is a fill with words of its own." },
+    {
+      "if": "inheritink",
+      "refuses": "ownlook",
+      "why": "Both say whose colour the words take: the words round them, or the brand's own button."
+    },
     { "if": "resets", "refuses": "submits", "why": "One sends the form and the other empties it." },
     {
       "if": "description",

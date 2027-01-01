@@ -490,6 +490,7 @@ Starts an action when pressed. A search button with a key hint is a card with ma
 - `inheritink` cannot go with `tone`. Both set the colour of the words.
 - `inheritink` cannot go with `icontone`. Both set the colour of the icon.
 - `inheritink` cannot go with `wash`. A wash is a fill with words of its own.
+- `inheritink` cannot go with `ownlook`. Both say whose colour the words take: the words round them, or the brand's own button.
 - `resets` cannot go with `submits`. One sends the form and the other empties it.
 - `description` cannot go with `iconalone`. A button drawn as its icon alone, or named by a field, has no second line.
 - `description` cannot go with `iconframe`. A button drawn as its icon alone, or named by a field, has no second line.

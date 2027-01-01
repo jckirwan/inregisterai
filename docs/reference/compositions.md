@@ -3568,8 +3568,8 @@ A row of tabs that chooses one panel to show out of several. Give it its tabs, e
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
 - `barside` cannot go with `look: pill` or `look: track` or `look: cards` or `look: steps`. Only the underline look has a bar and a rail to move.
-- `barthickness` cannot go with `look: pill` or `look: track`. Only the underline look has a bar under the chosen tab.
-- `railthickness` cannot go with `look: pill` or `look: track`. Only the underline look has a rail under the tabs.
+- `barthickness` cannot go with `look: pill` or `look: track` or `look: cards` or `look: steps`. Only the underline look has a bar under the chosen tab.
+- `railthickness` cannot go with `look: pill` or `look: track` or `look: cards` or `look: steps`. Only the underline look has a rail under the tabs.
 - `density` cannot go with `tap`. Both set the least height of the same control, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall the control is drawn.
 - `numbertone` needs `labels: numbered`. The number tone colours the numbers before the tabs' words, and only numbered tabs show numbers.
 - `numbergap` needs `labels: numbered`. The number gap is the room after each tab's number, and only numbered tabs show numbers.

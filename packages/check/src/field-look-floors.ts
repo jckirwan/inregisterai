@@ -3,7 +3,8 @@ import type { CompositionNode, Definition, Floor } from '@inregister/definition'
 import { problemList, warning } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { leastPixels } from './scales.ts';
-import { allCards } from './walk.ts';
+import { allCards, usesByBlock } from './walk.ts';
+import type { Use } from './walk.ts';
 
 /**
  * A field drawn in a look of its own (its `look` setting) is held to the floors a field is held to. Filled takes the brand's
@@ -49,15 +50,17 @@ function given(definition: Definition, node: CompositionNode, setting: string): 
 /**
  * The looks a use may draw. One handed through from a composition's own setting (0235) is what the uses of that composition
  * write there, so a composition that only can take a look asks nothing of a brand. One from any other value may be any of them.
+ * Each composition's setting is followed once for all fields (`seen`): its looks are then already among those asked.
  */
-function looksAsked(definition: Definition, node: CompositionNode, card: string, setting: string, seen: ReadonlySet<string>): readonly unknown[] {
+function looksAsked(definition: Definition, uses: ReadonlyMap<string, readonly Use[]>, node: CompositionNode, card: string, setting: string, seen: Set<string>): readonly unknown[] {
   return given(definition, node, setting).flatMap(look => {
     if (!isBind(look)) return [look];
     const own = look.via === undefined && look.as === undefined && look.$bind.startsWith('props.') ? look.$bind.slice('props.'.length) : undefined;
     if (own === undefined || own.includes('.')) return Object.keys(SURFACES);
     const key = `${card}.${own}`;
     if (seen.has(key)) return [];
-    return [...nodesOf(definition)].filter(use => use.node.use === card).flatMap(use => looksAsked(definition, use.node, use.card, own, new Set([...seen, key])));
+    seen.add(key);
+    return (uses.get(card) ?? []).flatMap(use => looksAsked(definition, uses, use.node, use.card.name, own, seen));
   });
 }
 
@@ -66,8 +69,10 @@ const pairOf = ({ why: _why, ...asks }: Floor): string => JSON.stringify(Object.
 
 export function fieldLookFloors(definition: Definition): readonly Floor[] {
   const asked = new Set<string>();
+  const uses = usesByBlock(definition);
+  const seen = new Set<string>();
   for (const { node, card } of fieldsUsed(definition)) {
-    for (const one of looksAsked(definition, node, card, 'look', new Set())) {
+    for (const one of looksAsked(definition, uses, node, card, 'look', seen)) {
       const surface = typeof one === 'string' && Object.hasOwn(SURFACES, one) ? SURFACES[one] : undefined;
       if (surface !== undefined) asked.add(surface);
     }
