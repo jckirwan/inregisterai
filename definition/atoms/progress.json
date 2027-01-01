@@ -89,6 +89,7 @@
     },
     "valuewords": {
       "shape": "plain",
+      "blanks": ["value", "max"],
       "required": false,
       "purpose": "What a screen reader says for the value, with {value} and {max} where the figures go, such as \"{value} of {max} files\"."
     },

@@ -128,7 +128,7 @@ function checkNodeText(visit: Visit, out: Problem[]): void {
       const fix = linkWord ? IMAGE_LINK_FIX : names.length > 0 ? `"${used.name}" has ${quoteList(names)}.` : `"${used.name}" shows no text. Remove this.`;
       out.push(error('IR202', `"${card.name}" gives "${used.name}" text for "${slot}", which it does not have.`, at, fix));
     }
-    checkTextValue(visit, value, at, out);
+    checkTextValue(visit, value, at, out, ownValue(slots, slot)?.blanks);
   }
   // A read of words on a behaviour takes a shared word, as a text slot does (#227): it must exist in every language.
   for (const [index, use] of (node.behaviours ?? []).entries()) {
@@ -170,9 +170,9 @@ function checkSpokenName(visit: Visit, given: Readonly<Record<string, unknown>>,
   }
 }
 
-function checkTextValue(visit: Visit, value: unknown, at: string, out: Problem[]): void {
+function checkTextValue(visit: Visit, value: unknown, at: string, out: Problem[], own?: readonly string[]): void {
   if (isWordRef(value)) {
-    checkWordRef(visit, value, at, out);
+    checkWordRef(visit, value, at, out, own);
     return;
   }
   if (isBind(value)) {
@@ -231,7 +231,8 @@ function keysFor(visit: Visit, ref: WordRef, at: string, out: Problem[]): string
   return shape.enum.map(value => `${ref.$word}.${String(value)}`);
 }
 
-function checkWordRef(visit: Visit, ref: WordRef, at: string, out: Problem[]): void {
+/** `own` are the blanks the block fills itself: the word may hold them, and the page does not. */
+function checkWordRef(visit: Visit, ref: WordRef, at: string, out: Problem[], own: readonly string[] = []): void {
   const { definition, card } = visit;
   const language = definition.manifest.defaultLanguage;
   const words = ownValue(definition.words, language) ?? {};
@@ -245,7 +246,7 @@ function checkWordRef(visit: Visit, ref: WordRef, at: string, out: Problem[]): v
     const fix = close.length > 0 ? `Use a word that exists. The closest are ${quoteList(close)}. Or add "${ref.$word}" to every words file.` : `Add "${ref.$word}" to every words file.`;
     out.push(error('IR204', `"${card.name}" uses a shared word called "${ref.$word}", which does not exist.`, at, fix));
   }
-  checkValues(visit, ref, keys.flatMap(key => blanksIn(ownValue(words, key))), missing.length === keys.length, at, out);
+  checkValues(visit, ref, keys.flatMap(key => blanksIn(ownValue(words, key))).filter(name => !own.includes(name) || Object.hasOwn(ref.values ?? {}, name)), missing.length === keys.length, at, out);
   checkFormPicker(ref, keys.filter(key => ownValue(words, key) !== undefined && typeof ownValue(words, key) !== 'string'), at, out);
 }
 
