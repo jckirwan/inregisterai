@@ -5169,6 +5169,28 @@ nav > ir-row > ir-link > .ir-nav-item:hover {
     transition: opacity var(--motion-quick) var(--motion-ease);
   }
 }
+/*
+ * A folded side bar open over the page as a sheet (0229): from the edge `fold-when-narrow` names, with the backdrop behind it.
+ * The block's own classes are important, so these are too.
+ */
+[data-ir-sheet] {
+  position: fixed !important;
+  inset-block: 0 !important;
+  inset-inline: 0 auto !important;
+  z-index: 30 !important;
+  overflow-y: auto !important;
+  width: min(var(--drawer-width), 85vw) !important;
+  max-width: none !important;
+  height: auto !important;
+  background: var(--color-overlay) !important;
+  box-shadow: 0 0 0 100vmax color-mix(in oklab, var(--dialog-backdrop) var(--dialog-backdrop-cover), transparent) !important;
+  @media (forced-colors: active) {
+    border: 1px solid CanvasText !important;
+  }
+}
+[data-ir-sheet='end'] {
+  inset-inline: auto 0 !important;
+}
 /* The plate or line slide-mark draws behind the chosen item. It sits under what the atom holds. */
 [data-ir-mark] {
   position: relative;

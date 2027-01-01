@@ -5,6 +5,7 @@
   "aliases": ["non-modal-dialog", "popover-dialog", "panel-role", "alert-dialog-role"],
   "targets": { "web": "../../packages/web/src/behaviours/dialog-role.ts" },
   "reads": {
+    "active": { "type": "boolean", "description": "Whether it is a dialog now. Left out, it always is." },
     "by": { "type": "handle", "press": true, "description": "The part that names the dialog, as @handle.name: the button that opens it." },
     "alert": {
       "type": "boolean",

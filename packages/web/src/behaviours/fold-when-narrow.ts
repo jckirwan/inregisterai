@@ -13,7 +13,7 @@ const CONTAINERS: readonly string[] = ['sm', 'md', 'lg', 'xl', '2xl'];
  *
  * `within` says what is measured:
  *
- * - `screen` (the default): the screen's width, in script. Each change of size raises `fold`.
+ * - `screen` (the default): the screen's width, in script. Each change of size raises `fold`, and so does a first draw that is narrow.
  * - `container` (0055): the width of the nearest size container around the atom, in CSS. The behaviour writes marks
  *   (`data-ir-fold` and `data-ir-open` on the atom, `data-ir-fold-toggle` on the button) and `styles.css` folds by them, so a
  *   page a server drew is folded before any script runs. It raises no `fold`, because script does not watch the width.
@@ -42,17 +42,22 @@ export const behaviour: Behaviour = {
       if (button === null) return false;
       return typeof getComputedStyle === 'function' ? getComputedStyle(button).display !== 'none' : true;
     };
+    /** Which side the open atom is laid over the page from, as a sheet (0229). Empty, it opens where it stands. */
+    let over = '';
     const applyScreen = (): void => {
       const now = query?.matches() === true;
       const button = toggle();
-      element.hidden = now && !open;
+      // With no button drawn there is no way to show it again, so it is not folded.
+      element.hidden = now && !open && button !== null;
       if (button !== null) button.hidden = !now;
+      setAttr(element, 'data-ir-sheet', now && open && over !== '' ? over : undefined);
       const inner = control();
       if (inner !== null) {
         setAttr(inner, 'aria-expanded', now ? String(open) : undefined);
         setAttr(inner, 'aria-controls', now && element.id !== '' ? element.id : undefined);
       }
-      if (folded !== undefined && folded !== now) context.raise('fold', { folded: now });
+      // Told on a change, and once when it is first drawn narrow, so a page can draw what only a narrow screen needs.
+      if ((folded ?? false) !== now) context.raise('fold', { folded: now });
       folded = now;
     };
     const applyContainer = (): void => {
@@ -81,6 +86,17 @@ export const behaviour: Behaviour = {
       context.raise('expand', { open: false });
       control()?.focus();
     };
+    /** A press beside the sheet, on its backdrop, puts it away. */
+    const onOutside = (event: Event): void => {
+      if (!open || !element.hasAttribute('data-ir-sheet')) return;
+      const button = toggle();
+      const path = event.composedPath();
+      // The backdrop is the atom's own shadow, so a press on it is told as one outside the atom's box.
+      const box = element.getBoundingClientRect();
+      const { clientX: x, clientY: y } = event as PointerEvent;
+      if ((button !== null && path.includes(button)) || (x >= box.left && x <= box.right && y >= box.top && y <= box.bottom)) return;
+      context.raise('expand', { open: false });
+    };
     const listen = (): void => {
       query?.stop();
       query = undefined;
@@ -101,10 +117,12 @@ export const behaviour: Behaviour = {
     const doc = element.ownerDocument;
     doc.addEventListener('press', onPress, true);
     doc.addEventListener('keydown', onKey);
+    doc.addEventListener('pointerdown', onOutside, true);
     let started = false;
     return {
       update(reads) {
         open = truth(reads['open']);
+        over = text(reads['over']);
         toggleId = reads['toggle'];
         const how = text(reads['within']) === 'container' ? 'container' : 'screen';
         const wanted = text(reads['below']);
@@ -122,8 +140,10 @@ export const behaviour: Behaviour = {
         query?.stop();
         query = undefined;
         started = false;
+        setAttr(element, 'data-ir-sheet', undefined);
         doc.removeEventListener('press', onPress, true);
         doc.removeEventListener('keydown', onKey);
+        doc.removeEventListener('pointerdown', onOutside, true);
         if (within === 'container') clear();
       },
     };

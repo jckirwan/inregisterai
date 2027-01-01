@@ -16,6 +16,11 @@ export const behaviour: Behaviour = {
     return {
       update(reads) {
         const control = context.control();
+        // Such as a side bar that is a dialog only while it is laid over the page as a sheet.
+        if (reads['active'] === false) {
+          for (const name of ['role', 'aria-labelledby', 'aria-describedby', 'tabindex']) setAttr(control, name, undefined);
+          return;
+        }
         setAttr(control, 'role', truth(reads['alert']) ? 'alertdialog' : 'dialog');
         setAttr(control, 'aria-labelledby', (partAt(element, reads['title']) ?? partAt(element, reads['by']))?.id);
         setAttr(control, 'aria-describedby', partAt(element, reads['describedby'])?.id);

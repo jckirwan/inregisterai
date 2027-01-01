@@ -7,6 +7,11 @@
   "reads": {
     "toggle": { "type": "handle", "press": true, "required": true, "description": "The button that shows the atom while it is folded, as @handle.name." },
     "open": { "type": "boolean", "required": true, "description": "Whether the folded atom is shown." },
+    "over": {
+      "type": "string",
+      "enum": ["start", "end"],
+      "description": "With it, the open folded atom is laid over the page as a sheet from that side, with the backdrop behind it, while what is measured is the screen. A press beside it or Escape puts it away. Give it dialog-role and trap-focus, and a button in it that closes it, so it is a dialog a person can leave."
+    },
     "within": {
       "type": "string",
       "enum": ["screen", "container"],
