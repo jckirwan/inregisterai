@@ -50,7 +50,7 @@ describe('what is not followed, and where the reading stops', () => {
   const beside = (root: string, card: string): readonly string[] => loadDefinition(root).codeBeside?.[card] ?? [];
 
   test("another atom's own code is checked as that atom's, and a file that is no card's code is still read", () => {
-    const root = site('other', ['dial', 'bars'], {
+    const root = site('other', ['own-knob', 'bars'], {
       'dial/web.ts': "import { round } from '../bars/web.ts';\nimport '../shared/list.ts';\n",
       'bars/web.ts': "document.createElement('ul');\n",
       'shared/list.ts': 'export const shared = 1;\n',
