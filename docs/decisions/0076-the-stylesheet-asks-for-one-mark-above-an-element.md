@@ -1,6 +1,6 @@
 # 0076. The atoms' stylesheet asks for one mark above an element, and a site may keep the reset off what another script draws
 
-**Status:** Accepted, 2026-12-23, with the merge of #363.
+**Status:** Accepted, 2026-12-23, with the merge of #363. Point 2 is changed by [0219](0219-a-rule-that-names-the-products-own-needs-no-mark.md).
 **Box:** Components: atoms (the shared stylesheet)
 
 Adds to [0045](0045-block-utilities-carry-the-ir-prefix.md) and the stylesheet of [0051](0051-several-parts-on-one-page.md). It keeps both: one stylesheet, scoped to the atoms, with the `ir:` prefix. Issues [#351](https://github.com/jckirwan/inregisterai/issues/351) and [#364](https://github.com/jckirwan/inregisterai/issues/364).
