@@ -5135,6 +5135,8 @@ nav > ir-row > ir-link > .ir-nav-item:hover {
   }
 }
 [data-ir-mark='line']::after {
+  /* Over the item, so a fill of its own, such as an open button's, does not hide it. */
+  z-index: 1;
   height: calc(var(--rule-width) * 2);
   border-radius: 0;
   translate: var(--ir-mark-x) calc(var(--ir-mark-y) + var(--ir-mark-h) - var(--rule-width) * 2);

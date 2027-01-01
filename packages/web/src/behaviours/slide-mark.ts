@@ -20,7 +20,8 @@ export const behaviour: Behaviour = {
         for (const item of context.items()) {
           const found = item.control.matches(mark) ? item.control : item.element.querySelector(mark);
           // A radio's input in a segment is not seen: the mark takes the place of the label round it.
-          if (found !== null) return found.localName === 'input' ? (found.closest('label') ?? found) : found;
+          // One in a panel that floats, or one not shown, such as the current page's link in a closed panel, is not marked.
+          if (found !== null && found.closest('[popover]') === control.closest('[popover]') && found.closest('[hidden]') === null) return found.localName === 'input' ? (found.closest('label') ?? found) : found;
         }
       }
       return null;
