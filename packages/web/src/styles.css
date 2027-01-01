@@ -716,7 +716,9 @@
   position: relative;
   display: block;
   box-sizing: border-box;
-  inline-size: min(100%, calc(var(--space-1) * 56));
+  /* A width of its own, not a share of its holder's: in a row or an aligned stack the holder is as wide as what is in it. */
+  inline-size: calc(var(--space-1) * 56);
+  max-inline-size: 100%;
   ir-dial[width] & {
     inline-size: 100%;
   }
@@ -5318,6 +5320,11 @@ ir-colour-area {
   cursor: pointer;
   touch-action: none;
   forced-color-adjust: none;
+}
+/* A square and a strip fill their holder, and are never nothing where the holder is as wide as what is in it. */
+[data-ir-area],
+[data-ir-strip] {
+  min-inline-size: calc(var(--space-1) * 40);
 }
 [data-ir-strip] > [role='slider'] {
   box-shadow: inset 0 0 0 var(--rule-width) var(--color-line-strong);

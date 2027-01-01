@@ -116,3 +116,21 @@ test('a colour chip has an alert only where it has words for a bad colour', asyn
   expect(await page.getByRole('alert').allTextContents()).toEqual(['Not a colour']);
   await page.close();
 });
+
+test('a ring, a square, a strip and a dial face keep their size in a row and in an aligned stack', async () => {
+  const beside = { use: 'text', text: { text: 'beside' } };
+  const row = (one: unknown) => ({ use: 'row', slots: { items: [one, beside] } });
+  const aligned = (one: unknown) => ({ use: 'stack', props: { align: 'center' }, slots: { items: [one] } });
+  const parts = [
+    { use: 'colour-area', props: { shape: 'ring', value: '#336699' }, text: { label: 'Hue' } },
+    { use: 'colour-area', props: { value: '#336699' }, text: { label: 'Shade' } },
+    { use: 'colour-area', props: { shape: 'strip', value: '#336699' }, text: { label: 'Strength' } },
+    { use: 'dial', props: { name: 'h', field: 'h', min: 1, max: 12, look: 'clock' }, text: { label: 'Hour' } },
+    { use: 'dial', props: { name: 'm', field: 'm', min: 1, max: 12, look: 'clock', width: 'full' }, text: { label: 'Minute' } },
+  ];
+  const page = await open(parts.flatMap(one => [row(one), aligned(one)]));
+  const widths = await page.locator('[data-ir-dial], [data-ir-area], [data-ir-strip]').evaluateAll(all => all.map(one => Math.round(one.getBoundingClientRect().width)));
+  expect(widths.length).toBe(10);
+  expect(widths.filter(width => width < 160)).toEqual([]);
+  await page.close();
+});
