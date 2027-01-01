@@ -1,8 +1,7 @@
 # 0219. A rule that names one of the product's own classes needs no mark
 
-**Status:** Proposed, 2027-01-01
+**Status:** Accepted, 2027-01-01
 **Box:** Components: atoms (the shared stylesheet)
-**Waits for:** the maintainer to accept or refuse it at the merge.
 
 Changes point 2 of [0076](0076-the-stylesheet-asks-for-one-mark-above-an-element.md). Its other points stay.
 
