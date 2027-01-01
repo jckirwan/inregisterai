@@ -14,7 +14,8 @@ const KINDS: Readonly<Record<string, Keyframe>> = {
 const PACES: Readonly<Record<string, readonly [string, number]>> = { quick: ['motion-quick', 1], steady: ['motion-steady', 1], slow: ['motion-steady', 2] };
 
 /**
- * `disclose`: a button that shows and hides one part. A press raises `expand` with the open value it asks for; the page sets
+ * `disclose`: a button that shows and hides one part. On a link, a press follows the link and nothing else, and `hover` and
+ * `onfocus` are always on, so the part opens as a preview that may hold things to press. A press raises `expand` with the open value it asks for; the page sets
  * `open`. It keeps `aria-expanded` and `aria-controls` on the button's control true, and `hidden` on the part. The part
  * fades in over the brand's `motion-steady`, and appears at once for a person who asked for less motion.
  *
@@ -102,8 +103,10 @@ export const behaviour: Behaviour = {
       context.raise('expand', { open: true });
     };
     let leaving: Animation | undefined;
+    const linked = (): boolean => context.control().localName === 'a';
     const onPress = (event: Event): void => {
-      if (event.target !== element) return;
+      // A press on a link follows it, and is not a press of this.
+      if (event.target !== element || linked()) return;
       still();
       // A press with the pointer on a button whose part a resting pointer opened keeps it open, as a press opens it.
       const keep = rested && open && pressedByPointer;
@@ -137,8 +140,8 @@ export const behaviour: Behaviour = {
         escape = truth(reads['escape']);
         const control = context.control();
         panel = partAt(element, reads['panel']);
-        const soft = truth(reads['hover']);
-        onfocus = truth(reads['onfocus']);
+        const soft = linked() || truth(reads['hover']);
+        onfocus = linked() || truth(reads['onfocus']);
         const next = soft ? panel : null;
         if (soft !== hover || next !== hovered) {
           hear(hover ? element : null, false);

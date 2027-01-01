@@ -241,7 +241,8 @@ export function resolveBind(path: string, scope: Scope): unknown {
       return rest.length === 1 && rest[0] !== undefined ? (ownValue(scope.slots, rest[0])?.nodes.length ?? 0) > 0 : undefined;
     case 'handle':
       // `handle.<name>` gives the id of the part with that handle (0053).
-      return rest.length === 1 && rest[0] !== undefined ? handleIdIn(scope, rest[0]) : undefined;
+      // An overlay the page placed the composition by is on the page under the page's handle, not the card's own.
+      return rest.length === 1 && rest[0] !== undefined ? overlayKeyIn(scope, rest[0]) : undefined;
     default:
       value = undefined;
   }

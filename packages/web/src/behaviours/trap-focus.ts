@@ -29,7 +29,8 @@ export const behaviour: Behaviour = {
     let on = false;
     let marked: HTMLElement[] = [];
     const onKey = (event: KeyboardEvent): void => {
-      if (!on || event.key !== 'Tab') return;
+      // A window that leaves the page usable holds nobody (0200), so Tab goes on out of it.
+      if (!on || event.key !== 'Tab' || context.control().hasAttribute('data-ir-modeless')) return;
       const inside = tabbable(context.control());
       const first = inside[0];
       const last = inside[inside.length - 1];

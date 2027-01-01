@@ -63,6 +63,10 @@
       "enum": ["start", "body", "footer", "window"],
       "description": "Where focus goes as it opens. Start is the first thing in it, the browser's own way. Body and footer are the first thing to press in that part, such as the first field, or the answer a person is most likely to give. Window is the window itself, so a screen reader starts at its title. The default is start."
     },
+    "outside?": {
+      "type": "boolean",
+      "description": "With false a press outside does not close it, such as a panel a person keeps open while using the page. Escape and its own buttons still do. The default is true."
+    },
     "modal?": {
       "type": "boolean",
       "description": "With false the page behind stays usable, and Escape anywhere closes it. Give backdrop none."
@@ -144,7 +148,12 @@
           {
             "dismiss": {
               "active": "@open.window",
-              "outside": { "@props.alert": "match", "to": true, "then": false, "else": true }
+              "outside": {
+                "@props.alert": "match",
+                "to": true,
+                "then": false,
+                "else": { "@props.outside": "or", "else": true }
+              }
             }
           },
           { "trap-focus": { "active": "@open.window" } }

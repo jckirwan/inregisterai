@@ -56,6 +56,10 @@
       "type": "string",
       "description": "The value of the choice the field starts with: its words go in the field while the field is empty, and the list opens at it. With one choice."
     },
+    "picked": {
+      "type": "string",
+      "description": "The value of the choice already picked, for a list whose field only searches: it is marked, the list opens at it, and the field stays empty. It raises named with the choice's words, for a button that shows them. With one choice."
+    },
     "sends": {
       "type": "string",
       "description": "With multiple, the name every chosen value is sent under with the field's form, one entry for each."
@@ -78,6 +82,10 @@
     }
   },
   "raises": {
+    "named": {
+      "value": "string",
+      "words": "string"
+    },
     "open": {
       "open": "boolean"
     },
