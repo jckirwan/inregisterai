@@ -3,7 +3,8 @@ import { checkPage, codes, WHOLE_CHECK_LIMIT } from './helpers.ts';
 
 setDefaultTimeout(WHOLE_CHECK_LIMIT);
 
-const field = (use: string, props: Readonly<Record<string, unknown>>, text: Readonly<Record<string, string>> = {}) => codes(checkPage([{ use, props: { name: 'f', field: 'f', ...props }, text: { label: 'F', ...text } as never }]));
+const word = { $word: 'plans.choose' };
+const field = (use: string, props: Readonly<Record<string, unknown>>, text: Readonly<Record<string, string>> = {}) => codes(checkPage([{ use, props: { name: 'f', field: 'f', ...props }, text: Object.fromEntries(['label', ...Object.keys(text)].map(name => [name, word])) as never }]));
 
 describe('a code in boxes (0193)', () => {
   const code = { boxes: true, maxlength: 6, autocomplete: 'one-time-code' };

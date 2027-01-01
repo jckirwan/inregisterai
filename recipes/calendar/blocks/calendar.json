@@ -12,7 +12,8 @@
     "month-picker",
     "quarter-picker",
     "year-picker",
-    "week-picker"
+    "week-picker",
+    "decade-picker"
   ],
   "props": {
     "pick?": {

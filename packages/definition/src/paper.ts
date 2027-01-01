@@ -105,6 +105,8 @@ export function printOverrides(definition: Pick<Definition, 'floors'>): Tokens {
     out[name] = 'var(--print-line)';
   }
   for (const name of [...data].sort()) out[name] = `var(--print-${name.slice(2)})`;
+  // A camera reads a code's dark on light, so its dark takes the body ink, not the lighter ink of an edge.
+  if (out['--qr-ink'] !== undefined) out['--qr-ink'] = 'var(--print-ink)';
   // Body text takes the print size, sized for the page rather than the screen.
   out['--text-body'] = 'var(--print-text-size)';
   return out;

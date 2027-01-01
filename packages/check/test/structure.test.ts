@@ -148,7 +148,7 @@ describe('shared list and structure', () => {
   });
 
   test('IR109 an event the block does not raise', () => {
-    expect(codes(checkPage([{ ...heading, on: { press: { action: 'session.choosePlan', args: { plan: 'pro' } } } }]))).toEqual(['IR109']);
+    expect(codes(checkPage([{ use: 'divider', on: { press: { action: 'session.choosePlan', args: { plan: 'pro' } } } }]))).toEqual(['IR109']);
   });
 
   test('IR110 an action that does not exist', () => {

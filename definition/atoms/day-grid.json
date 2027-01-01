@@ -3,15 +3,7 @@
   "level": "atom",
   "kind": "coded",
   "purpose": "The days of one month, or two, to pick one day, a week, a first and a last, or several. With unit it is a grid of months, quarters, years or decades instead. It is a part, not a whole control: it has no buttons to change the month, so use the calendar recipe, or date-range for a start and an end in a form. For one date in a form, use date-field.",
-  "aliases": [
-    "month-grid",
-    "month-view",
-    "month-picker",
-    "quarter-picker",
-    "year-picker",
-    "week-picker",
-    "decade-picker"
-  ],
+  "aliases": ["month-grid", "month-view"],
   "targets": { "web": "../../packages/web/src/blocks/day-grid.ts" },
   "control": "table",
   "remakes": ["months", "weeknumbers"],
@@ -98,8 +90,8 @@
       "description": "What a cell is and what is picked, day by default. A month is written 2026-12, a quarter 2026-Q4, a year 2026 and a decade by its first year, such as 2020."
     },
     "view?": {
-      "enum": ["day", "month", "quarter", "year", "decade"],
-      "description": "A level above unit, shown to move about by: a press goes down a level, picks nothing and raises view. Bind it to a value the heading button sets. Empty or equal to unit, the grid picks."
+      "type": "string",
+      "description": "A level above unit, shown to move about by: a press goes down a level, picks nothing and raises view. One of day, month, quarter, year and decade. Bind it to a value the heading button sets, from the view event. Empty or equal to unit, the grid picks."
     },
     "notes?": {
       "type": "array",

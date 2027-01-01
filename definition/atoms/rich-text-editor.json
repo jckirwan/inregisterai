@@ -3,7 +3,7 @@
   "level": "atom",
   "kind": "coded",
   "purpose": "A box for formatted text: paragraphs, headings, lists, quotations and code, with bold, emphasis, links and other marks. Its value is the structured value rich-text draws, never markup, and pasted or dropped content is taken as plain text. Put buttons with the format-text behaviour in a toolbar above it.",
-  "aliases": ["wysiwyg", "text-editor", "formatted-text-input", "editor"],
+  "aliases": ["wysiwyg", "text-editor", "formatted-text-input"],
   "distinctFrom": [
     { "name": "text-area", "reason": "text-area holds plain words. This holds words with structure and marks." },
     { "name": "rich-text", "reason": "rich-text draws a document. This is where a person writes one." }

@@ -11,14 +11,15 @@
     "resource-view",
     "time-grid",
     "agenda",
-    "timeline",
-    "month-view",
     "gantt",
     "all-day-row",
     "current-time-line",
     "resource-timeline"
   ],
   "targets": { "web": "../../packages/web/src/blocks/schedule.ts" },
+  "alsoMakes": {
+    "svg": "The lines that join a booking to the ones it waits for are drawn from where the bookings stand, which no icon of a set is."
+  },
   "control": "div",
   "drag": { "does": "move, lengthen and make events", "instead": "edit" },
   "props": {

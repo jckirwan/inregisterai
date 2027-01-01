@@ -51,7 +51,8 @@ describe('the one list of web registrations', () => {
     expect(calls).toEqual(coded);
     // The tooltip left the sample's own coded blocks for a composition (#226); close-button and icon-button became recipes over button (#291).
     // The plot and the schedule (0180, 0182).
-    expect(coded.length).toBe(79);
+    // The atoms of 0.25.0 (0199 to 0219).
+    expect(coded.length).toBe(87);
   });
 
   test('a block from outside the product is written the same way as one inside it', () => {
@@ -71,7 +72,7 @@ describe('asking the list a question', () => {
       kind: 'composition',
       targets: ['web'],
       aliases: ['modal', 'modal-dialog', 'popup'],
-      props: ['width', 'size', 'height', 'backdropblur', 'titlesize', 'titleleading', 'titleweight', 'titleface', 'titleunseen', 'titlecase', 'titletracking', 'titletone', 'padding', 'round', 'edge', 'scrolling', 'resettabs', 'stacking', 'footerbar', 'closetap', 'closeemphasis', 'closebutton', 'alert', 'firstfocus'],
+      props: ['width', 'size', 'height', 'backdropblur', 'backdrop', 'titlesize', 'titleleading', 'titleweight', 'titleface', 'titleunseen', 'titlecase', 'titletracking', 'titletone', 'padding', 'round', 'edge', 'scrolling', 'resettabs', 'stacking', 'footerbar', 'closetap', 'closeemphasis', 'closebutton', 'alert', 'firstfocus', 'modal', 'bare', 'giveway'],
       text: ['title', 'description', 'closelabel'],
       slots: ['body', 'footer', 'head'],
       events: [],

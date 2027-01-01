@@ -3,6 +3,7 @@
   "level": "page",
   "kind": "composition",
   "route": "/atoms-more",
+  "activates": ["atoms"],
   "purpose": "Shows the settings and looks of atoms that the atoms page has no room for.",
   "content": {
     "key": "atoms-more",
@@ -362,23 +363,9 @@
                                             },
                                             {
                                               "heading": {
-                                                "rank": 5,
-                                                "clamp": 1,
-                                                "text": "@content.w.thisSentenceIsLongEnough"
-                                              }
-                                            },
-                                            {
-                                              "heading": {
                                                 "rank": 6,
                                                 "gradient": true,
                                                 "text": "@content.w.aShortNoteAboutThe"
-                                              }
-                                            },
-                                            {
-                                              "heading": {
-                                                "rank": 4,
-                                                "truncate": true,
-                                                "text": "@content.w.thisSentenceIsLongEnough"
                                               }
                                             },
                                             {
@@ -813,9 +800,9 @@
                                                 "fullwidth": true,
                                                 "equal": true,
                                                 "children": [
-                                                  { "text": { "text": "@content.w.one" } },
-                                                  { "text": { "text": "@content.w.two" } },
-                                                  { "text": { "text": "@content.w.three" } }
+                                                  { "button": { "label": "@content.w.one" } },
+                                                  { "button": { "label": "@content.w.two" } },
+                                                  { "button": { "label": "@content.w.three" } }
                                                 ]
                                               }
                                             },
@@ -838,9 +825,9 @@
                                                 "thickness": "thick",
                                                 "overflow": "scroll",
                                                 "children": [
-                                                  { "text": { "text": "@content.w.one" } },
-                                                  { "text": { "text": "@content.w.two" } },
-                                                  { "text": { "text": "@content.w.three" } }
+                                                  { "button": { "label": "@content.w.one" } },
+                                                  { "button": { "label": "@content.w.two" } },
+                                                  { "button": { "label": "@content.w.three" } }
                                                 ]
                                               }
                                             },
@@ -1241,7 +1228,7 @@
                                             {
                                               "checkbox": {
                                                 "name": "am-mark",
-                                                "markicon": "favorite",
+                                                "markicon": "heart",
                                                 "iconsize": "large",
                                                 "checked": true,
                                                 "wordstone": "accent",
@@ -1379,7 +1366,7 @@
                                                     "radio": {
                                                       "name": "am-heart",
                                                       "value": "1",
-                                                      "markicon": "favorite",
+                                                      "markicon": "heart",
                                                       "upto": true,
                                                       "checked": false,
                                                       "label": "@content.w.one"
@@ -1389,7 +1376,7 @@
                                                     "radio": {
                                                       "name": "am-heart",
                                                       "value": "2",
-                                                      "markicon": "favorite",
+                                                      "markicon": "heart",
                                                       "upto": true,
                                                       "checked": true,
                                                       "label": "@content.w.two"
@@ -1399,7 +1386,7 @@
                                                     "radio": {
                                                       "name": "am-heart",
                                                       "value": "3",
-                                                      "markicon": "favorite",
+                                                      "markicon": "heart",
                                                       "upto": true,
                                                       "label": "@content.w.three"
                                                     }
@@ -1415,7 +1402,7 @@
                                                     "radio": {
                                                       "name": "am-half",
                                                       "value": "1",
-                                                      "markicon": "favorite",
+                                                      "markicon": "heart",
                                                       "markpart": "first",
                                                       "iconsize": "large",
                                                       "controlplace": "bottom",
@@ -1427,7 +1414,7 @@
                                                     "radio": {
                                                       "name": "am-half",
                                                       "value": "2",
-                                                      "markicon": "favorite",
+                                                      "markicon": "heart",
                                                       "markpart": "second",
                                                       "iconsize": "large",
                                                       "controlplace": "bottom",
@@ -1719,7 +1706,7 @@
                                             {
                                               "text-area": {
                                                 "name": "am-area3",
-                                                "signs": "@#",
+                                                "signs": "+@#",
                                                 "slotplace": "around",
                                                 "field": "am-area3",
                                                 "label": "@content.w.more",
@@ -1932,23 +1919,38 @@
                                             { "heading": { "rank": 3, "size": "small", "text": "@content.w.dayGrid" } },
                                             {
                                               "day-grid": {
-                                                "month": "2026-06",
+                                                "month": "@state.atoms.month",
                                                 "pick": "week",
                                                 "weekdaynames": "two",
                                                 "weeknumbers": true,
-                                                "weekheading": "@content.w.week"
+                                                "weekheading": "@content.w.week",
+                                                "on month": { "atoms.showMonth": { "month": "@event.month" } }
                                               }
                                             },
-                                            { "day-grid": { "month": "2026-06", "unit": "month", "fullwidth": true } },
-                                            { "day-grid": { "month": "2026-06", "view": "year" } },
                                             {
                                               "day-grid": {
-                                                "month": "2026-06",
+                                                "month": "@state.atoms.month",
+                                                "unit": "month",
+                                                "fullwidth": true,
+                                                "on month": { "atoms.showMonth": { "month": "@event.month" } }
+                                              }
+                                            },
+                                            {
+                                              "day-grid": {
+                                                "month": "@state.atoms.month",
+                                                "view": "year",
+                                                "on month": { "atoms.showMonth": { "month": "@event.month" } }
+                                              }
+                                            },
+                                            {
+                                              "day-grid": {
+                                                "month": "@state.atoms.month",
                                                 "pick": "range",
                                                 "promptunseen": true,
                                                 "notes": "@content.d.notes",
                                                 "startprompt": "@content.w.pickTheFirstDay",
-                                                "endprompt": "@content.w.pickTheLastDay"
+                                                "endprompt": "@content.w.pickTheLastDay",
+                                                "on month": { "atoms.showMonth": { "month": "@event.month" } }
                                               }
                                             }
                                           ]
@@ -2570,6 +2572,7 @@
                                                             "iconalone": true,
                                                             "emphasis": "text",
                                                             "disabled": true,
+                                                            "reason": "@content.w.notReadyYet",
                                                             "label": "@content.w.save"
                                                           }
                                                         }
@@ -3005,8 +3008,8 @@
                                                   { "icon": { "name": "star", "framed": true, "boxwidth": "md" } },
                                                   { "icon": { "name": "settings", "thickness": "thin" } },
                                                   { "icon": { "name": "settings", "thickness": "thick" } },
-                                                  { "icon": { "name": "arrow_forward", "turn": "quarter" } },
-                                                  { "icon": { "name": "refresh", "motion": "pulse" } }
+                                                  { "icon": { "name": "arrow-right", "turn": "quarter" } },
+                                                  { "icon": { "name": "refresh-cw", "motion": "pulse" } }
                                                 ]
                                               }
                                             }
@@ -4191,7 +4194,7 @@
                                                       {
                                                         "button": {
                                                           "emphasis": "text",
-                                                          "icon": "more_vert",
+                                                          "icon": "ellipsis-vertical",
                                                           "iconalone": true,
                                                           "label": "@content.w.more",
                                                           "reveal": "hover"
@@ -4342,8 +4345,8 @@
                                                 "move": true,
                                                 "foldby": "arrow",
                                                 "branchicon": "folder",
-                                                "leaficon": "description",
-                                                "arrowicon": "chevron_right",
+                                                "leaficon": "file",
+                                                "arrowicon": "chevron-right",
                                                 "label": "@content.w.moveRows",
                                                 "hint": "@content.w.altWithTheArrowsMoves",
                                                 "moved": "@content.w.moved"

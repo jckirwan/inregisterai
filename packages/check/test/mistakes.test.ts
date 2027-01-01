@@ -63,7 +63,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // An allowance with no reason allows nothing (0082).
   'small-words-with-no-reason.json': ['IR512', 'IR527'],
   // The page colour is no longer a colour the check can read, so IR506 warns once for each floor that sits on it.
-  'brand-value-with-css.json': [...Array(63).fill('IR506'), 'IR509', 'IR509', 'IR509', 'IR509', 'IR514'],
+  'brand-value-with-css.json': [...Array(91).fill('IR506'), ...Array(7).fill('IR509'), 'IR514'],
   'unreadable-brand-oklch.json': ['IR505'],
   // A press look follows the hover look unless a brand sets it, so each broken hover pair breaks its press pair too. Brand A
   // has a page backdrop, so the two pale edges fail again where its glows meet.
@@ -78,9 +78,9 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'backdrop-not-a-colour.json': ['IR518', 'IR518', 'IR518'],
   // Each floor on the page is measured where brand A's dark grain is strongest, on the bare page and on its glows.
   // Brand A's more contrast side is measured on the grain too, where two more colours fall under 7 (0130).
-  'grain-too-strong.json': [...Array(8).fill('IR505'), 'IR518'],
+  'grain-too-strong.json': [...Array(10).fill('IR505'), 'IR518'],
   // IR509 comes once for each floor that sits on the page colour.
-  'see-through-page-colour.json': Array(67).fill('IR509'),
+  'see-through-page-colour.json': Array(98).fill('IR509'),
   // IR607 comes once for each page that uses the call: the how-it-works page and the pricing page.
   'backend-renamed-field.json': ['IR602', 'IR607', 'IR607', 'IR607', 'IR607', 'IR607'],
   'backend-says-nothing.json': ['IR675'],
@@ -258,7 +258,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'spotlight-with-no-trap.json': ['IR271'],
   'bare-corner-with-no-fill.json': ['IR188'],
   'drag-only.json': ['IR130'],
-  'dialog-width-and-height.json': ['IR136'],
+  'dialog-width-and-height.json': ['IR136', 'IR136'],
   'done-step-with-no-done-word.json': ['IR136'],
   'step-that-is-not-a-button.json': ['IR183', 'IR183'],
   'slides-that-cannot-be-paused.json': ['IR153'],
@@ -305,7 +305,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'outside-link-toned-button.json': ['IR136'],
   'row-push-and-spread.json': ['IR136'],
   // One for each surface words are read on in brand A (#369).
-  'link-line-too-faint.json': ['IR505', 'IR505', 'IR505', 'IR505', 'IR505', 'IR505'],
+  'link-line-too-faint.json': Array(9).fill('IR505'),
   // No mark and a fill too close to the panel: nothing shows the current page (0114).
   'dark-side-with-no-current-mark.json': ['IR505', 'IR505'],
   // On the panel and on a card in it, on the light and on the dark side.
@@ -369,7 +369,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'frame-host-with-a-wildcard.json': ['IR295'],
   // Print (0032): a light print ink fails on white paper, once for words and once for edges; a print size and margin under
   // their floors; and a use and a card that say what the product does not know about print.
-  'print-ink-unreadable.json': ['IR522', 'IR522', 'IR522'],
+  'print-ink-unreadable.json': ['IR522', 'IR522', 'IR522', 'IR522'],
   'print-too-small.json': ['IR523', 'IR523'],
   // A toast that goes before a slow reader can read it (#226).
   'toast-too-quick.json': ['IR524'],

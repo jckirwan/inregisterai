@@ -160,7 +160,8 @@ describe('IR661 the values a form sends carry what its fields hold (0211)', () =
   const sent = (path: string): Loose => ({ on: { submit: { action: 'list.search', args: { q: bind(path) } } } });
   const password: Loose = { props: { name: 'pw', kind: 'password' } };
   for (const path of ['event.values', 'event.values.pw']) {
-    test(`a password read as @${path}`, () => expect(refused({ nodes: [form(undefined, [secret(password), submit], sent(path))] }).join(' ')).toContain('password'));
+    // All the values together are a group, which the search's words also refuse (IR113).
+    test(`a password read as @${path}`, () => expect(refused({ nodes: [form(undefined, [secret(password), submit], sent(path))], ...(path === 'event.values' ? { also: ['IR113'] } : {}) }).join(' ')).toContain('password'));
   }
   test('a password whose name is bound', () => {
     expect(refused({ nodes: [form(undefined, [secret({ props: { name: bind('state.other.x'), kind: 'password' } }), submit], sent('event.values.pw'))] }).join(' ')).toContain('password');

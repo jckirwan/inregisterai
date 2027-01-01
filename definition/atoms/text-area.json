@@ -122,8 +122,5 @@
       "purpose": "A line of help between the field's own label and its box, read with the field. Where the label is a field-label, use a field-hint."
     }
   },
-  "print": "hidden",
-  "alsoMakes": {
-    "mark": "The underline lies under words being typed, in a copy a screen reader does not see, which the highlight atom cannot draw (0194)."
-  }
+  "print": "hidden"
 }

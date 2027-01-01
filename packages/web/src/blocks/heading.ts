@@ -41,7 +41,7 @@ const RANK_TYPES: Readonly<Record<(typeof RANKS)[number], string>> = {
 };
 
 /**
- * `ir-heading`: a heading. Props: `rank` (1 to 6), `size`, `weight`, `face`, `tone`, `leading`, `tracking`, `case`, `align`, `icon`, `unseen`, `wrap`, `clamp`, `truncate`, `gradient`, `pressable` and `cover`. Event: `press`, when pressable. Text slot: `text`.
+ * `ir-heading`: a heading. Props: `rank` (1 to 6), `size`, `weight`, `face`, `tone`, `leading`, `tracking`, `case`, `align`, `icon`, `unseen`, `wrap`, `gradient`, `pressable` and `cover`. Event: `press`, when pressable. Text slot: `text`.
  * With `icon`, a symbol from the brand's set stands before the words, in the heading's tone, so the two read as one, as a drawer's
  * title does. It is decoration: a screen reader says the words alone.
  * `size` and `leading` take a step, or a step per screen such as `"title lg:heading"`.
@@ -50,7 +50,7 @@ const RANK_TYPES: Readonly<Record<(typeof RANKS)[number], string>> = {
  * The rank is structure only: a step of `size` or `leading` sets the look, so a rank 1 heading may be drawn at body size and still be the real `h1`.
  */
 export class IrHeading extends IrBlock {
-  static readonly observedAttributes = ['text', 'rank', 'size', 'weight', 'face', 'tone', 'leading', 'tracking', 'case', 'align', 'icon', 'unseen', 'wrap', 'clamp', 'truncate', 'gradient', 'pressable', 'cover'] as const;
+  static readonly observedAttributes = ['text', 'rank', 'size', 'weight', 'face', 'tone', 'leading', 'tracking', 'case', 'align', 'icon', 'unseen', 'wrap', 'gradient', 'pressable', 'cover'] as const;
 
   declare text: string;
   declare rank: string;
@@ -86,32 +86,20 @@ export class IrHeading extends IrBlock {
     const wide = display || /(^|:)ir-size-display(\s|$)/.test(perScreen);
     const icon = this.getAttribute('icon') ?? '';
     const wrap = this.choice('wrap', ['wrap', 'balance', 'pretty', ''] as const, '');
-    const clamped = this.hasAttribute('clamp') || this.flag('truncate');
     const pressable = this.flag('pressable');
-    // The lines are cut on the element that holds the words. With a symbol or a button that is one inside the heading.
-    const nested = pressable || (icon !== '' && clamped);
-    const behaves = this.behave();
-    const cutting = behaves.split(' ').filter(name => name.startsWith('ir:ir-clamp-')).join(' ');
-    const placed = nested ? behaves.replace(cutting, '') : behaves;
     const wrapping = wrap !== '' ? `ir:text-${wrap}` : wide ? 'ir:[text-wrap:var(--display-wrap)]' : '';
-    heading.className = `${RANK_TYPES[rank]} ${tone === '' ? 'ir:text-ir-ink' : `ir-tone-${tone}`} ${leading} ${wrapping} ${wide ? 'ir:wrap-anywhere' : ''} ${size} ${this.looks(['weight', 'face', 'leading', 'tracking'])} ${this.letterCase()} ${this.flag('gradient') ? 'ir:ir-words-fill' : ''} ${placed} ${icon === '' || nested ? '' : 'ir:flex ir:items-center ir:gap-ir-2'}`;
+    heading.className = `${RANK_TYPES[rank]} ${tone === '' ? 'ir:text-ir-ink' : `ir-tone-${tone}`} ${leading} ${wrapping} ${wide ? 'ir:wrap-anywhere' : ''} ${size} ${this.looks(['weight', 'face', 'leading', 'tracking'])} ${this.letterCase()} ${this.flag('gradient') ? 'ir:ir-words-fill' : ''} ${this.behave()} ${icon === '' || pressable ? '' : 'ir:flex ir:items-center ir:gap-ir-2'}`;
     const words = this.getAttribute('text') ?? '';
     // The symbol takes the colour of the words, so it is in the heading's tone, and is hidden from a screen reader (0020).
-    if (!nested) {
+    if (!pressable) {
       if (icon === '') this.setText(heading, words);
       // Kept as it is when it already holds just these, so a page the server drew is adopted, not drawn again.
       else this.fillWith(heading, [drawIcon(icon), document.createTextNode(words)]);
       return;
     }
     const line = document.createElement('span');
-    line.className = cutting;
     line.textContent = words;
     const held: Node[] = icon === '' ? [line] : [drawIcon(icon), line];
-    if (!pressable) {
-      heading.classList.add('ir:flex', 'ir:items-center', 'ir:gap-ir-2');
-      this.fillWith(heading, held);
-      return;
-    }
     let button = heading.firstElementChild as HTMLButtonElement | null;
     if (button === null || button.localName !== 'button' || heading.childNodes.length !== 1) {
       button = document.createElement('button');

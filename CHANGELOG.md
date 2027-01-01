@@ -71,7 +71,7 @@ A site may say where each screen step starts: `screens` in `inregister.json`, in
 
 **Text and code**
 
-- `text` takes `wrap`, `cut` and `gradient`, and a heading takes `wrap`, `clamp`, `truncate`, `pressable` and `cover`. `stack` takes `foldheight`, with the behaviour `unfold-cut` and the recipe `read-more`. `code-sample` colours code, numbers lines and compares two texts. Rich text takes more marks, quotations, code and tables, and `highlight` takes `find` and `terms` (IR330 asks for words for struck text) ([0210](docs/decisions/0210-text-code-marks-and-an-editor.md)).
+- `text` takes `wrap`, `cut` and `gradient`, and a heading takes `wrap`, `pressable` and `cover`. `stack` takes `foldheight`, with the behaviour `unfold-cut` and the recipe `read-more`. `code-sample` colours code, numbers lines and compares two texts. Rich text takes more marks, quotations, code and tables, and `highlight` takes `find` and `terms` (IR330 asks for words for struck text) ([0210](docs/decisions/0210-text-code-marks-and-an-editor.md)).
 
 **Pictures and files**
 

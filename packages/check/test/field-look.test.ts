@@ -9,6 +9,8 @@ setDefaultTimeout(WHOLE_CHECK_LIMIT);
 /** A field's own `look`, held to the floors every field is held to. */
 const set = (look: string | undefined, settings: Readonly<Record<string, string>>) =>
   checkWith((d: Mutable<Definition>) => {
+    // The page of more atoms draws every look, so it is left out: these tests say what is drawn.
+    (d.entries as Record<string, { composition?: unknown[] }>)['atoms-more-page']!.composition = [];
     Object.assign(d.brands['a'] ?? {}, settings);
     if (look === undefined) return;
     const form = entry(d, 'signup-form').composition ?? [];
@@ -38,6 +40,7 @@ describe('a field with a look of its own', () => {
 /** A page's field that picks a look by a variant, in a brand whose filled fields are too dark to read. */
 const byVariant = (variant: unknown, props: Record<string, unknown> = {}) =>
   checkWith((d: Mutable<Definition>) => {
+    (d.entries as Record<string, { composition?: unknown[] }>)['atoms-more-page']!.composition = [];
     Object.assign(d.brands['a'] ?? {}, { '--field-filled-surface': '#333333' });
     const card = { name: 'test-variants', kind: 'variants' as const, block: 'text-field', as: 'test', purpose: 'A test set.', file: 'variants/test-variants.json', variants: { filled: { settings: { look: 'filled' } }, tiny: { settings: { size: 'small' } }, plain: { settings: { tracking: 'normal' } } } };
     d.variants = { ...(d.variants ?? {}), [card.name]: card };

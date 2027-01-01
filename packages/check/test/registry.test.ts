@@ -282,7 +282,7 @@ describe('a site may not code a second copy of an atom (IR719, 0128)', () => {
   });
 
   test('a control no product atom makes, a plain wrapper, its own element and a drawing are welcome', () => {
-    for (const control of ['canvas', 'iframe', 'div', 'span', 'self', 'svg']) expect({ control, problems: atom(PLAIN, { control }) }).toEqual({ control, problems: [] });
+    for (const control of ['canvas', 'div', 'span', 'self', 'svg']) expect({ control, problems: atom(PLAIN, { control }) }).toEqual({ control, problems: [] });
   });
 
   test('in a site built on a release, its own atoms folder is its own, and a released atom is the product\'s', () => {
