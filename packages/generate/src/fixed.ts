@@ -181,7 +181,7 @@ export function settingsGiven(definition: Definition, bundle: Plain, reached: Re
  * Whether no atom on the site can write a class: every kept atom that writes it needs a setting the site never gives that
  * atom. A class the release does not list, one the runtime puts on, and one the site's own code says all stay.
  */
-export function neverWritten(needs: ClassNeeds, given: Given, kept: readonly string[], own: string): (name: string) => boolean {
+export function neverWritten(needs: ClassNeeds, given: Given, kept: readonly string[], own: string, drawn: ReadonlySet<string> = new Set()): (name: string) => boolean {
   const writers = new Map<string, boolean>();
   for (const atom of kept) {
     const held = given.atoms.get(atom);
@@ -191,7 +191,7 @@ export function neverWritten(needs: ClassNeeds, given: Given, kept: readonly str
     }
   }
   const always = new Set(needs.always);
-  return name => writers.get(name) === false && !always.has(name) && !own.includes(name);
+  return name => writers.get(name) === false && !always.has(name) && !drawn.has(name) && !own.includes(name);
 }
 
 const IMPORTED = /(?:\bfrom|\bimport)\s*\(?\s*["'](\.{1,2}\/[^"']+)["']/g;

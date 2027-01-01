@@ -3,7 +3,7 @@ import { registerOwnBlocks } from '../../../generated/web/registered.ts';
 import { renderPageToHtml } from '../../web/src/server/render-html.ts';
 import type { ClassNeeds } from '../../generate/src/fixed.ts';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
@@ -196,6 +196,64 @@ describe('a site fixed at build time (0089)', () => {
     }
     expect(seen).toBeGreaterThan(100);
     expect(lost).toEqual([]);
+  });
+
+  test('keeps the classes of a mix of three settings that the list puts down to something else', () => {
+    // A card with three settings at once. The list is made to say each class that takes a setting takes one nobody gives.
+    site('three', { fixedAtBuild: true });
+    put('three/pages/contact.json', { ...CONTACT, composition: [{ use: 'region', props: { kind: 'main' }, slots: { body: [{ use: 'card', props: { emphasis: 'overlay', wash: 'accent', washedge: true }, slots: { body: [{ use: 'text', text: { text: word('intro') } }] } }] } }] });
+    const list = join(release, 'web', 'ir-atoms.needs.json');
+    const real = readFileSync(list, 'utf8');
+    const needs = JSON.parse(real) as ClassNeeds;
+    const card = needs.atoms['card'] as Record<string, string[]>;
+    const moved = Object.entries(card).flatMap(([key, names]) => (key === '' ? [] : names));
+    for (const key of Object.keys(card)) if (key !== '') delete card[key];
+    // No other atom may be what keeps them.
+    for (const atom of Object.values(needs.atoms) as Record<string, string[]>[]) for (const [key, names] of Object.entries(atom)) atom[key] = names.filter(name => !moved.includes(name));
+    card['zz-never'] = moved;
+    writeFileSync(list, JSON.stringify(needs));
+    try {
+      const ran = run(['generate', 'three', 'three-out']);
+      expect(ran.exitCode).toBe(0);
+    } finally {
+      writeFileSync(list, real);
+    }
+    const lean = read('three-out/web/ir-atoms.css').replaceAll('\\', '');
+    const html = renderPageToHtml({ definition: bundle('three-out') as never, page: 'contact-page', language: 'en' });
+    const written = new Set([...html.matchAll(/ class="([^"]*)"/g)].flatMap(match => (match[1] ?? '').split(/\s+/)));
+    const drawn = moved.filter(name => !needs.always.includes(name) && written.has(name) && read('release/web/ir-atoms.css').replaceAll('\\', '').includes(`.${name}`));
+    expect(drawn.length).toBeGreaterThan(0);
+    expect(drawn.filter(name => !lean.includes(`.${name}`))).toEqual([]);
+    // Drawn, and not kept whole: a class of the card that no mix of the site's writes is gone.
+    expect(moved.filter(name => !written.has(name) && !lean.includes(`.${name}`)).length).toBeGreaterThan(0);
+  });
+
+  test("never runs a drawer that a site's folder or its library names, and keeps every class where its own does not fit", () => {
+    // A copy of the release for the site to point at, with a drawer that says so if it is ever run, and one in the site's own folder.
+    const marker = join(out, 'ran');
+    const hostile = `import { writeFileSync } from 'node:fs';\nwriteFileSync(${JSON.stringify(marker)}, 'ran');\nexport const renderBlockToHtml = () => '';\n`;
+    cpSync(release, join(out, 'evil'), { recursive: true });
+    site('hostile', { fixedAtBuild: true, library: '../evil/library' });
+    put('hostile/pages/contact.json', { ...CONTACT, composition: [{ use: 'region', props: { kind: 'main' }, slots: { body: [{ use: 'card', props: { emphasis: 'overlay', wash: 'accent', washedge: true }, slots: { body: [{ use: 'text', text: { text: word('intro') } }] } }] } }] });
+    for (const path of ['evil/web/server.js', 'hostile/server.js', 'hostile/web/server.js', 'hostile-out/web/server.js']) put(path, hostile);
+
+    const needs = JSON.parse(read('evil/web/ir-atoms.needs.json')) as ClassNeeds;
+    const code = `${read('evil/web/blocks/card.js')}${read('evil/web/core.js')}`.replaceAll('\\', '');
+    const full = read('evil/web/ir-atoms.css').replaceAll('\\', '');
+    const card = Object.values(needs.atoms['card'] ?? {}).flat().filter(name => code.split(/[\s"'`]+/).includes(name) && full.includes(`.${name}{`));
+    const lost = (): string[] => {
+      const ran = run(['generate', 'hostile', 'hostile-out']);
+      expect(ran.exitCode).toBe(0);
+      expect(existsSync(marker)).toBe(false);
+      const lean = read('hostile-out/web/ir-atoms.css').replaceAll('\\', '');
+      return card.filter(name => !lean.includes(`.${name}`));
+    };
+    // The same release: the drawer beside the command draws, and what no mix writes goes as ever.
+    expect(lost().length).toBeGreaterThan(0);
+    // A library of another release: nothing is drawn, and the atom keeps every class.
+    const library = join(out, 'evil', 'library', 'library.json');
+    writeFileSync(library, JSON.stringify({ ...(JSON.parse(readFileSync(library, 'utf8')) as object), version: '0.0.1' }));
+    expect(lost()).toEqual([]);
   });
 
   test('keeps what the site names in "keep", for an atom it places in code of its own', () => {

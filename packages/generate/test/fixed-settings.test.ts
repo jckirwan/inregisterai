@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { Definition } from '@inregister/definition';
+import { siteMixes } from '../src/fixed-mixes.ts';
 import { neverWritten, settingsGiven, trimStylesheet, type ClassNeeds, type Reach } from '../src/fixed.ts';
 
 /** Which rules a site fixed at build time keeps by the settings it gives (0089, 0221). */
@@ -77,5 +78,37 @@ describe('the settings a site gives', () => {
     expect(lean).toContain('ir\\:plain');
     expect(lean).toContain('g:h');
     expect(lean).toContain('i:j');
+  });
+});
+
+describe("the site's own mixes of three or more settings", () => {
+  const card = { kind: 'coded', props: { properties: { tone: { enum: ['quiet', 'loud'] }, size: { enum: ['large'] }, emphasis: { enum: ['strong'] }, count: { type: 'number' } } }, text: { label: {} } };
+  const definition = { entries: { button: card }, locked: ['button'] } as unknown as Definition;
+  const mixed = (uses: object[], variants: object = {}) => siteMixes(definition, { entries: { home: { composition: uses } }, variants });
+  const three = { use: 'button', props: { tone: 'loud', size: 'large' }, text: { label: 'Buy' } };
+
+  test('each is drawn once, and two settings are not drawn at all', () => {
+    const { mixes, whole } = mixed([three, three, { use: 'button', props: { tone: 'loud', size: 'large' } }]);
+    expect(mixes).toEqual([{ use: 'button', props: { tone: 'loud', size: 'large' }, text: { label: 'Word' } }]);
+    expect(whole.size).toBe(0);
+  });
+
+  test("a variant's settings count, and a bound one is drawn with each of its values", () => {
+    const variants = { button: { big: { size: 'large', emphasis: 'strong' } } };
+    expect(mixed([{ use: 'button', props: { variant: 'big', tone: 'loud' } }], variants).mixes.map(mix => mix.props)).toEqual([{ size: 'large', emphasis: 'strong', tone: 'loud' }]);
+    const bound = mixed([{ use: 'button', props: { tone: { $bind: 'props.tone' }, size: 'large', emphasis: 'strong' } }]);
+    expect(bound.mixes.map(mix => mix.props['tone'])).toEqual(['quiet', 'loud']);
+  });
+
+  test('where the values cannot be listed, the atom keeps all its classes', () => {
+    const { whole } = mixed([{ use: 'button', props: { count: { $bind: 'props.count' }, size: 'large', emphasis: 'strong' } }]);
+    expect([...whole]).toEqual(['button']);
+  });
+
+  test('a class that takes three settings is kept where the site gives that mix, though the list puts it down to another', () => {
+    const list: ClassNeeds = { always: [], behaviours: {}, atoms: { button: { variant: ['ir:three'] } } };
+    const given = settingsGiven({ manifest: {} } as unknown as Definition, { entries: { home: { composition: [three] } } }, {} as Reach, '', '', list);
+    expect(neverWritten(list, given, ['button'], '')('ir:three')).toBe(true);
+    expect(neverWritten(list, given, ['button'], '', new Set(['ir:three']))('ir:three')).toBe(false);
   });
 });
