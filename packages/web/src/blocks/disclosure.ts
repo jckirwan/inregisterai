@@ -65,7 +65,7 @@ export class IrDisclosure extends IrBlock {
   #build(): HTMLDetailsElement {
     // The server's own details is kept with what it holds, so one the reader has opened stays open. In a second one round it, the
     // body would be opened twice (issue 421).
-    const drawn = [...this.children].find((child): child is HTMLDetailsElement => child.localName === 'details' && child.className === SECTION);
+    const drawn = [...this.children].find((child): child is HTMLDetailsElement => child.localName === 'details' && drawnAs(child, SECTION));
     const details = drawn ?? document.createElement('details');
     details.className = SECTION;
     const summary = document.createElement('summary');
@@ -108,7 +108,7 @@ export class IrDisclosure extends IrBlock {
   #head(rank: (typeof RANKS)[number]): void {
     let box = this.#box;
     if (box === undefined) {
-      const drawn = [...this.children].find((child): child is HTMLDivElement => child.localName === 'div' && child.className === SECTION);
+      const drawn = [...this.children].find((child): child is HTMLDivElement => child.localName === 'div' && drawnAs(child, SECTION));
       box = drawn ?? document.createElement('div');
       box.className = SECTION;
       const body = (drawn?.querySelector(':scope > div') as HTMLDivElement | null | undefined) ?? document.createElement('div');
@@ -130,7 +130,17 @@ export class IrDisclosure extends IrBlock {
         box.append(body);
       } else {
         // The heading is made anew, so only the body stays, saying nothing but what is written here.
+        // The words that say why it stays open are taken over too.
+        const why = drawn.querySelector<HTMLSpanElement>(':scope > span[hidden]');
+        if (why !== null && this.flag('keepopen')) {
+          bare(why);
+          why.removeAttribute('id');
+          why.hidden = true;
+          why.id = nextId('ir-disclosure-why');
+          this.#why = why;
+        }
         only(drawn, body);
+        if (this.#why !== undefined) drawn.append(this.#why);
         bare(body);
         only(this, drawn);
         drawn.removeAttribute('data-open');
@@ -289,6 +299,9 @@ export class IrDisclosure extends IrBlock {
     }
   }
 }
+
+/** Whether a server drew this element with these classes. A look adds to them once it is dressed, so others may stand beside them. */
+const drawnAs = (element: Element, classes: string): boolean => classes.split(' ').every(one => one === '' || element.classList.contains(one));
 
 /** The words and the second line under them, after the icon when there is one. */
 function lines(words: string, detail: string, icon: string): Node[] {

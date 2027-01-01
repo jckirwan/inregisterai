@@ -161,7 +161,7 @@ export class IrSelect extends IrField<HTMLSelectElement> {
     this.#choices = [...this.querySelectorAll(CHOICES)];
     // A group among them is read for its choices and not drawn: the browser's list draws the group.
     for (const group of this.querySelectorAll<HTMLElement>(':scope > ir-option-group')) group.hidden = true;
-    select.replaceChildren(...lead, ...nativeOptions(this, true));
+    this.fillWith(select, [...lead, ...nativeOptions(this, true)]);
     if (this.#drawn && [...select.options].some(option => option.value === picked)) select.value = picked;
     else {
       // Drawn for the first time, or its choice has gone: the placeholder shows, if it has one, until a value is handed over.

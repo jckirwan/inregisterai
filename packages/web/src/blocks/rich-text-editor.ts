@@ -64,15 +64,20 @@ export class IrRichTextEditor extends IrBlock {
   protected override update(): void {
     this.paint('ir:flex ir:min-w-0 ir:flex-col ir:gap-ir-2');
     if (this.#surface === undefined || this.#surface.parentElement !== this) {
-      const label = document.createElement('div');
+      const drawn = [...this.querySelectorAll<HTMLElement>(':scope > div:not([data-ir-reason])')];
+      // The value is a list, so what a server drew of it is left until it is handed over here.
+      if (!this.value && (drawn[1]?.textContent ?? '') !== '' && this.leftToDrawer()) return;
+      // A server's own three are taken over, and what they hold is drawn again below.
+      const label = this.claim(drawn[0], 'div');
       label.id = nextId('ir-editor-label');
-      const surface = document.createElement('div');
+      const surface = this.claim(drawn[1], 'div');
       surface.id = nextId('ir-editor');
-      const error = document.createElement('div');
+      const error = this.claim(drawn[2], 'div');
       error.id = nextId('ir-editor-error');
       label.addEventListener('click', () => surface.focus());
       // What a server drew is drawn again from the value, so nothing changed on its way is taken for the person's words.
-      this.replaceChildren(label, surface, error);
+      this.keepOnly(this, label, surface, error);
+      if (this.firstChild !== label || label.nextSibling !== surface || surface.nextSibling !== error) this.prepend(label, surface, error);
       this.#label = label;
       this.#surface = surface;
       this.#error = error;

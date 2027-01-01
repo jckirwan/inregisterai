@@ -341,7 +341,7 @@ export class IrButton extends IrBlock {
     if (this.flag('cover')) control.className = control.className.replace(' ir:relative ', ' ir:ir-cover ');
     // The words sit in a span of their own, so the spinner can take their place to the eye while they stay for a screen reader.
     const said = this.#words ?? document.createElement('span');
-    said.textContent = this.getAttribute('label') ?? '';
+    this.setText(said, this.getAttribute('label') ?? '');
     this.#words = said;
     this.#nameByLabel(control);
     // The part this button works on, such as the field a show-password button reveals. A behaviour that opens a part says it itself.

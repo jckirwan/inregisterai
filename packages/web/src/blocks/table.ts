@@ -682,7 +682,14 @@ export class IrTable extends IrBlock {
     this.#own = /^(.*ir-table-\d+)-caption$/.exec(table.caption?.id ?? '')?.[1] ?? nextId('ir-table');
     write(box, 'role', 'region');
     write(box, 'aria-labelledby', `${this.#own}-caption`);
-    table.tHead?.lastElementChild?.removeAttribute('class');
+    for (const row of table.tHead?.children ?? []) row.removeAttribute('class');
+    // What ties a cell to its heads, or describes it, is written again by the draw that follows, so none is taken on trust.
+    for (const cell of table.querySelectorAll(':scope > * > tr > *')) {
+      cell.removeAttribute('headers');
+      cell.removeAttribute('aria-description');
+      cell.removeAttribute('aria-sort');
+      if (cell.parentElement?.parentElement === table.tHead) cell.removeAttribute('id');
+    }
     // The rows of the head and the foot take no class of their own, and a column's head runs over its own column alone.
     for (const cell of table.tHead?.lastElementChild?.children ?? []) cell.removeAttribute('colspan');
     for (const row of table.tFoot?.children ?? []) row.removeAttribute('class');
@@ -726,6 +733,8 @@ export class IrTable extends IrBlock {
   protected override update(): void {
     if (this.hasAttribute('cut')) this.#words ??= new CutWords(this);
     this.paint('ir:block ir:min-w-0');
+    // Groups of columns may come from the columns' keys, which are a list, so a server's rows of them wait for the list.
+    if (this.#box === undefined && !this.groupkeys && this.querySelector(':scope > div > table > thead > tr + tr') !== null && this.leftToDrawer()) return;
     if (this.#box === undefined) this.#adopt();
     this.#take();
     const caption = this.getAttribute('caption') ?? '';

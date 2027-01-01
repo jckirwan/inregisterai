@@ -144,5 +144,7 @@ export function drawBlocks(surface: HTMLElement, blocks: readonly Block[], langu
     if (block.kind === 'quote') quotation?.append(element);
     else drawn.push(element);
   });
-  surface.replaceChildren(...drawn);
+  // The same words over a server's page take nothing out (issue 184).
+  const now = surface.childNodes;
+  if (now.length !== drawn.length || !drawn.every((node, at) => now[at]?.isEqualNode(node) === true)) surface.replaceChildren(...drawn);
 }

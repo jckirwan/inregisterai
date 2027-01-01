@@ -42,6 +42,8 @@ export class IrHighlight extends IrBlock {
     const terms = this.#listed();
     const find = this.getAttribute('find');
     if (find === null && !this.hasAttribute('terms') && terms.length === 0) {
+      // What a server drew from terms, which are a list, is left until they are handed over here.
+      if (this.terms === '' && this.querySelector(':scope > span > mark') !== null && this.leftToDrawer()) return;
       const mark = this.inner('mark');
       mark.className = `${fill} ir:px-ir-1 ir:font-ir-body ${sized}`;
       this.setText(mark, text);

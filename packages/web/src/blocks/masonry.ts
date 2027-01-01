@@ -58,9 +58,40 @@ export class IrMasonry extends IrBlock {
     this.#watch.disconnect();
     this.#watch.observe(this);
     for (const item of this.#items()) this.#watch.observe(item);
+    this.#guess(columns);
     this.#queue();
     // A block the page adds, removes or moves is placed again.
     this.watchChildren(() => this.update());
+  }
+
+  /**
+   * Before anything is measured, as on a server, puts each block where it goes when all are of one height, so a page drawn
+   * there keeps its blocks in their columns as it wakes. Only where the number of columns is the same on every screen.
+   */
+  #guess(columns: NonNullable<ReturnType<typeof readColumns>>): void {
+    if (this.#placed !== undefined || columns.steps.length > 0 || columns.base < 2) return;
+    const items = this.#items();
+    const ends: number[] = Array.from({ length: columns.base }, () => 0);
+    items.forEach((item, index) => {
+      const column = this.#columnOf(index, items.length, ends);
+      item.style.gridColumn = `${column + 1}`;
+      item.style.gridRow = `${(ends[column] = (ends[column] as number) + 1)}`;
+    });
+  }
+
+  /** The column the block at `index` of `total` goes in, where `ends` is how far down each column is filled. */
+  #columnOf(index: number, total: number, ends: readonly number[]): number {
+    const count = ends.length;
+    // A column a block is held to, counted from 1, one for each block in order. Anything else leaves it free.
+    const pin = Number((this.getAttribute('pins') ?? '').split(/\s+/)[index] ?? 0);
+    if (Number.isInteger(pin) && pin >= 1) return Math.min(pin, count) - 1;
+    const fill = this.choice('fill', FILLS, 'shortest');
+    if (fill === 'in-turn') return index % count;
+    if (fill !== 'down') return ends.indexOf(Math.min(...ends));
+    // Down the columns, in order: the first columns take one more when the blocks do not share out evenly.
+    const each = Math.floor(total / count);
+    const long = total % count;
+    return index < long * (each + 1) ? Math.floor(index / (each + 1)) : long + Math.floor((index - long * (each + 1)) / Math.max(1, each));
   }
 
   #items(): HTMLElement[] {
@@ -102,14 +133,7 @@ export class IrMasonry extends IrBlock {
     this.style.removeProperty('row-gap');
     const gap = Number.parseFloat(getComputedStyle(this).rowGap) || 0;
     this.style.setProperty('row-gap', '0px', 'important');
-    const fill = this.choice('fill', FILLS, 'shortest');
     const items = this.#items();
-    // Down the columns, in order: the first columns take one more when the blocks do not share out evenly.
-    const each = Math.floor(items.length / count);
-    const long = items.length % count;
-    const down = (index: number): number => (index < long * (each + 1) ? Math.floor(index / (each + 1)) : long + Math.floor((index - long * (each + 1)) / Math.max(1, each)));
-    // A column a block is held to, counted from 1, one for each block in order. Anything else leaves it free.
-    const pins = (this.getAttribute('pins') ?? '').split(/\s+/).map(Number);
     const before = this.#move(items);
     // How far down the next block of each column starts. Rounded only where a block is put, so a long column does not drift from
     // where the browser had it before, as a page drawn on a server first shows it (issue 421).
@@ -117,8 +141,7 @@ export class IrMasonry extends IrBlock {
     const placed: number[] = [];
     items.forEach((item, index) => {
       const { height } = item.getBoundingClientRect();
-      const pin = pins[index] ?? 0;
-      const column = Number.isInteger(pin) && pin >= 1 ? Math.min(pin, count) - 1 : fill === 'down' ? down(index) : fill === 'in-turn' ? index % count : ends.indexOf(Math.min(...ends));
+      const column = this.#columnOf(index, items.length, ends);
       placed.push(column);
       const start = ends[column] ?? 0;
       item.style.gridColumn = `${column + 1}`;

@@ -18,7 +18,7 @@ export function drawBetween(host: HTMLElement, line: string, classes: string): v
   const items = children.filter(child => !own(child));
   const kept = children.filter(own);
   const wanted = line === '' ? [] : items.slice(0, -1);
-  if (kept.length === wanted.length && wanted.every((item, index) => item.nextElementSibling === kept[index]) && kept.every(rule => rule.dataset[RULE] === line && rule.className === classes)) return;
+  if (kept.length === wanted.length && wanted.every((item, index) => item.nextElementSibling === kept[index]) && kept.every(rule => rule.dataset[RULE] === line && rule.className === classes && rule.childNodes.length === 0 && rule.getAttributeNames().length === 3)) return;
   for (const old of kept) old.remove();
   for (const item of wanted) {
     const rule = host.ownerDocument.createElement('span');

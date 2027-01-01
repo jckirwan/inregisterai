@@ -47,6 +47,8 @@ export class IrProgress extends IrBlock {
       return;
     }
     delete this.dataset.irMissing;
+    // A ring's sections are a list, so what a server drew of them is left until they are handed over here.
+    if (this.sections === '' && this.querySelector(':scope svg') !== null && this.leftToDrawer()) return;
     const fill = this.scaleStep('fill', '') === '' ? '' : `ir-bar-${this.scaleStep('fill', '')}`;
     const look = this.choice('look', ['bar', 'ring', 'arc'] as const, 'bar');
     const value = this.count('value');
