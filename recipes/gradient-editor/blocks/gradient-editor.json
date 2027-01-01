@@ -89,6 +89,16 @@
       "shape": "plain",
       "required": true,
       "purpose": "Said when what is typed is no colour."
+    },
+    "addreason": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Why no stop can be added, said when there are 32."
+    },
+    "removereason": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Why no stop can be taken away, said when there are two."
     }
   },
   "events": {
@@ -133,6 +143,11 @@
       "shape": "string",
       "start": "",
       "purpose": "The stops as words."
+    },
+    "count": {
+      "shape": "number",
+      "start": 0,
+      "purpose": "How many stops there are."
     }
   },
   "composition": [
@@ -160,6 +175,13 @@
                 },
                 {
                   "set": {
+                    "local.count": {
+                      "@event.stops": "count"
+                    }
+                  }
+                },
+                {
+                  "set": {
                     "local.held": "@event.key"
                   }
                 },
@@ -183,6 +205,13 @@
                 {
                   "set": {
                     "local.stops": "@event.stops"
+                  }
+                },
+                {
+                  "set": {
+                    "local.count": {
+                      "@event.stops": "count"
+                    }
                   }
                 },
                 {
@@ -222,6 +251,13 @@
                 {
                   "button": {
                     "label": "@text.addlabel",
+                    "disabled": {
+                      "@local.count": "match",
+                      "to": 32,
+                      "then": true,
+                      "else": false
+                    },
+                    "reason": "@text.addreason",
                     "on press": {
                       "set": {
                         "local.stops": {
@@ -235,6 +271,13 @@
                 {
                   "button": {
                     "label": "@text.removelabel",
+                    "disabled": {
+                      "@local.count": "match",
+                      "to": 2,
+                      "then": true,
+                      "else": false
+                    },
+                    "reason": "@text.removereason",
                     "on press": {
                       "set": {
                         "local.stops": {
