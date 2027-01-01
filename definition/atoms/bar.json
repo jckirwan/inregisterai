@@ -55,7 +55,11 @@
     "paddingblock?": "scale:space per screen"
   },
   "together": [
-    { "if": "pinpast", "refuses": "fixed", "why": "Fixed is held from the start, and pinpast only once its place is passed." },
+    {
+      "if": "pinpast",
+      "refuses": "fixed",
+      "why": "Fixed is held from the start, and pinpast only once its place is passed."
+    },
     { "if": "at", "needs": "hug", "why": "A bar across the whole edge has no place along it." },
     {
       "if": "offset",

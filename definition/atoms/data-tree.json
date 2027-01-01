@@ -166,7 +166,13 @@
   "children": "stable",
   "events": {
     "select": { "value": "string", "values": ["string"], "path": ["string"], "paths": [["string"]] },
-    "tick": { "value": "string", "values": ["string"], "picked": [{ "key": "string", "label": "string" }], "path": ["string"], "paths": [["string"]] },
+    "tick": {
+      "value": "string",
+      "values": ["string"],
+      "picked": [{ "key": "string", "label": "string" }],
+      "path": ["string"],
+      "paths": [["string"]]
+    },
     "rename": { "value": "string", "label": "string", "items!": [{ "[key]": {} }] },
     "open": { "value": "string", "open": "boolean" },
     "move": { "value": "string", "parent": "string", "place": "number", "items!": [{ "[key]": {} }] }

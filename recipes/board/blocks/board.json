@@ -94,10 +94,6 @@
                                 "count": "@props.lanes.length",
                                 "backlabel": "@text.backlabel",
                                 "onlabel": "@text.onlabel",
-                                "when": {
-                                  "@one.key": "place-of",
-                                  "in": { "@props.entries": "where", "tests": [{ "field": "label", "is": "contains", "to": "@props.search" }] }
-                                },
                                 "each": {
                                   "@props.entries": "where",
                                   "tests": [
@@ -106,7 +102,14 @@
                                   ]
                                 },
                                 "as": "one",
-                                "key": "@one.key"
+                                "key": "@one.key",
+                                "when": {
+                                  "@one.key": "place-of",
+                                  "in": {
+                                    "@props.entries": "where",
+                                    "tests": [{ "field": "label", "is": "contains", "to": "@props.search" }]
+                                  }
+                                }
                               }
                             },
                             {
@@ -116,16 +119,19 @@
                                 "count": "@props.lanes.length",
                                 "backlabel": "@text.backlabel",
                                 "onlabel": "@text.onlabel",
-                                "when": {
-                                  "@one.key": "place-of",
-                                  "in": { "@props.entries": "where", "tests": [{ "field": "label", "is": "contains", "to": "@props.search" }] }
-                                },
                                 "each": {
                                   "@local.moved": "where",
                                   "tests": [{ "field": "lane", "is": "equals", "to": "@lane.key" }]
                                 },
                                 "as": "one",
-                                "key": "@one.key"
+                                "key": "@one.key",
+                                "when": {
+                                  "@one.key": "place-of",
+                                  "in": {
+                                    "@props.entries": "where",
+                                    "tests": [{ "field": "label", "is": "contains", "to": "@props.search" }]
+                                  }
+                                }
                               }
                             }
                           ]
