@@ -138,7 +138,7 @@ export class IrButton extends IrBlock {
   #given(): ChildNode[] {
     const drawn = this.querySelector(':scope > button');
     const from = drawn === null ? [...this.childNodes] : [...drawn.childNodes];
-    return from.filter(node => node instanceof Element && node.localName === 'ir-image');
+    return from.filter(node => node instanceof Element && (node.localName === 'ir-image' || node.localName === 'ir-colour-area'));
   }
   readonly #hold = new Hold(this, () => ({ button: this.#button, beside: this.getAttribute('waitingplace') === 'beside', hide: [this.#words, this.#icon, this.#badge].filter((part): part is HTMLElement => part !== undefined) }));
 

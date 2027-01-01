@@ -94,6 +94,12 @@ describe('text and words', () => {
     expect(said('{value} of {most}')).toEqual(['IR206']);
   });
 
+  test('a button may hold a colour chip as its picture, and no other shape of colour-area (IR219)', () => {
+    const button = (shape: string) => codes(checkPage([{ use: 'button', text: { label: { $word: 'plans.choose' } }, slots: { picture: [{ use: 'colour-area', props: { shape, value: '#336699' }, text: { label: { $word: 'plans.choose' } } }] } }]));
+    expect(button('chip')).toEqual([]);
+    expect(button('strip')).toContain('IR219');
+  });
+
   test('IR207 text bound to something that is not text', () => {
     const problems = checkPage([{ use: 'heading', text: { text: { $bind: 'data.plans' } } }], { data: { plans: { call: 'plans.list' } } });
     expect(codes(problems)).toEqual(['IR207']);

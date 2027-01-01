@@ -167,3 +167,20 @@ test('a pressed word button is filled in its tone, and in a row of segments each
   expect(await page.getByRole('button', { name: 'Toned' }).evaluate(one => getComputedStyle(one).backgroundColor)).not.toBe(fills[1]);
   await page.close();
 });
+
+test('a colour chip may be the whole of a button or of a swatch, with a ring and a tick once chosen', async () => {
+  const chip = (props: Record<string, unknown> = {}) => ({ use: 'colour-area', props: { shape: 'chip', value: '#336699', ...props }, text: { label: '' } });
+  const page = await open([
+    { use: 'button', text: { label: 'Open colours' }, slots: { picture: [chip({ controlsize: 'small', round: 'card' })] } },
+    { use: 'row', slots: { items: [{ use: 'checkbox', props: { name: 'blue', look: 'swatch' }, text: { label: 'Blue' }, slots: { content: [chip()] } }] } },
+  ]);
+  const button = page.getByRole('button', { name: 'Open colours' });
+  await button.focus();
+  expect(await button.evaluate(one => one === document.activeElement)).toBe(true);
+  expect(await button.locator('[data-ir-chip]').evaluate(one => getComputedStyle(one).borderRadius)).not.toBe('396px');
+  const tick = page.locator('ir-checkbox [data-ir-picktick]');
+  expect(await tick.isVisible()).toBe(false);
+  await page.getByRole('checkbox', { name: 'Blue' }).press('Space');
+  expect(await tick.isVisible()).toBe(true);
+  await page.close();
+});

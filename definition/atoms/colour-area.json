@@ -42,6 +42,8 @@
       "enum": ["square", "ring", "strip", "chip"],
       "description": "A square of saturation across and brightness up, the default, a ring of hues, a strip for one channel, or a chip that only shows the colour."
     },
+    "controlsize?": "scale:controlsize",
+    "round?": "scale:radius",
     "channel?": {
       "enum": ["hue", "saturation", "brightness", "lightness", "red", "green", "blue", "alpha"],
       "description": "What a strip picks. Left out, hue."
@@ -72,6 +74,8 @@
   "together": [
     { "if": "channel", "needs": { "shape": "strip" }, "why": "Only a strip picks one channel." },
     { "if": "reason", "needs": "disabled", "why": "A reason is said only for a disabled control." },
-    { "if": "badwords", "needs": { "shape": "chip" }, "why": "Only the chip says it." }
+    { "if": "badwords", "needs": { "shape": "chip" }, "why": "Only the chip says it." },
+    { "if": "controlsize", "needs": { "shape": "chip" }, "why": "It sizes the chip." },
+    { "if": "round", "needs": { "shape": "chip" }, "why": "It rounds the chip." }
   ]
 }

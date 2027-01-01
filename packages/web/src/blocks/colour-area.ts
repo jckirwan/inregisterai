@@ -49,7 +49,7 @@ function keyed(key: string, at: number, most: number, small: number, big: number
  * Typed words, ready colours and the screen's own picker are other blocks, joined to it by a composition that holds the value.
  */
 export class IrColourArea extends IrBlock {
-  static readonly observedAttributes = ['field', 'value', 'format', 'shape', 'channel', 'disabled', 'reason', 'readonly', 'label', 'saturationlabel', 'brightnesslabel', 'badwords'] as const;
+  static readonly observedAttributes = ['field', 'value', 'format', 'shape', 'channel', 'disabled', 'reason', 'readonly', 'controlsize', 'round', 'label', 'saturationlabel', 'brightnesslabel', 'badwords'] as const;
 
   declare field: string;
   declare value: string;
@@ -194,6 +194,7 @@ export class IrColourArea extends IrBlock {
     const shape = this.#shape();
     if (shape === 'chip') {
       this.#root?.style.setProperty('--ir-colour', writeColour(colour, 'hexa'));
+      if (this.#root !== undefined) this.#root.className = this.looks(['controlsize', 'round']);
       // Inside another block's label, such as a radio's, that block's words name it.
       const named = this.#word('label') !== '' && this.closest('label') === null;
       if (this.#root !== undefined) this.pass(this.#root, 'role', named ? 'img' : null);
