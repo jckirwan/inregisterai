@@ -54,7 +54,7 @@ const seen = {
   badge: { tone: classes(target.querySelector('ir-badge > span')).includes('ir-tone-accent'), symbol: target.querySelector('ir-badge [data-ir-icon]') !== null },
   key: { words: target.querySelector('ir-key kbd')?.textContent, unseen: target.querySelector('ir-key kbd span.ir\\:sr-only') !== null },
   apart: classes(target.querySelector('ir-region')).includes('ir-current-apart'),
-  edge: classes(target.querySelector('ir-layer > ir-badge')).includes('ir:left-1/2'),
+  edge: classes(target.querySelector('ir-layer > ir-badge')).includes('ir:start-1/2'),
   dot: classes(target.querySelector('ir-status-dot span')).filter(name => ['ir-iconsize-large', 'ir-dot-tone', 'ir-ring-thin'].includes(name)),
 };
 console.log(JSON.stringify({ seen, errors }));
