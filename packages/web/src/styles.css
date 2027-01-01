@@ -5326,6 +5326,17 @@ ir-colour-area {
 [data-ir-strip] {
   min-inline-size: calc(var(--space-1) * 40);
 }
+/* An upright strip: as tall as a slider, as wide as a tap. */
+[data-ir-strip][data-ir-upright] {
+  inline-size: var(--tap-min);
+  min-inline-size: 0;
+  block-size: var(--slider-length);
+  margin-block: calc(var(--tap-min) / 2);
+  margin-inline: auto;
+  & > [role='slider'] {
+    block-size: 100%;
+  }
+}
 [data-ir-strip] > [role='slider'] {
   box-shadow: inset 0 0 0 var(--rule-width) var(--color-line-strong);
 }
@@ -5341,7 +5352,7 @@ ir-colour-area {
   box-shadow: 0 0 0 1px black;
   background: var(--ir-colour);
 }
-[data-ir-strip] [data-ir-knob],
+[data-ir-strip]:not([data-ir-upright]) [data-ir-knob],
 [data-ir-track] > [data-ir-stop] {
   inset-block-start: 50%;
 }

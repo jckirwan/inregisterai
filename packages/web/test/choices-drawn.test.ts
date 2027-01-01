@@ -40,7 +40,7 @@ afterAll(async () => {
   await browser?.close();
   server?.stop(true);
   rmSync(out, { recursive: true, force: true });
-});
+}, 60_000);
 
 async function open(composition: unknown[]): Promise<Page> {
   const page = await browser.newPage({ viewport: { width: 700, height: 600 } });
@@ -182,5 +182,35 @@ test('a colour chip may be the whole of a button or of a swatch, with a ring and
   expect(await tick.isVisible()).toBe(false);
   await page.getByRole('checkbox', { name: 'Blue' }).press('Space');
   expect(await tick.isVisible()).toBe(true);
+  await page.close();
+});
+
+test('a colour area sends its colour and its numbers with a form, and an upright strip goes up', async () => {
+  const area = (props: Record<string, unknown>, label: string) => ({ use: 'colour-area', props: { value: '#33669980', ...props }, text: { label } });
+  const page = await open([
+    {
+      use: 'form',
+      slots: {
+        body: [
+          area({ name: 'whole', format: 'hexa', xname: 'across', yname: 'up' }, 'Shade'),
+          area({ shape: 'strip', channel: 'alpha', xname: 'opacity', showvalue: true }, 'Opacity'),
+          area({ shape: 'strip', upright: true, xname: 'hue', showvalue: true }, 'Hue'),
+          area({ name: 'off', disabled: true }, 'Off'),
+        ],
+      },
+    },
+  ]);
+  const sent = () => page.locator('form').evaluate(form => Object.fromEntries(new FormData(form as HTMLFormElement)));
+  expect(await sent()).toEqual({ whole: '#33669980', across: '67', up: '60', opacity: '50', hue: '210' });
+  await page.getByRole('slider', { name: 'Opacity' }).press('ArrowRight');
+  await page.getByRole('slider', { name: 'Hue' }).press('ArrowUp');
+  expect(await sent()).toMatchObject({ opacity: '51', hue: '211' });
+  expect(await page.getByText('51%').isVisible()).toBe(true);
+  const strip = (await page.locator('[data-ir-upright]').boundingBox())!;
+  expect(strip.height).toBeGreaterThan(strip.width * 2);
+  await page.mouse.click(strip.x + strip.width / 2, strip.y + strip.height * 0.25);
+  expect((await sent())['hue']).toBe('270');
+  await page.locator('form').evaluate(form => (form as HTMLFormElement).reset());
+  await page.waitForFunction(() => new FormData(document.querySelector('form')!).get('opacity') === '50');
   await page.close();
 });
