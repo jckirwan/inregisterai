@@ -749,9 +749,11 @@ export abstract class IrBlock extends ElementBase {
    * over HTML a server drew, takes no text out and puts none back (issue 184).
    */
   protected setText(element: Node, text: string): void {
+    const first = element.firstChild;
+    // Nearly always one run of words, and asked of every cell of a table: nothing is made to compare it.
+    if (first !== null && first.nodeType === 3 && first.nextSibling === null && (first as Text).data === text) return;
     // The mark of a required field stands beside the words (`markRequired`), and stays while they are the same.
-    const others = [...element.childNodes].filter(node => node.nodeType !== 3);
-    if (element.textContent === text && others.every(node => (node as Element).hasAttribute?.('data-ir-required') === true && node.textContent === '')) return;
+    if (element.textContent === text && [...element.childNodes].every(node => node.nodeType === 3 || (node as Element).hasAttribute('data-ir-required'))) return;
     element.textContent = text;
   }
 
