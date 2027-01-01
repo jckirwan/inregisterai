@@ -1,0 +1,58 @@
+{
+  "name": "transfer-row",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "The cells of one row of a transfer list drawn as a table: a box to tick the row, named by the row's words, then one cell for each value. It raises toggle.",
+  "aliases": [
+    "transfer-table-row"
+  ],
+  "props": {
+    "rowkey": {
+      "type": "string",
+      "description": "The row's key, which names its box."
+    },
+    "cells?": {
+      "type": "array",
+      "description": "The values of the row, one for each column."
+    },
+    "checked?": {
+      "type": "boolean",
+      "description": "Whether the row is ticked."
+    }
+  },
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader says for the row's box."
+    }
+  },
+  "events": {
+    "toggle": {
+      "type": "object",
+      "properties": {},
+      "required": []
+    }
+  },
+  "composition": [
+    {
+      "checkbox": {
+        "name": "@props.rowkey",
+        "labelunseen": true,
+        "checked": "@props.checked",
+        "label": "@text.label",
+        "on change": {
+          "raise": "toggle"
+        }
+      }
+    },
+    {
+      "text": {
+        "size": "small",
+        "text": "@cell",
+        "each": "@props.cells as cell",
+        "key": "@cell"
+      }
+    }
+  ]
+}

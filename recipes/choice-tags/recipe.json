@@ -1,0 +1,7 @@
+{
+  "name": "choice-tags",
+  "matches": [],
+  "parity": null,
+  "reason": "no page compares it with this yet, so it is not measured",
+  "notes": "Tags that are each chosen and taken away, with words for when none is left. Each is a joined row of a toggle-button and a button, and the row of them is a grid with remove-item."
+}

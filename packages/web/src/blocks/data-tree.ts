@@ -613,6 +613,7 @@ export class IrDataTree extends IrBlock {
       row.draggable = !this.#is('readonly');
       if (this.#says('hint') !== '') row.setAttribute('aria-describedby', `${this.#id}-hint`);
     }
+    if (this.#is('rename') && !drop && !node.off && !link && this.#says('hint') !== '') row.setAttribute('aria-describedby', `${this.#id}-hint`);
     if (ended) {
       named.forEach((part, at) => (part.id = `${row.id}-name${at}`));
       row.setAttribute('aria-labelledby', named.map(part => part.id).join(' '));
