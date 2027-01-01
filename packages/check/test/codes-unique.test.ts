@@ -11,6 +11,8 @@ const ROOT = join(import.meta.dir, '..', '..', '..');
  * the files that find it, so a new clash fails until someone looks.
  */
 const SHARED: Record<string, readonly string[]> = {
+  // Settings that fight are one rule, on a use of a block and inside one variant (0212).
+  IR136: ['together.ts', 'variants.ts'],
   IR147: ['own.ts', 'walk.ts'],
   IR304: ['own.ts', 'walk.ts'],
   IR309: ['own.ts', 'walk.ts'],

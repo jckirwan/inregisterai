@@ -51,7 +51,7 @@ describe('words on a tinted row are held by floors (#354)', () => {
   });
 
   test('a definition that tints no row is not held to them', () => {
-    const { ['atoms-page']: _atoms, ...entries } = SAMPLE.entries;
+    const { ['atoms-page']: _atoms, ['atoms-more-page']: _more, ...entries } = SAMPLE.entries;
     expect(rowFloors({ ...SAMPLE, entries }).floors).toEqual([]);
     expect(rowFloors(SAMPLE).floors.length).toBeGreaterThan(0);
   });

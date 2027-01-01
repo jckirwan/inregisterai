@@ -13,6 +13,9 @@
 --palette-chalk: #E1E3E6;
 --palette-coral: #F6908A;
 --palette-wine: #8C2A26;
+--palette-pine: #14532D;
+--palette-umber: #6B3A06;
+--palette-slate: #3A3D41;
 --palette-cream: #F8DE96;
 
 --color-surface: var(--palette-night);
@@ -28,6 +31,14 @@
 --color-danger: var(--palette-coral);
 --wash-danger-solid: var(--palette-wine);
 --wash-danger-solid-text: var(--palette-moon);
+--wash-success-solid: var(--palette-pine);
+--wash-success-solid-text: var(--palette-moon);
+--wash-warning-solid: var(--palette-umber);
+--wash-warning-solid-text: var(--palette-moon);
+--wash-info-solid: var(--palette-slate);
+--wash-info-solid-text: var(--palette-moon);
+--wash-secondary-solid: var(--palette-slate);
+--wash-secondary-solid-text: var(--palette-moon);
 --color-warning: #F4B267;
 --color-success: #7AD196;
 --color-disabled: #76777B;

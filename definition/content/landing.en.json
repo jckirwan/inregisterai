@@ -56,7 +56,7 @@
     "items": [
       {
         "title": "Readable in every brand.",
-        "text": "The check measures 124 pairs of text on background in every brand, on its dark side if it has one, and again on paper. Below 4.5 to 1, the brand is refused, before any page wears it."
+        "text": "The check measures 153 pairs of text on background in every brand, on its dark side if it has one, and again on paper. Below 4.5 to 1, the brand is refused, before any page wears it."
       },
       {
         "title": "Nothing ships without its words.",
@@ -222,7 +222,7 @@
     "steps": [
       {
         "title": "Build the release.",
-        "text": "It is one folder: the web runtime, 73 blocks, the check, and the registry service. You need Bun to build it. After that, Node 20 or later runs all of it.",
+        "text": "It is one folder: the web runtime, 81 blocks, the check, and the registry service. You need Bun to build it. After that, Node 20 or later runs all of it.",
         "code": "git clone https://github.com/jckirwan/inregisterai\ncd inregisterai\nbun install\nbun run release"
       },
       {
