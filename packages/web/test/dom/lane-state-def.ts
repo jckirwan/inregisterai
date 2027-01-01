@@ -26,7 +26,7 @@ const FILES: Readonly<Record<string, unknown>> = Object.fromEntries([
     constraints: { 'cal.later': { rule: 'not-below', field: 'from' } },
     actions: {
       'cal.save': { purpose: 'Saves.', takes: { key: 'string', title: 'string', start: 'string' }, sets: { 'cal.events': { $change: { key: '@args.key', title: '@args.title', start: '@args.start' } } } },
-      'cal.book': { purpose: 'Books.', takes: { from: 'string', until: 'string' }, must: { until: ['cal.later'] }, sets: {} },
+      'cal.book': { purpose: 'Books.', takes: { 'from?': 'string', 'until?': 'string' }, must: { until: ['cal.later'] }, sets: {} },
     },
   }],
   composition('try-editor', {
