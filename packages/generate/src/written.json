@@ -10613,6 +10613,7 @@
      "ir:grid",
      "ir:grid-cols-7",
      "ir:h-full",
+     "ir:hidden",
      "ir:hover:min-h-fit",
      "ir:hover:z-10",
      "ir:ir-clamp-1",
