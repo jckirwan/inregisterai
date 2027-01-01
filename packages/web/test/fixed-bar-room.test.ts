@@ -8,7 +8,7 @@ import { loadDefinition } from '@inregister/definition';
 import { brandStylesheet } from '../../generate/src/web.ts';
 import { blockElementNames, blocksStylesheet } from '../../release/src/css.ts';
 
-/** A bar fixed to the screen takes room at that end of the page, with the release's stylesheet, so it covers nothing (0199). */
+/** A bar fixed across a whole edge takes its own room at that end of the page, so it covers nothing (0199). */
 
 const ROOT = join(import.meta.dir, '..', '..', '..');
 
@@ -71,6 +71,24 @@ describe('a page with a fixed bar at each end', () => {
     await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
     const [, bottom] = await edges();
     expect((await rect('line 60')).bottom).toBeLessThanOrEqual(bottom!.top);
+    await page.close();
+  }, 30_000);
+
+  test('has the bottom one at the foot of the screen on a short page', async () => {
+    const page = await open([words('only line'), bar('bottom')]);
+    const seen = await page.evaluate(() => ({ bottom: document.querySelector('ir-bar')!.getBoundingClientRect().bottom, scrolls: document.documentElement.scrollHeight > innerHeight }));
+    expect(seen).toEqual({ bottom: 700, scrolls: false });
+    await page.close();
+  }, 30_000);
+
+  test('keeps the bottom one on the screen while a long page scrolls, and covers nothing at its end', async () => {
+    const page = await open([...Array.from({ length: 60 }, (_, n) => words(`line ${n + 1}`)), bar('bottom')]);
+    const held = () => page.evaluate(() => document.querySelector('ir-bar')!.getBoundingClientRect().toJSON() as DOMRect);
+    expect(Math.abs((await held()).bottom - 700)).toBeLessThanOrEqual(1);
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    const end = await held();
+    expect(Math.abs(end.bottom - 700)).toBeLessThanOrEqual(1);
+    expect((await page.getByText('line 60', { exact: true }).evaluate(one => one.getBoundingClientRect().bottom))).toBeLessThanOrEqual(end.top);
     await page.close();
   }, 30_000);
 });

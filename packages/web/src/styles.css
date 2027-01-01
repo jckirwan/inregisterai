@@ -1160,22 +1160,6 @@
   background-color: var(--menubar-open-surface);
 }
 
-/* The room a bar fixed to the screen takes, at the start and the end of the page, so it covers nothing there (0199). */
-html[data-ir-fixed-top] body::before,
-html[data-ir-fixed-bottom] body::after {
-  content: "";
-  display: block;
-  flex: none;
-}
-
-html[data-ir-fixed-top] body::before {
-  block-size: var(--ir-bar-top, 0px);
-}
-
-html[data-ir-fixed-bottom] body::after {
-  block-size: var(--ir-bar-bottom, 0px);
-}
-
 /*
  * A switch is a real checkbox drawn as a track with a knob. Off, the track is the box colour and the knob is the
  * brand's line colour. On, the track fills with the action colour and the knob goes to the other end, so on is
@@ -4587,6 +4571,29 @@ html {
 .ir\:min-h-dvh:not(ir-stack):has(> ir-spacer:not([size]), > [size='fill']) {
   display: flex;
   flex-direction: column;
+}
+/*
+ * A bar fixed across a whole edge stands directly on the page and takes its own room there (0199). On the full frame it runs
+ * out to the screen's sides, and to its end of the page where it is the first or the last. One at the bottom is pushed to the
+ * foot of a page shorter than the screen, the same way a spacer that fills is.
+ */
+.ir\:min-h-dvh > ir-bar[fixed='true']:not([hug='true']) {
+  width: auto;
+  margin-inline: calc(-1 * var(--page-padding));
+  &:first-child {
+    margin-block-start: calc(-1 * var(--page-padding));
+  }
+  &:last-child {
+    margin-block-end: calc(-1 * var(--page-padding));
+  }
+}
+.ir\:min-h-dvh:not(ir-stack):has(> ir-bar[fixed='true'][stick='bottom']:not([hug='true'])) {
+  --ir-page-column: 100%;
+  display: flex;
+  flex-direction: column;
+  & > ir-bar[stick='bottom'] {
+    margin-block-start: auto;
+  }
 }
 @layer base {
   :where(.ir\:min-h-dvh) > * {
