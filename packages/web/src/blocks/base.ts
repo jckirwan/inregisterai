@@ -1,7 +1,7 @@
 import { nextId } from './ids.ts';
 import { openRuns, whenSettled } from './runs.ts';
 import { checkStylesheets } from '../stylesheet.ts';
-import { EARLY, HOLD, MOVED, PAINTED, TAKEN } from './early.ts';
+import { EARLY, HOLD, MOVED, PAINTED, TAKEN, type Turn } from './early.ts';
 import { markAtom } from '../atoms.ts';
 import { placeByScreen } from './place.ts';
 import { ElementBase } from './element-base.ts';
@@ -70,7 +70,9 @@ export abstract class IrBlock extends ElementBase {
     this.#ready = true;
     if (this.drawsOnBrand) watchBrand(this, block => (block as IrBlock)[REDRAW]());
     const draws = !early || this.drawsOnConnect || this.#languageMoved();
-    if (draws) this.update();
+    // One that waits for its turn and is moved meanwhile draws in that turn, and not here too.
+    if (draws && this.#holding) this.#owed = true;
+    else if (draws) this.update();
     // Where a reason shows is read from the brand around the block, which a block drawn off the page did not have (0120).
     if (draws || this.#madeBlocks) this.#settle();
     // One drawn off the page is not dressed again here, and has yet to be told where its reason shows.
@@ -242,15 +244,44 @@ export abstract class IrBlock extends ElementBase {
    * has with the rest, and draws in a turn of its own just after: what the server drew says the same, and a press is answered
    * in between (issue 445).
    */
-  protected readonly ownTurn: boolean = false;
+  protected get ownTurn(): boolean {
+    return false;
+  }
 
-  [HOLD](held: boolean, turns?: (() => void)[]): void {
+  /** What a draw in a turn of its own waits for first, such as code it has yet to load. Nothing for most. */
+  protected drawWaits(): Promise<unknown> | undefined {
+    return undefined;
+  }
+
+  /**
+   * Holds the draw for a turn of its own, and gives what makes it. A press or a key inside, or focus coming in, has it made
+   * first, so that it is answered: until a block draws over what a server drew, nothing in it hears anything.
+   */
+  #putOff(): () => Promise<unknown> | undefined {
+    this.#holding = true;
+    const early = new AbortController();
+    let made = false;
+    const draw = (): void => {
+      if (made) return;
+      made = true;
+      early.abort();
+      this[HOLD](false);
+    };
+    for (const type of ['pointerdown', 'keydown', 'click', 'focusin']) this.addEventListener(type, draw, { capture: true, signal: early.signal });
+    return () => {
+      const wait = made ? undefined : this.drawWaits();
+      if (wait !== undefined) return wait.then(draw);
+      draw();
+      return undefined;
+    };
+  }
+
+  [HOLD](held: boolean, turns?: Turn[]): void {
     this.#holding = held;
     if (held) return;
     if (turns !== undefined && this.ownTurn && this.#left && this.#owed) {
       // Whatever it is told until then, it draws once, with all of it.
-      this.#holding = true;
-      turns.push(() => this[HOLD](false));
+      turns.push(this.#putOff());
       return;
     }
     if (!this.#owed) {
@@ -316,11 +347,7 @@ export abstract class IrBlock extends ElementBase {
     this.held = [...nodes];
     // The first hand-over is what the block was drawn from, by the drawer or by a server whose HTML is adopted (issue 184), so
     // drawing again would only take out and put back what it holds. A later one is a change: rows sorted, paged or taken away.
-    if (this.#ready && before !== undefined) {
-      this.update();
-      this.#settle();
-      this.#hand();
-    }
+    if (before !== undefined) this[REDRAW]();
     return true;
   }
 

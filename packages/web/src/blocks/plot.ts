@@ -5,6 +5,7 @@ import type { Branch, Row, Series } from './plot-data.ts';
 import { axes, cells, colourOf, dashOf, filled, marker, patterns, slices } from './plot-draw.ts';
 import type { Drawing, PlotGiven, RefLine } from './plot-draw.ts';
 import { held, loadLooks } from './plot-looks.ts';
+import { focusedIn } from './root.ts';
 import { paint, shape } from './svg.ts';
 import { formatWith, type Settings } from '../format.ts';
 import { toText } from '../server/to-text.ts';
@@ -70,7 +71,9 @@ const willMeasure = (): boolean => toText.now === 0 && typeof ResizeObserver ===
  * and Shift with the arrows, by a pinch or a wheel held with Control, and by dragging.
  */
 export class IrPlot extends IrBlock {
-  protected override readonly ownTurn = true;
+  protected override get ownTurn(): boolean {
+    return true;
+  }
   static readonly observedAttributes = ['label', 'rows', 'x', 'series', 'lines', 'look', 'across', 'bare', 'xkind', 'kind', 'currency', 'endkind', 'endcurrency', 'min', 'max', 'minheight', ...NAMES, ...LINES, 'xname', 'middle', 'size', ...SETTINGS] as const;
 
   declare label: string;
@@ -114,6 +117,11 @@ export class IrPlot extends IrBlock {
 
   disconnectedCallback(): void {
     if (this.#box !== undefined) sizes?.unobserve(this.#box);
+  }
+
+  /** A look that is still to load is waited for, so the page does not say it is drawn before this is. */
+  protected override drawWaits(): Promise<unknown> | undefined {
+    return !held.looks && LOADED.includes(this.getAttribute('look') ?? '') ? loadLooks() : undefined;
   }
 
   protected override update(): void {
@@ -234,7 +242,7 @@ export class IrPlot extends IrBlock {
       (same ? server : box).prepend(svg);
       if (same) made[0] = server as HTMLDivElement;
     } else if (server.isEqualNode(box)) made[0] = server as HTMLDivElement;
-    const focused = document.activeElement === server;
+    const focused = focusedIn(server) === server;
     const own = (): ChildNode[] => [...this.childNodes].filter(node => !slotted(node));
     made.forEach((node, at) => {
       const there = own()[at];

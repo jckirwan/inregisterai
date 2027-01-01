@@ -1,6 +1,7 @@
 import { IrBlock, reflect } from './base.ts';
 import { firstWeekday } from './dates.ts';
 import { listOf, type Row } from './plot-data.ts';
+import { focusedIn } from './root.ts';
 import { DAY, lanesOf, readMoment, writeMoment } from './schedule-time.ts';
 
 const STEPS = { quarter: 15, half: 30, hour: 60 } as const;
@@ -106,7 +107,9 @@ const EVENT =
  * from each in a timeline or days view, and it moves when they do.
  */
 export class IrSchedule extends IrBlock {
-  protected override readonly ownTurn = true;
+  protected override get ownTurn(): boolean {
+    return true;
+  }
   static readonly observedAttributes = ['label', 'events', 'start', 'days', 'resources', 'from', 'to', 'step', 'edit', 'hint', 'tint', 'view', 'span', 'now', 'hourcycle', 'headlook', 'hourheight', 'follows', 'boxheight', 'cut'] as const;
 
   declare label: string;
@@ -190,7 +193,7 @@ export class IrSchedule extends IrBlock {
     const drawn = document.createElement('div');
     const there = [...this.querySelectorAll<HTMLElement>(':scope > [data-ir-part]')];
     this.#paintGrid(label, drawn);
-    const focus = this.contains(document.activeElement) ? (document.activeElement as HTMLElement) : undefined;
+    const focus = this.contains(focusedIn(this)) ? (focusedIn(this) as HTMLElement) : undefined;
     const slots = this.querySelector(':scope > [data-ir-slot]');
     for (const made of [...drawn.children] as HTMLElement[]) {
       const mark = made.dataset['irPart']!;
@@ -354,7 +357,7 @@ export class IrSchedule extends IrBlock {
       }
       return found as HTMLElementTagNameMap[K];
     };
-    const focus = this.contains(document.activeElement) ? (document.activeElement as HTMLElement) : undefined;
+    const focus = this.contains(focusedIn(this)) ? (focusedIn(this) as HTMLElement) : undefined;
     const percent = (minutes: number, lane: Column): string => `${Math.round(((minutes - lane.from) / (lane.to - lane.from)) * 10_000) / 100}%`;
     const share = (length: number, lane: Column): string => `${Math.round((length / (lane.to - lane.from)) * 10_000) / 100}%`;
     const corner = '4.5em';
@@ -541,7 +544,7 @@ export class IrSchedule extends IrBlock {
     if (root !== this) return;
     this.#paintNow();
     if (focus !== undefined && focus.isConnected === false) this.#refocus(focus);
-    else if (focus !== undefined && document.activeElement !== focus) focus.focus({ preventScroll: true });
+    else if (focus !== undefined && focusedIn(this) !== focus) focus.focus({ preventScroll: true });
   }
 
   /** A day's number, filled in a circle on today, so today is a shape as well as a colour. */
@@ -782,7 +785,7 @@ export class IrSchedule extends IrBlock {
     cursor.style.setProperty(flat ? 'inset-inline-start' : 'top', `${Math.round(((start - lane.from) / length) * 10_000) / 100}%`);
     cursor.style.setProperty(flat ? 'inline-size' : 'block-size', `${Math.round(((end - start) / length) * 10_000) / 100}%`);
     if (flat) cursor.style.setProperty('top', '0');
-    cursor.style.setProperty('opacity', drag !== undefined || document.activeElement === cursor ? '0.9' : '0');
+    cursor.style.setProperty('opacity', drag !== undefined || focusedIn(this) === cursor ? '0.9' : '0');
     this.setText(cursor, words);
   }
 

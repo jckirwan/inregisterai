@@ -32,7 +32,13 @@ function nameEnd(row: HTMLElement, box: HTMLElement): void {
  * `move`. With no label nothing is drawn.
  */
 export class IrDataTree extends IrBlock {
-  protected override readonly ownTurn = true;
+  /**
+   * A tree that is a field draws with the page: a server's HTML leaves out what its hidden input holds, so a form sent before a turn
+   * would send nothing, and what was typed in its search box before it woke goes back only once it has drawn.
+   */
+  protected override get ownTurn(): boolean {
+    return !this.#is('drop');
+  }
   static readonly observedAttributes = [
     'label', 'items', 'data', 'longrows', 'layout', 'select', 'selected', 'tick', 'ticked', 'open', 'foldby', 'openon', 'move', 'lines', 'find', 'first', 'last',
     'drop', 'search', 'shows', 'endrows', 'name', 'required', 'readonly', 'disabled', 'reason', 'maxwidth', 'fullwidth', 'boxheight', 'density',
