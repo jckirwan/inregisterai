@@ -12,8 +12,8 @@ import type { SharedList } from './find.ts';
 import { borderPicture, imageFiles, imageRules, imageSettings, webImages } from './images.ts';
 import { BLOCKS_LAYER, inBlocksLayer } from './layer.ts';
 import type { WebImages } from './images.ts';
-import { codeOf, fixedBundle, leftOutByMistake, reach, trimStylesheet } from './fixed.ts';
-import type { Reach } from './fixed.ts';
+import { codeOf, fixedBundle, leftOutByMistake, neverWritten, reach, settingsGiven, trimStylesheet } from './fixed.ts';
+import type { ClassNeeds, Reach } from './fixed.ts';
 import { behaviourForPages, cardForPages, each, formatterForPages, helperForPages } from './for-pages.ts';
 import { GENERATED_NOTE, type OutputFile } from './index.ts';
 import { jsxTypes } from './jsx.ts';
@@ -1075,7 +1075,7 @@ export function sharedList(definition: Definition): SharedList {
  * The atoms' stylesheet of a site fixed at build time: the release's own, without the rules only left-out atoms ask for.
  * Undefined for a definition with no released library, whose stylesheet its own build makes.
  */
-function fixedStylesheet(definition: Definition, outDir: string, reached: Reach): string | undefined {
+function fixedStylesheet(definition: Definition, outDir: string, reached: Reach, bundle: Record<string, unknown>): string | undefined {
   if (definition.library === undefined) return undefined;
   const web = join(releaseCopy(definition, outDir).root, 'web');
   const sheet = join(web, 'ir-atoms.css');
@@ -1086,7 +1086,16 @@ function fixedStylesheet(definition: Definition, outDir: string, reached: Reach)
   if (missing !== undefined) throw new GenerateRefusal(`"fixedAtBuild" in inregister.json needs the release's built files, and ${missing} is not there. Point "library" at a whole release, or take "fixedAtBuild" out. Nothing was written.`);
   // The site's own atoms may write the release's class names too.
   const own = [...reached.names].filter(name => !definition.locked.includes(name)).map(name => definition.sources[name]?.['web'] ?? '');
-  return trimStylesheet(withScreens(readFileSync(sheet, 'utf8'), definition.manifest.screens), [codeOf([core, ...atoms.map(file)]), ...own].join('\n').replaceAll('\\', ''), codeOf([core, ...definition.locked.map(file)]));
+  const ownCode = own.join('\n').replaceAll('\\', '');
+  const kept = [codeOf([core, ...atoms.map(file)]), ownCode].join('\n');
+  // Which settings each class needs (0221). A release without the list keeps every class of a kept atom.
+  const list = join(web, 'ir-atoms.needs.json');
+  let never: ((name: string) => boolean) | undefined;
+  if (existsSync(list)) {
+    const needs = JSON.parse(readFileSync(list, 'utf8')) as ClassNeeds;
+    never = neverWritten(needs, settingsGiven(definition, bundle, reached, kept, ownCode, needs), atoms, ownCode);
+  }
+  return trimStylesheet(withScreens(readFileSync(sheet, 'utf8'), definition.manifest.screens), kept, codeOf([core, ...definition.locked.map(file)]), never);
 }
 
 /**
@@ -1121,7 +1130,7 @@ function fixedAtBuild(definition: Definition, outDir: string, whole: Record<stri
   const bundle = fixedBundle(whole, reached);
   const mistakes = leftOutByMistake(whole, bundle, reached);
   if (mistakes.length > 0) throw new GenerateRefusal(`Fixed at build time: ${mistakes.join(', ')} would be left out and is still asked for. This is a fault in InRegisterAi. Take "fixedAtBuild" out of inregister.json and report it. Nothing was written.`);
-  const css = fixedStylesheet(definition, outDir, reached);
+  const css = fixedStylesheet(definition, outDir, reached, bundle);
   say(`Fixed at build time (fixedAtBuild): web/definition.json holds ${reached.names.size} of ${Object.keys(definition.entries).length} cards. The shared list still holds them all.`);
   say('This is experimental, and may change or go. Following a registry live is the normal way. This site follows none, so a change of a word or a brand needs a new build too.');
   say(

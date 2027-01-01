@@ -25,6 +25,14 @@ setSystemTime(new Date('2026-05-04T10:00:00Z'));
 const ROOT = join(import.meta.dir, '..', '..');
 registerOwnBlocks();
 const { renderBlockToHtml, renderPageToHtml } = await import('../../packages/web/src/server/render-html.ts');
+/** Which settings each class needs, drawn in a process of its own, so that what the drawings hold on to is let go. */
+const classNeeds = (): string => {
+  const ran = Bun.spawnSync([process.execPath, join(import.meta.dir, 'needs.ts')], { stdout: 'pipe', stderr: 'inherit' });
+  if (!ran.success) throw new Error('The list of which settings each class needs could not be drawn.');
+  return ran.stdout.toString();
+};
+// First, while this process is still small.
+const needsList = classNeeds();
 const definition = withShapes((await import('../../packages/web/src/definition.ts')).definition, atomShapes());
 const mixes = mixesOf(definition);
 
@@ -363,6 +371,8 @@ const files = async (): Promise<[string, string][]> => {
     ['saved-html-cases.json', `${JSON.stringify(savedHtmlCases(loadDefinition(join(ROOT, 'definition')), (block, language) => renderBlockToHtml({ definition: source, ...block, language })), null, 1)}\n`],
     ['signature-cases.json', `${JSON.stringify(signatureCases(), null, 1)}\n`],
     ['values-hash-cases.json', `${JSON.stringify(valuesHashCases(), null, 1)}\n`],
+    // For a site fixed at build time (0089, 0221).
+    ['needs.json', needsList],
   ];
 };
 const FOLDER = join(ROOT, 'packages', 'generate', 'src');

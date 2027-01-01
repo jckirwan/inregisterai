@@ -109,6 +109,91 @@ export function leftOutByMistake(whole: Plain, trimmed: Plain, reached: Reach): 
   return missing;
 }
 
+/** What the release says of which settings each class of an atom needs (`web/ir-atoms.needs.json`, 0221). */
+export interface ClassNeeds {
+  readonly always: readonly string[];
+  readonly behaviours: Readonly<Record<string, readonly string[]>>;
+  readonly atoms: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
+}
+
+/** What the site gives each atom: its settings by name, or `'all'` where that cannot be known. */
+export interface Given {
+  readonly atoms: ReadonlyMap<string, ReadonlySet<string> | 'all'>;
+  /** Names any atom may be given, set by code or by a behaviour. */
+  readonly any: ReadonlySet<string>;
+}
+
+const isPlain = (value: unknown): value is Plain => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/**
+ * The settings the site gives: in each use on a reached page or composition, by its words, by the variant it picks, and what is
+ * bound to data, which counts with every value. A name that kept code sets on an element, or a behaviour's code or settings
+ * say, counts for every atom. An atom named in `keep`, or by its tag in the site's own code, is placed by that code, so it
+ * counts with every setting.
+ */
+export function settingsGiven(definition: Definition, bundle: Plain, reached: Reach, code: string, own: string, needs: ClassNeeds): Given {
+  const atoms = new Map<string, Set<string> | 'all'>();
+  const any = new Set<string>();
+  const variants = (bundle['variants'] ?? {}) as Record<string, Record<string, Plain>>;
+  const everything = (name: string): void => void atoms.set(name, 'all');
+  const gives = (name: string, settings: readonly string[]): void => {
+    const held = atoms.get(name) ?? new Set<string>();
+    if (held === 'all') return;
+    for (const one of settings) held.add(one);
+    atoms.set(name, held);
+  };
+  const said = (value: unknown): void => {
+    if (typeof value === 'string') any.add(value);
+    else if (Array.isArray(value)) value.forEach(said);
+    else if (isPlain(value)) for (const [key, inner] of Object.entries(value)) {
+      any.add(key);
+      said(inner);
+    }
+  };
+  const walk = (value: unknown): void => {
+    if (Array.isArray(value)) return value.forEach(walk);
+    if (!isPlain(value)) return;
+    const use = value['use'];
+    if (typeof use === 'string') {
+      const props = value['props'] ?? {};
+      // Settings bound as a whole may be any of them.
+      if (!isPlain(props) || Object.keys(props).some(key => key.startsWith('$'))) everything(use);
+      else gives(use, Object.entries(props).flatMap(([key, set]) => (set === false ? [] : [key])));
+      gives(use, [...Object.keys(value), ...Object.keys(isPlain(value['text']) ? value['text'] : {})]);
+      const chosen = isPlain(props) ? props['variant'] : undefined;
+      const own = variants[use] ?? {};
+      // A variant bound to data may be any of the atom's.
+      for (const [name, sets] of Object.entries(own)) if (chosen !== undefined && (typeof chosen !== 'string' || chosen === name)) gives(use, Object.keys(sets));
+      if (value['behaviours'] !== undefined) said(value['behaviours']);
+    }
+    Object.values(value).forEach(walk);
+  };
+  walk(bundle['entries']);
+  const chosen = definition.manifest.fixedAtBuild;
+  for (const name of typeof chosen === 'object' ? (chosen.keep ?? []) : []) everything(name);
+  for (const match of own.matchAll(/(?<![\w-])ir-([a-z]+(?:-[a-z]+)*)/g)) everything(match[1] as string);
+  for (const behaviour of Object.keys((bundle['behaviours'] ?? {}) as Plain)) for (const name of needs.behaviours[behaviour] ?? []) any.add(name);
+  for (const match of code.matchAll(/(?:set|toggle)Attribute\(\s*["'`]([a-z]+)["'`]|\.([a-z]+)\s*=(?!=)/g)) any.add((match[1] ?? match[2]) as string);
+  return { atoms, any };
+}
+
+/**
+ * Whether no atom on the site can write a class: every kept atom that writes it needs a setting the site never gives that
+ * atom. A class the release does not list, one the runtime puts on, and one the site's own code says all stay.
+ */
+export function neverWritten(needs: ClassNeeds, given: Given, kept: readonly string[], own: string): (name: string) => boolean {
+  const writers = new Map<string, boolean>();
+  for (const atom of kept) {
+    const held = given.atoms.get(atom);
+    for (const [key, names] of Object.entries(needs.atoms[atom] ?? {})) {
+      const met = held === 'all' || (key === '' ? [] : key.split(' ')).every(one => held?.has(one) === true || given.any.has(one));
+      for (const name of names) writers.set(name, met || writers.get(name) === true);
+    }
+  }
+  const always = new Set(needs.always);
+  return name => writers.get(name) === false && !always.has(name) && !own.includes(name);
+}
+
 const IMPORTED = /(?:\bfrom|\bimport)\s*\(?\s*["'](\.{1,2}\/[^"']+)["']/g;
 
 /** The code of these files and of every file they import, with no backslashes, so a class is spelled as its name. */
@@ -160,6 +245,16 @@ export function requiredClasses(selector: string): string[] {
   return out;
 }
 
+/** The `data-ir` attributes and `ir-` classes a selector cannot match without: those written outside every function. */
+export function requiredNames(selector: string): string[] {
+  let outside = selector.replace(/\\./g, '__');
+  for (let last = ''; last !== outside; ) {
+    last = outside;
+    outside = outside.replace(/:[a-z-]+\((?:[^()]|\([^()]*\))*\)/g, '');
+  }
+  return [...outside.matchAll(/\[(data-ir-[\w-]+)|(?<!\[[^\]]*)\.(ir-[\w-]+)/g)].map(match => (match[1] ?? match[2]) as string);
+}
+
 /** A step at a screen size, which an atom joins up while the page runs (`perScreen`), so no code need spell it out. */
 const BUILT_AT_RUN_TIME = /^ir:(sm|md|lg|xl|2xl):ir-/;
 
@@ -169,12 +264,24 @@ const BUILT_AT_RUN_TIME = /^ir:(sm|md|lg|xl|2xl):ir-/;
  * the page runs, which no code spells out, keeps its rule. An animation goes when only the rules left out played it, and the kept
  * code does not name it.
  */
-export function trimStylesheet(css: string, kept: string, all: string): string {
+export function trimStylesheet(css: string, kept: string, all: string, never: (name: string) => boolean = () => false): string {
   // The code is read with no backslashes (`codeOf`), so a class is looked for the same way.
   const unused = (written: string): boolean => {
     const name = written.replaceAll('\\', '');
-    return name.startsWith('ir:') && !BUILT_AT_RUN_TIME.test(name) && !kept.includes(name) && all.includes(name);
+    return name.startsWith('ir:') && !BUILT_AT_RUN_TIME.test(name) && ((!kept.includes(name) && all.includes(name)) || never(name));
   };
+  // The same for a `data-ir` attribute or an `ir-` class the selector cannot do without, by either way code writes it.
+  const unsaid = (forms: readonly string[]): boolean => {
+    const said = (code: string): boolean => forms.some(form => new RegExp(`(?<![\\w-])${form}(?![\\w-])`).test(code));
+    return said(all) && !said(kept);
+  };
+  const absent = new Map<string, boolean>();
+  const marked = (selector: string): boolean =>
+    requiredNames(selector).some(name => {
+      const known = absent.get(name) ?? unsaid(name.startsWith('data-') ? [name, name.slice(5).replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase())] : [name]);
+      absent.set(name, known);
+      return known;
+    });
   const root = postcss.parse(css);
   const played = (): Set<string> => {
     const names = new Set<string>();
@@ -185,7 +292,7 @@ export function trimStylesheet(css: string, kept: string, all: string): string {
   };
   const before = played();
   root.walkRules(rule => {
-    const selectors = rule.selectors.filter(selector => !requiredClasses(selector).some(unused));
+    const selectors = rule.selectors.filter(selector => !requiredClasses(selector).some(unused) && !marked(selector));
     if (selectors.length === 0) rule.remove();
     else if (selectors.length < rule.selectors.length) rule.selectors = selectors;
   });

@@ -6,7 +6,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ## 0.25.0 - 2027-01-01
 
-Twenty-nine decision records come with this release, [0192](docs/decisions/0192-fields-edges-labels-and-notes.md) to 0220. Each says what is left out, and why.
+Thirty decision records come with this release, [0192](docs/decisions/0192-fields-edges-labels-and-notes.md) to 0221. Each says what is left out, and why.
 
 A site may say where each screen step starts: `screens` in `inregister.json`, in rem, such as `"md": "56.25rem"` ([0220](docs/decisions/0220-a-site-says-where-each-screen-step-starts.md)). A site that loads the release's `ir-atoms.css` loads the `web/ir-atoms.screens-<hash>.css` that `generate` writes in its place. IR388 to IR390 refuse widths that cannot work.
 
@@ -97,6 +97,7 @@ Some asks were left out on purpose. Each record says which, and these come up mo
 ### Changed
 
 - The atoms stylesheet is written in fewer bytes and stays under its budget: a rule that names one of the product's own classes says no mark ([0219](docs/decisions/0219-a-rule-that-names-the-products-own-needs-no-mark.md)). Its declarations and what each weighs are the same. A host's element that carries an `ir:` class is now styled by it.
+- A site fixed at build time ships only the rules of the settings it gives its atoms. **Name in `keep` every atom your own code places or draws, even one a page also uses**, or a setting only your code gives has no rules ([0221](docs/decisions/0221-a-fixed-site-ships-the-rules-of-the-settings-it-gives.md)).
 - The first styles of a drawn page are smaller: a rule that needs an element name or an attribute the page does not have is left for the whole sheets ([0144](docs/decisions/0144-a-drawn-page-is-ready-before-the-code.md)).
 - A small icon button at `controlsize` small is 32px, where it was 34.
 - A `controlsize` step also sets the height of a field, a tab, the pages of a list and a slider's thumb. A step a site adds needs only its height.
