@@ -1955,6 +1955,12 @@
      "container": [
       "~ / inline-size"
      ],
+     "grid-column": [
+      "#"
+     ],
+     "grid-row": [
+      "#"
+     ],
      "inline-size": [
       "min(var(--ir-box-width), #vw) !important"
      ],
@@ -8115,20 +8121,14 @@
      "block-size": [
       "calc(#dvh - var(--panel-margin) * #) !important"
      ],
-     "flex-basis": [
-      "#% !important"
-     ],
-     "flex-grow": [
-      "# !important"
-     ],
-     "flex-shrink": [
-      "# !important"
-     ],
      "inset": [
       "var(--panel-margin) !important"
      ],
      "margin-top": [
       "var(--dialog-top) !important"
+     ],
+     "max-height": [
+      "#dvh !important"
      ],
      "max-inline-size": [
       "calc(#% - var(--panel-margin) * #) !important"
@@ -10745,6 +10745,7 @@
       "57.14%",
       "7.14%",
       "71.43%",
+      "8.59%",
       "85.71%"
      ],
      "min-block-size": [

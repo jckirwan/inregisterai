@@ -18,7 +18,7 @@ import type { MessageFor } from '../contract/judge.ts';
 import { keepScheme } from './part-scheme.ts';
 import { ownValue } from '../own.ts';
 import type { ActionRef, CompositionNode, MotionStep, OnRef, OnSteps } from '@inregister/definition';
-import { drawEarly } from '../blocks/early.ts';
+import { drawEarly, holdDraws } from '../blocks/early.ts';
 import { FIRST_ROWS, held as longRows, loadWindowed } from '../blocks/windowed-load.ts';
 import type { Rows, Strip } from '../blocks/windowed.ts';
 import { arrange } from './arrange.ts';
@@ -675,12 +675,15 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
     behaviours ??= host(element, now.node, now.scope, { state, source: () => drawing.source, root: drawing.root, items: () => held, still: stillOn, language: () => drawing.language });
     behaviours.sync(now.node, now.scope);
   };
+  // One taken over is given everything before it draws again.
+  if (adopted !== undefined) holdDraws(element, true);
   sync();
   if (adopted === undefined) held = filled();
   else held = tookAtom(element, name => settings.has(name) || words.has(name), node.behaviours, filled);
   if (adopted === undefined) element.append(...held);
   else arrange(element, held);
   handHeld(element, held);
+  if (adopted !== undefined) holdDraws(element, false);
   const placeRows = (): void => {
     if (drawing.windowed === true) for (const one of held) longRows.windowed?.placeRow(one);
   };

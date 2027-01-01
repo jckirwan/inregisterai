@@ -123,14 +123,19 @@ export class IrColourArea extends IrBlock {
 
   #build(): void {
     const shape = this.#shape();
-    const root = document.createElement('span');
+    // What a server drew is taken over, the first time: later parts are made anew, so nothing listens twice.
+    const first = this.#root === undefined;
+    // By their places, since nothing said on them is taken on trust: the colour, then the chip's words.
+    const [drawn, said] = first ? [...this.querySelectorAll(':scope > span:not([data-ir-reason])')] : [];
+    const root = this.claim(drawn, 'span');
     this.#control = this.#knob = undefined;
-    this.#note?.remove();
     this.#note = undefined;
     if (shape === 'chip') {
       root.setAttribute('data-ir-chip', '');
+      this.keepOnly(root);
     } else {
-      const knob = document.createElement('span');
+      const knob = this.claim(root.firstElementChild, 'span');
+      this.keepOnly(knob);
       // The square's handle is the slider; a ring and a strip are one slider each, whole.
       const control = shape === 'square' ? knob : root;
       control.tabIndex = 0;
@@ -147,7 +152,8 @@ export class IrColourArea extends IrBlock {
         knob.setAttribute('data-ir-knob', '');
         control.className = shape === 'square' ? 'ir:ir-focus' : 'ir:ir-focus ir:block ir:min-h-ir-tap ir:rounded-ir-control';
       }
-      root.append(knob);
+      this.keepOnly(root, knob);
+      if (knob.parentNode !== root) root.append(knob);
       control.addEventListener('keydown', event => this.#key(event));
       let pressed = false;
       root.addEventListener('pointerdown', event => {
@@ -170,15 +176,16 @@ export class IrColourArea extends IrBlock {
       this.#control = control;
       this.#knob = knob;
     }
-    this.#root?.remove();
     this.#root = root;
-    this.prepend(root);
-    if (shape !== 'chip') return;
+    if (root.parentNode !== this) this.prepend(root);
     // Says that what was typed beside it is no colour.
-    this.#note = document.createElement('span');
-    this.#note.setAttribute('role', 'alert');
-    this.#note.className = 'ir:font-ir-body ir:text-ir-size-small ir:text-ir-ink';
-    root.after(this.#note);
+    if (shape === 'chip') {
+      const note = (this.#note = this.claim(said, 'span'));
+      note.setAttribute('role', 'alert');
+      note.className = 'ir:font-ir-body ir:text-ir-size-small ir:text-ir-ink';
+      if (note.previousSibling !== root) root.after(note);
+    }
+    this.keepOnly(this, root, this.#note);
   }
 
   #draw(): void {

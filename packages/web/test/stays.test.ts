@@ -17,7 +17,7 @@ const LEFT: Readonly<Record<string, RegExp>> = {
   overlay: /^attributes: ir-overlay > dialog:0 tabindex=-1$/,
   // Written beside the box by a server, which says what the browser takes it to be.
   checkbox: /^untouched: ir-checkbox > label:0 > input:0 value=on$/,
-  switch: /^untouched: ir-switch > label:0 > input:0 value=on$/,
+  switch: /^untouched: ir-switch > label:0 > (?:span:0 > )?input:0 value=on$/,
 };
 /** Drawings of one atom. By hand give more, with `STAYS=60`. */
 const MOST = Number(process.env['STAYS'] ?? 8);

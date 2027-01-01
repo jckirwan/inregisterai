@@ -41,7 +41,7 @@ export class IrDataTree extends IrBlock {
   /** The rows' end blocks stay in their rows, so a list that changes is handed over in order. */
   protected override readonly takesHeld = true;
   /** The blocks of the slot `ends`, the rows they are for, and the box each stands in at the end of its row. */
-  #endBlocks: HTMLElement[] = [];
+  #endBlocks: (HTMLElement | undefined)[] = [];
   #endValues: string[] = [];
   #ends = new Map<string, HTMLElement>();
 
@@ -75,11 +75,11 @@ export class IrDataTree extends IrBlock {
   #part<K extends keyof HTMLElementTagNameMap>(name: string, tag: K): HTMLElementTagNameMap[K] {
     let part = this.#parts.get(name);
     if (part === undefined || part.localName !== tag) {
-      const next = document.createElement(tag);
-      next.dataset['irPart'] = name;
-      // What a server drew is taken over.
+      // What a server drew is taken over, with what it holds, which each draw puts right.
       const drawn = this.querySelector(`[data-ir-part="${name}"]`);
-      if (drawn !== null) drawn.remove();
+      const next = this.claim(drawn, tag);
+      next.dataset['irPart'] = name;
+      if (drawn !== next) drawn?.remove();
       part?.remove();
       this.#parts.set(name, (part = next));
     }
@@ -141,15 +141,19 @@ export class IrDataTree extends IrBlock {
     delete this.dataset['irMissing'];
     const drop = this.#is('drop');
     this.paint(`ir:flex ir:flex-col ir:gap-ir-1 ir:min-w-0 ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ${fieldLook(this)} ${reaches(this.space(['maxwidth']), this.#is('fullwidth'))}`);
-    // What a server drew from rows handed to it is left until they are handed over here.
-    if (this.#parts.size === 0 && this.items === '' && this.data === '' && this.querySelector('[role="treeitem"]') !== null) return;
+    // What a server drew from rows handed to it is left until they are handed over here, and so is one with ends until it is
+    // said which rows they are for.
+    if (this.#parts.size === 0 && ((this.items === '' && this.data === '' && this.querySelector('[role="treeitem"]') !== null) || (this.querySelector('[data-ir-end] > *') !== null && listIn(this.endrows).length === 0))) return;
     this.#read();
-    this.#id = this.#id || nextId('ir-datatree');
+    // A server's page has the ids its rows were drawn with, so they are kept.
+    this.#id = this.#id || (/^(.*ir-datatree-\d+)-label$/.exec(this.querySelector('[data-ir-part="label"]')?.id ?? '')?.[1] ?? nextId('ir-datatree'));
 
     const name = this.#part('label', 'span');
     name.id = `${this.#id}-label`;
     name.className = this.#is('labelunseen') ? 'ir:sr-only' : 'ir:text-ir-size-small ir:font-medium';
-    this.setText(name, label);
+    // The words, and after them at most the mark of a required field.
+    const [words, ...rest] = name.childNodes;
+    if (words?.nodeType !== 3 || words.textContent !== label || rest.length > 1 || rest.some(node => !(node instanceof Element && node.hasAttribute('data-ir-required')))) name.textContent = label;
     markRequired(name, drop && this.#is('required'));
 
     const tree = this.#part('tree', 'div');
@@ -159,6 +163,8 @@ export class IrDataTree extends IrBlock {
     const status = this.#part('said', 'span');
     status.className = 'ir:sr-only';
     status.setAttribute('role', 'status');
+    // What a server left in it was never announced here.
+    if (status.childElementCount > 0) status.replaceChildren();
     this.#takeEnds();
     const parts: HTMLElement[] = [name];
     if (drop) parts.push(this.#field(name.id, tree.id));
@@ -192,8 +198,8 @@ export class IrDataTree extends IrBlock {
       parts.push(waiting);
     }
     // The reason a disabled block shows is the base's, and stays last.
-    const note = this.querySelector(':scope > [data-ir-reason]');
-    this.fillWith(this, note === null ? parts : [...parts, note]);
+    const note = this.#is('disabled') ? this.querySelector(':scope > [data-ir-reason]') : null;
+    this.#place(this, note === null ? parts : [...parts, note as HTMLElement]);
     this.#draw();
     this.#listen();
   }
@@ -248,7 +254,7 @@ export class IrDataTree extends IrBlock {
       button.type = 'button';
       button.className = 'ir:ir-focus ir:ir-tree-hit ir:rounded-ir-control ir:bg-transparent ir:border-0 ir:cursor-pointer ir:text-ir-muted';
       button.setAttribute('aria-label', clear);
-      if (button.childElementCount === 0) button.append(drawIcon('close'));
+      this.fillWith(button, [drawIcon('close')]);
       button.hidden = text.length === 0 || this.#is('readonly') || this.#is('disabled');
       parts.push(button);
     }
@@ -308,6 +314,11 @@ export class IrDataTree extends IrBlock {
       const at = flat.findIndex(one => one.node.value === this.#active);
       mounted = long.pick(flat.length, flat.flatMap((one, index) => (chosen.has(one.node.value) || (at >= 0 && Math.abs(index - at) <= 12) ? [index] : [])));
     }
+    // The rows and columns a server drew are kept where they say the same.
+    if (this.#rows.size === 0) {
+      for (const row of tree.querySelectorAll<HTMLElement>('[role="treeitem"][data-value]')) this.#rows.set(row.dataset['value'] ?? '', row);
+    }
+    const drawnGroups = columns && this.#groups.length === 0 ? [...tree.children].filter(child => child.getAttribute('role') === 'group') : [];
     const made = (mounted === undefined ? flat : mounted.map(index => flat[index]!)).map(one => this.#keep(this.#row(one, states)));
     this.#placeEnds(made);
     this.#rows = new Map(made.map(row => [row.dataset['value'] ?? '', row]));
@@ -315,7 +326,7 @@ export class IrDataTree extends IrBlock {
       let at = 0;
       this.#groups.length = rows.length;
       const groups = rows.map((column, index) => {
-        const group = (this.#groups[index] ??= document.createElement('div'));
+        const group = (this.#groups[index] ??= this.claim(drawnGroups[index], 'div'));
         group.setAttribute('role', 'group');
         group.className = 'ir:flex ir:flex-col ir:min-w-40 ir:shrink-0';
         const above = column[0]?.node.parent;
@@ -364,6 +375,8 @@ export class IrDataTree extends IrBlock {
   #keep(made: HTMLElement): HTMLElement {
     const old = this.#rows.get(made.dataset['value'] ?? '');
     if (old === undefined || old.localName !== made.localName) return made;
+    // One row each: two of the same value are two rows.
+    this.#rows.delete(made.dataset['value'] ?? '');
     for (const name of old.getAttributeNames()) if (!made.hasAttribute(name)) old.removeAttribute(name);
     for (const name of made.getAttributeNames()) this.pass(old, name, made.getAttribute(name));
     const end = old.querySelector<HTMLElement>(':scope > [data-ir-end]');
@@ -393,8 +406,13 @@ export class IrDataTree extends IrBlock {
     const from: readonly Node[] = this.held ?? [...this.querySelectorAll('[data-ir-slot="ends"]')].filter(node => node.closest(this.localName) === this);
     // The drawer marks a slot only on an atom with more than one, so what it holds here with no mark is an end too.
     const blocks = from.filter((node): node is HTMLElement => node instanceof HTMLElement && (node.getAttribute('data-ir-slot') ?? (this.held === undefined ? '' : 'ends')) === 'ends');
-    if (this.held !== undefined || blocks.length > 0) this.#endBlocks = blocks;
     this.#endValues = listIn(this.endrows).map(String);
+    if (this.held !== undefined || blocks.length > 0) this.#endBlocks = blocks;
+    else if (this.#endBlocks.length === 0) {
+      // Over a server's page, until the blocks are handed over, each is the one at the end of its row.
+      const at = new Map([...this.querySelectorAll<HTMLElement>('[role="treeitem"] > [data-ir-end] > *')].filter(node => node.localName.startsWith('ir-')).map(node => [node.parentElement!.parentElement!.dataset['value'], node]));
+      if (at.size > 0) this.#endBlocks = this.#endValues.map(value => at.get(value));
+    }
   }
 
   #endOf(value: string): HTMLElement | undefined {
@@ -436,7 +454,9 @@ export class IrDataTree extends IrBlock {
         }
       }
     }
-    for (const block of this.#endBlocks) if (!placed.has(block) && holder !== undefined && block.parentNode !== holder) holder.append(block);
+    for (const block of this.#endBlocks) if (block !== undefined && !placed.has(block) && holder !== undefined && block.parentNode !== holder) holder.append(block);
+    // Once the blocks are handed over, nothing else waits there.
+    if (holder !== undefined && this.held !== undefined) this.keepOnly(holder, ...this.#endBlocks);
   }
 
   /** Puts these in this order, moving only what is out of place. */

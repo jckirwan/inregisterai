@@ -48,6 +48,11 @@ export class IrGradientField extends IrBlock {
   #given: string | undefined;
   #painted: string | null = null;
   #track: HTMLElement | undefined;
+  /** A server's thumbs not yet taken over, and the ones this block has made its own. */
+  #spare: Element[] = [];
+  readonly #thumbs = new Set<Element>();
+  /** Nothing has been given yet, so the two stops held stand for none. */
+  #blank = false;
 
   #locked(): boolean {
     return this.flag('readonly') || this.flag('disabled');
@@ -86,6 +91,12 @@ export class IrGradientField extends IrBlock {
     // Fewer than two is no gradient: what is held stays, and the page is told again.
     if (read.length < LEAST && this.#stops.length >= LEAST) return true;
     const before = this.#words();
+    // The first stops given take the place of the two that stood for none, and take their names.
+    if (this.#blank && read.length >= LEAST) {
+      this.#stops = [];
+      this.#count = 0;
+    }
+    this.#blank = read.length < LEAST;
     const held = this.#ordered().findIndex(stop => stop.key === this.#held);
     const known = new Set(this.#stops.map(stop => stop.key));
     this.#stops = [];
@@ -109,6 +120,8 @@ export class IrGradientField extends IrBlock {
   }
 
   #tell(event: 'change' | 'pick'): void {
+    // Stops a person has changed stand for themselves.
+    if (event === 'change') this.#blank = false;
     const stops = this.#ordered().map(({ at, colour, key }) => ({ at, colour, key }));
     const colour = this.#stops.find(stop => stop.key === this.#held)?.colour ?? '';
     this.raise(event, { value: this.#words(), stops, key: this.#held, colour, more: this.#stops.length < MOST ? [this.#between()] : [] });
@@ -160,7 +173,11 @@ export class IrGradientField extends IrBlock {
   }
 
   #build(): void {
-    const track = document.createElement('div');
+    // What a server drew is taken over, its thumbs one by one as the stops are painted.
+    const track = this.claim(this.querySelector(':scope > div[data-ir-track]') ?? this.querySelector(':scope > div:not([data-ir-reason])'), 'div');
+    // Stripped now, so none is taken for a thumb of a stop before it is taken over.
+    this.#spare = [...track.children].map(thumb => this.claim(thumb, 'span'));
+    this.#thumbs.clear();
     track.setAttribute('role', 'group');
     track.setAttribute('data-ir-track', '');
     // The track runs the same way in every language, as a colour square does.
@@ -194,7 +211,8 @@ export class IrGradientField extends IrBlock {
     });
     track.addEventListener('pointercancel', () => (pressed = undefined));
     this.#track = track;
-    this.prepend(track);
+    if (track.parentNode !== this) this.prepend(track);
+    this.keepOnly(this, track);
   }
 
   /** Tab goes along the track. The thumb in focus is not moved, since that would take its focus: the others go round it. */
@@ -210,11 +228,15 @@ export class IrGradientField extends IrBlock {
     const track = this.#track as HTMLElement;
     const order = this.#ordered();
     track.style.background = `linear-gradient(to right, ${order.map(one => `${one.colour} ${one.at}%`).join(', ')})`;
-    for (const thumb of [...track.children] as HTMLElement[]) if (!this.#stops.some(stop => stop.key === thumb.dataset['irStop'])) thumb.remove();
+    for (const thumb of [...track.children] as HTMLElement[]) {
+      if (this.#thumbs.has(thumb) && !this.#stops.some(stop => stop.key === thumb.dataset['irStop'])) thumb.remove();
+    }
     order.forEach((stop, at) => {
       let thumb = this.#thumbOf(stop.key);
       if (thumb === null) {
-        thumb = document.createElement('span');
+        thumb = this.claim(this.#spare.shift(), 'span');
+        this.keepOnly(thumb);
+        this.#thumbs.add(thumb);
         thumb.dataset['irStop'] = stop.key;
         thumb.tabIndex = 0;
         thumb.setAttribute('role', 'slider');
@@ -227,7 +249,7 @@ export class IrGradientField extends IrBlock {
           const now = this.#stops.find(one => one.key === stop.key);
           if (now !== undefined) this.#key(now, event);
         });
-        track.append(thumb);
+        if (thumb.parentNode !== track) track.append(thumb);
       }
       thumb.style.insetInlineStart = `${stop.at}%`;
       thumb.style.setProperty('--ir-colour', stop.colour);
@@ -241,6 +263,7 @@ export class IrGradientField extends IrBlock {
       // The stop in hand is said, and drawn larger: not by colour alone.
       thumb.setAttribute('aria-current', String(stop.key === this.#held));
     });
+    this.keepOnly(track, ...this.#thumbs);
     this.#sort(order.map(stop => this.#thumbOf(stop.key) as HTMLElement));
   }
 
@@ -249,7 +272,7 @@ export class IrGradientField extends IrBlock {
     if (this.#track === undefined || this.#track.parentElement !== this) this.#build();
     const track = this.#track as HTMLElement;
     const given = this.getAttribute('value') ?? JSON.stringify(this.value ?? []);
-    const first = this.#given === undefined;
+    const first = this.#given === undefined || this.#blank;
     let changed = false;
     if (given !== this.#given) {
       this.#given = given;

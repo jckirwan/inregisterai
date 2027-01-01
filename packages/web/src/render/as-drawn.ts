@@ -136,6 +136,8 @@ const WRITES: Readonly<Record<string, readonly string[]>> = {
   'ir-columns': ['style:grid-template-columns'],
   'ir-disclosure': ['open'],
   'ir-list': ['role', 'aria-labelledby', 'style:counter-reset'],
+  'ir-meter': ['style:inline-size'],
+  'ir-progress': ['style:inline-size'],
   'ir-masonry': ['style:grid-template-columns', 'style:grid-auto-rows', 'style:row-gap'],
   'ir-option': ['hidden'],
   'ir-option-group': ['role', 'aria-label', 'hidden'],
@@ -166,6 +168,7 @@ const INSIDE: Readonly<Record<string, readonly { readonly at?: string; readonly 
     { at: ':scope > dialog > [data-ir-part="body"]', names: { role: true, tabindex: true, 'aria-label': true, 'aria-labelledby': true } },
     { at: ':scope > dialog > [data-ir-part="footer"]', names: {} },
   ],
+  'ir-tag': [{ names: {} }],
   'ir-text': [{ names: { 'aria-hidden': true } }],
   'ir-toggle-button': [{ names: { type: true, 'aria-pressed': true, 'aria-disabled': ['disabled'], 'aria-label': ['spokenlabel', 'description'] } }],
 };
@@ -178,6 +181,9 @@ function clearInside(page: Taken, atom: HTMLElement, behaves: boolean): void {
     const box = atom.querySelector(':scope > div > table')?.parentElement;
     for (const one of box?.querySelectorAll(':scope > table[role],:scope > table > * > tr > [role],:scope > table > * > tr > [tabindex],:scope > table > tbody > tr > [aria-sort]') ?? []) for (const name of ['role', 'tabindex', ...(one.closest('thead') === null ? ['aria-sort'] : [])]) one.removeAttribute(name);
   }
+  // The size a person's choice gave a window is written again by what sizes it, after this.
+  const sized = atom.localName === 'ir-overlay' ? (atom.firstElementChild as HTMLElement | null)?.style : undefined;
+  if (sized !== undefined && sized.length > 0) for (const name of ['height', 'max-height', 'width', 'max-width']) sized.removeProperty(name);
   for (const { at, names } of INSIDE[atom.localName] ?? []) {
     const element = at === undefined ? atom.firstElementChild : atom.querySelector(at);
     if (element === null) continue;
@@ -201,6 +207,8 @@ function clearInside(page: Taken, atom: HTMLElement, behaves: boolean): void {
 const WRITES_ON_HELD: Readonly<Record<string, readonly string[]>> = {
   'ir-layer': ['class'],
   'ir-list': ['role'],
+  'ir-meter': ['style:inline-size'],
+  'ir-progress': ['style:inline-size'],
   'ir-masonry': ['style:grid-column-start', 'style:grid-column-end', 'style:grid-row-start', 'style:grid-row-end'],
   'ir-schedule': ['style:display'],
   'ir-term-list': ['role', 'style:order'],
@@ -227,7 +235,7 @@ const OWN_PARTS = '[data-ir-wrap],[data-ir-separator]';
 const OPEN: ReadonlySet<string> = new Set('bar brand-section card columns container layer list masonry option-group ratio-box row scroll-box stack term-list'.split(' ').map(name => `ir-${name}`));
 const WRAP = ':scope > [data-ir-wrap]';
 const HOLDERS: Readonly<Record<string, readonly { readonly at?: string; readonly own?: string }[]>> = {
-  'ir-disclosure': [{ own: 'details,div' }, { at: ':scope > details', own: 'summary,div' }, { at: ':scope > details > div' }, { at: ':scope > div', own: 'h2,h3,h4,div' }, { at: ':scope > div > div' }],
+  'ir-disclosure': [{ own: 'details,div' }, { at: ':scope > details', own: 'summary,div' }, { at: ':scope > details > div' }, { at: ':scope > div', own: 'h2,h3,h4,div,span[hidden][id^="ir-disclosure-why-"]' }, { at: ':scope > div > div' }],
   'ir-field-group': [{}, { at: WRAP, own: 'legend' }],
   'ir-figure': [{}, { at: WRAP, own: 'figcaption' }],
   'ir-form': [{}, { at: WRAP }],
@@ -280,10 +288,12 @@ function clear(page: Taken, holder: ParentNode, own?: string): void {
       seen.add('reason');
       continue;
     }
-    if (((inAtom || !at.hasAttribute('data-ir-wrap')) && at.matches(OWN_PARTS)) || (own !== undefined && at.matches(own) && (!at.hasAttribute('data-ir-description') || (holder instanceof Element && (holder.getAttribute('description') ?? '') !== '')))) {
+    // The lines between the items of a row or a stack (0208), which only one that names them has.
+    const rule = inAtom && at.hasAttribute('data-ir-rule') && holder.hasAttribute('dividers');
+    if (rule || ((inAtom || !at.hasAttribute('data-ir-wrap')) && at.matches(OWN_PARTS)) || (own !== undefined && at.matches(own) && (!at.hasAttribute('data-ir-description') || (holder instanceof Element && (holder.getAttribute('description') ?? '') !== '')))) {
       const which = whichOf(at, holder);
       // A separator stands between each two, and any other part of an atom's own is there once.
-      if (at.hasAttribute('data-ir-separator') || !seen.has(which)) {
+      if (rule || at.hasAttribute('data-ir-separator') || !seen.has(which)) {
         seen.add(which);
         continue;
       }

@@ -179,6 +179,8 @@ export const behaviour: Behaviour = {
       update(reads) {
         column = reads['part'] === undefined;
         part = column ? element.closest<HTMLElement>('th, td') : partAt(element, reads['part']);
+        // An overlay hands its id to its window once it has drawn one, so the part found may be either of the two.
+        if (part?.localName === 'dialog' && part.parentElement?.localName === 'ir-overlay') part = part.parentElement;
         side = part?.localName === 'ir-overlay' ? (part.getAttribute('side') ?? 'bottom') : null;
         down = !column && side === null && reads['down'] === true;
         group = down && reads['ofgroup'] === true;
@@ -198,7 +200,7 @@ export const behaviour: Behaviour = {
         setAttr(control, 'aria-valuemin', String(collapsible ? 0 : least));
         setAttr(control, 'aria-valuemax', String(most));
         setAttr(control, 'aria-valuenow', String(size === 0 && column ? natural() : size));
-        setAttr(control, 'aria-controls', column ? undefined : part?.id || undefined);
+        setAttr(control, 'aria-controls', column ? undefined : (side === null ? part?.id : windowOf()?.id || part?.id) || undefined);
         // Stacked parts and columns are sized the same in any width.
         const row = down || column || side !== null ? undefined : (part?.parentElement ?? undefined);
         if (row === undefined) narrow = false;

@@ -358,7 +358,10 @@ export abstract class IrField<C extends Control> extends IrBlock {
       for (const one of this.querySelectorAll(':scope > label')) if (one !== this.#label) one.remove();
       if (this.firstChild !== this.#label) this.prepend(this.#label);
       this.#label.htmlFor = this.getAttribute('field') ?? '';
-      this.#label.textContent = this.getAttribute('label');
+      // The words, and after them at most the mark of a required field.
+      const text = this.getAttribute('label') ?? '';
+      const [words, ...rest] = this.#label.childNodes;
+      if (words?.nodeType !== 3 || words.textContent !== text || rest.length > 1 || rest.some(node => !(node instanceof Element && node.hasAttribute('data-ir-required')))) this.#label.textContent = text;
       markRequired(this.#label, this.flag('required'));
     }
     if (this.#watched !== control) {

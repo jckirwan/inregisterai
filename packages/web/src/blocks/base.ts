@@ -2,7 +2,7 @@ import { nextId } from './ids.ts';
 import { onceWhole } from './once-whole.ts';
 import { openRuns, whenSettled } from './runs.ts';
 import { checkStylesheets } from '../stylesheet.ts';
-import { EARLY, MOVED, PAINTED } from './early.ts';
+import { EARLY, HOLD, MOVED, PAINTED, TAKEN } from './early.ts';
 import { markAtom } from '../atoms.ts';
 import { placeByScreen } from './place.ts';
 import { ElementBase } from './element-base.ts';
@@ -226,8 +226,38 @@ export abstract class IrBlock extends ElementBase {
     this[REDRAW]();
   }
 
+  /** Whether draws are held back, and whether one was asked for meanwhile. */
+  #holding = false;
+  #owed = false;
+
+  /**
+   * For a block drawn on a server with a list or object, which is not in its HTML: true while the page drawer has yet to hand
+   * it over, so the block leaves what the server drew as it is. It then draws again when it has been handed all there is.
+   */
+  protected leftToDrawer(): boolean {
+    if (Reflect.get(this, TAKEN) === true || !this.hasAttribute('data-ir-made')) return false;
+    this.#owed = true;
+    return true;
+  }
+
+  [HOLD](held: boolean): void {
+    this.#holding = held;
+    if (held) return;
+    if (!this.#owed) {
+      // One that is off and holds other atoms dresses them again: taking each of those over took what was said on its control.
+      if (this.flag('disabled') && this.querySelector('[data-ir-made]') !== null) this.#settle();
+      return;
+    }
+    this.#owed = false;
+    this[REDRAW]();
+  }
+
   [REDRAW](): void {
     if (!this.#ready) return;
+    if (this.#holding) {
+      this.#owed = true;
+      return;
+    }
     this.update();
     this.#settle();
     this.#hand();
@@ -624,6 +654,24 @@ export abstract class IrBlock extends ElementBase {
     this.#target = made;
     this.guardChildren(() => []);
     return made;
+  }
+
+  /**
+   * One of this block's own elements: the one a server drew, when it is of the tag asked for, with nothing left on it, since all it
+   * says is written again; else a new one. So waking over a server's page puts no node in and takes none out (issue 184), and
+   * nothing changed on its way stays (0170).
+   */
+  protected claim<K extends keyof HTMLElementTagNameMap>(drawn: Element | null | undefined, tag: K): HTMLElementTagNameMap[K] {
+    if (drawn?.localName !== tag) return document.createElement(tag);
+    for (const name of drawn.getAttributeNames()) drawn.removeAttribute(name);
+    return drawn as HTMLElementTagNameMap[K];
+  }
+
+  /** Takes out of `holder` all but these, and of the block itself its own words for why it is off, which the base looks after. */
+  protected keepOnly(holder: Element, ...mine: readonly (Node | undefined)[]): void {
+    for (const node of [...holder.childNodes]) {
+      if (!mine.includes(node) && !(holder === this && node === this.#note)) node.remove();
+    }
   }
 
   /**
