@@ -161,6 +161,48 @@
     "why": "A field's edge must be visible against the page."
   },
   {
+    "text": "--field-underline-line",
+    "on": "--field-surface",
+    "min": 3,
+    "kind": "non-text",
+    "why": "The line is all that shows where an underlined field is."
+  },
+  {
+    "text": "--field-underline-line",
+    "on": "--color-surface",
+    "min": 3,
+    "kind": "non-text",
+    "why": "The line is all that shows where an underlined field is."
+  },
+  {
+    "text": "--field-underline-focus",
+    "on": "--field-surface",
+    "min": 3,
+    "kind": "non-text",
+    "why": "The line is all that shows where an underlined field is."
+  },
+  {
+    "text": "--field-underline-focus",
+    "on": "--color-surface",
+    "min": 3,
+    "kind": "non-text",
+    "why": "The line is all that shows where an underlined field is."
+  },
+  {
+    "text": "--field-underline-open",
+    "on": "--field-surface",
+    "min": 3,
+    "kind": "non-text",
+    "why": "The line is all that shows where an underlined field is."
+  },
+  {
+    "text": "--field-underline-open",
+    "on": "--color-surface",
+    "min": 3,
+    "kind": "non-text",
+    "why": "The line is all that shows where an underlined field is."
+  },
+  {
     "text": "--color-text",
     "on": "--color-surface",
     "min": 3,
@@ -921,6 +963,22 @@
   {
     "text": "--wash-scrim-text",
     "on": "--wash-scrim",
+    "min": 4.5,
+    "kind": "text",
+    "behind": "anything",
+    "why": "Words over a picture must be readable whatever the picture is."
+  },
+  {
+    "text": "--wash-scrim-text",
+    "on": "--wash-scrim-soft",
+    "min": 4.5,
+    "kind": "text",
+    "behind": "anything",
+    "why": "Words over a picture must be readable whatever the picture is."
+  },
+  {
+    "text": "--wash-scrim-text",
+    "on": "--wash-scrim-strong",
     "min": 4.5,
     "kind": "text",
     "behind": "anything",

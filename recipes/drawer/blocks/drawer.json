@@ -22,7 +22,7 @@
       "description": "With false the page behind stays usable, and Escape anywhere closes it. Give backdrop none."
     },
     "backdrop?": {
-      "enum": ["dim", "solid", "none", "scrim"],
+      "enum": ["dim", "solid", "none", "scrim", "faint", "deep"],
       "description": "What covers the page behind it. The default is dim."
     },
     "bare?": { "type": "boolean", "description": "With true it has no surface of its own, on the scrim backdrop." },

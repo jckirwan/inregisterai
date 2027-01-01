@@ -2634,7 +2634,7 @@ a:is(.ir-current-bar, .ir-current-line, .ir-current-underline, .ir-current-besid
     inset-block: 0;
     inset-inline: 0 auto;
     height: auto;
-    width: max(2px, var(--rule-width));
+    width: max(2px, var(--ir-tab-bar, var(--rule-width)));
   }
 }
 
@@ -5664,4 +5664,40 @@ ir-colour-area [data-ir-chip] {
   background: linear-gradient(var(--ir-colour), var(--ir-colour)), repeating-conic-gradient(var(--color-line) 0% 25%, var(--color-surface) 0% 50%) 0 0 / 0.5rem 0.5rem;
   box-shadow: inset 0 0 0 var(--rule-width) var(--color-line-strong);
   forced-color-adjust: none;
+}
+
+/* One use's own looks (0275). A panel that leaves its top edge to what is above it, a row with no rail, and a scrim's strength. */
+:is(ir-stack, ir-card)[joinedabove]:not([joinedabove='false']) {
+  border-block-start-width: 0 !important;
+  border-start-start-radius: 0 !important;
+  border-start-end-radius: 0 !important;
+}
+.ir-railthickness-none.ir-railthickness-none {
+  --tab-rail-width: 0px;
+}
+ir-stack[scrimstrength='soft'][wash='scrim'] {
+  --wash-scrim: var(--wash-scrim-soft);
+}
+ir-stack[scrimstrength='strong'][wash='scrim'] {
+  --wash-scrim: var(--wash-scrim-strong);
+}
+
+/*
+ * The line of an underlined field by state (0275). Unset, each is the colour the field draws already. An error and a field that
+ * is off keep their own. Only the underlined look is asked, so every other field is as it was.
+ */
+[look='underlined'] :is(input, textarea, select, [data-ir-field-box]):not(:hover, :focus-within, :focus, [aria-invalid='true'], [data-ir-disabled], :disabled, :has([aria-invalid='true'], [data-ir-disabled])) {
+  border-color: var(--field-underline-line, var(--field-line));
+}
+[look='underlined'] :is(input, textarea, select, [data-ir-field-box]):is(:focus, :focus-within):not([aria-invalid='true'], [data-ir-disabled], :has([aria-invalid='true'], [data-ir-disabled])) {
+  border-color: var(--field-underline-focus, var(--color-line-strong));
+}
+[look='underlined'] :is(input, textarea, select, [data-ir-field-box]):is([aria-expanded='true'], :has([aria-expanded='true'])):not([aria-invalid='true'], [data-ir-disabled]) {
+  border-color: var(--field-underline-open, var(--field-underline-focus, var(--color-line-strong)));
+}
+
+/* The current page keeps its fill and words under a pointer, as a button as much as a link. Not in a layer, so it beats a hover look. */
+.ir\:ir-pages button[aria-current='page'][aria-current='page']:not([aria-disabled='true']):hover {
+  background-color: var(--pages-current-surface);
+  color: var(--pages-current-text, var(--color-text));
 }

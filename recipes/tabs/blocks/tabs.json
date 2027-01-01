@@ -28,6 +28,10 @@
       "description": "The key of the chosen tab. Given, the page owns it and sets it from change. Left out, the tabs keep their own choice, starting at the first."
     },
     "density?": "scale:density",
+    "tabweight?": "scale:weight",
+    "chosenweight?": "scale:weight",
+    "barthickness?": "scale:thickness",
+    "railthickness?": "scale:thickness | none",
     "look?": {
       "enum": ["underline", "pill", "track", "cards", "steps"],
       "description": "How the row of tabs is drawn. Underline sits the tabs on a thin rule and marks the chosen one with a bar in the action colour; a brand that fills its chosen tab keeps this look unfilled with --tab-underline-surface and --tab-underline-text. Pill fills the chosen one with the brand's highlight surface. Track sits all the tabs in one muted rounded track and lifts the chosen one onto the surface. Cards stands each tab as a card on a rule across the whole width, the chosen one edged and open below; a brand edges and fills the others with --tab-frame-line and --tab-frame-surface. Steps draws each tab as a step of a task, its number in a ring over its words and a line to the next, a done one showing the check. In each the chosen tab never rests on colour alone. The default is underline."
@@ -63,6 +67,16 @@
       "if": "barside",
       "refuses": { "look": ["pill", "track", "cards", "steps"] },
       "why": "Only the underline look has a bar and a rail to move."
+    },
+    {
+      "if": "barthickness",
+      "refuses": { "look": ["pill", "track"] },
+      "why": "Only the underline look has a bar under the chosen tab."
+    },
+    {
+      "if": "railthickness",
+      "refuses": { "look": ["pill", "track"] },
+      "why": "Only the underline look has a rail under the tabs."
     },
     {
       "if": "density",
@@ -137,6 +151,10 @@
               "tabpadding": "@props.tabpadding",
               "numbergap": "@props.numbergap",
               "numbertone": "@props.numbertone",
+              "tabweight": "@props.tabweight",
+              "chosenweight": "@props.chosenweight",
+              "barthickness": "@props.barthickness",
+              "railthickness": "@props.railthickness",
               "behaviours": [
                 {
                   "select-one": {

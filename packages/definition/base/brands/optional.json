@@ -1442,6 +1442,67 @@
     "purpose": "The fill of the scrim wash, over a picture. Leave it as it is: it is made from --wash-scrim-color and --wash-scrim-strength. Words on it use --wash-scrim-text, at least 4.5 over any picture.",
     "default": "color-mix(in srgb, var(--wash-scrim-color) var(--wash-scrim-strength), transparent)"
   },
+  "--radius-small": {
+    "purpose": "The small step of the radius scale, for one tag, badge or button in a brand whose controls and cards are square or rounder (0275).",
+    "default": "4px"
+  },
+  "--radius-medium": {
+    "purpose": "The medium step of the radius scale, for one alert, card or picture (0275).",
+    "default": "6px"
+  },
+  "--wash-scrim-soft-strength": {
+    "purpose": "The strength of a scrim with scrimstrength soft, on one use. The check holds its words over a white and a black picture where a page asks for it. The default is 55%.",
+    "default": "55%",
+    "kind": "share",
+    "least": "0%",
+    "most": "100%"
+  },
+  "--wash-scrim-strong-strength": {
+    "purpose": "The strength of a scrim with scrimstrength strong, on one use. The default is 80%.",
+    "default": "80%",
+    "kind": "share",
+    "least": "0%",
+    "most": "100%"
+  },
+  "--wash-scrim-soft": {
+    "purpose": "The fill of a scrim with scrimstrength soft. Leave it as it is: it is made from --wash-scrim-color and --wash-scrim-soft-strength.",
+    "default": "color-mix(in srgb, var(--wash-scrim-color) var(--wash-scrim-soft-strength), transparent)",
+    "kind": "colour"
+  },
+  "--wash-scrim-strong": {
+    "purpose": "The fill of a scrim with scrimstrength strong. Leave it as it is: it is made from --wash-scrim-color and --wash-scrim-strong-strength.",
+    "default": "color-mix(in srgb, var(--wash-scrim-color) var(--wash-scrim-strong-strength), transparent)",
+    "kind": "colour"
+  },
+  "--dialog-backdrop-cover-faint": {
+    "purpose": "How much of the backdrop colour a window with backdrop faint lays over the page. The default is 30%.",
+    "default": "30%",
+    "kind": "share",
+    "least": "0%",
+    "most": "100%"
+  },
+  "--dialog-backdrop-cover-deep": {
+    "purpose": "How much of the backdrop colour a window with backdrop deep lays over the page, such as a search window. The default is 90%.",
+    "default": "90%",
+    "kind": "share",
+    "least": "0%",
+    "most": "100%"
+  },
+  "--field-underline-line": {
+    "purpose": "The colour of the line of an underlined field (look underlined) at rest. At least 3 against the field and the page, since the line is all that shows where the field is. Left unset, the field line colour as for any field.",
+    "default": "initial",
+    "kind": "colour"
+  },
+  "--field-underline-focus": {
+    "purpose": "The colour of the line of an underlined field (look underlined) while it has focus. At least 3 against the field and the page, since the line is all that shows where the field is. Left unset, the field line colour as for any field.",
+    "default": "initial",
+    "kind": "colour"
+  },
+  "--field-underline-open": {
+    "purpose": "The colour of the line of an underlined field (look underlined) while its list is open. At least 3 against the field and the page, since the line is all that shows where the field is. Left unset, the field line colour as for any field.",
+    "default": "initial",
+    "kind": "colour"
+  },
   "--wash-scrim-light-color": {
     "purpose": "The colour of the light scrim, a stack with scrim light. Solid. The default is white.",
     "default": "#FFFFFF",

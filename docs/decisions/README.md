@@ -135,8 +135,8 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0133](0133-groups-any-of-and-a-search-over-several-fields.md) | Accepted, #399, built: a list may be grouped by a field, pass any one of its tests, and be searched in several fields. Replaces one line of 0074 | State: derivations |
 | [0134](0134-what-state-still-lacks-and-the-choices-it-needs.md) | Accepted, #399: what the State layer still lacked, and the record that builds each part | State: effects and timing, constraints, API, the gateway |
 | [0135](0135-pages-keep-their-own-routes-and-the-door-takes-out.md) | Accepted, #399, built: two pages may not share a route; the brands' stylesheet goes in parts; the maintainer takes out a brand or a step nothing uses; a clean-up of unused files. Replaces point 4 of 0127 | Components: page registry; State: WebSocket; UI config and brand: both registries |
-| [0136](0136-the-registry-gateway-could-keep-tokens-sealed.md) | Accepted, #399, built and off unless a key is set: the registry's gateway keeps its tokens in the store, sealed with the owner's key | State: the gateway |
 | [0136](0136-the-registry-gateway-could-keep-tokens-sealed.md) | Accepted, #399, not built: the registry's gateway could keep its tokens, sealed with the owner's key | State: the gateway |
+| [0136](0136-the-registry-gateway-could-keep-tokens-sealed.md) | Accepted, #399, built and off unless a key is set: the registry's gateway keeps its tokens in the store, sealed with the owner's key | State: the gateway |
 | [0137](0137-a-sites-atom-and-also-makes.md) | Accepted, #399, built, and waits for the maintainer: a site's own atom draws one new thing. It lists no whole atom in `alsoMakes`, and parts of one atom at most (IR723). Adds to 0128 | Components: atoms, the door |
 | [0137](0137-a-sites-atom-and-also-makes.md) | Accepted, #399, not built: what a site's own atom may list in `alsoMakes` | Components: atoms, the door |
 | [0138](0138-brand-lengths-on-steps.md) | Accepted, #491, built as a warning: a brand's typed length lands on a step | UI config and brand: base UI config |
@@ -246,6 +246,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0272](0272-a-link-that-stands-alone-may-have-no-underline.md) | Proposed: a link that stands alone may have no underline | Components: atoms (link, outside-link, heading); the check |
 | [0273](0273-a-heading-may-hold-the-link-that-is-its-words.md) | Proposed: a heading may hold the link that is its words | Components: atoms (heading) |
 | [0274](0274-a-link-drawn-as-a-button-takes-a-tone-and-an-edge.md) | Proposed: a link drawn as a button takes a tone and an edge colour | Components: atoms (outside-link) |
+| [0275](0275-one-use-takes-more-named-looks.md) | Proposed: one use takes more looks of its own, by name: corners, scrim and backdrop strength, tab rows, disclosure arrows and more | UI config and brand, components |
 
 ## Status
 

@@ -37,9 +37,24 @@
       "description": "Which side of the words the arrow is on. The default is the end."
     },
     "look?": {
-      "enum": ["plain", "filled", "nested"],
-      "description": "Filled fills the open part with the brand's --disclosure-filled-surface. Nested draws the open words in --disclosure-nested-tone and what opens on --disclosure-nested-surface, as a section of a side menu does. The default is plain."
+      "enum": ["plain", "filled", "nested", "filled-summary"],
+      "description": "Filled fills the open part with the brand's --disclosure-filled-surface. Nested draws the open words in --disclosure-nested-tone and what opens on --disclosure-nested-surface, as a section of a side menu does. Filled-summary fills the summary alone while open, in --disclosure-filled-surface, and leaves what opens as it is. The default is plain."
     },
+    "arrowturn?": {
+      "enum": ["flip", "side", "none"],
+      "description": "How this one's arrow turns, in place of the brand's turns: flip points down while closed and up while open, side points to the reading end while closed and down while open, and none does not turn."
+    },
+    "closedicon?": {
+      "type": "string",
+      "format": "icon",
+      "description": "An icon in place of the arrow while it is closed, by name from the brand's icon set, such as add. Give openicon with it. Neither turns."
+    },
+    "openicon?": {
+      "type": "string",
+      "format": "icon",
+      "description": "The icon in place of the arrow while it is open, such as remove."
+    },
+    "arrowgap?": "scale:space",
     "region?": {
       "type": "boolean",
       "description": "With true what opens is a region named by the button, so a screen reader can move to it. It needs a rank. Use it for a few parts, since many regions make moving by them slow."
@@ -68,6 +83,17 @@
     }
   },
   "together": [
+    {
+      "if": "closedicon",
+      "needs": "openicon",
+      "why": "One icon says closed and the other open, so a person sees which it is."
+    },
+    {
+      "if": "openicon",
+      "needs": "closedicon",
+      "why": "One icon says closed and the other open, so a person sees which it is."
+    },
+    { "if": "arrowturn", "refuses": "closedicon", "why": "The two icons take the place of the arrow, and do not turn." },
     { "if": "region", "needs": "rank", "why": "Only a part with a heading is a button that can name a region." },
     { "if": "keepopen", "needs": "rank", "why": "Only a button can say it is unavailable while it stays in place." },
     { "if": "keepopen", "needs": "reason", "why": "A control that cannot be pressed says why." }

@@ -79,6 +79,9 @@ function washSteps(value: unknown): readonly string[] | undefined {
 }
 
 type Props = Readonly<Record<string, unknown>>;
+
+/** A button, or a link drawn as one: both keep the fill and the words of their emphasis, in an area as anywhere. */
+const drawnAsButton = (block: string, props: Props): boolean => block === 'button' || (block === 'outside-link' && props['look'] === 'button');
 type Drawn = { readonly block: string; readonly props: Props; readonly at: string };
 type Place = { readonly node: CompositionNode; readonly card: Card };
 

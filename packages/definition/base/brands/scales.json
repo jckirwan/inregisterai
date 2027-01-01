@@ -51,7 +51,8 @@
         "paddingstart": "padding-block-start",
         "tagpadding": {
           "--ir-tag-padding": "{setting}"
-        }
+        },
+        "arrowgap": "column-gap"
       },
       "owns": [
         "gap",
@@ -64,7 +65,8 @@
         "paddingstart",
         "tagpadding",
         "overlap",
-        "offset"
+        "offset",
+        "arrowgap"
       ]
     },
     "size": {
@@ -106,10 +108,18 @@
       "most": "900",
       "ramp": true,
       "css": {
+        "tabweight": {
+          "--tab-weight": "{setting}"
+        },
+        "chosenweight": {
+          "--tab-weight-selected": "{setting}"
+        },
         "weight": "font-weight"
       },
       "owns": [
-        "weight"
+        "weight",
+        "tabweight",
+        "chosenweight"
       ]
     },
     "face": {
@@ -385,6 +395,8 @@
       "purpose": "How round a corner is. None is square and round is the brand's avatar shape.",
       "steps": [
         "none",
+        "small",
+        "medium",
         "control",
         "card",
         "round"
@@ -651,10 +663,18 @@
       "css": {
         "thickness": {
           "--ir-thickness": "{setting}"
+        },
+        "barthickness": {
+          "--ir-tab-bar": "{setting}"
+        },
+        "railthickness": {
+          "--tab-rail-width": "{setting}"
         }
       },
       "owns": [
-        "thickness"
+        "thickness",
+        "barthickness",
+        "railthickness"
       ]
     },
     "tone": {

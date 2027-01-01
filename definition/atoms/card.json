@@ -57,6 +57,10 @@
     "shadow?": "scale:shadow per screen",
     "round?": "scale:radius per screen",
     "fill?": "scale:fill",
+    "joinedabove?": {
+      "type": "boolean",
+      "description": "Leaves out the top edge and squares the top corners, because what is above draws that line, such as a panel under a row of tabs that has its own rule."
+    },
     "toneedge?": {
       "enum": ["start", "around", "dashed"],
       "description": "Where a card with a tone draws the tone's colour: a wide edge down its start side, a thin edge all round, such as a file that failed, or that edge dashed, such as a place to drop into. The default is start. Words or an icon inside still say the tone."

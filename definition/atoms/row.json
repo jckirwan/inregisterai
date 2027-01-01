@@ -94,6 +94,10 @@
       ],
       "description": "A look for the blocks placed in it, from a closed list (0055). With brand it holds a site's name and mark: the words in the heading face, semibold, and a link in it not underlined. With segments it holds radios drawn as joined segments, one line as wide as what it holds, the picked one with a thick inside edge and heavier words so it does not rest on colour; a button placed in it is joined as a toggle button is, anything else is not shown, and the row's own layout settings do nothing. With tabs, pills, cards or outline it is the row of a set of tabs (with select-one): its buttons are quiet tabs, muted until hovered, and the chosen one is darker and semibold, so it never rests on colour; tabs sits them on a thin rule and marks the chosen one with a bar in the action colour, pills fills the chosen one with the highlight surface; track sits all the tabs in one muted rounded track and lifts the chosen one onto the surface; cards stands each tab as a card on a thin rule, the chosen one edged on three sides and open below; outline gives each tab an edge of its own, the chosen one thicker and in the action colour. With steps its buttons are drawn as the steps of a task, a number in a ring over each one's words and a line to the next, the chosen one's ring filled and a done one's a check, so tabs that may be switched off until reached keep that picture. With bar it is a bar of menus side by side, as an editor's File and Edit, held in one edge in the line colour, the button of each menu drawn at the bar's own height, room and corners. With a tabs look, overflow, numbers, tabpadding, numbergap and numbertone shape the row, and its other layout settings do nothing. With joined, what is in it is one line with no room between, the edges shared and the corners square where two meet, such as a field and its button, words before a field, or a group of buttons; the outer corners are each part's own. Every value is a brand setting. With field it is one field's box: a field's edge and surface round its parts, such as a button that opens a list beside a clear button and a busy mark. The first part takes the room, the buttons inside have no edge of their own, and the edge turns to the danger colour while a part inside is not valid. The default is none."
     },
+    "tabweight?": "scale:weight",
+    "chosenweight?": "scale:weight",
+    "barthickness?": "scale:thickness",
+    "railthickness?": "scale:thickness | none",
     "overflow?": {
       "enum": ["wrap", "scroll"],
       "description": "With a tabs look, what the row does when its tabs do not fit on one line, as on a phone. Wrap puts them on a second line. Scroll keeps them on one line that scrolls sideways, and select-one brings the chosen tab into view. The default is wrap."
@@ -134,6 +138,22 @@
     }
   },
   "together": [
+    {
+      "if": "tabweight",
+      "needs": { "look": ["tabs", "pills", "track", "cards", "outline"] },
+      "why": "Only a row of tabs has tabs to weigh."
+    },
+    {
+      "if": "chosenweight",
+      "needs": { "look": ["tabs", "pills", "track", "cards", "outline"] },
+      "why": "Only a row of tabs has a chosen tab."
+    },
+    {
+      "if": "barthickness",
+      "needs": { "look": "tabs" },
+      "why": "Only an underlined row of tabs has a bar under the chosen one."
+    },
+    { "if": "railthickness", "needs": { "look": "tabs" }, "why": "Only an underlined row of tabs has a rail under it." },
     {
       "if": "upright",
       "needs": { "look": ["joined", "segments", "tabs", "pills", "track", "cards", "outline"] },

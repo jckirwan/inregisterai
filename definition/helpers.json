@@ -164,7 +164,7 @@
       "properties": {
         "count": { "description": "How many pages there are." },
         "part": {
-          "description": "Which part to give: first, middle, last, gap-start, gap-end, previous, next, previous-off or next-off."
+          "description": "Which part to give: first, middle, last, gap-start, gap-end, previous, next, previous-off or next-off, or all for every page, up to 500."
         },
         "run": { "description": "How many pages an end shows: 4 or 5. Left out, 5." },
         "to": { "description": "The address of a page, with its number put after it, such as /list?page=." },

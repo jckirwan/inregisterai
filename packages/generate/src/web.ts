@@ -722,7 +722,7 @@ export function scaleRules(definition: Definition): string {
         // A string is one or more properties that read the step's setting. An object says what each property reads.
         const declarations = typeof property === 'string' ? property.split(',').map(one => `${one}:var(${webSettingName(own)})`) : Object.entries(property).map(([name, read]) => `${name}:${readOf(read.replaceAll('{setting}', () => own).replaceAll('{step}', String(step)))}`);
         // One direction of a gap names its class twice, so it beats \`gap\`, whichever rule comes later (#355).
-        const named = setting === 'gapinline' || setting === 'gapblock' ? `ir-${setting}-${step}.ir-${setting}-${step}` : `ir-${setting}-${step}`;
+        const named = setting === 'gapinline' || setting === 'gapblock' || setting === 'arrowgap' ? `ir-${setting}-${step}.ir-${setting}-${step}` : `ir-${setting}-${step}`;
         const held = ON_CHILDREN.has(setting) ? '>*' : '';
         // Nothing a layer places takes the inset of a layer further out. No weight, so the step classes win.
         if (held !== '' && step === scale.steps[0]) rules.push(`:where(ir-layer>*){--ir-${setting}:0}`);
