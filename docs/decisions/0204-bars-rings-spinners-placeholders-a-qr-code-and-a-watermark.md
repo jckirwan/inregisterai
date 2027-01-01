@@ -16,7 +16,7 @@ Rebuilding what other kits show, from settings alone, fell short on how thick a 
 - **`busy`** takes `look` (`ring`, `dots`, `bars`, `square`), `thickness` and `track`. **`placeholder`** takes `round`, `wash`, `motion` and the shape `cover`.
 - **A data colour as the line of a bar, a ring or a spinner needs 3 to 1**, as a shape does, not the 4.5 of words (IR513).
 - **`qr-code` is an atom.** The product writes the encoder from the standard. It is in the atom's own file, so a page without one loads none of it, and a server draws it. Its dark and light are `--qr-ink` and `--qr-paper`, held 7 to 1, in a dark mode too.
-- **`watermark` is an atom.** One pattern tiles any height with nothing measured. A screen reader passes over it, and words over `--watermark-ink` are held to 4.5.
+- **`watermark` is an atom.** One pattern tiles any height with nothing measured. A screen reader passes over it, and words over `--watermark-ink` are held to 4.5. That floor counts where a page, a composition or a variant draws a watermark, or where the brand sets the ink. So do those of a filled or nested disclosure and of coloured code: a brand is not held to a look no page draws.
 
 ## What is not built
 
