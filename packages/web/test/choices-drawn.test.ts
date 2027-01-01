@@ -298,3 +298,25 @@ test('one box stands for the boxes of a part of the page, wherever each is place
   await settles([false, false, false, false, false]);
   await page.close();
 });
+
+test('a button picks a colour from the screen, and is not drawn where the browser cannot', async () => {
+  const pick = { use: 'button', text: { label: 'Pick from screen' }, behaviours: [{ use: 'pick-screen-colour' }], on: { colour: [{ set: { 'local.c': { $bind: 'event.value' } } }] } };
+  const card = { name: 'dropper', level: 'block', kind: 'composition', purpose: 't', local: { c: { shape: 'string', start: '#000000' } }, composition: [pick, { use: 'text', text: { text: { $bind: 'local.c' } } }] };
+  for (const has of [true, false]) {
+    const page = await browser.newPage();
+    // The browser's picker takes the whole screen, so a stand-in answers for it.
+    await page.addInitScript(there => {
+      if (there) Reflect.set(window, 'EyeDropper', class { open = () => Promise.resolve({ sRGBHex: '#123456' }); });
+      else Reflect.deleteProperty(window, 'EyeDropper');
+    }, has);
+    await page.goto(`http://localhost:${server.port}/`);
+    await page.waitForFunction(() => Reflect.get(window, 'ready') === true);
+    await page.evaluate(one => (Reflect.get(window, 'mountPage') as (card: unknown, cards: unknown) => void)({ name: 't', level: 'page', kind: 'composition', purpose: 't', route: '/t', composition: [{ use: 'dropper' }] }, [one]), card);
+    const button = page.getByRole('button', { name: 'Pick from screen' });
+    if (has) {
+      await button.press('Enter');
+      await page.getByText('#123456').waitFor();
+    } else expect(await button.count()).toBe(0);
+    await page.close();
+  }
+});
