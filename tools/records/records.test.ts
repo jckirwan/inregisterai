@@ -2,7 +2,7 @@
  * Holds the status of every decision record (docs/decisions/README.md). An AI tool reads it to know what is settled.
  */
 import { describe, expect, test } from 'bun:test';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const folder = join(import.meta.dir, '../../docs/decisions');
@@ -27,6 +27,13 @@ describe('decision records', () => {
   test('every record has a status that holds', () => {
     const problems = records.flatMap(name => statusProblems(readFileSync(join(folder, name), 'utf8'), records).map(problem => `${name} ${problem}`));
     expect(problems).toEqual([]);
+  });
+
+  test('every link from a record to a file leads to one', () => {
+    const dead = [...records, 'README.md'].flatMap(name => [...readFileSync(join(folder, name), 'utf8').matchAll(/\]\(([^)\s#]+)(?:#[^)]*)?\)/g)]
+      .filter(([, to]) => !/^[a-z]+:/.test(to!) && !existsSync(join(folder, to!)))
+      .map(([, to]) => `${name} links to ${to}, which is not there`));
+    expect(dead).toEqual([]);
   });
 
   test('the list links every record, and calls none Proposed that is not', () => {
