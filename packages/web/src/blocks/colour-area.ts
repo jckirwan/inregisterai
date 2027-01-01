@@ -22,8 +22,9 @@ function keyed(key: string, at: number, most: number, small: number, big: number
  * Typed words, ready colours and the screen's own picker are other blocks, joined to it by a composition that holds the value.
  */
 export class IrColourArea extends IrBlock {
-  static readonly observedAttributes = ['field', 'value', 'format', 'shape', 'channel', 'disabled', 'reason', 'readonly', 'controlsize', 'round', 'name', 'xname', 'yname', 'showvalue', 'upright', 'label', 'saturationlabel', 'brightnesslabel', 'badwords'] as const;
+  static readonly observedAttributes = ['field', 'value', 'format', 'shape', 'channel', 'disabled', 'reason', 'readonly', 'controlsize', 'round', 'name', 'xname', 'yname', 'showvalue', 'upright', 'label', 'saturationlabel', 'brightnesslabel', 'badwords', 'stops'] as const;
 
+  declare stops: unknown;
   declare field: string;
   declare value: string;
 
@@ -184,12 +185,32 @@ export class IrColourArea extends IrBlock {
     this.keepOnly(this, root, this.#note, this.#written, ...this.#sent);
   }
 
+  /** The chip's `stops` as a gradient's, in order along it. Fewer than two colours are no gradient. */
+  #gradient(): string {
+    let given: unknown = this.stops;
+    try {
+      if (typeof given === 'string') given = JSON.parse(given);
+    } catch {
+      return '';
+    }
+    const read = (Array.isArray(given) ? given.slice(0, 16) : []).flatMap(one => {
+      const { at, colour } = (one ?? {}) as { at?: unknown; colour?: unknown };
+      const found = typeof colour === 'string' ? readColour(colour) : undefined;
+      return found === undefined ? [] : [{ at: Math.min(100, Math.max(0, Number(at) || 0)), colour: writeColour(found, 'hexa') }];
+    });
+    return read.length < 2 ? '' : read.sort((one, two) => one.at - two.at).map(one => `${one.colour} ${one.at}%`).join(', ');
+  }
+
   #draw(): void {
     const colour = this.#colour;
     const solid = writeColour(colour, 'hex');
     const shape = this.#shape();
     if (shape === 'chip') {
       this.#root?.style.setProperty('--ir-colour', writeColour(colour, 'hexa'));
+      // Several colours are a gradient, drawn over the squares that show what is seen through. Read as colours, never as CSS.
+      const gradient = this.#gradient();
+      if (gradient === '') this.#root?.style.removeProperty('--ir-gradient');
+      else this.#root?.style.setProperty('--ir-gradient', `linear-gradient(to right, ${gradient})`);
       if (this.#root !== undefined) this.#root.className = this.looks(['controlsize', 'round']);
       // Inside another block's label, such as a radio's, that block's words name it.
       const named = this.#word('label') !== '' && this.closest('label') === null;
