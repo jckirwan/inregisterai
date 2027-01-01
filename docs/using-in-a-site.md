@@ -697,8 +697,8 @@ For a sample shop of about twenty atoms on two pages, gzipped:
 
 | File | Before | Fixed at build time |
 |---|---|---|
-| `web/definition.json` | 12.1 KB | 4.6 KB |
-| The atoms stylesheet | 26.0 KB | 19.5 KB |
+| `web/definition.json` | 11.1 KB | 2.4 KB |
+| The atoms stylesheet | 35.0 KB | 19.0 KB |
 
 `packages/release/test/fixed-at-build.test.ts` holds both to a budget, and the first column's `web/definition.json` too.
 

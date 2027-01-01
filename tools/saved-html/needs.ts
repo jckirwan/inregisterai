@@ -134,6 +134,8 @@ export function classNeeds(definition: WebDefinition, render: Draw, renderPage: 
       const given = [...Object.entries(props).filter(([, value]) => value !== false).map(([key]) => key), ...Object.keys(words)];
       for (const [, written = ''] of html.matchAll(/ class="([^"]*)"/g)) for (const one of classNames(written)) mark(name, one, given);
     }
+    // Drawing leaves much behind, and it is not asked for back until there is a lot of it.
+    Bun.gc(true);
   }
   // On a page, atoms hold each other. A class belongs to the nearest atom and to any atom round it that draws it by itself.
   // One that none of them drew by itself was put there by something not known here, so it needs nothing of any of them.
