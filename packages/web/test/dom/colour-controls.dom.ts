@@ -83,7 +83,7 @@ rmSync(copy, { recursive: true, force: true });
 const words = Object.fromEntries(['label', 'stoplabel', 'addlabel', 'removelabel', 'addreason', 'removereason', 'wordslabel', 'huelabel', 'arealabel', 'saturationlabel', 'brightnesslabel', 'typedlabel', 'badwords'].map(name => [name, name]));
 const editor = async (host: HTMLElement, props: Record<string, unknown>): Promise<void> => {
   const page = { name: 'editor-page', level: 'page', kind: 'composition', route: '/editor-page', purpose: 'Test page.', frame: 'plain', composition: [{ use: 'gradient-editor', props: { name: 'g', ...props }, text: words }] };
-  drawPage(host, { definition: { ...built, entries: { ...built.entries, 'editor-page': page } } as never, page: 'editor-page', language: 'en' });
+  drawPage(host, { definition: { ...built, entries: { ...(built.entries as object), 'editor-page': page } } as never, page: 'editor-page', language: 'en' });
   await tick();
   await tick();
 };
