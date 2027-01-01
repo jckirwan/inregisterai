@@ -219,3 +219,18 @@ export function measureContrast(text: string, surface: string, page?: string): M
   const top = textColour.alpha < 1 ? composite(textColour, under) : textColour;
   return { kind: 'ratio', ratio: contrastOfColours(top, under) };
 }
+
+/**
+ * Whether a button of one emphasis lets a dark area show through, in one brand: its own fill is unset or see-through. Such a
+ * button is drawn on the area, so a tone on it is the area's colour for that tone and not the page's. `emphasis` is the
+ * emphasis step's setting, such as `--button-bare`. A quiet button takes the inverse panel's quiet fill there, so that one
+ * must let the area through too.
+ */
+export function letsAreaThrough(emphasis: string, read: (name: string) => string | undefined): boolean {
+  const through = (name: string): boolean => {
+    const value = read(name);
+    return value === undefined || measureContrast(value, value).kind === 'see-through';
+  };
+  const inverse = emphasis === '--button-quiet' ? '--inverse-quiet-surface' : undefined;
+  return through(`${emphasis}-surface`) && (inverse === undefined || through(inverse));
+}

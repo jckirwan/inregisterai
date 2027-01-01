@@ -29,7 +29,7 @@ export { MOST_NESTED, MOST_NESTED_WHOLE, nestsPast } from './depth.ts';
 export { fileFields, isFile, isFileShape, provides, schemaAt, toTypeScript, validate } from './schema.ts';
 export { NAMED_SHAPES, namedShape } from './shapes.ts';
 export { contrast, parseHex } from './color.ts';
-export { composite, contrastOfColours, measureContrast, parseColour } from './measure.ts';
+export { composite, contrastOfColours, letsAreaThrough, measureContrast, parseColour } from './measure.ts';
 export type { Colour, Measured } from './measure.ts';
 export { aliasOwner, aliasOwners, drawableTargets, elementExport, handledParts, hasSlot, knownTargets, leftOutFor, tiedToAnId, usedNames } from './registry.ts';
 export { MOST_BRAND_VALUE, MOST_DEEP, MOST_SETTING_NAME, followsTooFar, parseTokens, referencesIn, resolveToken } from './brand.ts';

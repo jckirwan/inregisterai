@@ -1,11 +1,11 @@
 import { childLists, isBind, isPage, isShaped, ownValue } from '@inregister/definition';
 import type { CompositionNode, Definition } from '@inregister/definition';
 import { isSitePath } from '@inregister/definition/address';
-import { error, quoteList, problemList } from './problem.ts';
+import { error, quoteList, warning, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { feedsFor } from './feeds.ts';
 import type { Feed } from './feeds.ts';
-import { allCards } from './walk.ts';
+import { allCards, walkCard } from './walk.ts';
 import type { Card } from './walk.ts';
 
 /**
@@ -126,9 +126,38 @@ function checkHosts(definition: Definition, out: Problem[]): void {
   }
 }
 
+/** Whether an address written on an embed may be framed, by the rules the atom holds it to. The page's own site is not known here. */
+function framed(src: string, hosts: readonly unknown[]): boolean {
+  if (!URL.canParse(src)) return false;
+  const address = new URL(src);
+  return address.protocol === 'https:' && address.username === '' && address.password === '' && address.port === '' && hosts.includes(address.hostname);
+}
+
+/**
+ * IR296 (warning): an embed whose frame is never drawn: a written address the atom leaves out, or, on a page, an address from
+ * a value while `frameHosts` lists no host at all. A warning, since such a card passed before and still draws the rest.
+ */
+function checkFrames(definition: Definition, out: Problem[]): void {
+  const listed: unknown = definition.manifest.frameHosts;
+  const hosts = Array.isArray(listed) ? listed : [];
+  // A list that is not one of plain host names is IR295's to say, once.
+  if (listed !== undefined && (!Array.isArray(listed) || hosts.some(host => typeof host !== 'string' || !HOST.test(host)))) return;
+  for (const card of allCards(definition)) {
+    walkCard(definition, card, visit => {
+      if (visit.node.use !== 'embed') return;
+      const src = visit.node.props?.['src'];
+      const lost = typeof src === 'string' ? !framed(src.trim(), hosts) : isBind(src) && hosts.length === 0 && isPage(card);
+      if (!lost) return;
+      const why = hosts.length === 0 ? '"frameHosts" in inregister.json lists no host' : 'its address is not an https: address on a host in "frameHosts"';
+      out.push(warning('IR296', `"${card.name}" uses an "embed" that draws nothing: ${why}.`, `${visit.where}.props.src`, 'List the host of the address in "frameHosts" in inregister.json, such as "maps.example.com", and write the address with https://.'));
+    });
+  }
+}
+
 export function checkPictures(definition: Definition): Problem[] {
   const out = problemList();
   checkHosts(definition, out);
+  checkFrames(definition, out);
   const hosts = (definition.manifest.pictureHosts ?? []).filter(host => typeof host === 'string');
   for (const card of allCards(definition)) {
     for (const use of imageUses(card)) checkUse(definition, use, hosts, out);

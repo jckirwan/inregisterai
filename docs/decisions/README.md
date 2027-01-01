@@ -211,6 +211,9 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0219](0219-a-rule-that-names-the-products-own-needs-no-mark.md) | A rule that names one of the product's own classes needs no mark | Components |
 | [0220](0220-a-site-says-where-each-screen-step-starts.md) | Proposed: a site says where each screen step starts | State, UI config and brand |
 | [0221](0221-a-fixed-site-ships-the-rules-of-the-settings-it-gives.md) | Proposed: a site fixed at build time ships the rules of the settings it gives. Replaces part of 0089 | Components: atoms |
+| [0222](0222-settings-are-refused-only-where-they-can-hold-together.md) | Proposed: two settings are refused only where they can hold together | The door |
+| [0223](0223-a-tone-on-a-see-through-button-is-the-areas.md) | Proposed: a tone on a button with no fill of its own takes the colour of the area it stands in | UI config: brand. Components: atoms |
+| [0224](0224-every-setting-is-drawn-with-and-without.md) | Proposed: every setting of every atom is drawn with and without it | Components: atoms |
 
 ## Status
 

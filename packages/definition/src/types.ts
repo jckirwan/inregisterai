@@ -794,6 +794,8 @@ export interface Together {
   /** One setting, or a list of them of which any one is enough. */
   readonly needs?: SettingGiven | readonly SettingGiven[];
   readonly refuses?: SettingGiven;
+  /** With `refuses`: one setting only does nothing beside the other, so it is refused only where one use writes both (0222). */
+  readonly idle?: boolean;
   readonly why: string;
 }
 

@@ -7,7 +7,7 @@ import { error, plainIssues, problemList, quoteList, quoteNames, warning, IMAGE_
 import type { Problem } from './problem.ts';
 import { movedSettingProblem, stepProblem } from './scales.ts';
 import { picksFrom } from './picks.ts';
-import { checkTogetherRules, handedOnProblems, nodeTogetherProblems, togetherProblems, windowedTableProblems } from './together.ts';
+import { checkTogetherRules, handedOnProblems, nodeTogetherProblems, togetherProblems, windowedTableProblems, propsDomain } from './together.ts';
 import { variantSettings } from './variants.ts';
 import { allCards, bindShape, walkCard } from './walk.ts';
 import type { Card, Scope, Visit } from './walk.ts';
@@ -795,8 +795,10 @@ function checkProps(visit: Visit, used: Card, out: Problem[]): void {
   const optional = optionalSettings(card);
   const mayBeLeftOut = (value: unknown): boolean => isBind(value) && !isShaped(value) && value.$bind.startsWith('props.') && !Object.hasOwn(visit.scope.loops, 'props') && optional.has(value.$bind.slice('props.'.length).split('.')[0] ?? '');
   const looksOf = (block: string, asked: unknown): Readonly<Record<string, unknown>> | undefined => variantSettings(visit.definition, block, asked);
-  out.push(...togetherProblems(used, node, where, card.name, mayBeLeftOut, looksOf(used.name, ownValue(given, 'variant'))));
-  if (used.composition !== undefined) out.push(...handedOnProblems(visit.definition, used, node, where, card.name, mayBeLeftOut, looksOf));
+  // What a setting of this card can hold, unless a loop here goes by the name "props".
+  const outer = isPage(card) || Object.hasOwn(visit.scope.loops, 'props') ? undefined : propsDomain(card);
+  out.push(...togetherProblems(used, node, where, card.name, mayBeLeftOut, looksOf(used.name, ownValue(given, 'variant')), outer));
+  if (used.composition !== undefined) out.push(...handedOnProblems(visit.definition, used, node, where, card.name, mayBeLeftOut, looksOf, outer));
   for (const name of used.props?.required ?? []) {
     if (Object.hasOwn(given, name)) continue;
     out.push(error('IR106', `"${card.name}" uses "${used.name}" without "${name}", which it needs.`, where, `Give "${used.name}" a value for "${name}".`));
@@ -857,7 +859,26 @@ function checkLiteralProp(visit: Visit, used: Card, name: string, value: unknown
   );
 }
 
+/**
+ * The values a `match` or an `or` writes out, as deep as they are nested. A value read from elsewhere is held by its shape,
+ * and an empty one gives the setting nothing.
+ */
+function writtenAnswers(bind: Bind): readonly unknown[] {
+  const names = bind.via === 'match' ? ['then', 'else'] : bind.via === 'or' ? ['else'] : [];
+  return names.flatMap(name => {
+    const answer: unknown = bind.args?.[name];
+    if (isBind(answer)) return writtenAnswers(answer);
+    return answer === undefined || answer === null || answer === false || answer === '' ? [] : [answer];
+  });
+}
+
 function checkBoundProp(visit: Visit, used: Card, name: string, bind: Bind, wanted: Schema, out: Problem[]): void {
+  // A step or a listed value written as an answer is held like one written on the setting, or the default is drawn in silence.
+  if (wanted.scale !== undefined || wanted.enum !== undefined) {
+    const before = out.length;
+    for (const answer of writtenAnswers(bind)) checkLiteralProp(visit, used, name, answer, wanted, out);
+    if (out.length > before) return;
+  }
   const { card, scope, where } = visit;
   const at = `${where}.props.${name}`;
   const path = bind.$bind;

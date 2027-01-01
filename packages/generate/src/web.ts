@@ -6,7 +6,7 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BREAKPOINT_NAMES, movesScreens, screenWidths, withScreens, borderImage, FONT_FAMILY, FONT_SYNTHESIS, aliasOwners, piecesOf, planOf, STRETCH_KEYWORDS, brandFont, brandIconSet, drawableTargets, elementExport, fallbackFace, findIcon, firstFamily, fontMetrics, iconsUsed, isPage, isSafeFace, printDefault, knownTargets, measuredFace, ownValue, readCode, resolveToken, splitIconName, stepSetting, storedFaces, usedNames, variantKey } from '@inregister/definition';
+import { BREAKPOINT_NAMES, movesScreens, screenWidths, withScreens, borderImage, FONT_FAMILY, FONT_SYNTHESIS, aliasOwners, piecesOf, planOf, STRETCH_KEYWORDS, brandFont, brandIconSet, drawableTargets, elementExport, fallbackFace, findIcon, firstFamily, fontMetrics, iconsUsed, isPage, isSafeFace, printDefault, knownTargets, letsAreaThrough, measuredFace, ownValue, readCode, resolveToken, splitIconName, stepSetting, storedFaces, usedNames, variantKey } from '@inregister/definition';
 import type { Definition, FontAsset, IconNode, Owner, PieceIndex, Tokens, Scale } from '@inregister/definition';
 import type { SharedList } from './find.ts';
 import { borderPicture, imageFiles, imageRules, imageSettings, webImages } from './images.ts';
@@ -447,7 +447,7 @@ function brandPartsWith(definition: Definition, fontBase: string, measure: Measu
   if (pictures !== '') add('pictures', inBlocksLayer(pictures));
   // The button states read what the emphasis classes set, so their defaults come first and the classes win over them.
   const steps = scaleRules(definition);
-  if (steps !== '') add('steps', inBlocksLayer(`${buttonStateRules(definition.scales['tone'], someOnRequest(definition))}${smallLeadingRules(definition)}${handedSteps(definition)}${steps}`));
+  if (steps !== '') add('steps', inBlocksLayer(`${buttonStateRules(definition.scales['tone'], someOnRequest(definition))}${areaToneRules(definition)}${smallLeadingRules(definition)}${handedSteps(definition)}${steps}`));
   add('canvas', canvasRules(definition));
   if (dark !== '') add('dark', dark);
   // After the dark sides, so a reader who asks for both gets both.
@@ -592,6 +592,42 @@ function pageToneRules(tones: Scale | undefined): string[] {
       `${frame}.ir-outline-tone.ir-tone-${step}{border-color:var(${kept});--ir-button-hover-border-color:var(${kept});--ir-button-press-border-color:var(${kept})}`,
     ]),
   ];
+}
+
+/**
+ * A button with a see-through fill is drawn on the dark area it stands in, so its tone is the area's colour for that tone, as
+ * the area points it (an inverse panel's accent, or the area's words). A brand that fills such a button keeps the page's tone
+ * on that fill (issue 350), so nothing is written for an emphasis every brand fills.
+ */
+function areaToneRules(definition: Definition): string {
+  const { manifest, brands, sharedTokens } = definition;
+  const tones = definition.scales['tone'];
+  const emphasis = definition.scales['emphasis'];
+  if (tones === undefined || emphasis === undefined) return '';
+  // Data colours and the disabled grey are the same in every area.
+  const steps = tones.steps.map(String).filter(step => !/^(disabled|data-\d+)$/.test(step));
+  return ['text', 'secondary', 'quiet']
+    .flatMap(kind => {
+      const through = manifest.brands.filter(id => letsAreaThrough(stepSetting(emphasis, kind), name => resolveToken(name, brands[id] ?? {}, sharedTokens)));
+      if (through.length === 0) return [];
+      // Where brands differ, each says whether its button keeps the page's tone, which is read where the brand is set.
+      const mixed = through.length < manifest.brands.length;
+      const own = (step: string): string => `--ir-filled-tone-${kind}-${step}`;
+      const said = mixed
+        ? manifest.brands.map(id => `${brandGates(manifest.defaultBrand, id).join(',')}{${steps.map(step => `${own(step)}:${through.includes(id) ? 'initial' : `var(${webSettingName(stepSetting(tones, step))})`}`).join(';')}}`)
+        : [];
+      const frame = `:where(.ir\\:ir-area) :is(.ir-frame-button,.ir\\:ir-frame-button):where(.ir-emphasis-${kind})`;
+      return [
+        ...said,
+        ...steps.flatMap(step => {
+          const colour = `var(${webSettingName(stepSetting(tones, step))})`;
+          const value = mixed ? `var(${own(step)},${colour})` : colour;
+          return [`${frame}.ir-tone-${step},${frame} .ir-tone-${step}{color:${value}}`, `${frame}.ir-outline-tone.ir-tone-${step}{border-color:${value};--ir-button-hover-border-color:${value};--ir-button-press-border-color:${value}}`];
+        }),
+      ];
+    })
+    .map(rule => `${rule}\n`)
+    .join('');
 }
 
 /**

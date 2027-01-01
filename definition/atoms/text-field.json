@@ -334,9 +334,14 @@
     { "if": "step", "needs": { "format": "thousands" }, "why": "Only a number steps." },
     { "if": "min", "needs": "step", "why": "The ends hold what the Up and Down keys reach." },
     { "if": "max", "needs": "step", "why": "The ends hold what the Up and Down keys reach." },
-    { "if": "labelunseen", "refuses": "labelsize", "why": "A label that is not drawn has no size." },
-    { "if": "labelunseen", "refuses": "labelweight", "why": "A label that is not drawn has no weight." },
-    { "if": "labelunseen", "refuses": "labelleading", "why": "A label that is not drawn has no line height." },
+    { "if": "labelunseen", "refuses": "labelsize", "idle": true, "why": "A label that is not drawn has no size." },
+    { "if": "labelunseen", "refuses": "labelweight", "idle": true, "why": "A label that is not drawn has no weight." },
+    {
+      "if": "labelunseen",
+      "refuses": "labelleading",
+      "idle": true,
+      "why": "A label that is not drawn has no line height."
+    },
     {
       "if": "density",
       "refuses": "tap",
