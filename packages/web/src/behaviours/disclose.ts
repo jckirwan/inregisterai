@@ -212,11 +212,13 @@ export const behaviour: Behaviour = {
           setAttr(field, 'role', 'combobox');
           setAttr(field, 'aria-haspopup', 'dialog');
           // A part with no role of its own is the dialog the field says it opens, named as the field is.
-          if (panel !== null && !panel.hasAttribute('role')) {
+          if (panel !== null && (panel.getAttribute('role') ?? 'group') === 'group') {
             panel.setAttribute('role', 'dialog');
             if (!panel.hasAttribute('aria-label') && !panel.hasAttribute('aria-labelledby')) panel.setAttribute('aria-label', field.labels?.[0]?.textContent?.trim() || '');
           }
         }
+        // Closed with focus in the part, by Escape or a choice there: focus goes back to the field that opened it.
+        if (field !== null && was && !open && panel?.contains(field.ownerDocument.activeElement) === true) field.focus();
         setAttr(control, 'aria-expanded', String(open));
         setAttr(control, 'aria-controls', panel?.id);
         if (!started) {

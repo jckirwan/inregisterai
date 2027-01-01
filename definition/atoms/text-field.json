@@ -111,21 +111,25 @@
     },
     "decimals?": {
       "type": "number",
-      "description": "With format thousands, how many decimals a number has. No more are typed, and they are filled in as the person leaves."
+      "description": "With a number format, how many decimals a number has. No more are typed, and they are filled in as the person leaves."
     },
     "step?": {
       "type": "number",
-      "description": "With format thousands, the Up and Down keys move the number by this much, and it says it is a spin button."
+      "description": "With a number format, the Up and Down keys move the number by this much, and it says it is a spin button."
     },
     "min?": { "type": "number", "description": "The least the keys step to." },
     "max?": { "type": "number", "description": "The most the keys step to." },
     "mask?": {
       "type": "string",
-      "description": "The shape of what is typed, such as \"(###) ###-####\" or \"AA ## ##\": # is a digit, A a letter, * either, and anything else is a mark the field puts in as a person types. What does not fit is left out, a paste lands in place, and the value sent is what was typed, with no marks. An unfinished one is refused with the invalid words. Say the shape in a field-hint or a placeholder."
+      "description": "The shape of what is typed, such as \"(###) ###-####\" or \"AA ## ##\": # is a digit, A a letter, * either, and anything else is a mark the field puts in as a person types, as is #, A or * between apostrophes, so \"'#'******\" with maskletters abcdef is a hex colour. What does not fit is left out, a paste lands in place, and the value sent is what was typed, with no marks. An unfinished one is refused with the invalid words. Say the shape in a field-hint or a placeholder."
     },
     "format?": {
-      "enum": ["thousands", "date"],
-      "description": "A named way of writing what is typed. Thousands groups a number as the page's language does, such as 1,234,567.5, and sends it plain, as 1234567.5. For money, put the currency symbol as a text in start. Date reads a day typed as words, in the order or the month names of the page's language with a four digit year, writes it as that language's medium date on leaving, or as dateshows says, and sends it as 2027-01-31. It needs the invalid words."
+      "enum": ["thousands", "money", "percent", "date"],
+      "description": "A named way of writing what is typed. Thousands groups a number as the page's language does, such as 1,234,567.5, and sends it plain, as 1234567.5. Money writes it in the currency, with the sign where the language puts it and the currency's decimals, and percent writes the percent sign the same way; both send the number alone, so 45 percent is sent as 45. Date reads a day typed as words, in the order or the month names of the page's language with a four digit year, writes it as that language's medium date on leaving, or as dateshows says, and sends it as 2027-01-31. It needs the invalid words."
+    },
+    "currency?": {
+      "type": "string",
+      "description": "With format money, the three letter code of the currency, such as NZD or EUR."
     },
     "dateshows?": {
       "enum": ["date", "numeric"],
@@ -332,8 +336,10 @@
       "needs": "invalid",
       "why": "A value put back is said, in your words, so nothing changes unheard."
     },
-    { "if": "decimals", "needs": { "format": "thousands" }, "why": "Only a number has decimals." },
-    { "if": "step", "needs": { "format": "thousands" }, "why": "Only a number steps." },
+    { "if": "decimals", "needs": { "format": ["thousands", "money", "percent"] }, "why": "Only a number has decimals." },
+    { "if": "step", "needs": { "format": ["thousands", "money", "percent"] }, "why": "Only a number steps." },
+    { "if": { "format": "money" }, "needs": "currency", "why": "Money is in a currency." },
+    { "if": "currency", "needs": { "format": "money" }, "why": "Only money has a currency." },
     { "if": "min", "needs": "step", "why": "The ends hold what the Up and Down keys reach." },
     { "if": "max", "needs": "step", "why": "The ends hold what the Up and Down keys reach." },
     { "if": "labelunseen", "refuses": "labelsize", "why": "A label that is not drawn has no size." },
