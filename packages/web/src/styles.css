@@ -563,8 +563,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    block-size: var(--badge-height);
-    min-inline-size: var(--badge-height);
+    block-size: var(--ir-marker-size, var(--badge-height));
+    min-inline-size: var(--ir-marker-size, var(--badge-height));
     border: var(--rule-width) solid currentColor;
     border-radius: calc(infinity * 1px);
   }
@@ -586,7 +586,7 @@
     text-align: center;
   }
   & > :not(:last-child)::after {
-    margin-block-start: calc(var(--badge-height) / 2);
+    margin-block-start: calc(var(--ir-marker-size, var(--badge-height)) / 2);
     align-self: flex-start;
   }
 }

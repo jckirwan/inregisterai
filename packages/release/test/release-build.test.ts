@@ -46,14 +46,29 @@ describe('a release as a site receives it', () => {
     // A dark area, a field's look, a tick's tone, a tinted wash and a code that is off point settings somewhere else on purpose, for what is in them
     // (#530). Each is a class or a mark an atom has only when a page asks for it, so those rules alone are set aside, by name.
     // The class's own declarations only: what is folded inside its rule (`&:hover`) is still read.
-    const HANDS_ON = /^(?:\.ir\\:ir-(?:area|inverse|filled|look-(?:outlined|filled|underlined|bare)|tick-toned)|\.ir\\:\\\[--color-muted\\:var\\\(--ir-wash-words\\\)\\\]|\[data-ir-code\]>\.ir\\:border-dashed):where\(\[data-ir-atom\],\[data-ir-atom\] \*,&,& \*\)$/;
+    // The same for a chosen tone, a light scrim, quiet words given the text's colour, a menu bar's heading, a switch in a tone or
+    // with words in its track, and a tick in a set that is off.
+    const HANDS_ON = /^(?:\.ir\\:ir-(?:area|inverse|filled|look-(?:outlined|filled|underlined|bare)|tick-toned|chosen-toned|scrim-light)|\.ir\\:\\\[--color-muted\\:var\\\(--ir-wash-words\\\)\\\]|\[data-ir-code\]>\.ir\\:border-dashed)$/;
+    const NAMED = new Set([
+      '.ir\\:\\[--color-muted\\:var\\(--color-text\\)\\]',
+      '.ir\\:open\\:\\[--color-muted\\:var\\(--color-text\\)\\]:is([open],:popover-open,:open)',
+      '.ir\\:data-open\\:\\[--color-muted\\:var\\(--color-text\\)\\][data-open]',
+      '[role=menubar] .ir-emphasis-text',
+      '.ir\\:ir-switch.ir\\:ir-switch-tone',
+      '[data-ir-track][style*=--ir-words]',
+      'ir-field-group[disabled=true] .ir\\:ir-tick-drawn[data-ir-disabled]:is(:checked,:indeterminate)',
+    ]);
     const sheet = postcss.parse(whole);
+    // A rule folded inside its neighbour's says `&` for that one's selector.
+    const selectorOf = (rule: postcss.Rule): string => (rule.parent?.type === 'rule' && rule.selector.startsWith('&') ? `${selectorOf(rule.parent as postcss.Rule)}${rule.selector.slice(1)}` : rule.selector);
     let aside = 0;
-    sheet.walkRules(HANDS_ON, rule => {
+    sheet.walkRules(rule => {
+      const selector = selectorOf(rule);
+      if (!HANDS_ON.test(selector) && !NAMED.has(selector)) return;
       aside += 1;
       for (const node of [...rule.nodes]) if (node.type === 'decl') node.remove();
     });
-    expect(aside).toBe(10);
+    expect(aside).toBe(19);
     const css = sheet.toString();
     const definition = loadDefinition(join(ROOT, 'definition'));
     const settings = new Set([...Object.keys(definition.sharedTokens), ...Object.values(definition.brands).flatMap(tokens => Object.keys(tokens))]);
