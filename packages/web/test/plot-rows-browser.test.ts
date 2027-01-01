@@ -51,7 +51,7 @@ describe('a plot', () => {
   test('draws a narrow value over stacked ranges and a mark for the target', async () => {
     const page = await open(plot({ across: true, rows: [{ name: 'Revenue', poor: 150, good: 150, v: 220, t: 250 }], series: [{ value: 'poor', stack: 'r' }, { value: 'good', stack: 'r' }, { value: 'v', narrow: true }, { value: 't', kind: 'mark' }] }));
     const read = await page.evaluate(() => {
-      const bars = [...document.querySelectorAll<SVGRectElement>('ir-plot > [role="application"] > svg > rect')].map(rect => rect.getBBox()).map(box => [box.y + box.height / 2, box.height] as const);
+      const bars = [...document.querySelectorAll<SVGRectElement>('ir-plot > [role="application"] > svg > rect:not([fill^=url])')].map(rect => rect.getBBox()).map(box => [box.y + box.height / 2, box.height] as const);
       return { bars, marks: document.querySelectorAll('ir-plot .ir-plot-mark').length };
     });
     const [range, , value] = read.bars;
