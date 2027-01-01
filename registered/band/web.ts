@@ -51,7 +51,6 @@ const BUTTON_STATES_AT_REST: Readonly<Record<string, string>> = Object.fromEntri
 const SWAPS: Readonly<Record<(typeof TONES)[number], Readonly<Record<string, string>>>> = {
   plain: {},
   strong: {
-    '--watermark-ink': 'oklch(from var(--band-strong-text) calc(1 - l) 0 0 / 12%)',
     '--color-surface': 'var(--band-strong)',
     '--color-text': 'var(--band-strong-text)',
     '--color-muted': 'var(--band-strong-text)',
@@ -90,7 +89,6 @@ const SWAPS: Readonly<Record<(typeof TONES)[number], Readonly<Record<string, str
     '--ir-area-words': 'var(--band-strong-text)',
   },
   inverse: {
-    '--watermark-ink': 'oklch(from var(--band-inverse-text) calc(1 - l) 0 0 / 12%)',
     '--color-surface': 'var(--band-inverse)',
     '--color-text': 'var(--band-inverse-text)',
     '--color-muted': 'var(--band-inverse-text)',
@@ -155,6 +153,8 @@ export class IrBand extends IrBlock {
     this.style.scrollMarginBlockStart = 'var(--space-4)';
     const inside = this.wrap('div');
     inside.className = 'ir:bg-ir-surface ir:text-ir-ink ir:px-ir-5 ir:py-[calc(var(--space-5)*2.5)]';
+    // On a strong fill a watermark leans away from the words, so they stay as readable.
+    inside.classList.toggle('ir:ir-mark-away', tone === 'strong' || tone === 'inverse');
     for (const name of new Set(Object.values(SWAPS).flatMap(swap => Object.keys(swap)))) inside.style.removeProperty(name);
     for (const [name, value] of Object.entries(SWAPS[tone])) inside.style.setProperty(name, value);
   }

@@ -20,13 +20,7 @@
     }
   },
   "composition": [
-    {
-      "bar": {
-        "fixed": true,
-        "stick": "top",
-        "children": [{ "text": { "text": "@content.top" } }]
-      }
-    },
+    { "bar": { "fixed": true, "stick": "top", "children": [{ "text": { "text": "@content.top" } }] } },
     {
       "page-shell": [
         {

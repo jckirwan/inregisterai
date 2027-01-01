@@ -346,9 +346,13 @@
  * `panel.ts` says why each is there. They come after `ir-chosen-card` in the built sheet, so they win over what a picked card gives
  * the atoms it holds, as a test holds them to.
  */
+/* The mark behind words leans away from their colour, so a fill they only just read on stays as readable (1.4.3). */
+@utility ir-mark-away {
+  --watermark-ink: oklch(from var(--color-text) calc(1 - l) 0 0 / 12%);
+}
+
 @utility ir-area {
-  /* The mark behind words leans away from their colour, so a fill they only just read on stays as readable (1.4.3). */
-  --watermark-ink: oklch(from var(--ir-area-words) calc(1 - l) 0 0 / 12%);
+  @apply ir:ir-mark-away;
   --focus-ring-color: initial;
   --focus-ring-softness: initial;
   --color-surface: var(--ir-area-fill);
