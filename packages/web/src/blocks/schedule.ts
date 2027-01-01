@@ -70,7 +70,10 @@ const SIZES = { regular: 1, large: 1.5, xlarge: 2 } as const;
  * Whether what a server drew is just what was made here. A style is compared as the browser reads it, since a server writes
  * the same one in other words and order, such as the three parts of `flex` for the one.
  */
-const declared = (element: Element): string => (element as HTMLElement).style.cssText.split(/;\s*/).sort().join(';');
+const declared = (element: Element): string => {
+  const { style } = element as HTMLElement;
+  return Array.from(style, name => `${name}:${style.getPropertyValue(name)}${style.getPropertyPriority(name)}`).sort().join(';');
+};
 function same(drawn: Node, made: Node): boolean {
   if (!(drawn instanceof Element && made instanceof Element)) return drawn.isEqualNode(made);
   if (drawn.namespaceURI !== made.namespaceURI || drawn.localName !== made.localName) return false;

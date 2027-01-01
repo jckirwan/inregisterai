@@ -10678,7 +10678,11 @@
      ]
     },
     "styles": {
+     "--ir-hour": [
+      "calc(var(--tap-compact) * #)"
+     ],
      "background": [
+      "repeating-linear-gradient(to bottom, var(--color-line) # var(--rule-width), transparent var(--rule-width) var(--ir-hour))",
       "repeating-linear-gradient(to right, var(--color-line) # var(--rule-width), transparent var(--rule-width) #%)",
       "var(--data-@)",
       "var(--wash-data-@)"
