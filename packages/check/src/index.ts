@@ -24,6 +24,7 @@ import { checkHelpers } from './helpers.ts';
 import { checkFormatters } from './formatters.ts';
 import type { Problem, Room } from './problem.ts';
 import { problemList, within } from './problem.ts';
+import { checkLinkWords } from './link-words.ts';
 import { checkRegistry } from './registry.ts';
 import { checkScales } from './scales.ts';
 import { checkVariants } from './variants.ts';
@@ -89,6 +90,7 @@ export const RULES: readonly Rule[] = [
   { run: checkHandedColumns },
   { run: checkUnreached },
   { run: checkRichText },
+  { run: checkLinkWords },
 ];
 
 /** What a check found: the problems to say, and what each rule gave, in the order of `RULES`. */

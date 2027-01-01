@@ -80,11 +80,11 @@ describe('opens: a link in a new window, and the look of an outside link\'s name
       expect(link.name).toBe('Profile');
     }
   });
-  test('size, weight, face and case are steps, and the line goes only with a heavy weight', () => {
+  test('size, weight, face and case are steps, and the line goes where it is asked to (0272)', () => {
     expect(seen.bareBold).toEqual(expect.arrayContaining(['ir-size-lede', 'ir-weight-bold', 'ir-face-heading', 'ir-case-upper']));
     expect(seen.bareBold).not.toContain('ir:underline');
     expect(seen.bareBold).not.toContain('ir:text-ir-size-body');
-    expect(seen.bareRegular).toContain('ir:underline');
+    expect(seen.bareRegular).not.toContain('ir:underline');
   });
 });
 

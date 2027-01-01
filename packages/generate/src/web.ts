@@ -447,7 +447,7 @@ function brandPartsWith(definition: Definition, fontBase: string, measure: Measu
   if (pictures !== '') add('pictures', inBlocksLayer(pictures));
   // The button states read what the emphasis classes set, so their defaults come first and the classes win over them.
   const steps = scaleRules(definition);
-  if (steps !== '') add('steps', inBlocksLayer(`${buttonStateRules(definition.scales['tone'], someOnRequest(definition))}${areaToneRules(definition)}${smallLeadingRules(definition)}${handedSteps(definition)}${steps}`));
+  if (steps !== '') add('steps', inBlocksLayer(`${buttonStateRules(definition.scales['tone'], someOnRequest(definition))}${areaToneRules(definition)}${ownLookRules(definition)}${bareWordRules(definition)}${smallLeadingRules(definition)}${handedSteps(definition)}${steps}`));
   add('canvas', canvasRules(definition));
   if (dark !== '') add('dark', dark);
   // After the dark sides, so a reader who asks for both gets both.
@@ -616,7 +616,7 @@ function areaToneRules(definition: Definition): string {
       const said = mixed
         ? manifest.brands.map(id => `${brandGates(manifest.defaultBrand, id).join(',')}{${steps.map(step => `${own(step)}:${through.includes(id) ? 'initial' : `var(${webSettingName(stepSetting(tones, step))})`}`).join(';')}}`)
         : [];
-      const frame = `:where(.ir\\:ir-area) :is(.ir-frame-button,.ir\\:ir-frame-button):where(.ir-emphasis-${kind})`;
+      const frame = `:where(.ir\\:ir-area) :is(.ir-frame-button,.ir\\:ir-frame-button):where(.ir-emphasis-${kind}:not(.ir-own-look))`;
       return [
         ...said,
         ...steps.flatMap(step => {
@@ -627,6 +627,54 @@ function areaToneRules(definition: Definition): string {
       ];
     })
     .map(rule => `${rule}\n`)
+    .join('');
+}
+
+/** The button colours a dark area points at its own words, which a button keeping its own look takes back (0270). */
+const AREA_SWAPPED = ['surface', 'text', 'border-color', 'quiet-surface', 'quiet-text', 'quiet-hover-surface', 'quiet-hover-text', 'quiet-press-surface', 'quiet-press-text'].map(part => `--button-${part}`);
+
+/** Whether any page, composition or variant writes the setting `name`, so a rule only some of them need is left out of the rest. */
+function writes(definition: Definition, name: string): boolean {
+  // The atoms' own cards name the setting too, so only what places blocks is read.
+  const placed = Object.values(definition.entries).map(card => ('composition' in card ? card.composition : undefined));
+  return JSON.stringify([placed, definition.variants]).includes(`"${name}"`);
+}
+
+/**
+ * `ownlook` (0270): a button, or a link drawn as one, keeps the brand's own button colours on a washed, dark or picture ground.
+ * A dark area points those settings at its words and fill, so each is kept under another name where the brand is set, out of
+ * reach of any area, and the button takes it back for itself. It draws no area ring: its own fill and edge are all it has, and
+ * the check holds its words readable where it stands (IR528).
+ */
+function ownLookRules(definition: Definition): string {
+  if (!writes(definition, 'ownlook')) return '';
+  const kept = (name: string): string => `--ir-own${name.slice(1)}`;
+  return [
+    `:where(:root,:host,[data-brand]){${AREA_SWAPPED.map(name => `${kept(name)}:var(${webSettingName(name)})`).join(';')}}`,
+    `:is(.ir-frame-button,.ir\\:ir-frame-button).ir-own-look{${AREA_SWAPPED.map(name => `${webSettingName(name)}:var(${kept(name)})`).join(';')};--ir-area-ring:initial}`,
+    '',
+  ].join('\n');
+}
+
+/**
+ * On a bare overlay what it holds takes the scrim's words colour, and a button with no fill of its own is no exception: its
+ * brand's words are made for the page, and are black on the scrim. A brand that fills such a button keeps its words on that fill.
+ */
+function bareWordRules(definition: Definition): string {
+  if (!writes(definition, 'bare')) return '';
+  const { manifest, brands, sharedTokens } = definition;
+  const emphasis = definition.scales['emphasis'];
+  if (emphasis === undefined) return '';
+  return ['text', 'secondary', 'quiet']
+    .flatMap(kind =>
+      ['', '-hover'].flatMap(state => {
+        const through = manifest.brands.filter(id => letsAreaThrough(`${stepSetting(emphasis, kind)}${state}`, name => resolveToken(name, brands[id] ?? {}, sharedTokens)));
+        if (through.length === 0) return [];
+        const at = state === '' ? ':where(:not(:hover))' : ':where(:hover)';
+        const gates = through.length === manifest.brands.length ? [''] : through.map(id => `:where(${brandGates(manifest.defaultBrand, id).join(',')}) `);
+        return gates.map(gate => `${gate}.ir-bare :is(.ir-frame-button,.ir\\:ir-frame-button).ir-emphasis-${kind}${at}:not(.ir-own-look,[class*="ir-tone-"],[class*="ir-wash-"]){color:var(--ir-area-words)}\n`);
+      }),
+    )
     .join('');
 }
 

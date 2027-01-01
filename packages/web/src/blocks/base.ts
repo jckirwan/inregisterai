@@ -559,7 +559,9 @@ export abstract class IrBlock extends ElementBase {
    */
   protected emphasisClass(): string {
     const step = this.scaleStep('emphasis', '');
-    return step === '' ? '' : `ir-emphasis-${step}${step === 'text' ? ' ir-quiet' : step === 'quiet' ? ' ir-quiet-edge' : step === 'secondary' ? ' ir-secondary-edge' : ''}`;
+    // `ownlook`: the brand's own button colours, whatever ground it stands on (0270). The brand stylesheet says them.
+    const own = this.flag('ownlook') ? 'ir-own-look' : '';
+    return step === '' ? own : `ir-emphasis-${step}${step === 'text' ? ' ir-quiet' : step === 'quiet' ? ' ir-quiet-edge' : step === 'secondary' ? ' ir-secondary-edge' : ''} ${own}`.trimEnd();
   }
 
   /**

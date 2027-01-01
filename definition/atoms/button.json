@@ -191,6 +191,10 @@
     "motion?": {
       "enum": ["none", "swap", "burger"],
       "description": "With burger, the icon is drawn as three lines that turn into a cross while the button says what it opens is open, or that it is pressed, such as the button of a menu. With swap, the icon turns in when it changes, such as menu lines that become a cross. Still for a person who asked for less motion."
+    },
+    "ownlook?": {
+      "type": "boolean",
+      "description": "Keeps the brand's own button colours on a washed, dark or picture ground, such as a black button on a red card, where the button would otherwise take the ground's words and fill. It draws no ring of the ground's words round itself. The check refuses it where its words cannot be read there (IR528)."
     }
   },
   "together": [

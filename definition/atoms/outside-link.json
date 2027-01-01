@@ -47,6 +47,11 @@
       "description": "Where words that wrap sit. Start sets them at the start, with the icon beside their first line. Center is the default and draws the link as it always was."
     },
     "tone?": "scale:tone",
+    "outline?": "scale:edge",
+    "ownlook?": {
+      "type": "boolean",
+      "description": "Keeps the brand's own button colours on a washed, dark or picture ground, such as a black button on a red card, where the button would otherwise take the ground's words and fill. It draws no ring of the ground's words round itself. The check refuses it where its words cannot be read there (IR528). With the button look."
+    },
     "download?": {
       "type": "boolean",
       "description": "Asks the browser to save the file rather than show it. Browsers only do this for files on the same site."
@@ -68,7 +73,7 @@
     },
     "underline?": {
       "enum": ["line", "hover", "none"],
-      "description": "Whether the link look has a line under its words: always (line, the default), only under a pointer and the keyboard (hover), or never (none). Hover and none need a bold or heavy weight, so the link is still marked by more than colour (WCAG 1.4.1). The button look has no line."
+      "description": "Whether a line stands under the words: always (line, the default), only under a pointer and the keyboard (hover), or never (none). A link that stands alone, such as a card's title or a link of a navigation, may drop its line. Among words on one line, such as beside a text in a row, it keeps it unless its weight is bold or heavy (WCAG 1.4.1, IR197). The button look has no line."
     },
     "icon?": {
       "type": "string",
@@ -97,6 +102,14 @@
     "cardhover?": {
       "enum": ["none", "nudge", "action"],
       "description": "What the link does when the card it sits in is hovered or something in it has focus. With nudge it slides a little toward the reading end, by the brand's nudge. With action its words take the action colour. The move does not run for a person who asked for less motion. The default is none."
+    },
+    "current?": {
+      "type": "boolean",
+      "description": "This link is where the person is, such as a page this site serves that has no page in the definition. It is said as the current page (aria-current) and marked as currentmark says."
+    },
+    "currentmark?": {
+      "enum": ["bar", "line", "fill", "underline", "beside"],
+      "description": "How the current link is marked, as on link. Line is the default where current is true."
     },
     "leading?": "scale:leading per screen",
     "reach?": {
@@ -131,12 +144,6 @@
       "needs": ["icon", "opens"],
       "why": "It is the room between the words and the symbol after them, so it needs one."
     },
-    { "if": "tone", "refuses": { "look": "button" }, "why": "A button takes its colours from its emphasis." },
-    {
-      "if": "tone",
-      "refuses": { "underline": "none" },
-      "why": "A toned link keeps its line, so colour alone never marks it (WCAG 1.4.1)."
-    },
     {
       "if": { "show": "icon-only" },
       "needs": "icon",
@@ -164,11 +171,6 @@
     },
     {
       "if": { "underline": ["hover", "none"] },
-      "needs": { "weight": ["bold", "heavy"] },
-      "why": "With no line under it, a link must still be marked by more than colour, so its words are drawn bold or heavier (WCAG 1.4.1)."
-    },
-    {
-      "if": { "underline": ["hover", "none"] },
       "refuses": { "look": "button" },
       "why": "The button look has no line to take off."
     },
@@ -189,7 +191,20 @@
       "if": "icontone",
       "refuses": { "emphasis": ["primary", "danger"] },
       "why": "A tone is held on the page's surfaces, not on a fill."
-    }
+    },
+    {
+      "if": { "look": "button" },
+      "refuses": "tone",
+      "unless": "emphasis",
+      "why": "A button takes a tone only with an emphasis that holds it, as on button: secondary, quiet or text."
+    },
+    {
+      "if": "tone",
+      "refuses": { "emphasis": ["primary", "danger", "success", "warning"] },
+      "why": "A tone is held readable on the page's surfaces, not on a fill, so a filled button keeps its own words."
+    },
+    { "if": "outline", "needs": { "look": "button" }, "why": "Only a button has an edge." },
+    { "if": "ownlook", "needs": { "look": "button" }, "why": "Only a button has colours of its own to keep." }
   ],
   "text": {
     "label": {

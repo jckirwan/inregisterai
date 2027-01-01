@@ -15,6 +15,8 @@ import type { AtomCase, Context, Node } from './cases.ts';
 
 const ROOT = join(import.meta.dir, '..', '..');
 const definition = loadDefinition(join(ROOT, 'definition'));
+// Some rules are written only where a composition asks for them (0270), so the sheet is made as if one did.
+const asking = { ...definition, entries: { ...definition.entries, 'drawn-asks': { name: 'drawn-asks', level: 'block', kind: 'composition', file: 'compositions/drawn-asks.json', purpose: 'Asks.', composition: [{ use: 'button', props: { ownlook: true } }, { use: 'overlay', props: { bare: true } }] } } } as unknown as typeof definition;
 
 export const ATOMS: readonly BlockCard[] = Object.values(definition.entries)
   .filter(card => card.level === 'atom' && card.kind === 'coded')
@@ -38,7 +40,7 @@ export async function opened(): Promise<{ page(width: number): Promise<Page>; cl
   const built = Bun.spawnSync(['bun', 'build', join(import.meta.dir, 'entry.ts'), '--target=browser', `--outfile=${join(out, 'app.js')}`, '--define', 'process.env.NODE_ENV="production"'], { stdout: 'pipe', stderr: 'pipe' });
   if (built.exitCode !== 0) throw new Error(built.stderr.toString());
   const atoms = await blocksStylesheet(join(ROOT, 'packages', 'web', 'src'), blockElementNames(definition), (definition.manifest.registerFrom ?? []).map(folder => resolve(definition.root, folder)));
-  const sheets: Readonly<Record<string, string>> = { '/atoms.css': atoms, '/brand.css': brandStylesheet(definition) };
+  const sheets: Readonly<Record<string, string>> = { '/atoms.css': atoms, '/brand.css': brandStylesheet(asking) };
   const server = Bun.serve({
     port: 0,
     fetch: request => {

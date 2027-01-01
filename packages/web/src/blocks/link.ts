@@ -12,7 +12,7 @@ import { markOpens, newWindowIcon, newWindowWords, opensNew } from './opens.ts';
 
 const REACHES = ['tap', 'words'] as const;
 const UNDERLINES = ['line', 'hover', 'none'] as const;
-const CURRENT_MARKS = ['bar', 'line', 'fill', 'solid'] as const;
+const CURRENT_MARKS = ['bar', 'line', 'fill', 'solid', 'underline', 'beside'] as const;
 
 /**
  * `ir-link`: goes to another page. Props: `to` (a route), `size`, `weight`, `face`, `tone`, `tracking`, `leading` (as `text` has it, also per screen), `case`, `icon`, `iconplace`, `iconalone`, `currenticon`, `badgecount`, `badgeplace`, `badgetone`, `cover`, `cardhover` and `opens`. Text slots: `label`, `badgelabel`, `newwindowlabel`.
@@ -131,9 +131,8 @@ export class IrLink extends IrBlock {
     const counted = count !== 0 && said !== '';
     const placed = this.choice('badgeplace', ['end', 'words', 'start'] as const, 'end');
     const atEnd = counted && placed === 'end';
-    // With no line at rest, only a heavy weight marks the link without colour (WCAG 1.4.1), so without one the line stays.
-    const heavy = ['bold', 'heavy'].includes(this.scaleStep('weight', ''));
-    const underline = heavy ? this.choice('underline', UNDERLINES, 'line') : 'line';
+    // Where colour alone would mark it, in running words, the check holds the line or a heavy weight (IR162, WCAG 1.4.1).
+    const underline = this.choice('underline', UNDERLINES, 'line');
     const lined = underline === 'line' ? 'ir:underline' : underline === 'hover' ? 'ir:no-underline ir:hover:underline ir:focus-visible:underline' : 'ir:no-underline';
     const mark = this.choice('currentmark', [...CURRENT_MARKS, ''] as const, '');
     const current0 = mark === '' ? '' : `ir-current-${mark}`;

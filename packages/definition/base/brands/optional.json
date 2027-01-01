@@ -2252,6 +2252,20 @@
     "most": "160px",
     "step": "2px"
   },
+  "--current-mark-width": {
+    "purpose": "How thick the line or bar of currentmark underline and beside is, and of line and bar. Left unset, a line is 2px and a bar 3px.",
+    "default": "initial",
+    "kind": "length",
+    "least": "1px",
+    "most": "8px"
+  },
+  "--current-mark-offset": {
+    "purpose": "How far the line of currentmark underline stands under the words, and the bar of currentmark beside from them. Left unset, the line is a quarter of the words' size below them and the bar the first space step before them.",
+    "default": "initial",
+    "kind": "length",
+    "least": "0px",
+    "most": "32px"
+  },
   "--nav-item-room": {
     "purpose": "The room at each side of a link, and of a words-only button that opens a box, when it is placed straight in a row of a navigation (a nav region), as the items of a site's menu are. It sits inside the link or button, so a hover fill covers it. A list of links, such as a breadcrumb, keeps its own room, and a button given room by its use keeps that. 0px, the default, adds none. It never reaches a link in running text (0065).",
     "default": "0px",

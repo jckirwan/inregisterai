@@ -43,6 +43,7 @@ const use = (block: string, props: Record<string, unknown> = {}, said: Record<st
 const bound = (path: string): Record<string, unknown> => ({ $bind: path });
 const row = (...items: Node[]): Node => use('row', {}, {}, { slots: { items } });
 const inRow = (node: Node): Node[] => [row(node, text('Beside it'))];
+const onRed = (node: Node): Node[] => [use('stack', { wash: 'danger-solid' }, {}, { slots: { items: [node] } })];
 const inCard = (node: Node): Node[] => [use('card', {}, {}, { slots: { body: [node, use('link', { to: '/' }, { label: 'Follow', }, { handle: 'follow' })] } })];
 const hover = (selector: string) => async (page: Page): Promise<void> => void (await page.hover(selector, { force: true }));
 const focus = (selector: string) => async (page: Page): Promise<void> => void (await page.focus(selector));
@@ -135,6 +136,7 @@ export const CASES: Readonly<Record<string, AtomCase>> = {
       currentmark: { props: { current: true } },
       fullwidth: { wrap: inRow, values: [true] },
       spokenlabel: { values: ['The label and more'] },
+      ownlook: { wrap: onRed },
     },
   },
   checkbox: {
@@ -313,6 +315,13 @@ export const CASES: Readonly<Record<string, AtomCase>> = {
       reason: { props: { disabled: true } },
     },
   },
+  heading: {
+    when: {
+      to: { values: ['/atoms'] },
+      href: { values: ['/atoms'] },
+      underline: { props: { href: '/atoms' } },
+    },
+  },
   list: {
     base: { slots: { items: [text('One'), text('Two'), text('Three')] } },
     when: {
@@ -349,6 +358,10 @@ export const CASES: Readonly<Record<string, AtomCase>> = {
       spokenlabel: { values: ['Site and more'] },
       newwindowlabel: { props: { opens: 'new' } },
       reason: { props: { disabled: true } },
+      tone: { props: { look: 'button', emphasis: 'quiet' } },
+      outline: { props: { look: 'button' } },
+      ownlook: { props: { look: 'button' }, wrap: onRed },
+      currentmark: { props: { current: true } },
     },
   },
   overlay: {

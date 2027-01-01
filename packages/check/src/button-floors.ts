@@ -9,6 +9,7 @@ import { TICKS } from './tick-floors.ts';
 import { washPoints } from './wash-gradient.ts';
 import { leastFor } from './contrast.ts';
 import { pressShare, pressedFill } from './press-floors.ts';
+import { variantSettings } from './variants.ts';
 
 /**
  * IR528: a button that keeps its own fill has words that cannot be read on it (issue 350).
@@ -24,6 +25,9 @@ import { pressShare, pressedFill } from './press-floors.ts';
  *
  * IR533 (warning): a tone on something in a stack with the action, solid or scrim wash, which takes the fill's words colour instead
  * (0090, 0107). It is told rather than left to be ignored.
+ *
+ * A link drawn as a button is a button here (0270): it draws the same colours, so the same words can be lost on the same ground.
+ * A use with `ownlook` keeps the brand's own button colours on any ground, so those are what is read there, and nothing else.
  *
  * Only what a page or composition asks for is held, so a brand is not held to a look no page draws: a see-through fill is
  * measured only in an area that a button of its emphasis can be inside.
@@ -49,6 +53,8 @@ const AREAS = [
   ...SOLIDS.map(step => ({ key: step, under: `--wash-${step}`, where: `inside a stack with "wash": "${step}"` })),
   // A box filled with a data colour in full is as dark an area as any.
   ...[1, 2, 3, 4, 5, 6, 7, 8].map(step => ({ key: `fill-data-${step}`, under: `--data-${step}`, where: `inside a box with "fill": "data-${step}"` })),
+  // A bare overlay draws see-through buttons in its own words (0270), so only a button keeping its own look is read there.
+  { key: 'bare', under: '--wash-scrim', where: 'on a bare overlay', behind: true },
 ];
 type Area = string;
 
@@ -88,6 +94,12 @@ const MOST_WORK = 400_000;
 /** The buttons an area may hold: each emphasis, and each emphasis with a tone it may take there. */
 type Held = Set<string>;
 
+/** Whether a use draws a button: a `button`, or an `outside-link` whose look is, or may be, the button one. */
+const drawsButton = (block: string, props: Props): boolean => block === 'button' || (block === 'outside-link' && (props['look'] === 'button' || isBind(props['look'])));
+
+/** Whether a use keeps its own look: always, never, or, from a value, either. */
+const keeps = (props: Props): 'always' | 'never' | 'either' => (props['ownlook'] === true ? 'always' : isBind(props['ownlook']) ? 'either' : 'never');
+
 /**
  * Every button a page or composition draws, with the emphasis and tone it may take, and which of them can be inside each
  * dark area. What a slot or a composition can put in an area counts, by every use there is now; a use added later is read
@@ -117,9 +129,16 @@ function asked(definition: Definition): { readonly tones: readonly Use[]; readon
       .filter(step => TONED.includes(step))
       .flatMap(emphasis => ([['tone', 4.5], ['icontone', 3]] as const).flatMap(([setting, min]) => toneSteps(props[setting]).map(tone => ({ emphasis, tone, min, setting }))));
   const hold = (held: Held, block: string, props: Props): void => {
-    // A clear wash takes the area's words and draws no fill, so its emphasis is not drawn there.
+    // A clear wash takes the area's words and draws no fill, so its emphasis is not drawn there. A fill of its own is read by IR108.
     // One that takes the colour of the words round it draws no fill and no colour of its own either (0258).
-    if (block !== 'button' || props['wash'] === 'clear' || props['inheritink'] === true) return;
+    if (!drawsButton(block, props) || props['wash'] === 'clear') return;
+    const own = keeps(props);
+    if (own !== 'never') {
+      // With no emphasis it is the primary button, which only a button keeping its own look has to be read for.
+      for (const emphasis of emphasesOf(props).length === 0 ? ['primary'] : emphasesOf(props)) held.add(`own ${emphasis}`);
+      for (const one of tonesOf(props)) held.add(`own ${one.emphasis} ${one.tone}`);
+    }
+    if (own === 'always' || props['inheritink'] === true) return;
     for (const emphasis of emphasesOf(props)) held.add(emphasis);
     for (const one of tonesOf(props)) held.add(`${one.emphasis} ${one.tone}`);
   };
@@ -146,7 +165,12 @@ function asked(definition: Definition): { readonly tones: readonly Use[]; readon
         ...(block === 'stack' && (['action', 'solid', 'scrim', ...SOLIDS].includes(String(props['wash'])) || (props['washwords'] === true && typeof props['wash'] === 'string')) ? [`stack with "wash": "${String(props['wash'])}"`] : []),
         ...((block === 'stack' || block === 'card') && typeof props['fill'] === 'string' ? [`${block} with "fill": "${props['fill']}"`] : []),
       ]);
-      for (const { block, props, at } of sets) {
+      for (const one of sets) {
+        const { block, at } = one;
+        // A variant may be what asks a button to keep its own look, so that setting is read from it too.
+        const asks = one.props['ownlook'] === undefined && drawsButton(block, one.props) ? variantSettings(definition, block, one.props['variant'])?.['ownlook'] : undefined;
+        const props = asks === undefined ? one.props : { ...one.props, ownlook: asks };
+        if (block === 'overlay' && props['bare'] !== undefined && props['bare'] !== false) keys.add('bare');
         if (Object.values(props).includes('inverse')) keys.add('inverse');
         if (block === 'stack' || block === 'card') {
           // A wash taken from a value may be the action one, or the scrim, unless a match says which it can be.
@@ -162,7 +186,7 @@ function asked(definition: Definition): { readonly tones: readonly Use[]; readon
           if (typeof fill === 'string') keys.add(`fill-${fill}`);
           else if (isBind(fill)) for (const area of AREAS) if (area.key.startsWith('fill-')) keys.add(area.key);
         }
-        if (block !== 'button') continue;
+        if (!drawsButton(block, props)) continue;
         for (const one of emphasesOf(props)) emphases.add(one);
         hold(all, block, props);
         for (const { emphasis, tone, min, setting } of tonesOf(props)) tones.push({ emphasis, tone, min, where: `${at}.${setting}` });
@@ -230,7 +254,7 @@ function asked(definition: Definition): { readonly tones: readonly Use[]; readon
     const held: Held = new Set();
     gather(held, area, true, new Set([area.card.name]), (block, props, card) => {
       // A button that keeps its own fill keeps its tone (issue 350).
-      if (area.washes[0] === undefined || (block === 'button' && emphasesOf(props).some(step => TONED.includes(step)))) return;
+      if (area.washes[0] === undefined || (drawsButton(block, props) && (keeps(props) === 'always' || emphasesOf(props).some(step => TONED.includes(step))))) return;
       const takes = ownValue(definition.entries, block)?.props?.properties ?? {};
       for (const [setting, tone] of Object.entries(props)) {
         // A tick in a data colour takes the fill's words too (#375).
@@ -303,6 +327,22 @@ export function checkButtonFills(definition: Definition): Problem[] {
     // A see-through page colour cannot be measured against at all, which the floors already say (IR509).
     const page = read('--color-surface');
     if (page === undefined || measureContrast(page, page).kind === 'see-through') continue;
+    // A button keeping its own look is drawn in its brand colours wherever it stands, so those are read on each ground it is on.
+    for (const emphasis of ['primary', ...UNSWAPPED]) {
+      const base = stepSetting(emphasisScale, emphasis);
+      for (const state of ['', '-hover', '-press']) {
+        const [fill, words] = [`${base}${state}-surface`, `${base}${state}-text`];
+        const failing = AREAS.filter(area => held.get(area.key)?.has(`own ${emphasis}`) === true).flatMap(area => {
+          const toned = state === '' ? tones.filter(use => use.emphasis === emphasis && held.get(area.key)?.has(`own ${emphasis} ${use.tone}`) === true).map(use => stepSetting(toneScale, use.tone)) : [];
+          const measure = 'behind' in area ? overAnything : area.key === 'filled' ? onWash : ratio;
+          // With no fill set, its words lie on the ground itself.
+          const one = [words, ...toned].map(name => ({ name, got: read(fill) === undefined ? ratio(name, area.under, area.under) : measure(name, fill, area.under) })).find(word => word.got !== undefined && word.got < wordsAtLeast);
+          return one?.got === undefined ? [] : [`${area.where}, "${one.name}" has a contrast of ${one.got.toFixed(2)}${washed}`];
+        });
+        if (failing.length === 0) continue;
+        out.push(error('IR528', `In brand "${id}", a ${emphasis} button that keeps its own look ("ownlook") cannot be read there: ${failing.join(', and ')}. The least allowed is ${wordsAtLeast}.`, `brands/${id}.css: ${fill}`, `Take "ownlook" off, so the button takes the ground's colours, or give it an emphasis whose fill its words read on, such as "primary".`));
+      }
+    }
     for (const emphasis of UNSWAPPED.filter(step => emphases.has(step))) {
       const base = stepSetting(emphasisScale, emphasis);
       for (const state of ['', '-hover', '-press']) {
@@ -311,7 +351,7 @@ export function checkButtonFills(definition: Definition): Problem[] {
         const inside = (area: Area, name: string): string => (area === 'inverse' && emphasis === 'quiet' ? name.replace('--button-quiet-press', '--inverse-quiet-hover').replace('--button-quiet', '--inverse-quiet') : name);
         // A button that fills nothing of its own is drawn on the area, and its tone is the area's colour for that tone.
         const through = TONED.includes(emphasis) && letsAreaThrough(base, read);
-        const failing = AREAS.filter(area => held.get(area.key)?.has(emphasis) === true).flatMap(area => {
+        const failing = AREAS.filter(area => area.key !== 'bare' && held.get(area.key)?.has(emphasis) === true).flatMap(area => {
           const toned = state === '' ? tones.filter(use => use.emphasis === emphasis && held.get(area.key)?.has(`${emphasis} ${use.tone}`) === true).map(use => stepSetting(toneScale, use.tone)) : [];
           const drawn = through ? toned.map(name => areaTone(area, name, read)) : toned;
           const under = inside(area.key, fill);

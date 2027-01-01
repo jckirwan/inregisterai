@@ -44,7 +44,8 @@ const RANK_TYPES: Readonly<Record<(typeof RANKS)[number], string>> = {
 const WRAPS = { wrap: 'ir:text-wrap', balance: 'ir:text-balance', pretty: 'ir:text-pretty' } as const;
 
 /**
- * `ir-heading`: a heading. Props: `rank` (1 to 6), `size`, `weight`, `face`, `tone`, `leading`, `tracking`, `case`, `align`, `icon`, `unseen`, `wrap`, `gradient`, `pressable` and `cover`. Event: `press`, when pressable. Text slot: `text`.
+ * `ir-heading`: a heading. With a link in its `link` slot and no `text`, its words are that link, in the heading's type.
+ * Props: `rank` (1 to 6), `size`, `weight`, `face`, `tone`, `leading`, `tracking`, `case`, `align`, `icon`, `unseen`, `wrap`, `gradient`, `pressable` and `cover`. Event: `press`, when pressable. Text slot: `text`. Slot: `link`.
  * With `icon`, a symbol from the brand's set stands before the words, in the heading's tone, so the two read as one, as a drawer's
  * title does. It is decoration: a screen reader says the words alone.
  * `size` and `leading` take a step, or a step per screen such as `"title lg:heading"`.
@@ -71,6 +72,8 @@ export class IrHeading extends IrBlock {
   protected override update(): void {
     this.paint(this.flag('unseen') ? 'ir:sr-only' : 'ir:block');
     const rank = this.choice('rank', RANKS, '2');
+    // Read before the heading element is made, which leaves the block holding that element alone.
+    const placed = this.#link();
     const heading = this.inner(RANK_TAGS[rank]);
     // At display size the rank still says where the heading sits in the outline. Only its size changes, to the brand's
     // display size, at every rank.
@@ -93,6 +96,11 @@ export class IrHeading extends IrBlock {
     const wrapping = wrap !== '' ? WRAPS[wrap] : wide ? 'ir:[text-wrap:var(--display-wrap)]' : '';
     heading.className = `${RANK_TYPES[rank]} ${tone === '' ? 'ir:text-ir-ink' : `ir-tone-${tone}`} ${leading} ${wrapping} ${wide ? 'ir:wrap-anywhere' : ''} ${size} ${this.looks(['weight', 'face', 'leading', 'tracking'])} ${this.letterCase()} ${this.flag('gradient') ? 'ir:ir-words-fill' : ''} ${this.behave()} ${icon === '' || pressable ? '' : 'ir:flex ir:items-center ir:gap-ir-2'}`;
     const words = this.getAttribute('text') ?? '';
+    // A link placed in the link slot is the heading's words, so the heading holds that one element and nothing else (0273).
+    if (placed !== undefined) {
+      if (heading.childNodes.length !== 1 || heading.firstChild !== placed) heading.replaceChildren(placed);
+      return;
+    }
     // The symbol takes the colour of the words, so it is in the heading's tone, and is hidden from a screen reader (0020).
     if (!pressable) {
       if (icon === '') this.setText(heading, words);
@@ -113,6 +121,14 @@ export class IrHeading extends IrBlock {
     // The same listener given twice is one, so a button a server drew gets it and no button gets two.
     button.addEventListener('click', this.#press);
     this.fillWith(button, held);
+  }
+
+  /** What the page put in the link slot, kept once seen. A heading a server drew already holds it inside its element. */
+  #placed: Element | undefined;
+
+  #link(): Element | undefined {
+    this.#placed ??= this.querySelector(':scope > :is(h1, h2, h3, h4, h5, h6) > :is(ir-link, ir-outside-link), :scope > :is(ir-link, ir-outside-link)') ?? undefined;
+    return this.#placed;
   }
 
   readonly #press = (): void => {
