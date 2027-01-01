@@ -39,7 +39,10 @@ const cards = (count: number): NonNullable<Change['cards']> => Array.from({ leng
 
 describe('the most one change may hold', () => {
   test('is well above ten times the sample', () => {
-    const json = files('definition').filter(file => file.endsWith('.json'));
+    // The atoms' cards and the list of their helpers are left out: they come with the product, and the door takes no coded atom.
+    const own = [join(tmp, 'definition', 'atoms'), join(tmp, 'definition', 'helpers.json')];
+    const json = files('definition').filter(file => file.endsWith('.json') && !own.some(path => file.startsWith(path)));
+    expect(json.length).toBeGreaterThan(50);
     const bytes = json.reduce((sum, file) => sum + JSON.stringify(JSON.parse(readFileSync(file, 'utf8'))).length, 0);
     expect(Object.keys(registry.definition.entries).length * 10).toBeLessThan(MAX_CHANGE_CARDS);
     expect(bytes * 10).toBeLessThan(MAX_CHANGE_BYTES);
