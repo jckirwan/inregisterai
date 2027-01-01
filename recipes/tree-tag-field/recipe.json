@@ -3,5 +3,5 @@
   "matches": [],
   "parity": null,
   "reason": "no page compares it with this yet, so it is not measured",
-  "notes": "A select that opens a tree, ticks several and shows each as a tag. It is a data-tree with drop, tick and search, and remove-item on the tags. A ticked branch is one tag."
+  "notes": "A select that opens a tree, ticks several and shows each as a tag. It is a data-tree with drop, tick and search, whose removelabel gives each tag in the field its button. A ticked branch is one tag."
 }

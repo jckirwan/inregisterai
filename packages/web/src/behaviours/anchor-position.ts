@@ -62,6 +62,22 @@ export const behaviour: Behaviour = {
       });
       watch.observe(node, { childList: true, subtree: deep });
     };
+    /** Places it again when the part changes size, as a field does that takes a new line of tags while its list is open. */
+    let sizes: ResizeObserver | undefined;
+    let sized: Element | undefined;
+    const follows = (part: Element | undefined): void => {
+      if (part === sized || typeof ResizeObserver !== 'function') return;
+      sizes?.disconnect();
+      sized = part;
+      if (part === undefined) return;
+      // Its first answer is the size it has now, and changes nothing.
+      let first = true;
+      sizes = new ResizeObserver(() => {
+        if (!first) place();
+        first = false;
+      });
+      sizes.observe(part);
+    };
     const unlit = (): void => {
       if (!element.hasAttribute('data-ir-spot')) return;
       element.removeAttribute('data-ir-spot');
@@ -139,6 +155,7 @@ export const behaviour: Behaviour = {
       element.toggleAttribute('data-ir-unanchored', anchor === null);
       if (anchor === null) look(element.ownerDocument.body, true);
       else look(active ? (anchor.parentNode ?? undefined) : undefined);
+      follows(active && anchor !== null && view !== null ? anchor : undefined);
       if (!active || anchor === null || view === null) {
         layer(false);
         unlit();
@@ -273,6 +290,7 @@ export const behaviour: Behaviour = {
         layer(false);
         unlit();
         look(undefined);
+        follows(undefined);
         listen(false);
         view?.removeEventListener('scroll', follow, { capture: true });
         view?.removeEventListener('resize', follow);
