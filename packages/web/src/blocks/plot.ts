@@ -118,7 +118,7 @@ export class IrPlot extends IrBlock {
     this.paint(`ir:flex ${zoomed ? 'ir:flex-row ir:flex-wrap ir:justify-end' : 'ir:flex-col'} ir:gap-ir-2 ir:min-w-0 ir:font-ir-body ${this.looks(['size']) || 'ir:text-ir-size-small'} ir:text-ir-ink ${this.looks(['maxwidth'])} ${this.space(['thickness'])}`.trim());
     // What a server drew: rows and series are handed over, and are not in the HTML, so one with figures is left as it is until they come.
     const server = this.#box === undefined ? (this.firstElementChild as HTMLElement | null) : null;
-    if (server !== null && (!this.rows || !this.series) && this.querySelector(':scope table > tbody > tr') !== null) return;
+    if (server !== null && (!this.rows || !this.series) && this.querySelector(':scope table > tbody > tr') !== null && this.leftToDrawer()) return;
     // A look not yet loaded leaves what a server drew as it is, so nothing moves while it comes.
     if (server !== null && !held.looks && LOADED.includes(this.getAttribute('look') ?? '') && server.querySelector(':scope > svg') !== null) {
       this.#later();

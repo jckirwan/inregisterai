@@ -157,7 +157,7 @@ export class IrSchedule extends IrBlock {
     }
     // What a server drew: the events are handed over, and are not in the HTML, so a grid with some is left as it is until they come.
     const server = this.#own.size === 0 ? this.querySelector<HTMLElement>(':scope > [data-ir-part]') !== null : false;
-    if (server && !this.events && this.querySelector('[data-ir-event][role="button"]') !== null) return;
+    if (server && !this.events && this.querySelector('[data-ir-event][role="button"]') !== null && this.leftToDrawer()) return;
     this.#listen();
     if (server) this.#take(label);
     else this.#paintGrid(label);
