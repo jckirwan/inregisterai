@@ -1551,6 +1551,10 @@ if (runs('live')) {
   // The settings are shared between this many pages, each in a context of its own and so its own process. CI asks for more
   // than one, since its machine runs nothing else. Every setting is tried on one page, on screen and then on paper.
   const PAGES = Math.max(1, Number(process.env.A11Y_LIVE_PAGES ?? 1) || 1);
+  // A group may try one part of each brand's settings (A11Y_LIVE_SHARE=1/2), dealt out in turn, so two groups share a brand.
+  const [part, of] = (process.env.A11Y_LIVE_SHARE ?? '1/1').split('/').map(Number);
+  if (!(part >= 1 && part <= of)) throw new Error(`live: A11Y_LIVE_SHARE is ${process.env.A11Y_LIVE_SHARE}, not a part of a whole`);
+  for (const brand of BRANDS) lists[brand] = lists[brand].filter((_, i) => i % of === part - 1);
   for (const brand of BRANDS) {
     const opened = [];
     for (let i = 0; i < PAGES; i += 1) {

@@ -201,7 +201,7 @@ async function groups(names: readonly string[]): Promise<number> {
   const shards = names.map(name => ({
     name: `a11y-${name}`,
     command: ['bun', 'tools/a11y/run.ts', GROUPS[name]!.sections.join(','), '--skip-build', '--skip-prepare', '--out', join(lists, name)],
-    env: { A11Y_BRANDS: (GROUPS[name]!.brands ?? BRANDS).join(',') },
+    env: { A11Y_BRANDS: (GROUPS[name]!.brands ?? BRANDS).join(','), ...(GROUPS[name]!.share === undefined ? {} : { A11Y_LIVE_SHARE: GROUPS[name]!.share.join('/') }) },
   }));
   const results = await runShards(shards, { cwd: root, folder: lists, jobs: jobsFrom(args), stream: true, what: 'The WCAG 2.2 AA gate' });
   const failed = results.filter(result => result.code !== 0);
