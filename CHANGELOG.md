@@ -96,6 +96,7 @@ Some asks were left out on purpose. Each record says which, and these come up mo
 
 ### Changed
 
+- As a page a server drew wakes, a schedule, a plot and a data tree that is not a field each draw in a turn of their own just after the page is taken over, so a slow phone is held still for less time. A press, a key or focus in one has it draw at once. What the server drew stays until then.
 - The atoms stylesheet is written in fewer bytes and stays under its budget: a rule that names one of the product's own classes says no mark ([0219](docs/decisions/0219-a-rule-that-names-the-products-own-needs-no-mark.md)). Its declarations and what each weighs are the same. A host's element that carries an `ir:` class is now styled by it.
 - A site fixed at build time ships only the rules of the settings it gives its atoms, and each mix of three or more that its pages give is drawn while it is built. **Name in `keep` every atom your own code places or draws, even one a page also uses**, or a setting only your code gives has no rules ([0221](docs/decisions/0221-a-fixed-site-ships-the-rules-of-the-settings-it-gives.md)).
 - The first styles of a drawn page are smaller: a rule that needs an element name or an attribute the page does not have is left for the whole sheets ([0144](docs/decisions/0144-a-drawn-page-is-ready-before-the-code.md)).

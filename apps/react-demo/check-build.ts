@@ -1,7 +1,7 @@
 // A build assertion on the built page. Its script and stylesheet have names that say what is in them, so vercel.json may let a
 // browser keep them for good. It preloads brand A's fonts before its stylesheet, and every font and picture it carries is asked
 // for on this site's own address, also when the build follows a registry (built with INREGISTER_URL). It has an icon.
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { htmlFileFor, pageRoutes } from '../../packages/web/mock/routes.ts';
 
@@ -37,6 +37,11 @@ for (const file of files) if (!existsSync(here(`./dist${file}`))) problems.push(
 
 for (const [, href = ''] of html.matchAll(/<link rel="icon" href="([^"]+)"/g)) if (!existsSync(here(`./dist${href}`))) problems.push(`the icon ${href} is missing`);
 if (!existsSync(here('./dist/favicon.ico'))) problems.push('dist/favicon.ico is missing, so a browser that asks for it gets the page');
+
+// The comment that has the browser make the script ready as it downloads (rspack.config.ts). Without it a slow phone stands still longer.
+for (const name of readdirSync(here('./dist/static')).filter(one => /^main\..*js$/.test(one))) {
+  if (!readFileSync(here(`./dist/static/${name}`), 'utf8').startsWith('//# allFunctionsCalledOnLoad\n')) problems.push(`${name} does not ask to be made ready as it downloads`);
+}
 
 // Each page is drawn ahead, in an HTML file of its own. It holds its words and its first styles, so it paints before any script
 // has run (record 0144).

@@ -288,6 +288,8 @@ drawn.update(nextState);
 
 Give it `inSteps: true` in a browser. A long page then shows its first screen first, and a page a server drew wakes its atoms a few at a time, so a slow phone is not held still. The element has `data-ir-drawing` until the page is whole. The handle works from the start: what you tell it before then is what the page is drawn with. Without `inSteps` the whole page is drawn, and every atom woken, before `drawPage` returns.
 
+A slow phone also spends time making a script ready, each function on its first call, and a page that wakes calls most of them at once. Put the comment `//# allFunctionsCalledOnLoad` on the first line of the built script that holds the atoms, and Chrome makes it all ready as it downloads. Add it after the script is made small, since that takes comments out. On this project's own atoms page the longest stop went from 222 to 163 ms, for 1 to 2 MB more memory. Other browsers pass over it.
+
 `onAction` hands back what `layer.run(request)` answers. The button waits for it, and the steps after the action run only when the answer says `done`. If your own function wraps `layer.run`, return its answer: with nothing returned, the page cannot tell that a save failed, and a star stays pressed. A promise that throws also stops the steps. `ir-page` does this for you, so a Vue or Svelte site that draws with it needs nothing.
 
 A host that loads its own data gives the handle each answer with the state from when it asked, `drawn.loaded(data, status, state)`. An answer asked before the signed-in visitor left is then dropped, not shown to the next person.

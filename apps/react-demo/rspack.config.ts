@@ -5,7 +5,6 @@ import { rspack } from '@rspack/core';
 import type { Compiler } from '@rspack/core';
 import { fontHeadTags } from '../../packages/web/src/server/font-links.ts';
 import type { WebDefinition } from '../../packages/web/src/definition.ts';
-import { readOnce } from './read-once.ts';
 import { carriedByTheSite, nameOfBrands } from './src/own-address.ts';
 import { PAGE_ACCEPT, mockMiddleware } from '../../packages/web/mock/routes.ts';
 
@@ -51,13 +50,19 @@ const ownAddresses = {
   },
 };
 
-/** Has the browser read the big parts of the script once and not twice (`read-once.ts`), before the files get their names. */
-const readOnceParts = {
-  name: 'read-once',
+/**
+ * Asks the browser to make all of the site's script ready as it downloads, away from the page. Left to itself it makes each function
+ * ready on its first call, and a page that wakes calls nearly all of them in one turn: 222 ms of a slow phone's time on the atoms
+ * page, and 163 ms with this, for 1 to 2 MB more memory (issue 445). A browser that does not know the comment passes over it.
+ */
+const READY_AT_ONCE = '//# allFunctionsCalledOnLoad';
+const readyAtOnce = {
+  name: 'ready-at-once',
   apply(compiler: Compiler): void {
     compiler.hooks.thisCompilation.tap(this.name, compilation => {
+      // After the script is made small, which takes comments out, and before its name is made from what is in it.
       compilation.hooks.processAssets.tap({ name: this.name, stage: rspack.Compilation.PROCESS_ASSETS_STAGE_OPTIMIZE_TRANSFER }, assets => {
-        for (const name of Object.keys(assets)) if (/main\..*js$/.test(name)) compilation.updateAsset(name, new rspack.sources.RawSource(readOnce(String(assets[name]?.source()))));
+        for (const name of Object.keys(assets)) if (/main\..*js$/.test(name)) compilation.updateAsset(name, new rspack.sources.RawSource(`${READY_AT_ONCE}\n${String(assets[name]?.source())}`));
       });
     });
   },
@@ -100,7 +105,7 @@ export default defineConfig({
   plugins: [
     new rspack.HtmlRspackPlugin({ template: './index.html', templateParameters: { headTags: [fontTags, registryTag, iconTags].join('\n') } }),
     ownAddresses,
-    ...(isDev ? [] : [readOnceParts]),
+    ...(isDev ? [] : [readyAtOnce]),
     // The font files the brand stylesheet asks for, as the generator wrote them, byte for byte.
     new rspack.CopyRspackPlugin({
       patterns: [
