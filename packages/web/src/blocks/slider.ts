@@ -72,13 +72,14 @@ export class IrSlider extends IrInputField {
     if (!bare && from === undefined) {
       if (this.#painted) {
         input.style.removeProperty('--ir-paint');
-        input.style.removeProperty('--ir-range');
+        input.style.removeProperty('--ir-progress');
         this.#painted = false;
       }
       return;
     }
     this.#painted = true;
-    input.style.setProperty('--ir-range', 'transparent');
+    // Not `--ir-range`: the accent a browser draws its own slider in reads that (1.4.11).
+    input.style.setProperty('--ir-progress', 'transparent');
     if (bare) return void input.style.setProperty('--ir-paint', 'var(--slider-rail)');
     const start = this.#share(input, from as number) * 100;
     const [low, high] = [Math.min(start, share), Math.max(start, share)];

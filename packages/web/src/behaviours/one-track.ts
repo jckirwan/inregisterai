@@ -39,7 +39,7 @@ export const behaviour: Behaviour = {
       const high = first.valueAsNumber > (min + max) / 2;
       all.forEach((input, index) => {
         input.style.setProperty('--ir-paint', index === 0 ? filled : 'none');
-        input.style.setProperty('--ir-range', 'transparent');
+        input.style.setProperty('--ir-progress', 'transparent');
         input.style.pointerEvents = 'none';
         input.style.position = 'relative';
         input.style.zIndex = String(high ? all.length - index : index + 1);

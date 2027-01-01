@@ -221,7 +221,31 @@ export class IrStack extends IrBlock {
     const blur = this.scaleStep('backdropblur', '');
     const cover = [this.getAttribute('scrim') === 'light' ? 'ir:ir-scrim-light' : '', fade === 'up' ? 'ir:ir-scrim-fade-up' : fade === 'down' ? 'ir:ir-scrim-fade-down' : '', blur === '' || blur === 'none' ? '' : `ir-backdropblur-${blur} ir:ir-blur-behind`].join(' ');
     const corner = this.choice('foldcorner', ['', 'start', 'end'] as const, '');
-    this.paint(`ir:flex ir:min-w-0 ir:flex-col ${look === 'sections' ? '' : this.perScreen('gap') || `ir-gap-${gap}`} ${PUSH_CLASSES[push]} ${aligned} ${spread.first === undefined ? '' : SPREAD_CLASSES[spread.first]} ${spread.classes} ${least} ${this.space(['padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend'])} ${hovered === '' ? this.looks(['wash']) : `ir-wash-${hovered}`} ${this.looks(['fill', 'round'])} ${shadow === '' ? '' : `ir:[box-shadow:var(--ir-shadow)] ${shadow}`} ${look === 'notices' ? `${NOTICES} ${this.space(['offset'])}` : height === 'stays' ? LOOK_CLASSES[look].replace('ir:h-full ', '') : LOOK_CLASSES[look]} ${HEIGHT_CLASSES[height]} ${EDGE_CLASSES[this.choice('edge', ['line', 'none', 'start'] as const, 'line')]} ${filled || surface === 'inverse' ? 'ir:[print-color-adjust:exact]' : ''} ${surface === '' ? (filled ? FILLED : '') : `ir:text-ir-ink ${surfaceClasses(surface, '')}`} ${tintWords(wash)} ${this.flag('washedge') ? 'ir-washedge' : ''} ${cover} ${this.hasAttribute('foldheight') ? `ir:ir-fold ${this.space(['foldheight'])}` : ''} ${this.flag('unseen') ? 'ir:not-focus-within:sr-only' : ''} ${corner === '' ? '' : `ir:ir-fold-corner ir:ir-fold-corner-${corner}`} ${look === 'options' ? this.#options() : ''}`);
+    this.paint(`ir:flex ir:min-w-0 ir:flex-col ${look === 'sections' ? '' : this.perScreen('gap') || `ir-gap-${gap}`} ${PUSH_CLASSES[push]} ${aligned} ${spread.first === undefined ? '' : SPREAD_CLASSES[spread.first]} ${spread.classes} ${least} ${this.space(['padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend'])} ${hovered === '' ? this.looks(['wash']) : `ir-wash-${hovered}`} ${this.looks(['fill', 'round'])} ${shadow === '' ? '' : `ir:[box-shadow:var(--ir-shadow)] ${shadow}`} ${look === 'notices' ? `${NOTICES} ${this.space(['offset'])}` : height === 'stays' ? LOOK_CLASSES[look].replace('ir:h-full ', '') : LOOK_CLASSES[look]} ${HEIGHT_CLASSES[height]} ${EDGE_CLASSES[this.choice('edge', ['line', 'none', 'start'] as const, 'line')]} ${filled || surface === 'inverse' ? 'ir:[print-color-adjust:exact]' : ''} ${surface === '' ? (filled ? FILLED : '') : `ir:text-ir-ink ${surfaceClasses(surface, '')}`} ${tintWords(wash)} ${this.flag('washedge') ? 'ir-washedge' : ''} ${cover} ${this.hasAttribute('foldheight') ? `ir:ir-fold ir:ir-focus-inset ${this.space(['foldheight'])}` : ''} ${this.flag('unseen') ? 'ir:not-focus-within:sr-only' : ''} ${corner === '' ? '' : `ir:ir-fold-corner ir:ir-fold-corner-${corner}`} ${look === 'options' ? this.#options() : ''}`);
+    this.#reach();
+  }
+
+  #folds: ResizeObserver | undefined;
+
+  /** A folded stack that scrolls and holds nothing to focus takes focus itself, so a keyboard can scroll it (2.1.1). */
+  #reach(): void {
+    if (!this.hasAttribute('foldheight')) {
+      if (this.#folds === undefined) return;
+      this.#folds.disconnect();
+      this.#folds = undefined;
+      this.removeAttribute('tabindex');
+      return;
+    }
+    if (typeof ResizeObserver !== 'function' || this.#folds !== undefined) return;
+    this.#folds = new ResizeObserver(() => {
+      // Held at its height, the box no longer grows as more is drawn in it, so what it holds is watched too.
+      for (const child of this.children) this.#folds?.observe(child);
+      // Only a box that scrolls: one that a behaviour holds shut (`unfold-cut`) is opened by its button.
+      const scrolls = !this.hasAttribute('data-ir-folded') && this.scrollHeight > this.clientHeight + 1;
+      if (scrolls && this.querySelector('a[href], button, input, select, textarea, [tabindex]') === null) this.tabIndex = 0;
+      else this.removeAttribute('tabindex');
+    });
+    this.#folds.observe(this);
   }
 }
 

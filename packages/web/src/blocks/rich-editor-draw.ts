@@ -6,7 +6,7 @@
 import { isSafeAddress } from '../address.ts';
 import type { Block, Run, TextBlock } from './rich-model.ts';
 import { markedWords } from './rich-marks.ts';
-import { contentPicture, registeredPictures } from './pictures.ts';
+import { contentPicture, holdOtherBrands, registeredPictures } from './pictures.ts';
 
 const LOOKS: Readonly<Record<TextBlock['kind'], string>> = {
   p: '',
@@ -147,4 +147,6 @@ export function drawBlocks(surface: HTMLElement, blocks: readonly Block[], langu
   // The same words over a server's page take nothing out (issue 184).
   const now = surface.childNodes;
   if (now.length !== drawn.length || !drawn.every((node, at) => now[at]?.isEqualNode(node) === true)) surface.replaceChildren(...drawn);
+  // Another brand's picture is hidden, so it would never load (issue 134).
+  holdOtherBrands(surface, false);
 }

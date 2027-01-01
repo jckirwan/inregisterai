@@ -11,7 +11,7 @@ A page could not balance or cut words except at their end, show a button only wh
 ## Decision
 
 - **Cutting and wrapping are settings.** `wrap` on text and heading, `cut` (end, start or middle) with `truncate` on text. A heading is never cut short: it says where a page is, so all of it can be read. Cut words stay whole for a screen reader.
-- **A part unfolds by a behaviour.** `unfold-cut` on a button unfolds a clamped text or a stack folded at `foldheight`, and draws the button only while something is cut. Without the behaviour a folded stack scrolls, so nothing is out of reach.
+- **A part unfolds by a behaviour.** `unfold-cut` on a button unfolds a clamped text or a stack folded at `foldheight`, and draws the button only while something is cut. Without the behaviour a folded stack scrolls, and takes focus when it holds nothing to focus, so nothing is out of reach.
 - **Marks are parts of rich text**: code, key, mark (with a wash), underline, strike and tone. Struck words need `strucklabel` (IR330), since a line through words is not read out. Rich text also draws quotations, code, rules and tables.
 - **Highlight finds.** With `find` or `terms` it draws a whole text and marks what it finds, so the marks wrap with the sentence.
 - **Code sample** colours by a closed list of languages, with brand settings held to the text floor. It numbers lines, marks them, and shows added and removed lines with a sign, never by colour alone. With `was` it compares two texts, as the helper `text-changes` does.

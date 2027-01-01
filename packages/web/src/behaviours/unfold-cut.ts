@@ -71,7 +71,11 @@ export const behaviour: Behaviour = {
         const folds = [...(panel.matches('.ir\\:ir-fold') ? [panel] : []), ...panel.querySelectorAll<HTMLElement>('.ir\\:ir-fold')];
         for (const box of folds) {
           box.toggleAttribute('data-ir-folded', !open);
-          if (!open) box.scrollTop = 0;
+          if (!open) {
+            box.scrollTop = 0;
+            // Held shut, it does not scroll, so it is no stop for Tab.
+            box.removeAttribute('tabindex');
+          }
         }
         if (open) panel.style.setProperty('--ir-unfold', 'none');
         else panel.style.removeProperty('--ir-unfold');

@@ -129,7 +129,7 @@ const WRITES: Readonly<Record<string, readonly string[]>> = {
   'ir-image': ['style:inline-size', 'style:max-inline-size'],
   'ir-embed': ['style:inline-size', 'style:max-inline-size'],
   'ir-placeholder': ['style:inline-size', 'style:max-inline-size'],
-  'ir-stack': ['style:top', 'style:bottom', 'style:inset-inline-start', 'style:inset-inline-end', 'style:margin-inline-start', 'style:margin-inline-end', 'style:translate', 'style:inline-size', 'style:max-inline-size', 'style:block-size', 'style:min-block-size'],
+  'ir-stack': ['style:top', 'style:bottom', 'style:inset-inline-start', 'style:inset-inline-end', 'style:margin-inline-start', 'style:margin-inline-end', 'style:translate', 'style:inline-size', 'style:max-inline-size', 'style:block-size', 'style:min-block-size', 'tabindex'],
   'ir-row': ['style:inline-size', 'style:max-inline-size', 'style:block-size', 'style:min-block-size'],
   'ir-brand-section': ['data-brand'],
   'ir-card': ['role', 'aria-label', 'aria-labelledby', 'style:inline-size', 'style:min-block-size', 'style:max-inline-size'],
