@@ -13,6 +13,7 @@ import type { Card } from './walk.ts';
  * IR172 `fold-when-narrow` folds `within` a container, but no node around it in the same card is marked `container`
  * IR173 an `icon` is given neither a `name` nor a `tone`, so nothing says which symbol it draws
  * IR225 a `badge` shows one letter and has no `spokenlabel`, so nothing says what the letter means (#368)
+ * IR198 a `heading` has neither words nor a link, or a link beside its own words (0273)
  * IR223 an `outside-link` has no `label` and holds no picture with alt text, so nothing names the link (issue 268)
  * IR219 an `outside-link`'s or a `button`'s picture slot holds something other than one `image`, or a link's picture beside `show: icon-only`
  * IR222 a `button` with an `iconframe`, or an `icon-button`, is given neither an `icon` nor a `move`, so nothing says which symbol it shows
@@ -63,6 +64,7 @@ function walk(definition: Definition, card: Card, nodes: readonly CompositionNod
     if (node.use === 'announce') announce(card, node, where, out);
     if (node.use === 'badge') lettered(definition, card, node, where, out);
     if (node.use === 'outside-link') pictureLink(definition, card, node, where, out);
+    if (node.use === 'heading') headingWords(card, node, where, out);
     if (node.use === 'button') buttonPicture(card, node, where, out);
     if (node.use === 'linked-image' && typeof node.props?.['name'] === 'string' && !named(definition, node.props['name'])) {
       out.push(error('IR223', `A "linked-image" in "${card.name}" shows "${node.props['name']}", which has no alt text, so nothing names the link.`, `${where}.props.name`, `Give the image "${node.props['name']}" alt text in its asset card, or show a picture that has some. A decorative picture is never a link.`));
@@ -132,6 +134,16 @@ function pictureLink(definition: Definition, card: Card, node: CompositionNode, 
       ),
     );
   }
+}
+
+/** IR198: a heading says its own words, or holds the one link that is its words (0273). */
+function headingWords(card: Card, node: CompositionNode, where: string, out: Problem[]): void {
+  const held = inside(node);
+  const own = given(node.text?.['text']);
+  const link = held.length === 1 && (held[0]?.use === 'link' || held[0]?.use === 'outside-link');
+  if (held.length === 0 ? own : link && !own && !given(node.props?.['pressable']) && !given(node.props?.['icon'])) return;
+  const message = held.length === 0 ? `A "heading" in "${card.name}" has no "text" and holds no link, so it says nothing.` : `A "heading" in "${card.name}" takes one "link" or "outside-link" in its link slot, as its words, with no "text", "icon" or "pressable" beside it.`;
+  out.push(error('IR198', message, where, 'Give the heading "text", or put one link in its link slot and leave "text", "icon" and "pressable" off: the link has its own label and icon.'));
 }
 
 function buttonPicture(card: Card, node: CompositionNode, where: string, out: Problem[]): void {

@@ -92,7 +92,7 @@ function stepped(step: string, emphasis: string, sized: boolean): string {
  * tone scales for the icon alone.
  */
 export class IrOutsideLink extends IrBlock {
-  static readonly observedAttributes = ['waiting', 'label', 'href', 'look', 'emphasis', 'density', 'gap', 'align', 'tone', 'download', 'opens', 'newwindowlabel', 'size', 'weight', 'face', 'case', 'underline', 'icon', 'iconplace', 'iconsize', 'icontone', 'show', 'cover', 'cardhover', 'tap', 'reach', 'leading', 'newwindowmark', 'iconframe', 'round', 'disabled', 'reason', 'spokenlabel'] as const;
+  static readonly observedAttributes = ['waiting', 'label', 'href', 'look', 'emphasis', 'density', 'gap', 'align', 'tone', 'download', 'opens', 'newwindowlabel', 'size', 'weight', 'face', 'case', 'underline', 'icon', 'iconplace', 'iconsize', 'icontone', 'show', 'cover', 'cardhover', 'tap', 'reach', 'leading', 'newwindowmark', 'iconframe', 'round', 'disabled', 'reason', 'spokenlabel', 'ownlook', 'outline', 'current', 'currentmark'] as const;
 
   declare label: string;
   declare disabled: string;
@@ -122,6 +122,10 @@ export class IrOutsideLink extends IrBlock {
   declare cardhover: string;
   declare iconframe: string;
   declare round: string;
+  declare outline: string;
+  declare ownlook: string;
+  declare current: string;
+  declare currentmark: string;
 
   /** What the page put in the picture slot, taken once. */
   #pictures: ChildNode[] | undefined;
@@ -173,14 +177,14 @@ export class IrOutsideLink extends IrBlock {
     const iconOnly = frame !== undefined || icon !== '' && this.choice('show', ['words', 'icon-only'] as const, 'words') === 'icon-only';
     // The action colour would paint over a button's own colours, so it is only for the link look (IR136).
     const hover = this.choice('cardhover', CARD_HOVERS, 'none');
-    // The line goes only where a heavy weight still marks the link without colour (WCAG 1.4.1). A button look has none.
-    const heavy = ['bold', 'heavy'].includes(this.scaleStep('weight', ''));
-    const underline = heavy ? this.choice('underline', ['line', 'hover', 'none'] as const, 'line') : 'line';
+    // Where colour alone would mark it, in running words, the check holds the line or a heavy weight (IR162, WCAG 1.4.1).
+    const underline = this.choice('underline', ['line', 'hover', 'none'] as const, 'line');
     const lined = look === 'link' && underline === 'line';
     const hovered = look === 'link' && underline === 'hover' ? `${UNDERLINE.replace('ir:underline ', 'ir:hover:underline ir:focus-visible:underline ')}` : '';
     const type = look === 'link' ? `ir:font-ir-body ${this.scaleStep('size', '') === '' ? 'ir:text-ir-size-body' : ''}` : '';
     const steps = `${type} ${this.looks(['size', 'weight', 'face', 'tone', 'gap', 'leading'])} ${this.letterCase()} ${lined ? UNDERLINE : hovered}`;
     const density = look === 'button' ? this.scaleStep('density', '') : '';
+    const toned = this.scaleStep('tone', '') !== '';
     const sized = this.scaleStep('size', '') !== '';
     // With no density step the button look has the height and the padding of the brand's buttons, so it stands level with a
     // `button` beside it. Drawn as words alone it keeps the tap height, as `button` does. A step brings its own.
@@ -190,15 +194,16 @@ export class IrOutsideLink extends IrBlock {
     const room = `${tall} ${wide}`;
     const own = density !== '' ? stepped(density, this.scaleStep('emphasis', ''), sized) : look === 'button' && sized ? SIZED_BUTTON : LOOK_CLASSES[look];
     // A tone takes the place of the words' own colour.
-    const base = look === 'link' && this.scaleStep('tone', '') !== '' ? own.replace(' ir:text-ir-ink', '') : own;
-    const rounded = look === 'button' ? this.looks(['round']) : '';
+    const base = !toned ? own : look === 'link' ? own.replace(' ir:text-ir-ink', '') : own.replace(' ir:text-ir-button-ink', '');
+    const rounded = look === 'button' ? this.looks(['round', 'outline']) : '';
     const drawn = `${rounded} ${short && !iconOnly ? base.replace(' ir:min-h-ir-tap', '') : base} ${look === 'button' ? this.emphasisClass() : ''} ${room} ${this.flag('cover') ? 'ir:ir-cover' : ''} ${look === 'button' && hover === 'action' ? '' : CARD_HOVER_CLASSES[hover]} ${steps}`;
     const start = !iconOnly && this.choice('align', ['center', 'start'] as const, 'center') === 'start';
     if (frame !== undefined) {
       const room = frame === 'square' ? 'ir:min-h-ir-tap ir:min-w-ir-tap ir:p-ir-2' : 'ir:min-h-ir-tap ir:px-ir-4 ir:py-ir-2';
       const loud = bare && frame === 'square' ? BARE_SYMBOL : `${BUTTON_LOOK} ${this.emphasisClass()}`;
-      link.className = `${loud} ir:no-underline ${room} ${this.looks(['round'])} ${this.flag('cover') ? 'ir:ir-cover' : ''} ${hover === 'action' ? '' : CARD_HOVER_CLASSES[hover]}`.replace(/\s+/g, ' ').trim();
+      link.className = `${loud} ir:no-underline ${room} ${this.looks(['round', 'outline', 'tone'])} ${this.flag('cover') ? 'ir:ir-cover' : ''} ${hover === 'action' ? '' : CARD_HOVER_CLASSES[hover]}`.replace(/\s+/g, ' ').trim();
     } else link.className = (start ? startAligned(drawn) : drawn).replace(/\s+/g, ' ').trim();
+    this.#markCurrent(link);
     const words = withIcon(this.getAttribute('label') ?? '', icon, this.choice('iconplace', ['start', 'end'] as const, 'start'));
     // The icon's own size and tone. A tone is held readable on the brand's surfaces, so it is not drawn on a filled button.
     const filled = look === 'button' && ['', 'primary', 'danger', 'success', 'warning'].includes(this.scaleStep('emphasis', ''));
@@ -219,6 +224,15 @@ export class IrOutsideLink extends IrBlock {
     if (spoken === label) link.removeAttribute('aria-label');
     else link.setAttribute('aria-label', [spoken, ...(fresh ? [this.getAttribute('newwindowlabel') ?? ''] : [])].filter(one => one !== '').join(', '));
     waitingLink(this, link);
+  }
+
+  /** `current` says this link is where the person is: said with `aria-current`, and marked as `currentmark` says (0271). */
+  #markCurrent(link: HTMLAnchorElement): void {
+    const current = this.flag('current');
+    if (current) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+    const mark = this.choice('currentmark', ['bar', 'line', 'fill', 'underline', 'beside', ''] as const, '') || (current ? 'line' : '');
+    if (mark !== '') link.classList.add(`ir-current-${mark}`);
   }
 
   /** The picture as the link: the anchor round the picture, then the label and the new window words, if any. */

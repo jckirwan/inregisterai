@@ -2333,6 +2333,16 @@ label[data-ir-symbol]:has(> input:focus-visible:not([data-ir-focus-quiet])) {
   border-width: var(--button-secondary-border-width);
 }
 
+/* A link that is a heading's words (0273) takes the heading's type, and its colour unless it names a tone of its own. */
+:is(h1, h2, h3, h4, h5, h6) > :is(ir-link, ir-outside-link) > a {
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+}
+:is(h1, h2, h3, h4, h5, h6) > :is(ir-link, ir-outside-link) > a:not([class*="ir-tone-"]) {
+  color: inherit;
+}
+
 /* The colour behind what a card holds, for a label resting on the edge of a see-through field. */
 ir-card.ir\:bg-ir-raised {
   --ir-under: var(--color-raised);
@@ -2366,15 +2376,31 @@ ir-card.ir\:bg-ir-chosen-surface {
  * which is seen on whatever fill it has. A bar stands down the start edge, a line under the words, and a fill is heavier.
  */
 .ir-current-bar.ir-current-bar[aria-current] {
-  box-shadow: inset 3px 0 0 var(--ir-current-colour, currentColor);
+  box-shadow: inset var(--current-mark-width, 3px) 0 0 var(--ir-current-colour, currentColor);
 }
 .ir-current-bar.ir-current-bar[aria-current]:dir(rtl) {
-  box-shadow: inset -3px 0 0 var(--ir-current-colour, currentColor);
+  box-shadow: inset calc(-1 * var(--current-mark-width, 3px)) 0 0 var(--ir-current-colour, currentColor);
 }
 .ir-current-line.ir-current-line[aria-current] {
-  box-shadow: inset 0 -2px 0 var(--ir-current-colour, currentColor);
+  box-shadow: inset 0 calc(-1 * var(--current-mark-width, 2px)) 0 var(--ir-current-colour, currentColor);
 }
-a:is(.ir-current-bar, .ir-current-line)[aria-current] {
+/* A line under the words themselves, and a bar outside the start edge, so neither moves anything and the brand chooses how far (0271). */
+.ir-current-underline.ir-current-underline[aria-current] {
+  text-decoration: underline solid var(--ir-current-colour, currentColor) var(--current-mark-width, 2px);
+  text-underline-offset: var(--current-mark-offset, 0.25em);
+}
+.ir-current-beside.ir-current-beside[aria-current]:not(.ir\:ir-cover) {
+  position: relative;
+}
+.ir-current-beside.ir-current-beside[aria-current]:not(.ir\:ir-cover)::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: calc(100% + var(--current-mark-offset, var(--space-1)));
+  inline-size: var(--current-mark-width, 3px);
+  background: var(--ir-current-colour, currentColor);
+}
+a:is(.ir-current-bar, .ir-current-line, .ir-current-underline, .ir-current-beside)[aria-current] {
   --ir-current-colour: var(--nav-current-mark, var(--color-action));
   color: var(--nav-current-text, var(--color-text));
 }
@@ -2384,7 +2410,7 @@ a:is(.ir-current-bar, .ir-current-line)[aria-current] {
   font-weight: var(--weight-bold, 700);
 }
 @media (forced-colors: active) {
-  :is(.ir-current-bar, .ir-current-line, .ir-current-fill)[aria-current] {
+  :is(.ir-current-bar, .ir-current-line, .ir-current-fill, .ir-current-underline, .ir-current-beside)[aria-current] {
     text-decoration: underline double;
   }
 }
@@ -4871,6 +4897,12 @@ nav > ir-row > ir-link > .ir-nav-item:hover {
     border-color: var(--pages-current-edge);
     background-color: var(--pages-current-surface);
     font-weight: var(--pages-current-weight);
+    color: var(--pages-current-text, var(--color-text));
+  }
+  /* The same under a pointer and pressed, where a page button would take the look its emphasis has there. */
+  & button[aria-current="page"]:is(:hover, :active):not([aria-disabled="true"]) {
+    border-color: var(--pages-current-edge);
+    background-color: var(--pages-current-surface);
     color: var(--pages-current-text, var(--color-text));
   }
 }

@@ -119,7 +119,7 @@ const BACKDROP_CLASSES: Readonly<Record<(typeof BACKDROPS)[number], string>> = {
 };
 
 /** With `bare`, no surface of its own: only what it holds shows on the scrim behind it, drawn in the scrim's words colour. */
-const BARE = 'ir:ir-area ir:ir-filled ir-wash-scrim ir:bg-transparent! ir:border-0 ir:shadow-none';
+const BARE = 'ir-bare ir:ir-area ir:ir-filled ir-wash-scrim ir:bg-transparent! ir:border-0 ir:shadow-none';
 
 /** A window that leaves the page usable is not in the browser's top layer, so it is held to the screen and layered by the product. */
 const MODELESS_SIDE = 'ir:fixed ir:inset-0 ir:ir-layer-drawer';
