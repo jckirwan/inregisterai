@@ -907,7 +907,7 @@ A floor is a pair that must stay readable. The check refuses a brand that goes u
 | `--pick-line` | `--color-overlay` | 3 | non-text | The filled symbol of a pressed toggle button with no fill is drawn in this colour, and must be visible on a card and on an overlay. | 6.28 | 16.57 | 6.79 |
 | `--color-text` | `--highlight-surface` | 4.5 | text | Words in a hovered, focused or active row of a menu, list or navigation must be readable on the row's fill. | 15.28 | 21.00 | 10.47 |
 | `--color-text` | `--nav-link-hover-surface` | 4.5 | text | The words of a link in a navigation must be readable on its fill under a pointer. | not measurable | not measurable | not measurable |
-| `--button-border-color` | `--color-surface` | 3 | non-text | A button's edge must be visible on the page, where the edge is what marks the button. | 6.28 | 16.57 | 6.79 |
+| `--button-border-color` | `--color-surface` | 3 | non-text | A button's edge must be visible on the page, or its fill where the edge is fully clear. | 6.28 | 16.57 | 6.79 |
 | `--color-action` | `--color-surface` | 4.5 | text | The action colour used as text (a link or a word in the action tone) must be readable on the page. | 6.28 | 4.83 | 6.79 |
 | `--color-action` | `--field-surface` | 4.5 | text | The action colour used as text beside or inside a field must be readable on the field. | 6.28 | 6.12 | 6.79 |
 | `--color-success` | `--color-surface` | 4.5 | text | Success words must be readable on the page. | 6.59 | 6.38 | 6.20 |
@@ -936,8 +936,8 @@ A floor is a pair that must stay readable. The check refuses a brand that goes u
 | `--button-quiet-text` | `--button-quiet-surface` | 4.5 | text | The label of a quiet button must be readable on the button. | 6.28 | 16.57 | 6.79 |
 | `--button-bare-text` | `--button-bare-surface` | 4.5 | text | The label of a button drawn as words alone must be readable on the button. | 6.28 | 16.57 | 6.79 |
 | `--button-danger-text` | `--button-danger-surface` | 4.5 | text | The label of a danger button must be readable on the button. | 6.54 | 8.41 | 7.73 |
-| `--button-secondary-border-color` | `--color-surface` | 3 | non-text | The edge of a secondary button must be visible on the page. | 6.24 | 16.57 | 7.69 |
-| `--button-danger-border-color` | `--color-surface` | 3 | non-text | The edge of a danger button must be visible on the page. | 6.54 | 16.57 | 7.73 |
+| `--button-secondary-border-color` | `--color-surface` | 3 | non-text | The edge of a secondary button must be visible on the page, or its fill where the edge is fully clear. | 6.24 | 16.57 | 7.69 |
+| `--button-danger-border-color` | `--color-surface` | 3 | non-text | The edge of a danger button must be visible on the page, or its fill where the edge is fully clear. | 6.54 | 16.57 | 7.73 |
 | `--color-secondary` | `--color-surface` | 4.5 | text | Secondary text must be readable on the page. | 9.45 | 10.72 | 10.73 |
 | `--color-accent` | `--color-surface` | 4.5 | text | Words in the second accent must be readable on the page. | 5.13 | 6.66 | 7.76 |
 | `--color-action-hover` | `--color-surface` | 4.5 | text | A link or action under a pointer must stay readable on the page. | 8.94 | 7.29 | 8.84 |
@@ -979,12 +979,12 @@ A floor is a pair that must stay readable. The check refuses a brand that goes u
 | `--button-bare-press-text` | `--menubar-hover-surface` | 4.5 | text | The label of a menu bar's button must be readable while pressed. | 6.28 | 16.57 | 6.79 |
 | `--button-bare-text` | `--menubar-open-surface` | 4.5 | text | The label of a menu bar's button must be readable while its menu is open. | 6.28 | 16.57 | 6.79 |
 | `--button-bare-press-text` | `--button-bare-press-surface` | 4.5 | text | The label of a button drawn as words alone must be readable on the button while pressed. | 6.28 | 16.57 | 6.79 |
-| `--button-hover-border-color` | `--color-surface` | 3 | non-text | The edge of a primary button must be visible on the page under a pointer. | 8.94 | 16.57 | 6.79 |
-| `--button-press-border-color` | `--color-surface` | 3 | non-text | The edge of a primary button must be visible on the page while pressed. | 8.94 | 16.57 | 6.79 |
-| `--button-secondary-hover-border-color` | `--color-surface` | 3 | non-text | The edge of a secondary button must be visible on the page under a pointer. | 6.28 | 16.57 | 6.79 |
-| `--button-secondary-press-border-color` | `--color-surface` | 3 | non-text | The edge of a secondary button must be visible on the page while pressed. | 6.28 | 16.57 | 6.79 |
-| `--button-danger-hover-border-color` | `--color-surface` | 3 | non-text | The edge of a danger button must be visible on the page under a pointer. | 9.12 | 16.57 | 13.46 |
-| `--button-danger-press-border-color` | `--color-surface` | 3 | non-text | The edge of a danger button must be visible on the page while pressed. | 9.12 | 16.57 | 13.46 |
+| `--button-hover-border-color` | `--color-surface` | 3 | non-text | The edge of a primary button must be visible on the page under a pointer, or its fill where the edge is fully clear. | 8.94 | 16.57 | 6.79 |
+| `--button-press-border-color` | `--color-surface` | 3 | non-text | The edge of a primary button must be visible on the page while pressed, or its fill where the edge is fully clear. | 8.94 | 16.57 | 6.79 |
+| `--button-secondary-hover-border-color` | `--color-surface` | 3 | non-text | The edge of a secondary button must be visible on the page under a pointer, or its fill where the edge is fully clear. | 6.28 | 16.57 | 6.79 |
+| `--button-secondary-press-border-color` | `--color-surface` | 3 | non-text | The edge of a secondary button must be visible on the page while pressed, or its fill where the edge is fully clear. | 6.28 | 16.57 | 6.79 |
+| `--button-danger-hover-border-color` | `--color-surface` | 3 | non-text | The edge of a danger button must be visible on the page under a pointer, or its fill where the edge is fully clear. | 9.12 | 16.57 | 13.46 |
+| `--button-danger-press-border-color` | `--color-surface` | 3 | non-text | The edge of a danger button must be visible on the page while pressed, or its fill where the edge is fully clear. | 9.12 | 16.57 | 13.46 |
 | `--selection-text` | `--selection-surface` | 4.5 | text | Words a person selects must stay readable on the selection's fill. | 14.33 | 16.57 | 6.79 |
 | `--inverse-text` | `--inverse-panel` | 4.5 | text | The words of an inverse panel must be readable on it. | 17.22 | 16.57 | 13.46 |
 | `--inverse-accent` | `--inverse-panel` | 4.5 | text | Accent words, titles and rules inside an inverse panel must be readable on it. | 11.64 | 16.57 | 13.46 |
@@ -1028,17 +1028,17 @@ A floor is a pair that must stay readable. The check refuses a brand that goes u
 | `--disclosure-nested-tone` | `--color-surface` | 4.5 | text | The words of an open nested disclosure must be readable on the page. | 6.28 | 4.83 | 6.79 |
 | `--disclosure-nested-tone` | `--disclosure-surface` | 4.5 | text | The words of an open nested disclosure must be readable on its section. | not measurable | not measurable | not measurable |
 | `--button-success-text` | `--button-success-surface` | 4.5 | text | The label of a success button must be readable on the button. | 6.59 | 6.38 | 6.20 |
-| `--button-success-border-color` | `--color-surface` | 3 | non-text | The edge of a success button must be visible on the page. | 6.59 | 6.38 | 6.20 |
+| `--button-success-border-color` | `--color-surface` | 3 | non-text | The edge of a success button must be visible on the page, or its fill where the edge is fully clear. | 6.59 | 6.38 | 6.20 |
 | `--button-success-hover-text` | `--button-success-hover-surface` | 4.5 | text | The label of a success button under a pointer must be readable on the button. | 6.59 | 6.38 | 6.20 |
 | `--button-success-press-text` | `--button-success-press-surface` | 4.5 | text | The label of a success button while pressed must be readable on the button. | 6.59 | 6.38 | 6.20 |
-| `--button-success-hover-border-color` | `--color-surface` | 3 | non-text | The edge of a success button under a pointer must be visible on the page. | 6.59 | 6.38 | 6.20 |
-| `--button-success-press-border-color` | `--color-surface` | 3 | non-text | The edge of a success button while pressed must be visible on the page. | 6.59 | 6.38 | 6.20 |
+| `--button-success-hover-border-color` | `--color-surface` | 3 | non-text | The edge of a success button under a pointer must be visible on the page, or its fill where the edge is fully clear. | 6.59 | 6.38 | 6.20 |
+| `--button-success-press-border-color` | `--color-surface` | 3 | non-text | The edge of a success button while pressed must be visible on the page, or its fill where the edge is fully clear. | 6.59 | 6.38 | 6.20 |
 | `--button-warning-text` | `--button-warning-surface` | 4.5 | text | The label of a warning button must be readable on the button. | 6.01 | 5.91 | 7.82 |
-| `--button-warning-border-color` | `--color-surface` | 3 | non-text | The edge of a warning button must be visible on the page. | 6.01 | 5.91 | 7.82 |
+| `--button-warning-border-color` | `--color-surface` | 3 | non-text | The edge of a warning button must be visible on the page, or its fill where the edge is fully clear. | 6.01 | 5.91 | 7.82 |
 | `--button-warning-hover-text` | `--button-warning-hover-surface` | 4.5 | text | The label of a warning button under a pointer must be readable on the button. | 6.01 | 5.91 | 7.82 |
 | `--button-warning-press-text` | `--button-warning-press-surface` | 4.5 | text | The label of a warning button while pressed must be readable on the button. | 6.01 | 5.91 | 7.82 |
-| `--button-warning-hover-border-color` | `--color-surface` | 3 | non-text | The edge of a warning button under a pointer must be visible on the page. | 6.01 | 5.91 | 7.82 |
-| `--button-warning-press-border-color` | `--color-surface` | 3 | non-text | The edge of a warning button while pressed must be visible on the page. | 6.01 | 5.91 | 7.82 |
+| `--button-warning-hover-border-color` | `--color-surface` | 3 | non-text | The edge of a warning button under a pointer must be visible on the page, or its fill where the edge is fully clear. | 6.01 | 5.91 | 7.82 |
+| `--button-warning-press-border-color` | `--color-surface` | 3 | non-text | The edge of a warning button while pressed must be visible on the page, or its fill where the edge is fully clear. | 6.01 | 5.91 | 7.82 |
 | `--slider-thumb-ring` | `--color-surface` | 3 | non-text | The ring round a slider's thumb shows where the value is, so it must be visible on the page. | 6.28 | 4.83 | 6.79 |
 | `--chosen-text` | `--chosen-surface` | 4.5 | text | Words and icons on a chosen control must be readable on its fill. | not measurable | not measurable | not measurable |
 | `--color-text` | `--toggle-surface` | 4.5 | text | The words and symbol of a toggle button that is not pressed must be readable on its fill. | not measurable | not measurable | not measurable |

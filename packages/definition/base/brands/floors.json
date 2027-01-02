@@ -274,10 +274,11 @@
   },
   {
     "text": "--button-border-color",
+    "clear": "--button-surface",
     "on": "--color-surface",
     "min": 3,
     "kind": "non-text",
-    "why": "A button's edge must be visible on the page, where the edge is what marks the button."
+    "why": "A button's edge must be visible on the page, or its fill where the edge is fully clear."
   },
   {
     "text": "--color-action",
@@ -477,17 +478,19 @@
   },
   {
     "text": "--button-secondary-border-color",
+    "clear": "--button-secondary-surface",
     "on": "--color-surface",
     "min": 3,
     "kind": "non-text",
-    "why": "The edge of a secondary button must be visible on the page."
+    "why": "The edge of a secondary button must be visible on the page, or its fill where the edge is fully clear."
   },
   {
     "text": "--button-danger-border-color",
+    "clear": "--button-danger-surface",
     "on": "--color-surface",
     "min": 3,
     "kind": "non-text",
-    "why": "The edge of a danger button must be visible on the page."
+    "why": "The edge of a danger button must be visible on the page, or its fill where the edge is fully clear."
   },
   {
     "text": "--color-secondary",
@@ -778,45 +781,51 @@
   },
   {
     "text": "--button-hover-border-color",
+    "clear": "--button-hover-surface",
     "on": "--color-surface",
     "min": 3,
     "kind": "non-text",
-    "why": "The edge of a primary button must be visible on the page under a pointer."
+    "why": "The edge of a primary button must be visible on the page under a pointer, or its fill where the edge is fully clear."
   },
   {
     "text": "--button-press-border-color",
+    "clear": "--button-press-surface",
     "on": "--color-surface",
     "min": 3,
     "kind": "non-text",
-    "why": "The edge of a primary button must be visible on the page while pressed."
+    "why": "The edge of a primary button must be visible on the page while pressed, or its fill where the edge is fully clear."
   },
   {
     "text": "--button-secondary-hover-border-color",
+    "clear": "--button-secondary-hover-surface",
     "on": "--color-surface",
     "min": 3,
     "kind": "non-text",
-    "why": "The edge of a secondary button must be visible on the page under a pointer."
+    "why": "The edge of a secondary button must be visible on the page under a pointer, or its fill where the edge is fully clear."
   },
   {
     "text": "--button-secondary-press-border-color",
+    "clear": "--button-secondary-press-surface",
     "on": "--color-surface",
     "min": 3,
     "kind": "non-text",
-    "why": "The edge of a secondary button must be visible on the page while pressed."
+    "why": "The edge of a secondary button must be visible on the page while pressed, or its fill where the edge is fully clear."
   },
   {
     "text": "--button-danger-hover-border-color",
+    "clear": "--button-danger-hover-surface",
     "on": "--color-surface",
     "min": 3,
     "kind": "non-text",
-    "why": "The edge of a danger button must be visible on the page under a pointer."
+    "why": "The edge of a danger button must be visible on the page under a pointer, or its fill where the edge is fully clear."
   },
   {
     "text": "--button-danger-press-border-color",
+    "clear": "--button-danger-press-surface",
     "on": "--color-surface",
     "min": 3,
     "kind": "non-text",
-    "why": "The edge of a danger button must be visible on the page while pressed."
+    "why": "The edge of a danger button must be visible on the page while pressed, or its fill where the edge is fully clear."
   },
   {
     "text": "--selection-text",
@@ -1134,10 +1143,11 @@
   },
   {
     "text": "--button-success-border-color",
+    "clear": "--button-success-surface",
     "on": "--color-surface",
     "min": 3,
     "kind": "non-text",
-    "why": "The edge of a success button must be visible on the page."
+    "why": "The edge of a success button must be visible on the page, or its fill where the edge is fully clear."
   },
   {
     "text": "--button-success-hover-text",
@@ -1155,17 +1165,19 @@
   },
   {
     "text": "--button-success-hover-border-color",
+    "clear": "--button-success-hover-surface",
     "on": "--color-surface",
     "min": 3,
     "kind": "non-text",
-    "why": "The edge of a success button under a pointer must be visible on the page."
+    "why": "The edge of a success button under a pointer must be visible on the page, or its fill where the edge is fully clear."
   },
   {
     "text": "--button-success-press-border-color",
+    "clear": "--button-success-press-surface",
     "on": "--color-surface",
     "min": 3,
     "kind": "non-text",
-    "why": "The edge of a success button while pressed must be visible on the page."
+    "why": "The edge of a success button while pressed must be visible on the page, or its fill where the edge is fully clear."
   },
   {
     "text": "--button-warning-text",
@@ -1176,10 +1188,11 @@
   },
   {
     "text": "--button-warning-border-color",
+    "clear": "--button-warning-surface",
     "on": "--color-surface",
     "min": 3,
     "kind": "non-text",
-    "why": "The edge of a warning button must be visible on the page."
+    "why": "The edge of a warning button must be visible on the page, or its fill where the edge is fully clear."
   },
   {
     "text": "--button-warning-hover-text",
@@ -1197,17 +1210,19 @@
   },
   {
     "text": "--button-warning-hover-border-color",
+    "clear": "--button-warning-hover-surface",
     "on": "--color-surface",
     "min": 3,
     "kind": "non-text",
-    "why": "The edge of a warning button under a pointer must be visible on the page."
+    "why": "The edge of a warning button under a pointer must be visible on the page, or its fill where the edge is fully clear."
   },
   {
     "text": "--button-warning-press-border-color",
+    "clear": "--button-warning-press-surface",
     "on": "--color-surface",
     "min": 3,
     "kind": "non-text",
-    "why": "The edge of a warning button while pressed must be visible on the page."
+    "why": "The edge of a warning button while pressed must be visible on the page, or its fill where the edge is fully clear."
   },
   {
     "text": "--slider-thumb-ring",

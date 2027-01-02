@@ -1075,6 +1075,11 @@ export interface Floor {
    */
   readonly unset?: Readonly<Record<string, string>>;
   /**
+   * The fill that marks the part where a brand makes `text`, its edge, fully clear. The fill is then measured in the edge's
+   * place, at the same least contrast (0296). An edge that is only see-through or pale is measured as it is.
+   */
+  readonly clear?: string;
+  /**
    * With `anything`, `on` is a see-through layer over something the check cannot see, such as a picture (0107). The pair is
    * then measured at the worst of every colour that could be behind it, and the words must be solid.
    */
