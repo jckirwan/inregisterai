@@ -27,13 +27,24 @@ export function labelId(field: string): string {
 }
 
 /**
+ * The middle of a field, where a label rests in it: of the brand's field height, or of the density step the use has in its place. A
+ * step is the least a field may be, so a field whose line and the room round it are taller is measured by those.
+ */
+const MIDDLE: Readonly<Record<string, string>> = {
+  '': 'ir:top-[calc(var(--field-height)/2)]',
+  compact: 'ir:top-[calc(max(var(--control-height-compact),1lh+2*(var(--space-2)+var(--field-border-width)))/2)]',
+  regular: 'ir:top-[calc(max(var(--control-height),1lh+2*(var(--space-2)+var(--field-border-width)))/2)]',
+  roomy: 'ir:top-[calc(max(var(--control-height-roomy),1lh+2*(var(--space-2)+var(--field-border-width)))/2)]',
+};
+
+/**
  * A label inside its field's own box (0063): it rests in the field, and lifts onto the border once the field has words.
  * The same look for a typed field and a select, so the two stand beside each other.
  */
-export function floatingLabel(lifted: boolean, within = false): string {
+export function floatingLabel(lifted: boolean, within = false, density = ''): string {
   // `within`: lifted, the label stays inside the box, over the typed words, as a filled or underlined field wants it.
   if (within && lifted) return 'ir:font-ir-body ir:pointer-events-none ir:absolute ir:z-10 ir:origin-left ir:start-(--field-padding-inline) ir:ms-(--field-border-width) ir:top-0 ir:scale-75 ir:text-ir-size-body ir:text-ir-ink';
-  return `ir:font-ir-body ir:pointer-events-none ir:absolute ir:z-10 ir:origin-left ir:start-(--field-padding-inline) ir:ms-(--field-border-width) ir:-translate-y-1/2 ir:text-ir-size-body ${lifted ? 'ir:top-0 ir:scale-75 ir-label-on-edge ir:px-ir-1 ir:text-ir-ink' : 'ir:top-[calc(var(--field-height)/2)] ir:text-ir-muted'}`;
+  return `ir:font-ir-body ir:pointer-events-none ir:absolute ir:z-10 ir:origin-left ir:start-(--field-padding-inline) ir:ms-(--field-border-width) ir:-translate-y-1/2 ir:text-ir-size-body ${lifted ? 'ir:top-0 ir:scale-75 ir-label-on-edge ir:px-ir-1 ir:text-ir-ink' : `${MIDDLE[density] ?? MIDDLE['']} ir:text-ir-muted`}`;
 }
 
 /** A second press of a double press on a field's own label would take the focus off the field the first gave it, and pick the words. */
@@ -418,7 +429,7 @@ export abstract class IrField<C extends Control> extends IrBlock {
     const place = this.labelPlace();
     if (label === undefined || control === undefined || place === undefined) return;
     const lifted = place === 'raised' || focusedIn(control) === control || this.filled(control) || held(this, 'start').length > 0;
-    label.className = tonedLabel(place === 'above' ? ABOVE : floatingLabel(lifted, place === 'within'), this.scaleStep('labeltone', ''));
+    label.className = tonedLabel(place === 'above' ? ABOVE : floatingLabel(lifted, place === 'within', this.scaleStep('density', '')), this.scaleStep('labeltone', ''));
   }
 
   /** The real control, made once and kept in step with the shared settings. */

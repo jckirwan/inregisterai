@@ -3095,6 +3095,7 @@ select[aria-invalid='true']:is(.ir\:ir-frame-field, [data-ir-framed]):not(:has(o
 /* A tint behind a disabled field, under its dashed edge (`--field-disabled-tint`). A code in boxes has it in each box, not behind them all. */
 :is(input, textarea, select).ir\:ir-frame-field[data-ir-disabled][aria-disabled='true'],
 [data-ir-code] > .ir\:border-dashed,
+[data-ir-file-face].ir\:ir-frame-field:has(> [data-ir-disabled]),
 [data-ir-field-box]:where(:not([data-ir-code])):has([data-ir-framed][data-ir-disabled]) {
   background-color: color-mix(in srgb, var(--color-text) var(--field-disabled-tint, 0%), var(--color-surface));
 }
