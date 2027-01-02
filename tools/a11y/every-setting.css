@@ -543,3 +543,17 @@
 --tab-frame-line: var(--color-line);
 --tab-frame-surface: #F5F6F8;
 --tab-rail-width: 3px;
+--radius-small: 3px;
+--radius-medium: 9px;
+--wash-scrim-soft-strength: 60%;
+--wash-scrim-strong-strength: 85%;
+--wash-scrim-soft: color-mix(in srgb, var(--wash-scrim-color) 62%, transparent);
+--wash-scrim-strong: color-mix(in srgb, var(--wash-scrim-color) 87%, transparent);
+--dialog-backdrop-cover-faint: 35%;
+--dialog-backdrop-cover-deep: 85%;
+--field-underline-line: #55607A;
+--field-underline-focus: #2447F9;
+--field-underline-open: #123A63;
+--current-mark-width: 4px;
+--current-mark-offset: 5px;
+--watermark-picture-strength: 0.1;

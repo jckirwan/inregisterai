@@ -101,6 +101,8 @@ const tabbed = (props: Record<string, unknown>): Context => ({
 });
 /** Something at the end of a field's box. */
 const ends: Context = { slots: { end: [use('button', {}, { label: 'Go' })] } };
+/** Links to the pages of a list. */
+const pages: Context = { props: { look: 'pages' }, slots: { items: [use('link', { to: '/' }, { label: '1' }), use('link', { to: '/atoms' }, { label: '2' })] } };
 /** Steps a person presses. */
 const steps: Context = { props: { look: 'steps' }, slots: { items: [use('button', {}, { label: 'One' }), use('button', {}, { label: 'Two' }), use('button', {}, { label: 'Three' })] } };
 /** A person types at the end of a field and leaves it. */
@@ -110,6 +112,8 @@ const typed = (selector: string, said: string) => async (page: Page): Promise<vo
   await page.keyboard.type(said);
   await page.keyboard.press('Tab');
 };
+/** Unseen until pointed at: it stands in a box of its own, since the pointer rests on the page's own element. */
+const unhovered: Context = { wrap: node => [use('stack', {}, {}, { slots: { items: [node] } })], values: ['hover'] };
 const focused = (block: 'row' | 'stack'): Context => ({ slots: { items: [use('button', {}, { label: 'Press' })] }, act: focus(`ir-${block} button`) });
 
 export const CASES: Readonly<Record<string, AtomCase>> = {
@@ -126,6 +130,7 @@ export const CASES: Readonly<Record<string, AtomCase>> = {
   badge: { base: { props: { outline: 'line' } } },
   button: {
     when: {
+      chips: { values: [['One', 'Two']] },
       waiting: {},
       name: { props: { submits: true } },
       iconframe: { props: { icon: 'close' } },
@@ -176,6 +181,15 @@ export const CASES: Readonly<Record<string, AtomCase>> = {
   'data-tree': {
     base: { props: { items: TREE }, text: { label: 'Files' } },
     when: {
+      choosebranch: { props: { select: 'many' }, act: click('ir-data-tree [role="treeitem"] >> text=Design'), values: [true] },
+      collapseicon: { props: { open: ['design'] }, values: ['close'] },
+      depth: { props: { open: ['design'] }, values: [1] },
+      removelabel: { props: { drop: true, tick: true, ticked: ['notes'] }, text: { removed: 'Removed' } },
+      removed: { props: { drop: true, tick: true, ticked: ['notes'] }, text: { removelabel: 'Remove' }, act: click('ir-data-tree button[aria-label^="Remove"]') },
+      renamelabel: { props: { rename: true }, act: async page => {
+        await page.focus('ir-data-tree [role="treeitem"]');
+        await page.keyboard.press('F2');
+      } },
       items: { values: [TREE.slice(1)] },
       data: { props: { items: undefined }, values: [{ name: 'A file', size: 3 }] },
       longrows: { props: { items: Array.from({ length: 200 }, (_one, at) => ({ label: `Row ${at}` })), boxheight: 'sm' } },
@@ -221,6 +235,9 @@ export const CASES: Readonly<Record<string, AtomCase>> = {
   'day-grid': {
     base: { props: { month: '2026-12' } },
     when: {
+      contentdates: { slots: { content: [text('Booked')] }, values: [['2026-12-07']] },
+      readypick: { values: ['2026-12-09'] },
+      unpick: { props: { start: '2026-12-07' }, act: click('ir-day-grid tbody tr:nth-child(2) td:nth-child(2)'), values: [true] },
       month: { values: ['2027-02'] },
       days: { props: { pick: 'several' }, values: [['2026-12-07', '2026-12-09']] },
       start: { values: ['2026-12-07'] },
@@ -242,6 +259,8 @@ export const CASES: Readonly<Record<string, AtomCase>> = {
   },
   dial: {
     when: {
+      marks: { values: [[{ value: 0, label: 'North' }, { value: 50 }]] },
+      valuewords: { props: { showvalue: true }, values: ['{value} degrees'] },
       reason: { props: { disabled: true } },
     },
     unseen: { bigstep: 'It is how far the Page keys move, and draws nothing.', wrap: 'It is what the keys do past the greatest value, and draws nothing.' },
@@ -278,6 +297,12 @@ export const CASES: Readonly<Record<string, AtomCase>> = {
     when: {
       value: { values: [[{ at: 0, colour: '#336699' }, { at: 100, colour: '#993366' }]] },
       colour: { values: ['#33aa66'] },
+    },
+  },
+  highlight: {
+    when: {
+      noaccents: { props: { find: 'cafe' }, text: { text: 'A café is open' }, values: [true] },
+      washes: { props: { terms: ['open'] }, text: { text: 'A shop is open' }, values: [['danger-solid']] },
     },
   },
   icon: { base: { props: { name: 'next' } }, when: { cardhover: cardHover() } },
@@ -326,6 +351,9 @@ export const CASES: Readonly<Record<string, AtomCase>> = {
   list: {
     base: { slots: { items: [text('One'), text('Two'), text('Three')] } },
     when: {
+      corner: { ...pages, values: ['card', 'pill'] },
+      pageframe: pages,
+      stepmarker: { ...steps, values: ['dot'] },
       markertone: { props: { kind: 'bullets' } },
       edges: { props: { look: 'pages' }, slots: { items: [use('link', { to: '/', icon: 'next' }, { label: 'Next' }), use('link', { to: '/atoms' }, { label: '2' })] } },
       tap: { slots: { items: [use('link', { to: '/' }, { label: 'One' })] } },
@@ -373,6 +401,8 @@ export const CASES: Readonly<Record<string, AtomCase>> = {
       resettabs: 'It tells the tabs inside to go back as it opens.',
     },
     when: {
+      // It draws back only while a second window is open over it.
+      drawback: { props: { giveway: true, side: 'end' }, wrap: node => [node, use('overlay', { open: true }, { label: 'Over it' }, { slots: { body: [text('More')] } })] },
       describedby: { slots: { body: [{ ...text('What it is about'), handle: 'note' }] }, values: [bound('handle.note')] },
       firstfocus: { values: ['footer', 'body'] },
     },
@@ -380,6 +410,7 @@ export const CASES: Readonly<Record<string, AtomCase>> = {
   progress: {
     base: { props: { value: 40, max: 100 }, text: { label: 'Done so far' } },
     when: {
+      shownames: { props: { sections: [{ value: 40, name: 'Done' }, { value: 30, name: 'Left' }] }, values: [true] },
       boxheight: { props: { upright: true } },
       sections: { props: { look: 'ring' }, values: [[{ value: 20, tone: 'accent' }, { value: 30, tone: 'success' }]] },
       sweep: { props: { look: 'arc' } },
@@ -422,6 +453,10 @@ export const CASES: Readonly<Record<string, AtomCase>> = {
   row: {
     base: { slots: { items: [text('One'), text('Two')] } },
     when: {
+      barthickness: tabbed({}),
+      chosenweight: tabbed({}),
+      tabweight: tabbed({}),
+      shown: unhovered,
       react: focused('row'),
       tabpadding: { props: { look: 'tabs' }, slots: { items: [use('button', {}, { label: 'One' })] } },
       numbergap: tabbed({ numbers: true }),
@@ -438,6 +473,9 @@ export const CASES: Readonly<Record<string, AtomCase>> = {
   schedule: {
     base: { props: { events: EVENTS, start: '2026-06-01', from: 8, to: 12 }, text: { label: 'A week' } },
     when: {
+      allday: { props: { events: [...EVENTS, { id: 'away', title: 'Away', start: '2026-06-01', allday: true }] } },
+      resourcehead: { props: { view: 'timeline', resources: [{ id: 'one', name: 'Room one' }] } },
+      weekends: { props: { start: '2026-06-06' }, values: [true] },
       events: { values: [EVENTS.slice(1)] },
       start: { values: ['2026-07-06'] },
       resources: { props: { view: 'day' }, values: [[{ id: 'one', title: 'Room one' }, { id: 'two', title: 'Room two' }]] },
@@ -493,6 +531,7 @@ export const CASES: Readonly<Record<string, AtomCase>> = {
   stack: {
     base: { slots: { items: [text('One'), text('Two')] } },
     when: {
+      shown: unhovered,
       react: focused('stack'),
       washwords: { props: { wash: 'warning' } },
       hoverwash: { act: hover('ir-stack') },
@@ -514,6 +553,8 @@ export const CASES: Readonly<Record<string, AtomCase>> = {
     slow: true,
     base: { ...table, text: { caption: 'A table' } },
     when: {
+      headless: { props: { rowheadercolumns: '1' }, slots: { headers: [], cells: [text('Name'), text('Ann')] }, values: [2] },
+      rowheadercolumns: { values: ['1 2'] },
       numeric: { values: ['2'] },
       stretch: { slots: { headers: [text('Name')], cells: [use('button', {}, { label: 'Go' })] } , values: ['1'] },
       tintticked: { slots: { headers: [text('Name')], cells: [use('checkbox', { name: 'c', checked: true }, { label: 'One' })] } },
@@ -540,6 +581,7 @@ export const CASES: Readonly<Record<string, AtomCase>> = {
   'text-area': {
     base: { props: { field: 'f', name: 'f' } },
     when: {
+      signlook: { props: { signs: '@', value: 'Ask @ann today' }, values: ['tokens'] },
       maxrows: { props: { value: 'a\nb\nc\nd\ne\nf\ng\nh\ni\nj' }, values: [2] },
       format: { props: { value: '{"a":1}' }, text: { invalid: 'Not JSON' }, act: typed('ir-text-area textarea', ' ') },
       fullwidth: wide,
@@ -571,6 +613,7 @@ export const CASES: Readonly<Record<string, AtomCase>> = {
   'time-field': { when: { value: { values: ['09:30'] }, fullwidth: wide, endlook: ends } },
   'toggle-button': {
     when: {
+      chosentone: { props: { pressed: true } },
       mark: { props: { pressed: true, icon: 'close' }, values: ['none', 'filled'] },
       pressedtone: { props: { pressed: true, wash: 'clear' } },
       pressedwash: { props: { pressed: true } },

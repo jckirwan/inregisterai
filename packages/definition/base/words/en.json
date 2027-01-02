@@ -12,6 +12,7 @@
   "constraint.at-most": "The most allowed is {max}.",
   "constraint.not-past": "Choose today or a later day.",
   "constraint.matches": "These two do not match.",
+  "constraint.not-below": "This cannot be less or earlier than the other value.",
   "constraint.open-day": "This day is closed.",
   "constraint.file-type": "This kind of file is not accepted.",
   "constraint.file-size": "This file is too large."

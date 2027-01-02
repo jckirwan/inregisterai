@@ -13,4 +13,11 @@ describe('words over a watermark are read in every brand', () => {
   test.each(Object.keys(SAMPLE.brands))('an ink as dark as the words is refused in brand %s', brand => {
     expect(aboutIt({ [brand]: { '--watermark-ink': 'var(--color-text)' } }).length).toBeGreaterThan(0);
   }, WHOLE_CHECK_LIMIT);
+
+  test("a watermark's picture may not be drawn stronger than it comes", () => {
+    const strength = (value: string) =>
+      check(applyOverlay(SAMPLE, { brands: { a: { '--watermark-picture-strength': value } } }, 'test.json')).filter(problem => problem.message.includes('--watermark-picture-strength'));
+    expect(strength('0.5').length).toBeGreaterThan(0);
+    expect(strength('0.1')).toEqual([]);
+  }, WHOLE_CHECK_LIMIT);
 });

@@ -2,5 +2,6 @@
   "name": "colour-fields",
   "matches": [],
   "parity": null,
-  "reason": "no page compares it with this yet, so it is not measured"
+  "reason": "no page compares it with this yet, so it is not measured",
+  "notes": "For a colour typed as a value. It has no area to drag in. Put it beside colour-panel where both are wanted."
 }

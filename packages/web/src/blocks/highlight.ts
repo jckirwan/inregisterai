@@ -1,4 +1,5 @@
 import { IrBlock, reflect } from './base.ts';
+import { isStep } from './rich-marks.ts';
 
 /** A text without its accents, and for each place in it, the place in the text it came from. */
 function folded(text: string): { readonly plain: string; readonly from: readonly number[] } {
@@ -93,7 +94,8 @@ export class IrHighlight extends IrBlock {
       const mark = document.createElement('mark');
       // `wanted` starts with `find`, and the washes are the terms' in their order.
       const own = washes[term - 1];
-      mark.className = own === undefined || own === '' ? fill : `ir-wash-${own}`;
+      // A list may come from data, so a value that is not a step makes no class.
+      mark.className = isStep(own) ? `ir-wash-${own}` : fill;
       mark.textContent = text.slice(from, to);
       nodes.push(mark);
       at = to;

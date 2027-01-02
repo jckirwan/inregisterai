@@ -26,8 +26,8 @@ const ONLY = process.env['STAYS_ONLY']?.split(',');
 const asked = (name: string): boolean => ONLY?.includes(name) ?? true;
 /** These differ most from one drawing to the next: what is held back, what is open, what is off. */
 const MORE = ['disclosure', 'field-group', 'image', 'overlay'];
-/** A plot measures its box and draws to that size. A site's brand gives the box its height; with none, the drawing would set the height it is drawn to. */
-const SITE = '<!doctype html><html lang="en"><style>:root{--media-height-short:100px;--media-height-regular:300px;--media-height-tall:500px;--tap-roomy:48px;--tap-compact:32px}</style><body></body></html>';
+/** A plot measures its box and draws to that size. A site's brand gives the box its height; with none, the drawing would set the height it is drawn to. The height of a plot of rows is counted in the space scale. */
+const SITE = '<!doctype html><html lang="en"><style>:root{--media-height-short:100px;--media-height-regular:300px;--media-height-tall:500px;--tap-roomy:48px;--tap-compact:32px;--space-1:4px}</style><body></body></html>';
 /** Marks of the runtime's own, which say nothing by themselves: the way a press was answered before it woke, and where a page is scrolled to. */
 const MARKS = /data-ir-(?:early|early-open|early-close|at-top)=|popover=manual$|> input:0 value=on$/;
 

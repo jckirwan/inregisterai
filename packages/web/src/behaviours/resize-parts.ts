@@ -57,6 +57,11 @@ export const behaviour: Behaviour = {
       const table = part?.closest('table')?.clientWidth ?? 0;
       return table === 0 ? 50 : Math.round(((part?.offsetWidth ?? 0) / table) * 100);
     };
+    /**
+     * The size a key or a pointer starts from. Columns beside it with widths of their own may leave a column less room than it
+     * was given. It then starts from what is drawn, so the first step makes it narrower.
+     */
+    const standing = (): number => (!column ? size : size === 0 ? natural() : Math.min(size, natural()));
     const place = (value: number): void => {
       if (part === null) return;
       if (side !== null) {
@@ -120,7 +125,7 @@ export const behaviour: Behaviour = {
       const low = upright() ? 'ArrowUp' : context.rightToLeft() ? 'ArrowRight' : 'ArrowLeft';
       const high = upright() ? 'ArrowDown' : context.rightToLeft() ? 'ArrowLeft' : 'ArrowRight';
       const [back, on] = backwards() ? [high, low] : [low, high];
-      const from = size === 0 && column ? natural() : size;
+      const from = standing();
       const step_ = (way: number): number => (points.length === 0 ? from + way * step : ((way > 0 ? points.find(one => one > from) : [...points].reverse().find(one => one < from)) ?? from));
       const enter = (): number | undefined => (reset !== undefined ? reset : !collapsible ? undefined : size === 0 ? before : 0);
       const to = event.key === back ? step_(-1) : event.key === on ? step_(1) : event.key === 'Home' ? least : event.key === 'End' ? most : event.key === 'Enter' ? enter() : undefined;
@@ -137,7 +142,7 @@ export const behaviour: Behaviour = {
       const view = element.ownerDocument.defaultView;
       const row = (column ? part?.closest('table')?.clientWidth : side !== null ? (upright() ? view?.innerHeight : view?.innerWidth) : down ? (group ? part?.parentElement?.clientHeight : view?.innerHeight) : part?.parentElement?.clientWidth) ?? 0;
       if (event.button !== 0 || row === 0) return;
-      drag = { from: at(event), size: size === 0 && column ? natural() : size, row };
+      drag = { from: at(event), size: standing(), row };
       context.raise('resizestart', { size: drag.size });
       element.setPointerCapture?.(event.pointerId);
     };

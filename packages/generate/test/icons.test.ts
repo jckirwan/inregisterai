@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
-import { iconsUsed, loadDefinition } from '@inregister/definition';
+import { iconUses, iconsUsed, loadDefinition } from '@inregister/definition';
 import type { Definition, PageCard } from '@inregister/definition';
 import type { WebIcons } from '../../web/src/definition.ts';
 import { brandStylesheet, webBundle } from '../src/web.ts';
@@ -19,7 +19,11 @@ function blockOf(selector: string): string {
 
 describe('the web bundle and its icons', () => {
   test('bundle carries only used icons', () => {
-    expect(Object.keys(icons.sets['lucide']?.icons ?? {}).length).toBe(iconsUsed(SAMPLE).length);
+    // A set need not have the filled form of a switch's knob icon: the plain one is drawn in its place.
+    const filled = new Set(iconUses(SAMPLE).filter(use => use.filledFor === 'knobicon').map(use => use.name));
+    const carried = Object.keys(icons.sets['lucide']?.icons ?? {});
+    expect(carried.filter(name => !iconsUsed(SAMPLE).includes(name))).toEqual([]);
+    expect(iconsUsed(SAMPLE).filter(name => !carried.includes(name) && !filled.has(name))).toEqual([]);
     expect(icons.sets['lucide']?.icons['rocket']).toBeUndefined();
   });
 

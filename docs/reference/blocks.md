@@ -490,6 +490,7 @@ Starts an action when pressed. A search button with a key hint is a card with ma
 - `inheritink` cannot go with `tone`. Both set the colour of the words.
 - `inheritink` cannot go with `icontone`. Both set the colour of the icon.
 - `inheritink` cannot go with `wash`. A wash is a fill with words of its own.
+- `inheritink` cannot go with `ownlook`. Both say whose colour the words take: the words round them, or the brand's own button.
 - `resets` cannot go with `submits`. One sends the form and the other empties it.
 - `description` cannot go with `iconalone`. A button drawn as its icon alone, or named by a field, has no second line.
 - `description` cannot go with `iconframe`. A button drawn as its icon alone, or named by a field, has no second line.
@@ -1003,7 +1004,7 @@ A tree of any depth drawn from nested data or a data value, as rows or as column
 | `openon` | any | `press`, `hover` | no | With hover a pointer over a branch opens it too. A press and the arrows always do. |
 | `choosebranch` | boolean |  | no | A press or Enter on a branch chooses it as well as opening it, so any level can be the answer. With tick a branch is ticked by its box. |
 | `depth` | integer |  | no | How many levels are shown, so in columns how many columns. A row at the last level has nothing to open. Left out, all of them. |
-| `rename` | boolean |  | no | A row's words can be changed in place: F2 or a double press on it, Enter to keep them, Escape to leave them. It raises rename. |
+| `rename` | boolean |  | no | A row's words can be changed in place: The button under the tree renames the row last pressed, and so do F2 and a double press. Enter keeps the words, Escape leaves them. It raises rename. |
 | `endrows` | list of string |  | no |  |
 | `move` | boolean |  | no | Rows can be moved to another place or parent: by Alt with the arrows, by dragging, or by pressing the grip and then where it goes. |
 | `lines` | boolean |  | no | Guide lines with an elbow to each row. |
@@ -1041,6 +1042,8 @@ A tree of any depth drawn from nested data or a data value, as rows or as column
 - `move` needs `hint`. A person must be told what the keys do.
 - `move` needs `moved`. A move is said aloud.
 - `rename` needs `renamelabel`. The box the new words are typed in needs a name.
+- `rename` needs `renamebutton`. A phone has no F2, so a button starts it.
+- `renamebutton` needs `rename`. Only a tree that renames has the button.
 - `rename` needs `hint`. A person must be told what the keys do.
 - `rename` cannot go with `drop`. A field chooses; it does not rename.
 - `rename` cannot go with `data`. The keys of an object are not a person's words.
@@ -1068,6 +1071,7 @@ A tree of any depth drawn from nested data or a data value, as rows or as column
 | `hint` | plain | no | What a screen reader says after a row that can be moved or renamed, such as "Alt and the arrows move it. F2 renames it." Needed with move and with rename. |
 | `moved` | plain | no | Said after a row's words when it has moved, such as "moved". Needed with move. |
 | `renamelabel` | plain | no | Names the box a row's new words are typed in, such as "Name". Needed with rename. |
+| `renamebutton` | plain | no | The words of the button under the tree that renames the row last pressed, such as "Rename". Needed with rename. |
 | `removelabel` | plain | no | What the button of a tag in the field says before the tag's words, such as "Remove". Given, each ticked or chosen row is a tag that can be taken away there. |
 | `removed` | plain | no | Said when a tag is taken away, before its words, such as "Removed". Needed with removelabel. |
 | `loading` | plain | no | Shown in a branch while its rows are on their way. |
@@ -2534,7 +2538,7 @@ Goes to an address on another site, or to one this site serves that has no page 
 | `cover` | boolean |  | no | The link covers the card it sits in, so a press anywhere on the card follows it. Other controls in the card can still be pressed on their own. Give a card one link set to cover at most. |
 | `cardhover` | any | `none`, `nudge`, `action` | no | What the link does when the card it sits in is hovered or something in it has focus. With nudge it slides a little toward the reading end, by the brand's nudge. With action its words take the action colour. The move does not run for a person who asked for less motion. The default is none. |
 | `current` | boolean |  | no | This link is where the person is, such as a page this site serves that has no page in the definition. It is said as the current page (aria-current) and marked as currentmark says. |
-| `currentmark` | any | `bar`, `line`, `fill`, `underline`, `beside` | no | How the current link is marked, as on link. Line is the default where current is true. |
+| `currentmark` | any | `bar`, `line`, `fill`, `solid`, `underline`, `beside` | no | How the current link is marked, as on link. Line is the default where current is true. |
 | `leading` | any | `tight`, `snug`, `normal`, `loose`, or one per screen such as `"5 lg:6"` | no |  |
 | `reach` | any | `tap`, `words` | no | How tall the link is. Tap keeps the tap height. Words makes it only as tall as its words, such as a name in a long table whose rows should not grow. That may be under 24px: WCAG 2.2 allows it only when a 24px circle round it touches no other target (2.5.8), and the WCAG gate measures that on every page. Tap is the default. |
 | `tap` | any | `compact`, `roomy` | no |  |

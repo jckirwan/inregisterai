@@ -767,6 +767,8 @@ export class IrSchedule extends IrBlock {
       corner.style.setProperty('grid-column', '1');
       corner.style.setProperty('grid-row', '1');
       this.setText(corner, head);
+      // After the days, also when it is named after the lanes are there: the order is the same however it was drawn.
+      if (top.nextElementSibling !== corner) top.after(corner);
     } else body.querySelector(':scope > [data-ir-part="corner"]')?.remove();
     body.querySelectorAll<HTMLElement>(':scope > [data-ir-column]').forEach(one => Number(one.dataset['irColumn']) >= columns.length && one.remove());
     body.querySelectorAll<HTMLElement>(':scope > [data-ir-name]').forEach(one => (!named || Number(one.dataset['irName']) >= rows) && one.remove());

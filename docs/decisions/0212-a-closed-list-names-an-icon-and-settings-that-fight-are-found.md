@@ -1,6 +1,6 @@
 # 0212. A closed list names an icon from data, and settings that fight are found wherever they come from
 
-**Status:** Proposed, 2027-01-01. Widens [0015](0015-agnostic-icon-atom.md), [0039](0039-settings-that-go-together-and-a-button-size-of-words.md) and [0063](0063-a-variant-is-a-named-look-for-one-block.md). Box: the check, the guard at the registry door.
+**Status:** Proposed, 2027-01-01. Widens [0015](0015-agnostic-icon-atom.md), [0039](0039-settings-that-go-together-and-a-button-size-of-words.md) and [0063](0063-a-variant-is-a-named-look-for-one-block.md). Box: the check, the guard at the registry door. Changed in part by [0222](0222-settings-are-refused-only-where-they-can-hold-together.md) and by [0231](0231-a-list-a-card-takes-may-name-its-icons.md).
 **Waits for:** the maintainer to accept or refuse it at the merge.
 
 ## Context

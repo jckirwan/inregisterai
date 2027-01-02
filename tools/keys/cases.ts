@@ -147,6 +147,8 @@ export const CASES: readonly Case[] = [
       const said: string[] = [];
       const shows = async (step: string, want: string): Promise<void> => {
         await settle(page);
+        // A slide let go of moves the rest of the way, and the one it leaves is hidden once it is there.
+        await page.evaluate(() => Promise.allSettled(document.getAnimations().map(one => one.finished)));
         const got = (await page.locator('h3:visible').allTextContents()).join();
         if (got !== want) said.push(`${step}: shows ${got}, wanted ${want}`);
       };

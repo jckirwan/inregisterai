@@ -34,7 +34,7 @@ describe('shared list and structure', () => {
 
   test('IR102 a node with neither use nor outlet, or both', () => {
     expect(codes(checkPage([raw({})]))).toEqual(['IR102']);
-    expect(codes(checkPage([raw({ use: 'heading', outlet: 'main' })]))).toEqual(['IR102']);
+    expect(codes(checkPage([raw({ use: 'divider', outlet: 'main' })]))).toEqual(['IR102']);
   });
 
   test('IR185 a node says screens with a screen size the product has, or nothing (0100)', () => {

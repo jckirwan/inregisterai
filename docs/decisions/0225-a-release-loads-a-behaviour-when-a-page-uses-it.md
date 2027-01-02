@@ -1,6 +1,6 @@
 # 0225. A release loads a behaviour when a page uses it
 
-**Status:** Proposed, 2027-01-02
+**Status:** Proposed, 2027-01-02. Changed in part by [0282](0282-index-holds-the-behaviours-a-typical-page-uses.md).
 **Waits for:** the maintainer's yes.
 **Box:** Components: the behaviour registry. Releases
 

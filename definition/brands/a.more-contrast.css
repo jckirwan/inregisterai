@@ -26,3 +26,6 @@
 
 --field-border-width: 3px;
 --rule-width: 2px;
+
+/* A soft scrim is as strong as any other here, so words over a picture keep 7 to 1. */
+--wash-scrim-soft: var(--wash-scrim);

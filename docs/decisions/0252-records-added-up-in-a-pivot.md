@@ -19,6 +19,10 @@
 
 Six row fields, two column fields, four values and 200 columns. A name in a key is cut to 64 letters. Work grows with records times row levels, plus rows times columns, and counts toward a page's work.
 
+## What it replaces
+
+[0186](0186-tables-disclosures-and-file-lists.md) kept pivot tables refused, and [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md) left them to a company's own block. Both lines are replaced: adding up is now a named operation, so no atom and no formula is needed.
+
 ## Weighed
 
 - **Joining two lists as its own operation.** A page would then chain four operations to get one table, and each chain is a place to get it wrong.

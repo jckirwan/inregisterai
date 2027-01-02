@@ -81,7 +81,7 @@ describe('the brand stylesheet has a class for each new step (#228)', () => {
   const sheet = (): string => readFileSync(join(import.meta.dir, '..', '..', '..', 'generated', 'web', 'brands.css'), 'utf8');
 
   test('a tap step sets the button and field heights with the tap size, so one use can still be made larger or smaller', () => {
-    expect(sheet()).toContain('.ir-tap-roomy{--tap-min:var(--tap-roomy);--button-height:var(--tap-roomy);--field-height:var(--tap-roomy)}');
+    expect(sheet()).toContain('.ir-tap-roomy{--tap-min:var(--tap-roomy);--button-height:var(--tap-roomy);--field-height:var(--tap-roomy);--disclosure-summary-height:var(--tap-roomy)}');
   });
 
   test('a maxwidth step caps the block at the brand\'s step, and density has a roomy step', () => {

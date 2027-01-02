@@ -452,7 +452,7 @@ Slice or paginate a list: one page of its rows from a page number and a page siz
 - **`page`** (may be left out): any. The page shown, from 1.
 - **`size`** (may be left out): any. How many rows are on a page. Left out or not a whole number above 0, every row is on one page.
 - **`part`**: any. Which part to give: rows or keys.
-- **`level`** (may be left out): any. The field of a row that says how deep it is, from 1, for rows drawn as a tree: rows are then put in order among those under the same one, and each keeps the rows under it.
+- **`level`** (may be left out): any. The name of the field of a row that says how deep it is, from 1, for rows drawn as a tree: rows are then put in order among those under the same one, and each keeps the rows under it.
 
 | Value | Handed | Gives |
 |---|---|---|
@@ -890,9 +890,9 @@ Records made into a pivot table: a row for each group of the by fields, up to si
 
 - **Passed:** list of any
 - **Gives:** list of any
-- **`by`**: any. The field the rows are grouped by, or a list of up to six, the outermost first.
-- **`across`** (may be left out): any. The field whose values are the columns, or a list of two, the top one first.
-- **`values`**: any. A number field, or a list of up to four, each a field name or { field, is, label }.
+- **`by`**: any. The name of the field the rows are grouped by, or a list of up to six, the outermost first.
+- **`across`** (may be left out): any. The name of the field whose values are the columns, or a list of two, the top one first.
+- **`values`**: any. The name of the field to add up, or a list of up to four, each a name or { field, is, label }.
 - **`is`** (may be left out): any. How a value with no is of its own is put together: sum, the default, count, average, least or most.
 - **`total`** (may be left out): boolean. Adds a column for each value that adds every across group together.
 - **`open`** (may be left out): number. How many levels of rows start open. All of them when left out.

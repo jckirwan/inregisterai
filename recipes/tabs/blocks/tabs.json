@@ -70,12 +70,12 @@
     },
     {
       "if": "barthickness",
-      "refuses": { "look": ["pill", "track"] },
+      "refuses": { "look": ["pill", "track", "cards", "steps"] },
       "why": "Only the underline look has a bar under the chosen tab."
     },
     {
       "if": "railthickness",
-      "refuses": { "look": ["pill", "track"] },
+      "refuses": { "look": ["pill", "track", "cards", "steps"] },
       "why": "Only the underline look has a rail under the tabs."
     },
     {

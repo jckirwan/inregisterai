@@ -153,7 +153,7 @@ The fields of a block are in [drawing pages on a server](server-rendering.md#ask
 A brand change is CSS, and touches no HTML you saved. A change to a composition, an atom, a shared word or a picture may. So the answer says what each block was drawn from, and which release drew it:
 
 ```json
-{ "release": "0.25.0", "blocks": [{ "id": "post-7-1", "html": "<div ...>", "pieces": { "block:plan-card": "5f0c...", "atoms": "91aa...", "library": "...", "assets": "...", "words:en": "..." } }] }
+{ "release": "0.26.0", "blocks": [{ "id": "post-7-1", "html": "<div ...>", "pieces": { "block:plan-card": "5f0c...", "atoms": "91aa...", "library": "...", "assets": "...", "words:en": "..." } }] }
 ```
 
 1. Save `pieces` and `release` beside the HTML.

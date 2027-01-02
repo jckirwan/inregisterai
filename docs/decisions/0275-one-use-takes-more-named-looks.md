@@ -14,7 +14,7 @@ A set of components rebuilt under a new brand kept needing one thing changed in 
 
 Each is a name, and each name reads a brand setting. Nothing takes a value.
 
-- **Two corners.** The radius scale gains `small` (`--radius-small`, 4px) and `medium` (`--radius-medium`, 6px).
+- **Two corners.** The radius scale gains `small` (`--radius-small`, 4px) and `medium` (`--radius-medium`, 6px). This replaces, for these two, the line of [0207](0207-fills-edges-and-words-on-a-fill.md) that leaves a new corner size to the site: a square brand needs them to round one thing.
 - **A scrim's strength.** `scrimstrength: soft | strong` on a stack. The words are held over a white and a black picture at each strength a page asks for.
 - **A window's backdrop.** `backdrop: faint | deep`.
 - **A window's corner.** An overlay has a `corner` slot: fixed to the top corner of the screen at the reading end, inside the dialog for the keyboard, on the scrim.
@@ -33,4 +33,4 @@ A scale takes a step a site adds ([0127](0127-scale-steps-apis-and-maps-register
 
 ## Refused
 
-A scrim under the strength its words need. A field line under 3 to 1. A link alone with no underline and no other mark ([0024](0024-per-use-looks-are-named-steps.md), [0065](0065-a-link-in-a-navigation-may-drop-its-underline.md)). A typed size or colour on a use.
+A scrim under the strength its words need. A field line under 3 to 1. A link with no underline and no other mark among words on one line ([0272](0272-a-link-that-stands-alone-may-have-no-underline.md)). A typed size or colour on a use.

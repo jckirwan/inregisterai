@@ -13,7 +13,7 @@ People needed more of pictures and marks: a code in a brand's colour with a pict
 2. A code's colours are mixed toward the ink and the paper, so any tone stays dark on light enough to be read.
 3. A picture in the middle of a code is a recipe over two atoms. It asks for the highest error level.
 4. A picture turned on its side keeps its room, when it has a ratio.
-5. Cutting a heading to a number of lines stays refused ([0024](0024-cutting-text-short.md)).
+5. Cutting a heading to a number of lines stays refused ([0024](0024-per-use-looks-are-named-steps.md)).
 
 ## Consequences
 

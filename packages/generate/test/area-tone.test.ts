@@ -5,7 +5,7 @@ import { brandStylesheet } from '../src/web.ts';
 
 const definition = loadDefinition(join(import.meta.dir, '..', '..', '..', 'definition'));
 /** A tone on a text button inside an area, in the area's colour. */
-const RULE = ':where(.ir\\:ir-area) :is(.ir-frame-button,.ir\\:ir-frame-button):where(.ir-emphasis-text).ir-tone-accent';
+const RULE = ':where(.ir\\:ir-area) :is(.ir-frame-button,.ir\\:ir-frame-button):where(.ir-emphasis-text:not(.ir-own-look)).ir-tone-accent';
 
 describe('a toned button with a see-through fill takes the colour of the area it stands in', () => {
   test('a brand that leaves the fill see-through gets the rule, and a filling brand beside it keeps its tone', () => {

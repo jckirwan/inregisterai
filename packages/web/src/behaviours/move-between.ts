@@ -85,7 +85,8 @@ export const behaviour: Behaviour = {
       dragged = undefined;
       if (key === undefined) return;
       const item = context.items().find(one => one.key === key);
-      const over = under(event);
+      // Where the page said it would land. A place to drop that shows itself may have moved the lists under a still pointer.
+      const over = held ?? under(event);
       carry(undefined);
       if (item !== undefined) send(item, over);
     };

@@ -225,7 +225,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0237](0237-a-typed-colour-is-a-field-with-a-behaviour.md) | Proposed: a typed colour is a field with a behaviour, and a colour area sends what it picks with a form | Components: atoms, behaviours |
 | [0238](0238-one-box-may-stand-for-the-boxes-of-a-part.md) | Proposed: one box may stand for the boxes of a part of the page | Components: behaviours |
 | [0240](0240-a-window-that-leaves-the-page-usable-is-left-by-a-press-and-more.md) | Proposed: a window that leaves the page usable is left by a press outside, a link may open a preview, and a bare bar asks what is really held | Components |
-| [0243](0243-keys-focus-and-a-bar-that-holds-once-passed.md) | Proposed: keys alone inside a part, a toolbar's first stop, a radio let go, a turn held with a peek, focus that only comes in, and a bar held once passed | Components: atoms, behaviours |
+| [0243](0243-keys-focus-and-a-bar-that-holds-once-passed.md) | Proposed: keys alone inside a part, a toolbar's first stop, a turn held with a peek, focus that only comes in, and a bar held once passed | Components: atoms, behaviours |
 | [0246](0246-items-of-a-schedule-and-a-window-beside-its-opener.md) | Proposed: a schedule's grid holds day numbers and branches, and a window may stand beside what opened it | Components: atoms |
 | [0247](0247-fair-cases-the-check-no-longer-refuses.md) | Proposed: a setting may read JSON text, and a sheet may fill the width and fit its height | Components; the door |
 | [0249](0249-calendars-take-weeks-unpick-ready-picks-and-days-that-hold-blocks.md) | Proposed: a calendar picks weeks, lets a pick go, takes ready picks, says a wrong pick and holds blocks in its days | Components |
