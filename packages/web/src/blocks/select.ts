@@ -13,6 +13,7 @@ const CHOICES = ':scope > ir-option, :scope > ir-option-group > ir-option';
  * With `value: ""` and no placeholder nothing is chosen and no words show; its `field-label` still names it.
  * `placeholder` is drawn as a first choice with no value that cannot be picked, so the select shows it until a person picks.
  * `maxwidth`, a step of the brand's maxwidth scale, stops the select short of its row (issue 228).
+ * `paddingblock` is the room above and below its words, so a select can be as low as the brand's field height.
  * With `labelplace: inside` and a `label`, it draws its own label in its box, as a text field does: resting while the
  * placeholder is picked, and lifted onto the border once there is a choice.
  * With `labelplace: raised` it stays lifted, whatever is picked.
@@ -23,7 +24,7 @@ const CHOICES = ':scope > ir-option, :scope > ir-option-group > ir-option';
  * It draws the browser's own `<select>`, with a real `<option>` for each `option` block it was given.
  */
 export class IrSelect extends IrField<HTMLSelectElement> {
-  static readonly observedAttributes = ['field', 'name', 'value', 'required', 'density', 'disabled', 'reason', 'tap', 'maxwidth', 'placeholder', 'label', 'labelplace', 'look', 'fullwidth', 'size', 'arrowicon', 'multiple', 'chosen', 'rows', 'iconsize', 'icontone', 'controlsize', 'description', 'endlook', 'labeltone'] as const;
+  static readonly observedAttributes = ['field', 'name', 'value', 'required', 'density', 'disabled', 'reason', 'tap', 'maxwidth', 'placeholder', 'label', 'labelplace', 'look', 'fullwidth', 'size', 'arrowicon', 'multiple', 'chosen', 'rows', 'iconsize', 'icontone', 'controlsize', 'description', 'endlook', 'labeltone', 'paddingblock'] as const;
 
   declare field: string;
   declare name: string;
@@ -125,7 +126,10 @@ export class IrSelect extends IrField<HTMLSelectElement> {
     // A standing list is the browser's own, with no arrow and no room for one.
     if (several) select.className = `${size === '' ? FIELD_CLASSES : FIELD_CLASSES.replace('ir:text-ir-size-body', size)} ir:cursor-pointer`;
     // At a controlsize step the step's height is the field's, so the room above and below the words is not added to it (0206).
-    if (this.scaleStep('controlsize', '') !== '') select.classList.remove('ir:py-ir-2');
+    // A step of room above and below the words takes the place of the field's own, as on a text field.
+    const room = this.scaleStep('paddingblock', '');
+    if (room !== '' || this.scaleStep('controlsize', '') !== '') select.classList.remove('ir:py-ir-2');
+    if (room !== '') select.classList.add(`ir-paddingblock-${room}`);
     // The arrow at the end is drawn here, so every brand shows the same one. A press on it goes through to the select.
     const arrow = this.getAttribute('arrowicon') || 'down';
     const big = this.scaleStep('iconsize', '');

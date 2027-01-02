@@ -120,6 +120,14 @@ describe('a field and what stands at its ends', () => {
     }
   });
 
+  test('a select with less room above and below its words is as tall as the brand says a field is', async () => {
+    await open(`document.documentElement.style.cssText = '--field-height:32px;--control-height:32px;--text-body:14px;--leading-normal:1.43';
+      show(...['select', 'text-field'].flatMap(tag => [{}, { paddingblock: '0' }].map(room => block(tag, { label: 'A', field: tag + room.paddingblock, name: tag, ...room }, tag === 'select' ? [block('option', { value: 'a', label: 'A' })] : []))));`);
+    const [plain, less, ...typed] = await read<number[]>(`[...document.querySelectorAll('select, input')].map(one => one.getBoundingClientRect().height)`);
+    expect(plain).toBeGreaterThan(32);
+    expect([less, typed[1]]).toEqual([32, 32]);
+  });
+
   test('a select shows a choice added or taken away after it was drawn', async () => {
     await open(`const a = block('option', { value: 'a', label: 'A' }); const select = block('select', { field: 's', name: 's' }, [a]); show(select); window.select = select;`);
     const choices = `[...document.querySelectorAll('select option')].map(one => one.value)`;
