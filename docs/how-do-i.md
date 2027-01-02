@@ -53,6 +53,14 @@ Look here when you want something and do not see a block with that name. Each ro
 | The page stepping back behind a sheet | `overlay` with `giveway` and `drawback` |
 | A window in a corner that does not block the page | `overlay` with `modal: false` and `place` |
 | A side bar that becomes a sheet on a phone | `sidebar` recipe |
+| A button at the edge of a side bar that folds it | in a `row`, the side, then a `button` with `iconframe: square`, `emphasis: quiet` and the `disclose` behaviour on the side's `handle`. The button keeps its own height; it is not a strip down the whole edge |
+| Names and values with lines between | `term-list`, which draws them |
+| Two months in a popover | `popover` with `panelwidth: wide`, or the `date-range` recipe with `months: "2"` and `panelwidth: wide` |
+| A drop area with a large symbol | `file-field` with `drawn: area`, `icon` and `iconsize` |
+| A spinner in a chart's colour | `busy` with `fill` |
+| A sideways scroll that shows there is more | `scroll-box` with `fade` |
+| To know when a masonry moves its blocks | its `arrange` event |
+| A mark outlined in a category's colour | `badge` or `button` with `tone` and `outline: tone` |
 | A table of contents | `page-contents` recipe |
 
 ## Charts and words
