@@ -120,6 +120,30 @@
     "most": "16px",
     "step": "0.5px"
   },
+  "--text-tiny": {
+    "purpose": "The size of the tiny step of the size scale, under small, such as 12px for captions and small labels. It may not be under 12px (record 0030) unless the site allows small words (0082), and may not be larger than small text. Left out, tiny is as small.",
+    "default": "var(--text-small)"
+  },
+  "--tiny-tracking": {
+    "purpose": "The space added between the letters of words at the tiny step, such as 0.01em. The default, initial, leaves them spaced as small words are.",
+    "default": "initial",
+    "kind": "tracking",
+    "least": "-0.1em",
+    "most": "0.5em",
+    "values": [
+      "inherit"
+    ]
+  },
+  "--tiny-leading": {
+    "purpose": "How far apart the lines of words at the tiny step are, as a plain number such as 1.33. A leading step on one block wins. The default, initial, leaves them as the lines of small words are.",
+    "default": "initial",
+    "kind": "number",
+    "least": "0.8",
+    "most": "3",
+    "values": [
+      "inherit"
+    ]
+  },
   "--text-small": {
     "purpose": "The size of the small step of the size scale: fine print, captions, hints and badges. It may not be under 12px (record 0030) unless the site allows small words (0082). It may not be larger than body text.",
     "default": "13px"
@@ -400,6 +424,22 @@
       "tap",
       "words"
     ]
+  },
+  "--colour-knob": {
+    "purpose": "How big the knob of a colour square or strip is. A press on the square or the strip moves it, so the knob may be small.",
+    "default": "var(--tap-min)",
+    "kind": "length",
+    "least": "0px",
+    "most": "160px",
+    "step": "2px"
+  },
+  "--colour-strip-height": {
+    "purpose": "How thick a colour strip is. It is never under 24px, since a press lands on it.",
+    "default": "var(--tap-min)",
+    "kind": "length",
+    "least": "0px",
+    "most": "160px",
+    "step": "2px"
   },
   "--field-height": {
     "purpose": "The least height of a field with no density step: a text field, a select, a number, date, time, file or colour field. It is apart from the button height, so a brand can draw 56px fields beside 36px buttons. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029). A use given a tap step takes that step's size instead. The default is the tap size.",
@@ -2076,6 +2116,14 @@
   "--disclosure-summary-height": {
     "purpose": "The least height of the summary of a disclosure, the part that is pressed to open it. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029). The default is the brand's tap size.",
     "default": "var(--tap-min)",
+    "kind": "length",
+    "least": "0px",
+    "most": "160px",
+    "step": "2px"
+  },
+  "--disclosure-summary-height-open": {
+    "purpose": "The least height of the summary of a disclosure while it is open, such as a taller one. It may not be under 24px, as --disclosure-summary-height may not. The default, initial, leaves it unset, so an open summary is as tall as a closed one.",
+    "default": "initial",
     "kind": "length",
     "least": "0px",
     "most": "160px",

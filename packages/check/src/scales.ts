@@ -337,6 +337,8 @@ export const LEAST_SETTINGS: Readonly<Record<string, { readonly pixels: number; 
   '--tip-size': { pixels: 12, why: 'the smallest any text may be (record 0030)' },
   '--row-height': { pixels: 24, why: 'the smallest a target may be (WCAG 2.2 AA 2.5.8, record 0029)' },
   '--disclosure-summary-height': { pixels: 24, why: 'the smallest a target may be (WCAG 2.2 AA 2.5.8, record 0029)' },
+  '--disclosure-summary-height-open': { pixels: 24, why: 'the smallest a target may be (WCAG 2.2 AA 2.5.8, record 0029)' },
+  '--text-tiny': { pixels: 12, why: 'the smallest any text may be (record 0030)' },
   '--text-tag': { pixels: 12, why: 'the smallest any text may be (record 0030)' },
   '--button-size-compact': { pixels: 12, why: 'the smallest any text may be (record 0030)' },
   // Each of these is followed by, or follows, another setting unless a brand sets it, so each is held on its own.
@@ -384,6 +386,9 @@ function splitArgs(inside: string): string[] {
   return args;
 }
 
+/** Floored settings that may be `initial`: each stands in for another floored setting until a brand writes it. */
+const UNSET: ReadonlySet<string> = new Set(['--disclosure-summary-height-open']);
+
 /** IR512: a brand setting under the least size the product allows, or written so the check cannot prove it is not. */
 function checkLeastSettings(id: string, tokens: Readonly<Record<string, string>>, definition: Definition, allowed: number | undefined, out: Problem[]): void {
   // The words of a controlsize step a site adds are held like the product's own (record 0206).
@@ -394,7 +399,8 @@ function checkLeastSettings(id: string, tokens: Readonly<Record<string, string>>
     const lowered = floor.pixels === LEAST_WORDS && allowed !== undefined;
     const least = lowered ? { pixels: allowed, why: 'the smallest size "smallWords" in inregister.json allows' } : floor;
     const value = resolveToken(setting, tokens, definition.sharedTokens);
-    if (value === undefined) continue;
+    // A setting that is left unset says nothing of its own: what stands for it is held by itself.
+    if (value === undefined || (UNSET.has(setting) && value.trim() === 'initial')) continue;
     // A size of words may be written as one that multiplies another, as a step is.
     const size = leastPixels(value) ?? (floor.pixels === LEAST_WORDS && setting !== '--text-small' ? rampPixels(value) : undefined);
     const at = `brands/${id}.css: ${setting}`;

@@ -2,6 +2,7 @@ import { CHANNELS, FORMATS, held, MOST, moved, readColour, writeColour, type Cha
 import { IrBlock, reflect } from './base.ts';
 import { place } from './dial.ts';
 import { wireControl } from './field.ts';
+import { holdWidth } from './inline.ts';
 import { sentAs } from './sent.ts';
 
 const SHAPES = ['square', 'ring', 'strip', 'chip'] as const;
@@ -15,14 +16,14 @@ function keyed(key: string, at: number, most: number, small: number, big: number
 
 /**
  * `ir-colour-area`: one way of picking part of a colour (0214): a square of shades, a ring of hues, a strip for one channel, or
- * a chip that only shows the colour. Props: `field`, `value`, `format`, `shape`, `channel`, `disabled`, `reason`, `readonly`.
- * Event: `change` with `{ value }`, the whole colour.
+ * a chip that only shows the colour. Props: `field`, `value`, `format`, `shape`, `channel`, `disabled`, `reason`, `readonly`, `boxwidth`, `ratio`,
+ * `valueplace`. Event: `change` with `{ value }`, the whole colour.
  *
  * It keeps one control, a slider of the ARIA Authoring Practices: the arrows move it, one press sets it, so nothing needs a drag.
  * Typed words, ready colours and the screen's own picker are other blocks, joined to it by a composition that holds the value.
  */
 export class IrColourArea extends IrBlock {
-  static readonly observedAttributes = ['field', 'value', 'format', 'shape', 'channel', 'disabled', 'reason', 'readonly', 'controlsize', 'round', 'name', 'xname', 'yname', 'showvalue', 'upright', 'label', 'saturationlabel', 'brightnesslabel', 'badwords', 'stops'] as const;
+  static readonly observedAttributes = ['field', 'value', 'format', 'shape', 'channel', 'disabled', 'reason', 'readonly', 'controlsize', 'round', 'name', 'xname', 'yname', 'showvalue', 'upright', 'label', 'saturationlabel', 'brightnesslabel', 'badwords', 'stops', 'boxwidth', 'ratio', 'valueplace'] as const;
 
   declare stops: unknown;
   declare field: string;
@@ -293,7 +294,10 @@ export class IrColourArea extends IrBlock {
   }
 
   protected override update(): void {
-    this.paint('ir:block ir:min-w-0');
+    // The number may stand at the side of the strip or the ring, which then takes what room is left.
+    const beside = this.flag('showvalue') && this.getAttribute('valueplace') === 'beside';
+    this.paint(`${beside ? 'ir:flex ir:flex-wrap ir:items-center ir:gap-x-ir-3 ir:[&>:first-child]:flex-1' : 'ir:block'} ir:min-w-0`);
+    holdWidth(this, this.space(['boxwidth']));
     const value = this.getAttribute('value');
     if (value !== this.#applied) {
       this.#applied = value;
@@ -306,6 +310,9 @@ export class IrColourArea extends IrBlock {
       this.#build();
     }
     this.#draw();
+    // The shape of the square, a step of the ratio scale in place of its own.
+    const ratio = this.#shape() === 'square' ? this.scaleStep('ratio', '') : '';
+    if (this.#shape() === 'square' && this.#root !== undefined) this.#root.className = ratio === '' ? '' : `ir-ratio-${ratio}`;
     const control = this.#control;
     if (control === undefined) return;
     control.setAttribute('aria-readonly', String(this.flag('readonly')));

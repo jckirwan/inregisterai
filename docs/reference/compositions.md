@@ -514,7 +514,7 @@ The way back up from this page to the front of the site: a navigation holding a 
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 
 **Words**
@@ -931,7 +931,7 @@ A field you type in, with a list of choices that narrows as you type. The person
 | `openonfocus` | boolean |  | no | The list opens when the field takes focus. Leave it out unless the list is what a person comes to the field for. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `paddingblock` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
 | `iconsize` | any | `tiny`, `small`, `small-5`, `small-75`, `regular`, `regular-5`, `large`, `huge` | no |  |
 | `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `disabled` | boolean |  | no | The field cannot be used, and says why in its reason. |
@@ -1310,11 +1310,11 @@ A window over the page that must be dealt with before going on. It has a title, 
 |---|---|---|---|---|
 | `width` | any | `small`, `regular`, `large`, `half`, `full` | no |  |
 | `place` | any | `center`, `top`, `beside` | no | Where it stands: the middle of the screen, near its top, or beside what opened it, as the overlay's place. The default is center. |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `height` | any | `fit`, `half`, `tall`, `full` | no |  |
 | `backdropblur` | any | `none`, `soft`, `strong` | no |  |
 | `backdrop` | any | `dim`, `solid`, `none`, `scrim`, `faint`, `deep` | no | What covers the page behind it, as the overlay's backdrop. None leaves the page as it is seen. The default is dim. |
-| `titlesize` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
+| `titlesize` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
 | `titleleading` | any | `tight`, `snug`, `normal`, `loose`, or one per screen such as `"5 lg:6"` | no |  |
 | `titleweight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 | `titleface` | any | `body`, `heading`, `code`, `display` | no |  |
@@ -1385,7 +1385,7 @@ A panel that slides in from one edge of the screen and must be dealt with before
 | `motion` | any | `slide`, `spring`, `fade`, `none` | no | How it comes and goes. Slide moves it in from its edge. Spring does the same at the brand's spring pace, going a little past and settling back. Fade lets it appear where it stands. None shows and hides it at once. The times and paces are the brand's motion settings, and nothing moves for a person who asked for less motion. The default is slide. |
 | `surface` | any | `page`, `raised`, `overlay`, `inverse` | no |  |
 | `backdropblur` | any | `none`, `soft`, `strong` | no |  |
-| `titlesize` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
+| `titlesize` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
 | `titleleading` | any | `tight`, `snug`, `normal`, `loose`, or one per screen such as `"5 lg:6"` | no |  |
 | `titleweight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 | `titleface` | any | `body`, `heading`, `code`, `display` | no |  |
@@ -1867,7 +1867,7 @@ Pick one option, or with multiple several, from a short fixed list, drawn by the
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `outline` | any | `none`, `faint`, `strong`, `tone` | no |  |
 | `shadow` | any | `none`, `low`, `raised`, `floating`, `top` | no |  |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `case` | any | `none`, `upper`, `lower`, `title` | no | How the letters on the button are drawn. Without it the button takes the brand's button case. The words stay as written for a screen reader. |
 | `value` | string |  | no | The value of the option chosen. A person's pick is kept until the page gives a new value. |
 | `multiple` | boolean |  | no | Any number of options may be chosen. A press ticks or unticks one and the list stays open. |
@@ -2141,7 +2141,7 @@ The time left to a moment, or the time gone since one, written as a clock does a
 |---|---|---|---|---|
 | `until` | string |  | no | The moment to count down to, such as 2026-12-31T23:59:00Z. |
 | `since` | string |  | no | The moment to count up from. |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
@@ -2326,7 +2326,7 @@ Links to the other pages of a long list, with the page being shown marked. Its i
 | `chosentone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `itempadding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 
 **Words**
@@ -2363,7 +2363,7 @@ Pages turned by buttons, for a list that changes in place with no address of its
 | `pageframe` | boolean |  | no | Gives every page an edge in the line colour, as a row of outlined pages. |
 | `chosentone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `tap` | any | `compact`, `roomy` | no |  |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 
 **Words**
@@ -2402,7 +2402,7 @@ Every page number written out, with previous and next, for a list with few enoug
 | `arrows` | any | `words`, `icon-only`, `icon-only-narrow` | no | What previous and next show. With icon-only only their symbols are seen, and with icon-only-narrow only below the small screen size; their words are still required and a screen reader still reads them. Words is the default. |
 | `settled` | boolean |  | no | False while count may still answer an older question, as while the next page of a list loads. Left out, true. A current past the count raises past only while it is true. |
 | `tap` | any | `compact`, `roomy` | no |  |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 
 **Words**
@@ -2438,7 +2438,7 @@ Every page number written out, with previous and next, for a list with few enoug
 | `arrows` | any | `words`, `icon-only`, `icon-only-narrow` | no | What previous and next show. With icon-only only their symbols are seen, and with icon-only-narrow only below the small screen size; their words are still required and a screen reader still reads them. Words is the default. |
 | `settled` | boolean |  | no | False while count may still answer an older question, as while the next page of a list loads. Left out, true. A current past the count raises past only while it is true. |
 | `tap` | any | `compact`, `roomy` | no |  |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 
 **Words**
@@ -2483,7 +2483,7 @@ Page links made from a number of pages and the page being shown, with previous a
 | `pageframe` | boolean |  | no | Gives every page an edge in the line colour, as a row of outlined pages. |
 | `chosentone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `tap` | any | `compact`, `roomy` | no |  |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 
 **Words**
@@ -2836,7 +2836,7 @@ A tag a person can take away, such as a filter that is on. It is the tag atom wi
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `wash` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim`, `solid`, `info`, `pale`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8`, `faint`, `success-solid`, `warning-solid`, `danger-solid`, `info-solid`, `secondary-solid` | no |  |
 | `outline` | any | `none`, `faint`, `strong`, `tone` | no |  |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 
 **Words**
 
@@ -3570,7 +3570,7 @@ A row of tabs that chooses one panel to show out of several. Give it its tabs, e
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
 | `case` | any | `none`, `upper`, `lower`, `title` | no | How the letters on the tabs are drawn. Without it the tabs take the brand's button case. The words stay as written for a screen reader. |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `gap` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `tabpadding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `overflow` | any | `wrap`, `scroll` | no | What the row does when the tabs do not fit on one line, as on a phone. Wrap puts them on a second line. Scroll keeps them on one line that scrolls sideways; the chosen tab is always brought into view, and the keys still move between them. The default is wrap. |
