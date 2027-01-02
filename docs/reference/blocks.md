@@ -254,6 +254,7 @@ A short label that marks a status or a role.
 | `wash` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim`, `solid`, `info`, `pale`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8`, `faint`, `success-solid`, `warning-solid`, `danger-solid`, `info-solid`, `secondary-solid` | no |  |
 | `outline` | any | `none`, `faint`, `strong`, `tone` | no |  |
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `iconplace` | any | `start`, `end` | no | Which side of the letters the symbol is drawn on. Start is the default. |
 | `icon` | string (icon) |  | no | A symbol drawn before the words, at the brand's badge icon size, by name from the brand's icon set. It is hidden from a screen reader. |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
 | `ring` | any | `none`, `thin`, `thick` | no |  |
@@ -262,6 +263,7 @@ A short label that marks a status or a role.
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `iconplace` needs `icon`. It places the symbol, so there must be one.
 - `washedge` needs `wash`. The edge matches the wash, so it does nothing without one.
 - `tone` cannot go with `wash`. A tone colours the words and a wash brings its own words colour, so only one of them can.
 - `tone` cannot go with `fill`. A fill brings its own words colour, so only one of them can.
@@ -465,7 +467,7 @@ Starts an action when pressed. A search button with a key hint is a card with ma
 | `controlsize` | any | `small`, `large` | no |  |
 | `controls` | string |  | no | The part this button works on, as @handle.name, such as the field a show-password button reveals. A screen reader can tell which it is. Not needed beside disclose, which says it. |
 | `expands` | boolean |  | no | Marks a button that opens a box beside it, such as the panel of a popover. It is only as wide as its words, with a small arrow after them that turns over while the box is open. With maxwidth it is that wide, such as a search button of a set width in a bar, and the brand sets the width of each step. |
-| `arrow` | any | `show`, `none` | no | Whether a button that opens a box beside it draws the small arrow after its words. Show is the default. With none the button is as wide as its words only, and a screen reader still hears that it opens something and whether it is open. |
+| `arrow` | any | `show`, `none`, `still` | no | Whether a button that opens a box beside it draws the small arrow after its words. Show is the default. It turns over while the box is open; with still it does not, such as an arrow that points to the side a submenu opens. With none the button is as wide as its words only, and a screen reader still hears that it opens something and whether it is open. |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
 | `boxwidth` | any | `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl`, `full` | no |  |
 | `shadow` | any | `none`, `low`, `raised`, `floating`, `top` | no |  |
@@ -482,6 +484,7 @@ Starts an action when pressed. A search button with a key hint is a card with ma
 | `currentmark` | any | `bar`, `line`, `fill`, `solid` | no | How the current one (aria-current) is marked: bar, a bar down its start edge; line, a line under it; fill, a fill and heavier words; solid, the action colour filled behind the words. Each takes the colours of a navigation's current item. |
 | `fullwidth` | boolean |  | no | Makes the button as wide as its place, such as a row of a list whose fill runs right across. |
 | `motion` | any | `none`, `swap`, `burger` | no | With burger, the icon is drawn as three lines that turn into a cross while the button says what it opens is open, or that it is pressed, such as the button of a menu. With swap, the icon turns in when it changes, such as menu lines that become a cross. Still for a person who asked for less motion. |
+| `showlabel` | boolean |  | no | With a picture, such as a swatch, the label is drawn beside it in one button. |
 | `ownlook` | boolean |  | no | Keeps the brand's own button colours on a washed, dark or picture ground, such as a black button on a red card, where the button would otherwise take the ground's words and fill. It draws no ring of the ground's words round itself. The check refuses it where its words cannot be read there (IR528). |
 | `variant` | any | `mui.text`, `mui.outlined`, `mui.contained` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
@@ -588,7 +591,7 @@ A framed surface that holds other blocks, named as a group when it has a label. 
 | `emphasis` | any | `normal`, `picked`, `plain`, `dashed`, `overlay`, `menu`, `tip`, `bare`, `raised` | no | How the card is framed. Normal is the brand's card. Picked marks the one chosen. Plain and dashed sit on the page's surface. Overlay is the overlay's edge and surface, as wide as the brand's --popover-width and no wider than its --overlay-width-max, for a panel that opens over the page. Menu is the same edge and surface for a menu's list: as wide as its longest row, never under the brand's --menu-width-min. Tip is a tooltip's note: the brand's --tip-surface, with --tip-text as the colour of the words inside, little room round them, and no edge. A tip wraps at the brand's --tip-width-max. Bare has no frame, surface or room of its own, for a card that only names what it holds, such as rows that are loading. Raised is the raised surface with no edge, shadow or corners, such as a bar across the top of a page. With padding 0 a card clips what it holds to its corners, except a bare one with no shadow and no react. The default is normal. |
 | `picked` | boolean |  | no | Marks the card as the one the person chose. |
 | `react` | any | `none`, `lift`, `ring` | no | How the card answers a pointer and the keyboard. With lift, hovered or with focus inside it, its edge and shadow change and it rises, and pressed it settles, all from the brand's card hover settings. It does not move for a person who asked for less motion. Use it on a card that holds a link set to cover, so the whole card is one press target. With ring, the focus ring is drawn round the card while something in it has focus. The default is none. |
-| `tone` | any | `none`, `info`, `success`, `warning`, `danger` | no | Makes the card a message in the page: a thin edge, and a wider one down its start side in the tone's colour, a brand setting, in place of its emphasis. Put something in it that says the tone too, such as an icon with the same tone and the tone in words, so it never rests on colour alone. The default is none. |
+| `tone` | any | `none`, `info`, `success`, `warning`, `danger`, `action` | no | Makes the card a message in the page: a thin edge, and a wider one down its start side in the tone's colour, a brand setting, in place of its emphasis. Put something in it that says the tone too, such as an icon with the same tone and the tone in words, so it never rests on colour alone. With action the edge is in the action colour, for a quote or a card set apart rather than a message. The default is none. |
 | `labelledby` | string |  | no | A part inside the card that names it, as @handle.name, such as its headline. The card is then a named group, which a screen reader finds as one thing. |
 | `kind` | any | `article`, `status`, `alert`, `log` | no | What a screen reader takes the card as, named as a card is, by label or labelledby. Article: one record in a list a person can step through. Status: a named area that says how something stands, such as one holding placeholder rows, with a label such as "Loading books"; it needs a name. Alert: a message said at once as it arrives, for what cannot wait. Log: a named run of entries with new ones added at the end, such as the messages of a chat, said as they arrive; it needs a name. Left out, a named card is a group. |
 | `gap` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |

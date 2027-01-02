@@ -36,8 +36,8 @@
       "description": "How the card answers a pointer and the keyboard. With lift, hovered or with focus inside it, its edge and shadow change and it rises, and pressed it settles, all from the brand's card hover settings. It does not move for a person who asked for less motion. Use it on a card that holds a link set to cover, so the whole card is one press target. With ring, the focus ring is drawn round the card while something in it has focus. The default is none."
     },
     "tone?": {
-      "enum": ["none", "info", "success", "warning", "danger"],
-      "description": "Makes the card a message in the page: a thin edge, and a wider one down its start side in the tone's colour, a brand setting, in place of its emphasis. Put something in it that says the tone too, such as an icon with the same tone and the tone in words, so it never rests on colour alone. The default is none."
+      "enum": ["none", "info", "success", "warning", "danger", "action"],
+      "description": "Makes the card a message in the page: a thin edge, and a wider one down its start side in the tone's colour, a brand setting, in place of its emphasis. Put something in it that says the tone too, such as an icon with the same tone and the tone in words, so it never rests on colour alone. With action the edge is in the action colour, for a quote or a card set apart rather than a message. The default is none."
     },
     "labelledby?": {
       "type": "string",

@@ -283,6 +283,9 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0328](0328-an-avatar-may-follow-its-size-step.md) | Proposed: with `--avatar-fit`, an avatar with a `size` step is that many times its letters wide | UI config and brand: brand settings |
 | [0329](0329-a-drag-may-size-its-parts-on-release.md) | Proposed: with `onrelease`, `resize-parts` moves only its button while dragged | Components: behaviours |
 | [0330](0330-a-rule-that-names-one-of-the-products-own-elements-needs-no-mark.md) | Proposed: a rule of the stylesheet that names one of the product's own elements says no mark and is written once | Components: atoms (the shared stylesheet) |
+| [0331](0331-a-card-may-edge-in-the-action-colour.md) | Proposed: a card's `tone` takes `action` | Components: atoms |
+| [0332](0332-a-button-may-show-words-beside-its-picture.md) | Proposed: `showlabel` draws a button's words beside its picture, and `arrow: still` holds its arrow | Components: atoms |
+| [0333](0333-a-badge-may-draw-its-symbol-last.md) | Proposed: a badge takes `iconplace` | Components: atoms |
 
 ## Status
 
