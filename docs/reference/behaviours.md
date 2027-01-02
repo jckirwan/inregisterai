@@ -95,7 +95,7 @@ A behaviour draws nothing and does one thing (record 0053). A composition attach
 | [tell-pointed](#tell-pointed) | Raises point with the value of the choice under the pointer or in keyboard focus, such as one star of a rating, so the composition can show a note for it. Hover and focus are told alike. With neither, the value is empty. It sits on a part that holds the choices. |
 | [tick-all](#tick-all) | Makes a checkbox stand for every box in a part of the page, such as ticks placed by a grid or in several cards. It is ticked when all of them are, mixed when some are, and a press gives every one its answer. Each raises its own change, as if the person had pressed it. A box that is off or read only is left as it is. |
 | [tick-range](#tick-range) | Shift with a press on a box, or with Space on it, gives every box between it and the last one pressed the same answer, in the rows of a table or a list. Each box in between raises its own change, as if the person had pressed it, so the page keeps one way of knowing what is ticked. The box in a table's header that ticks every row is left out. Without Shift nothing changes. |
-| [tilt](#tilt) | The atom turns a little toward a mouse or pen over it and lies flat again as it leaves, with a soft light if asked. Decoration only. |
+| [tilt](#tilt) | The atom turns a little toward a mouse or pen over it and lies flat again as it leaves, with a soft light if asked. Decoration only. With device it turns as the phone is turned too. |
 | [time-left](#time-left) | Runs a clock down while active: for a number of seconds, or to a moment. Or it counts up from a moment. It raises tick each second with the seconds left and passed, warn once when few are left, and done when none are. It holds while "paused". It begins again from the top when "round" changes, which is how a person is given more time. A tab in the background, or a computer that slept, comes back to the time that is really left. |
 | [timed-dismiss](#timed-dismiss) | Asks to put the atom away after the brand's --notice-time, by raising dismiss with the reason time, while active. The clock stops while the pointer is over the atom, focus is inside it or the window is not the one in use, and goes on with the time that was left after, so a person reading it, or about to press something in it, is never cut off. It closes nothing itself: the page sets active back to false. The time is a time to read, not motion, so it is the same for a person who asked for less motion. It needs a way to put the atom away by hand beside it, such as a close button. stay gives it longer, by a named step, or until it is closed; of, when it changes, begins the time again. paused holds the clock. With counted it raises tick with the seconds left and in all, so a bar or a ring can run down. |
 | [toolbar-role](#toolbar-role) | Makes the atom a named toolbar. Every control in it, those in a row or a stack placed inside it too, is one stop for the Tab key: the arrows move between them, Home and End go to the ends, and the ends wrap round. A row or stack inside is a group, and each divider a separator a screen reader meets. A field that takes typing keeps its own arrows and its own stop, and a menu's list keeps its own keys. To name a group of controls, put them in an option-group with direction row and a label. Space presses a link in it, as it presses a button. |
@@ -2706,7 +2706,7 @@ Shift with a press on a box, or with Space on it, gives every box between it and
 
 ## tilt
 
-The atom turns a little toward a mouse or pen over it and lies flat again as it leaves, with a soft light if asked. Decoration only.
+The atom turns a little toward a mouse or pen over it and lies flat again as it leaves, with a soft light if asked. Decoration only. With device it turns as the phone is turned too.
 
 - **Other names:** `parallax-tilt`, `hover-tilt`
 - **Defined in:** `definition/behaviours/tilt.json`
@@ -2718,12 +2718,14 @@ The atom turns a little toward a mouse or pen over it and lies flat again as it 
 |---|---|---|---|
 | `amount` | `slight`, `regular` | no | How far it turns. Left out, regular. |
 | `glare` | boolean | no | A soft light follows the pointer. |
+| `device` | boolean | no | With true it turns as the phone or tablet is turned, from where it was first held. Decoration only: put nothing on it that a person must turn the device to see. Where a browser wants leave to read the motion, it is asked at a press on the atom. A person who asked for less motion sees it flat; bind this to a switch to let them turn it off on the page. |
 | `depth` | boolean | no | What the atom holds stands out from it, each part further than the one before, so they shift as it turns. No glare is drawn with it. |
 
 **WCAG 2.2**
 
 | Criterion | How | Needs beside it |
 |---|---|---|
+| 2.5.4 Motion Actuation | Turning the device only moves the decoration. Nothing is done or shown by it. |  |
 | 2.3.3 Animation from Interactions | It does not move for a person who asked for less motion, and nothing depends on it. |  |
 | 2.1.1 Keyboard | Nothing is shown, said or done by it, so a keyboard misses nothing. |  |
 

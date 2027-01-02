@@ -151,3 +151,38 @@ describe('a linear stepper', () => {
     await page.context().close();
   });
 });
+
+describe('tilt that follows the device', () => {
+  const card = (device: boolean) => ({
+    name: 't-tilt',
+    level: 'block',
+    kind: 'composition',
+    purpose: 'Test tilt.',
+    composition: [{ stack: { behaviours: [{ tilt: { device } }], children: [{ text: { text: 'Card' } }] } }],
+  });
+  const turned = (page: import('playwright').Page, beta: number, gamma: number): Promise<string> =>
+    page.evaluate(([beta, gamma]) => {
+      window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { beta, gamma }));
+      return document.querySelector<HTMLElement>('[data-ir-tilt]')!.style.transform;
+    }, [beta, gamma] as const);
+
+  test('leans from where it was first held, and not when less motion is asked or the device is not followed', async () => {
+    const moving = await h.open([{ 't-tilt': {} }], { cards: [card(true)], motion: true });
+    await moving.page.evaluate(() => Reflect.set(window, 'asked', 0));
+    await moving.page.evaluate(() => Reflect.set(DeviceOrientationEvent, 'requestPermission', () => Promise.resolve(String(Reflect.set(window, 'asked', (Reflect.get(window, 'asked') as number) + 1)))));
+    expect(await turned(moving.page, 40, 0)).toContain('rotateX(0deg) rotateY(0deg)');
+    expect(await turned(moving.page, 40, 15)).toContain('rotateY(6deg)');
+    expect(await turned(moving.page, 70, 15)).toContain('rotateX(-12deg)');
+    // Leave is asked at a press and not before.
+    expect(await moving.page.evaluate(() => Reflect.get(window, 'asked'))).toBe(0);
+    await moving.page.getByText('Card').click();
+    expect(await moving.page.evaluate(() => Reflect.get(window, 'asked'))).toBe(1);
+    await moving.page.context().close();
+    for (const [device, motion] of [[true, false], [false, true]] as const) {
+      const still = await h.open([{ 't-tilt': {} }], { cards: [card(device)], motion });
+      await turned(still.page, 40, 0);
+      expect(await turned(still.page, 60, 20)).toBe('');
+      await still.page.context().close();
+    }
+  });
+});
