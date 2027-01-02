@@ -137,6 +137,16 @@ function smallLeadingRules(definition: Definition): string {
 }
 
 /**
+ * The line height of a button's words (`--button-leading`), written only when a brand sets it. It weighs what the rule for small
+ * words does and comes after it, and falls back to it, so a brand that leaves this one unset keeps what it had.
+ */
+function buttonLeadingRules(definition: Definition): string {
+  if (!definition.manifest.brands.some(id => (setting(definition, id, '--button-leading')?.trim() ?? 'initial') !== 'initial')) return '';
+  const words = (size: string): string => `:where(ir-button,ir-toggle-button):where(${size})>button:where(.ir-type-button,.ir\\:ir-type-button),:where(ir-outside-link[look=button]):where(${size})>a`;
+  return `${words('[size]')}{line-height:var(--button-leading,inherit)}\n${words(':not([size])')}{line-height:var(--button-leading,var(--small-leading,inherit))}\n`;
+}
+
+/**
  * The letter spacing of small words (`--small-tracking`), written only when a brand sets it. It follows the class that makes
  * words small, whatever the atom, and weighs nothing, so a tracking step, a heading, a button and a tab keep their own. Code
  * keeps the spacing of its typeface. Each rule starts from one class or one element, so no other element is tried against it.
@@ -477,7 +487,7 @@ function brandPartsWith(definition: Definition, fontBase: string, measure: Measu
   if (pictures !== '') add('pictures', inBlocksLayer(pictures));
   // The button states read what the emphasis classes set, so their defaults come first and the classes win over them.
   const steps = scaleRules(definition);
-  if (steps !== '') add('steps', inBlocksLayer(`${buttonStateRules(definition.scales['tone'], someOnRequest(definition))}${areaToneRules(definition)}${openLookRules(definition)}${ownLookRules(definition)}${bareWordRules(definition)}${smallLeadingRules(definition)}${smallTrackingRules(definition)}${handedSteps(definition)}${steps}`));
+  if (steps !== '') add('steps', inBlocksLayer(`${buttonStateRules(definition.scales['tone'], someOnRequest(definition))}${areaToneRules(definition)}${openLookRules(definition)}${ownLookRules(definition)}${bareWordRules(definition)}${smallLeadingRules(definition)}${buttonLeadingRules(definition)}${smallTrackingRules(definition)}${handedSteps(definition)}${steps}`));
   add('canvas', canvasRules(definition));
   if (dark !== '') add('dark', dark);
   // After the dark sides, so a reader who asks for both gets both.
