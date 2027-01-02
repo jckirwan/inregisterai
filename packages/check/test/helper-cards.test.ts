@@ -16,8 +16,9 @@ describe('a shipped helper name carries the product\'s own card (0069, IR319)', 
 
   test('a card of its own for a shipped name is refused', () => {
     const found = redeclare('count', () => ({ purpose: 'The count, as words.', value: { type: 'array' }, returns: { type: 'string' }, cases: [{ value: ['a'], gives: '1' }] }));
-    expect(codes(found)).toEqual(['IR319']);
-    expect(found[0]?.where).toBe('helpers.json: count');
+    // The data-grid recipe raises a count as a number, so a card that gives words no longer fits there, twice.
+    expect(codes(found)).toEqual(['IR146', 'IR146', 'IR319']);
+    expect(found.find(problem => problem.code === 'IR319')?.where).toBe('helpers.json: count');
   });
 
   test('any one difference is refused: the shapes, keepsShape, the words or the cases', () => {
@@ -139,5 +140,20 @@ describe('grid-rows with part rows gives rows of the shape it was handed (#375)'
   test('the keys of a page are words', () => {
     expect(step('local.names', page('keys'))).toEqual([]);
     expect(step('local.rows', page('keys'))).toEqual(['IR309']);
+  });
+});
+
+describe('toggled and added take an item written out with bound fields (IR311)', () => {
+  const set = (via: string, args: Record<string, unknown>): string[] => step('local.rows', bind('local.rows', via, args));
+
+  test('a bound field of the right shape passes', () => {
+    expect(set('toggled', { item: { key: bind('local.anyField') } })).toEqual([]);
+    expect(set('added', { with: [{ key: bind('local.anyField') }] })).toEqual([]);
+  });
+
+  test('a field of another shape is refused, typed or bound', () => {
+    expect(set('toggled', { item: { key: 3 } })).toEqual(['IR311']);
+    expect(set('toggled', { item: { key: bind('local.whole') } })).toEqual(['IR311']);
+    expect(set('added', { with: [{ key: bind('local.whole') }] })).toEqual(['IR311']);
   });
 });

@@ -9,7 +9,7 @@ bun run release
 ```
 
 ```text
-Wrote InRegisterAi 0.25.0 to dist/release/ with 81 atoms.
+Wrote InRegisterAi 0.26.0 to dist/release/ with 81 atoms.
 ```
 
 The version and the number of blocks are whatever the source holds at the time. It runs `generate`, then builds. It refuses to build if the sample definition does not pass the check: `No release was made: the definition does not pass the check.` You can give another folder: `bun run release some/folder`. The version is set in `packages/web/src/release.ts`, and what each release changed is in the [changelog](../CHANGELOG.md).
@@ -20,6 +20,8 @@ What `dist/release/` holds:
 |---|---|
 | `web/core.js` | The web runtime with no blocks: the page drawer, shared state, actions, the contract layer, `followRegistry`. It has no definition of its own |
 | `web/blocks/<name>.js` | One file per block. Importing one registers that block (and any block it is made from) |
+| `web/behaviours/<name>.js` | One file per behaviour. `web/blocks.js` imports the ones your pages use. One a page names later, as from a live definition, is loaded then and starts a moment after the page is drawn. A press made on its atom before then is held and made again once it is there ([0225](decisions/0225-a-release-loads-a-behaviour-when-a-page-uses-it.md), [0281](decisions/0281-a-press-waits-for-a-behaviour-on-its-way.md)). `web/index.js`, for a site with no list, holds the behaviours a typical page uses and loads the others the same way ([0282](decisions/0282-index-holds-the-behaviours-a-typical-page-uses.md)) |
+| `web/helpers/<name>.js` | The helpers few pages use, in four files: `dates`, `groups`, `pages` and `words`. `web/blocks.js` imports the ones your pages use. One a page names later is loaded then, and the page shows its answer a moment after it is drawn ([0284](decisions/0284-the-first-load-holds-only-what-a-page-needs.md)). |
 | `web/index.js` | The runtime and every block together, for a site that does not use generate's list |
 | `web/server.js` | Draws a page to HTML under Node, with the same blocks and drawer |
 | `web/editor.js`, `web/draw-block-worker.js` | Draws a block to HTML in a browser, for an editor that saves it with a post ([guide](wordpress.md), [0170](decisions/0170-an-editor-draws-the-blocks-it-saves.md)). The same HTML as `web/server.js`. The second file is the worker the first one starts |
@@ -44,13 +46,13 @@ A site can keep the release in its own folder (say `vendor/inregister`) or insta
 The release's npm name is `@inregisterai/release`. Sites and the code `generate` writes import it as `@inregister/release`, so install it under that name, with an npm alias and an exact version:
 
 ```sh
-npm install --save-exact @inregister/release@npm:@inregisterai/release@0.25.0
+npm install --save-exact @inregister/release@npm:@inregisterai/release@0.26.0
 ```
 
 pnpm (`pnpm add --save-exact`), yarn (`yarn add --exact`) and bun (`bun add --exact`) take the same spec. It leaves this in `package.json`:
 
 ```json
-"@inregister/release": "npm:@inregisterai/release@0.25.0"
+"@inregister/release": "npm:@inregisterai/release@0.26.0"
 ```
 
 So every import, such as `@inregister/release/core`, and every check `generate` makes about the installed package works as it does for a release kept in the site's own folder. Then point the definition at it: `"library": "../my-site/node_modules/@inregister/release/library"`.
@@ -117,7 +119,7 @@ outside-link  (atom, coded)
 All 1 files are already in the shorthand.
 ```
 
-`generate` writes, among others, `web/brands.css` (every brand), `web/definition.json`, `web/blocks.js` (imports only the blocks your pages use) and `contract/client.ts`. Do not edit them. The full list is in [the definition format](definition-format.md#generated-files).
+`generate` writes, among others, `web/brands.css` (every brand), `web/definition.json`, `web/blocks.js` (imports only the blocks and behaviours your pages use) and `contract/client.ts`. Do not edit them. The full list is in [the definition format](definition-format.md#generated-files).
 
 They are not the site's code, so keep its linter off them, or a build that lints (`next build`) may fail on style rules. In a flat config (`eslint.config.js`) add `{ ignores: ["src/inregister/web/**", "src/inregister/contract/**"] },` to the list. In `.eslintrc.json` add `"ignorePatterns": ["src/inregister/web/", "src/inregister/contract/"]`.
 
@@ -204,6 +206,8 @@ Load the stylesheets, then the runtime, then define the blocks you loaded. A bra
 ```
 
 This was run against a release under Node with a DOM, and gave a real `<button>` inside `<ir-button>` with the words from `label`. Load only the blocks you use: that is what the per-block files are for.
+
+Behaviours have files of their own too. Where you draw a page without generate's `web/blocks.js`, import the ones it uses beside the blocks, such as `web/behaviours/disclose.js`, so they work the moment it is drawn. One you leave out is loaded when the page first names it.
 
 ### Beside a site's own styles
 
@@ -326,7 +330,7 @@ part.dispose();  // safe to call twice; the shared sheet stays while any other p
 
 A part that mounts after the first can leave out `css`: it gets the sheet already installed. So can a page that links `ir-atoms.css` in its head itself; mark that link with `data-ir-stylesheet` (and the brand stylesheet's with `data-ir-brands`) and the runtime reads it from there. Do one or the other: a sheet handed in beside a linked copy is two copies, and is refused like any other. `css` and `brands` may also be promises: the part waits for them, and a part disposed while it waits draws nothing. `mountPart` refuses a host that already holds a part; dispose that one first. `installBlocksStylesheet({ root, css, brands })` is the same install on its own, for a page that draws without `mountPart`; it returns its disposer.
 
-**A second copy is refused.** The sheet carries its release (`--ir-release: "0.25.0"`), and the brand stylesheet a fingerprint of the definition it came from (`--ir-brands`). When a block first meets the page, and on every install, the runtime looks at the page's sheets. A second copy of the blocks or brand stylesheet, a atoms stylesheet of another release than the runtime, or a second runtime of another release:
+**A second copy is refused.** The sheet carries its release (`--ir-release: "0.26.0"`), and the brand stylesheet a fingerprint of the definition it came from (`--ir-brands`). When a block first meets the page, and on every install, the runtime looks at the page's sheets. A second copy of the blocks or brand stylesheet, a atoms stylesheet of another release than the runtime, or a second runtime of another release:
 
 - in development and in CI (the bundler's `process.env.NODE_ENV` is anything but `production`), throws a plain message with the fix, so the build or the test run fails;
 - in production, only warns, once, in the console, naming both releases. It leaves the second copy alone, so a live part never goes blank: a copy from a newer release may hold classes the shared one lacks. Fix the warning; until then the copy loaded last may still change how blocks look.

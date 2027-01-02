@@ -2,7 +2,7 @@
   "name": "button",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Starts an action when pressed. A search button with a key hint is a card with maxwidth holding a row of an icon, this button with cover, and a key, the card in a row with grow first when it is in a bar. A grey second button, or one filled in any colour but the action colour, is emphasis secondary with the brand's --button-secondary-surface, whose edge must be seen at 3 to 1, or emphasis quiet with --button-quiet-surface, which has no edge. A bell with a number is icon with iconframe, badgecount and badgelabel: the count sits over the corner of the icon. With an image in its picture slot the picture is the whole button, named by its label.",
+  "purpose": "Starts an action when pressed. A search button with a key hint is a card with maxwidth holding a row of an icon, this button with cover, and a key, the card in a row with grow first when it is in a bar. A grey second button, or one filled in any colour but the action colour, is emphasis secondary with the brand's --button-secondary-surface, whose edge must be seen at 3 to 1, or emphasis quiet with --button-quiet-surface, which has no edge. A bell with a number is icon with iconframe, badgecount and badgelabel: the count sits over the corner of the icon. With an image or a colour-area chip or an avatar in its picture slot the picture is the whole button, named by its label, such as the last circle of a group of avatars that opens the rest.",
   "aliases": [
     "btn",
     "large-button",
@@ -22,6 +22,11 @@
   "targets": { "web": "../../packages/web/src/blocks/button.ts" },
   "control": "button",
   "props": {
+    "chips?": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Words drawn as chips inside the button, such as the choices picked from a list of several. The label is then read and not drawn, so give it the same words. With none, the label shows."
+    },
     "leastwidth?": "scale:extent",
     "waiting?": {
       "type": "boolean",
@@ -104,7 +109,7 @@
     },
     "reach?": {
       "enum": ["tap", "words"],
-      "description": "How tall a text button is. Tap keeps the tap height. Words makes it only as tall as its words, which may be under 24px: WCAG 2.2 allows that only when a 24px circle round it touches no other target (2.5.8), and the WCAG gate measures that on every page. Only for the text emphasis, with no density and no tap. Tap is the default."
+      "description": "How tall a text button is. Tap keeps the tap height. Words makes it only as tall as its words, and where its line is under 24px, unseen room above and below keeps other targets out of reach, as WCAG 2.2 asks (2.5.8). Only for the text emphasis, with no density and no tap. Tap is the default."
     },
     "disabled?": {
       "type": "boolean",
@@ -117,6 +122,10 @@
     "padded?": {
       "type": "boolean",
       "description": "Gives a text button the room round its words that the brand's buttons have, so a button drawn as a link lines up with the buttons beside it. Only for the text emphasis."
+    },
+    "inheritink?": {
+      "type": "boolean",
+      "description": "Gives a text button, or its icon alone, the colour of the words round it in place of the brand's own, such as on a filled bar or an area washed in a colour. It has no box; under a pointer its words are underlined, and an icon alone is edged. Only for the text emphasis."
     },
     "badgecount?": {
       "type": "number",
@@ -134,10 +143,15 @@
       "description": "Marks a button that opens a box beside it, such as the panel of a popover. It is only as wide as its words, with a small arrow after them that turns over while the box is open. With maxwidth it is that wide, such as a search button of a set width in a bar, and the brand sets the width of each step."
     },
     "arrow?": {
-      "enum": ["show", "none"],
-      "description": "Whether a button that opens a box beside it draws the small arrow after its words. Show is the default. With none the button is as wide as its words only, and a screen reader still hears that it opens something and whether it is open."
+      "enum": ["show", "none", "still"],
+      "description": "Whether a button that opens a box beside it draws the small arrow after its words. Show is the default. It turns over while the box is open; with still it does not, such as an arrow that points to the side a submenu opens. With none the button is as wide as its words only, and a screen reader still hears that it opens something and whether it is open."
     },
     "maxwidth?": "scale:maxwidth",
+    "boxwidth?": {
+      "type": "string",
+      "scale": "extent",
+      "description": "How wide it is, as a step of the extent scale."
+    },
     "shadow?": "scale:shadow",
     "nowrap?": {
       "type": "boolean",
@@ -172,8 +186,8 @@
       "description": "Says this button is the current or chosen one, to a screen reader too (aria-current), and marks it with currentmark, a bar unless told."
     },
     "currentmark?": {
-      "enum": ["bar", "line", "fill"],
-      "description": "How the current one (aria-current) is marked: bar, a bar down its start edge; line, a line under it; fill, a fill and heavier words. Each takes the colours of a navigation's current item."
+      "enum": ["bar", "line", "fill", "solid"],
+      "description": "How the current one (aria-current) is marked: bar, a bar down its start edge; line, a line under it; fill, a fill and heavier words; solid, the action colour filled behind the words. Each takes the colours of a navigation's current item."
     },
     "fullwidth?": {
       "type": "boolean",
@@ -182,9 +196,31 @@
     "motion?": {
       "enum": ["none", "swap", "burger"],
       "description": "With burger, the icon is drawn as three lines that turn into a cross while the button says what it opens is open, or that it is pressed, such as the button of a menu. With swap, the icon turns in when it changes, such as menu lines that become a cross. Still for a person who asked for less motion."
+    },
+    "showlabel?": {
+      "type": "boolean",
+      "description": "With a picture, such as a swatch, the label is drawn beside it in one button."
+    },
+    "ownlook?": {
+      "type": "boolean",
+      "description": "Keeps the brand's own button colours on a washed, dark or picture ground, such as a black button on a red card, where the button would otherwise take the ground's words and fill. It draws no ring of the ground's words round itself. The check refuses it where its words cannot be read there (IR528)."
     }
   },
   "together": [
+    { "if": "boxwidth", "refuses": "maxwidth", "why": "Both say how wide it is." },
+    {
+      "if": "inheritink",
+      "needs": { "emphasis": "text" },
+      "why": "Only a button with no box can take the colour round it. A filled button has a fill and words of its own."
+    },
+    { "if": "inheritink", "refuses": "tone", "why": "Both set the colour of the words." },
+    { "if": "inheritink", "refuses": "icontone", "why": "Both set the colour of the icon." },
+    { "if": "inheritink", "refuses": "wash", "why": "A wash is a fill with words of its own." },
+    {
+      "if": "inheritink",
+      "refuses": "ownlook",
+      "why": "Both say whose colour the words take: the words round them, or the brand's own button."
+    },
     { "if": "resets", "refuses": "submits", "why": "One sends the form and the other empties it." },
     {
       "if": "description",
@@ -277,16 +313,6 @@
     { "if": { "reach": "words" }, "needs": { "emphasis": "text" }, "why": "Only a text button may be that short." },
     { "if": { "reach": "words" }, "refuses": "density", "why": "Both set how tall the button is." },
     { "if": { "reach": "words" }, "refuses": "tap", "why": "Both set how large the target is." },
-    {
-      "if": "paddinginline",
-      "needs": { "emphasis": "text" },
-      "why": "Other buttons take their room from the brand. Only a button drawn as words alone has none, so a step gives it some."
-    },
-    {
-      "if": "paddingblock",
-      "needs": { "emphasis": "text" },
-      "why": "Other buttons take their room from the brand. Only a button drawn as words alone has none, so a step gives it some."
-    },
     {
       "if": "done",
       "needs": "donelabel",

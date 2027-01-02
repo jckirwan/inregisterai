@@ -22,6 +22,8 @@ export const behaviour: Behaviour = {
     let wrap = true;
     /** The part whose control holds the Tab stop until a person moves. */
     let asked: unknown;
+    /** Or the item whose key holds it, which a page can name where the items come by a slot. */
+    let first = '';
     /** The control that holds the Tab stop. */
     let current: HTMLElement | undefined;
     const apart = (one: Element): boolean => {
@@ -32,7 +34,7 @@ export const behaviour: Behaviour = {
     const apply = (): HTMLElement[] => {
       const all = controls();
       if (current === undefined || !all.includes(current)) {
-        const part = partAt(element, asked);
+        const part = partAt(element, asked) ?? (first === '' ? null : (context.items().find(one => one.key === first)?.element ?? context.keyed?.(first) ?? null));
         current = all.find(one => part !== null && part.contains(one)) ?? all[0];
       }
       for (const one of all) {
@@ -103,6 +105,7 @@ export const behaviour: Behaviour = {
         both = text(reads['orientation']) === 'both';
         wrap = reads['wrap'] !== false;
         asked = reads['current'];
+        first = text(reads['first']);
         const control = context.control();
         const by = partAt(element, reads['labelledby'])?.id;
         const label = text(reads['label']);

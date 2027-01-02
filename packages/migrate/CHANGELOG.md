@@ -1,5 +1,44 @@
 # Changelog
 
+## 0.4.0 - 2027-01-02
+
+For release 0.26.0 of InRegisterAi.
+
+### Added
+
+- Recipes for any component library. A library is the package a recipe's match names in `importFrom`, so `--recipes <folder>` works for your own. Components made of members, such as `Tabs.List`, are read too ([0285](https://github.com/jckirwan/inregisterai/blob/main/docs/decisions/0285-what-a-library-is-comes-from-the-recipes.md)).
+- A recipes folder may hold one folder for each library, and a recipe's card may have any name in `blocks/`.
+- A match may name a `tag`, such as `x-button`. Each Blade, HTML, Vue or Svelte file that writes it gets a to-do item. Templates are never rewritten.
+- `migrate recipes <folder>` lists what the tool would ignore in a recipes folder, and why.
+
+### Changed
+
+- MUI X components are on the to-do list, each with its recipe.
+- A swap rule that writes `style`, a class, raw markup, or an event without `handler` is refused.
+- A MUI component stays when a group or form control it listens to stands around it at any depth, not only right around it.
+- `swap` reads each file with TypeScript's parser, which is in the package. A component in a comment or a string is no use, and one whose name is the file's own there stays with the reason. A file with a syntax error is not changed.
+- In a library other than shadcn/ui and MUI, a use handed to a call, held in a variable or drawn by a function that is no component stays.
+- An import goes only when nothing in the file stands for it, and only its own text goes. A state is looked up where its name is used, so a prop of the same name in another component is not taken for it.
+- The words of a swapped component keep a no-break space, and a space after a component written over several lines stays. A file keeps its own line ends.
+- A swap rule may name the `group` its component reads, and a recipe may name a component with an underscore, such as `UNSTABLE_Toast`.
+
+### Fixed
+
+- A starter brand draws its watermark in the site's quiet words where the usual one is too strong for the site's colours, and the words on its light scrim are black.
+
+### By hand
+
+`upgrade` writes and lists nothing for what 0.26.0 changes. Run `generate` again, without which a behaviour your page names is loaded when first needed. Then run the check:
+
+- **A `match` answer that is not a step of its scale** is now refused. It passed before and drew the default. Give a step of the scale.
+- **A link drawn as a button in a filled area** is now read for contrast (IR528). Take another tone or look.
+- **A link with no underline beside other words on one line** is refused (IR197). Give it a line, or make it bold.
+
+Look at two things, which the check does not say:
+
+- **A `gap` on an inline list** now sets the room between its items. Before, it did nothing, so a list that names one will move.
+- **`fold-when-narrow`** raises `fold` once when first drawn narrow.
+
 ## 0.3.0 - 2027-01-01
 
 For release 0.25.0 of InRegisterAi.

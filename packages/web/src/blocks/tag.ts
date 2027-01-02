@@ -67,7 +67,7 @@ export class IrTag extends IrBlock {
     const frame = edgeless ? BADGE_LOOK.replace('ir:ir-frame-badge ', '') : BADGE_LOOK;
     const tight = this.scaleStep('leading', '') === '' ? '' : this.looks(['leading']);
     const look = tone === '' ? `${(tight === '' ? frame : frame.replace('ir:leading-none', ''))} ${this.looks(['fill', 'wash', 'outline'])}${this.flag('washedge') ? ' ir-washedge' : ''}` : `${TONE_LOOK} ${tone} ${this.looks(['outline'])}`;
-    tag.className = `${look} ${badgeSteps(name => (name === 'paddinginline' ? '' : this.scaleStep(name, '')), 'ir:min-h-(--tag-height)')} ${side} ${this.looks(['tracking'])} ${this.letterCase()} ${this.flag('disabled') ? 'ir-tag-off' : ''} ${tight} ir:inline-flex ir:items-center ir:gap-ir-1 ir:whitespace-nowrap ${inline}`.replace(/\s+/g, ' ').trim();
+    tag.className = `${look} ${badgeSteps(name => (name === 'paddinginline' ? '' : this.scaleStep(name, '')), 'ir:min-h-(--tag-height)')} ${side} ${this.looks(['tracking'])} ${this.letterCase()} ${this.flag('disabled') ? 'ir-tag-off' : ''} ${tight} ${ended ? 'ir-tag-ended' : ''} ir:inline-flex ir:items-center ir:gap-ir-1 ir:whitespace-nowrap ${inline}`.replace(/\s+/g, ' ').trim();
     const density = this.choice('density', ['compact', 'regular', 'roomy'] as const, 'regular');
     if (density !== 'regular') tag.className = tag.className.replace('ir:min-h-(--tag-height)', HEIGHTS[density]);
     const words = document.createElement('span');

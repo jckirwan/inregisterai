@@ -39,13 +39,18 @@ const valueOf = (item: Item): string => item.element.getAttribute('value') ?? wo
  * also raises `take` with the choice's `value`, or its words when it has none, and its `words`. Asking to
  * open or close raises `open`; the composition sets `open`. The list is shown only while `open` and some choice is shown.
  * With `homeend`, Home and End go to the first and last choice while one is active. With `escapekeeps`, Escape never empties
- * the field. With `showfirst`, a list that `stays` marks its first choice before the field has focus.
+ * the field: where nothing fits what was typed, and so no list is shown, it still raises `open` with false, as Tab does, so a use can
+ * put the chosen words back. With `showfirst`, a list that `stays` marks its first choice before the field has focus.
  *
- * The field may be a button (the select-only combobox): it is named by `labelledby`, Enter or Space takes the active choice,
- * Home and End go to the ends, and typing a letter moves to the choice that starts with it.
+ * The field may be a button (the select-only combobox): it is named by `labelledby`, and a press on those words puts focus on it. Enter or Space takes the active choice,
+ * Home and End go to the ends, and typing a letter moves to the choice that starts with it. With `lettertakes` a letter on the closed
+ * button takes the match and says it, and the list stays closed.
  *
  * Options no other behaviour lists are listed by this one: shown, and the chosen one, the value of `chosen` or else the one
  * whose words are in the field, is marked, so the list opens at it.
+ *
+ * With `picked`, the choice with that value is the chosen one from the start and the field is left empty, as a search field
+ * over a list is. It raises `named` with the choice's `words` once the choice is there, so a button can say them.
  *
  * With `multiple`, taking a choice ticks or unticks it, the list stays open and the field keeps what was typed; `take` says
  * every chosen value, and `aria-selected` says which are chosen. With `sends` each chosen value also goes with the field's form.
@@ -69,6 +74,11 @@ export const behaviour: Behaviour = {
     let letters = '';
     let lettersAt = 0;
     let open = false;
+    /** What was last asked for. With no fitting choice the list is not shown, though it was asked for and not yet put away. */
+    let asked = false;
+    let letterTakes = false;
+    /** The value of the choice last taken, or the one the page gave. */
+    let last = '';
     let stays = false;
     let autoselect = false;
     /** The person is typing, and has not moved the active choice or put the list away since. */
@@ -84,12 +94,16 @@ export const behaviour: Behaviour = {
     /** The choice the field starts with (`value`), and the one already put in it, so it goes in once. */
     let starts = '';
     let started = '';
+    /** The value picked from the start, for a field that only searches (`picked`), and the one already named. */
+    let pick = '';
+    let named = '';
     /** With `multiple`, the name every chosen value is sent under (`sends`), each as a hidden field beside the one typed in. */
     let sends = '';
     let sent: HTMLInputElement[] = [];
     /** The choice the list opens at: a chosen one, when one is shown. */
     const isChosen = (item: Item): boolean => {
       if (multiple) return picked.includes(valueOf(item));
+      if (pick !== '') return valueOf(item) === pick;
       if (given.length > 0) return given[0] === valueOf(item);
       const words = typedWords(field);
       return words !== '' && wordsOf(item) === words;
@@ -129,7 +143,7 @@ export const behaviour: Behaviour = {
         // With several choices, selected says which are chosen, and the active one is marked for the eye apart from that.
         const taken = multiple && picked.includes(valueOf(item));
         setAttr(item.control, 'aria-selected', String(multiple ? taken : item.control === active));
-        setAttr(item.element, 'data-ir-picked', multiple ? String(taken) : undefined);
+        setAttr(item.element, 'data-ir-picked', multiple ? String(taken) : pick !== '' && valueOf(item) === pick ? 'true' : undefined);
         setAttr(item.element, 'data-ir-active', multiple && item.control === active ? '' : undefined);
       }
       if (field !== null) setAttr(field, 'aria-activedescendant', active?.id || undefined);
@@ -150,9 +164,12 @@ export const behaviour: Behaviour = {
       if (!focused && !(stays && showFirst && shown())) return;
       const choices = shownItems();
       // Without focus the page is not scrolled to the list.
-      if (first ? active !== (choices[0]?.control ?? null) : !choices.some(item => item.control === active)) activate(choices[0], focused);
+      if (first ? active !== (choices[0]?.control ?? null) : !choices.some(item => item.control === active)) activate((pick !== '' && !typing ? chosenIn(choices) : undefined) ?? choices[0], focused);
     };
-    const ask = (wanted: boolean): void => void context.raise('open', { open: wanted });
+    const ask = (wanted: boolean): void => {
+      asked = wanted;
+      context.raise('open', { open: wanted });
+    };
     const settle = (words: string): void => {
       if (field === null || field.localName === 'button') return;
       field.value = words;
@@ -172,6 +189,7 @@ export const behaviour: Behaviour = {
       activate(undefined);
       ask(false);
       const words = wordsOf(item);
+      last = valueOf(item);
       settle(words);
       context.raise('take', { value: valueOf(item), words, values: [valueOf(item)] });
     };
@@ -187,11 +205,19 @@ export const behaviour: Behaviour = {
         const now = Date.now();
         letters = now - lettersAt > TYPING ? event.key : letters + event.key;
         lettersAt = now;
-        if (!shown()) ask(true);
-        const all = shownItems();
-        const from = all.findIndex(item => item.control === active) + (letters.length === 1 ? 1 : 0);
-        const found = all.map((_, step) => all[(Math.max(0, from) + step) % all.length]).find(item => item !== undefined && wordsOf(item).toLowerCase().startsWith(letters.toLowerCase()));
-        if (found !== undefined) activate(found);
+        // With `lettertakes`, a closed list stays closed and the match is taken, as a browser's own select does.
+        const takes = letterTakes && !multiple && !shown();
+        const again = takes && [...letters].every(one => one === letters[0]);
+        if (!shown() && !takes) ask(true);
+        const all = takes ? shownItems().filter(item => !isOff(item)) : shownItems();
+        const from = (takes ? all.findIndex(item => valueOf(item) === last) : all.findIndex(item => item.control === active)) + (letters.length === 1 || again ? 1 : 0);
+        const wanted = (again ? event.key : letters).toLowerCase();
+        const found = all.map((_, step) => all[(Math.max(0, from) + step) % all.length]).find(item => item !== undefined && wordsOf(item).toLowerCase().startsWith(wanted));
+        if (takes && found !== undefined) {
+          if (valueOf(found) === last) return;
+          take(found);
+          context.announce(wordsOf(found));
+        } else if (found !== undefined) activate(found);
         return;
       }
       if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', 'Escape', 'Tab'].includes(event.key)) typing = false;
@@ -241,6 +267,10 @@ export const behaviour: Behaviour = {
           event.preventDefault();
           ask(false);
           settle('');
+        } else if (escapeKeeps && asked && !stays) {
+          // With no fitting choice there is no list to close. It is still put away, so the use can put the chosen words back, as Tab does.
+          event.preventDefault();
+          ask(false);
         }
       } else if (event.key === 'Tab') {
         // Focus goes on as it would. When the use asks for it, the active choice is taken on the way.
@@ -281,6 +311,17 @@ export const behaviour: Behaviour = {
     const onPress = (event: Event): void => {
       const item = listedIn(context).find(one => event.target instanceof Node && one.element.contains(event.target));
       if (item !== undefined && !item.element.hidden) take(item);
+    };
+    /** The words that name a field that is a button. A press on them puts focus on it, as a press on a select's label does. */
+    let caption: HTMLElement | null = null;
+    const onCaption = (): void => {
+      if (field?.localName === 'button') field.focus();
+    };
+    const hearCaption = (now: HTMLElement | null): void => {
+      if (now === caption) return;
+      caption?.removeEventListener('click', onCaption);
+      now?.addEventListener('click', onCaption);
+      caption = now;
     };
     element.addEventListener('pointerdown', onDown);
     element.addEventListener('mousedown', onDown);
@@ -338,6 +379,14 @@ export const behaviour: Behaviour = {
           if (field.value === '') field.value = wordsOf(first);
         }
       }
+      // The words of the pick, once its choice is there, for a button that shows them.
+      if (pick !== named) {
+        const found = listedIn(context).find(item => valueOf(item) === pick);
+        if (found !== undefined) {
+          named = pick;
+          context.raise('named', { value: pick, words: wordsOf(found) });
+        }
+      }
       mark();
       ready();
       // As the list opens, it is scrolled to the chosen one.
@@ -356,21 +405,32 @@ export const behaviour: Behaviour = {
     return {
       update(reads) {
         fieldId = reads['field'];
+        const was = open;
         open = truth(reads['open']);
+        // The page put the list away itself.
+        if (was && !open && shownItems().length > 0) asked = false;
         stays = truth(reads['stays']);
         autoselect = truth(reads['autoselect']);
         multiple = truth(reads['multiple']);
         tabTakes = truth(reads['tabtakes']);
         openOnFocus = truth(reads['openonfocus']);
         starts = typeof reads['value'] === 'string' ? reads['value'] : '';
+        pick = typeof reads['picked'] === 'string' ? reads['picked'] : '';
+        if (pick === '') named = '';
         sends = typeof reads['sends'] === 'string' ? reads['sends'] : '';
         homeEnd = truth(reads['homeend']);
         escapeKeeps = truth(reads['escapekeeps']);
         showFirst = truth(reads['showfirst']);
-        name = partAt(element, reads['labelledby'])?.id;
+        const words = partAt(element, reads['labelledby']);
+        name = words?.id;
+        hearCaption(words);
+        letterTakes = truth(reads['lettertakes']);
         given = listed(reads['chosen']);
         const key = JSON.stringify(listed(reads['chosen']));
-        if (key !== page) picked = listed(reads['chosen']);
+        if (key !== page) {
+          picked = listed(reads['chosen']);
+          last = picked[0] ?? '';
+        }
         page = key;
         dress();
         // A list drawn before it was on the page could not find its field then, so it looks again once it is.
@@ -378,6 +438,7 @@ export const behaviour: Behaviour = {
       },
       detach() {
         unwatch();
+        hearCaption(null);
         for (const old of sent) old.remove();
         sent = [];
         element.removeEventListener('pointerdown', onDown);

@@ -13,7 +13,14 @@
       "enum": ["words", "icon-only", "icon-only-narrow"],
       "description": "What the first and last links show when they are previous and next. With icon-only only their symbols are seen, and with icon-only-narrow only below the small screen size; their words are still required and a screen reader still reads them. Words is the default."
     },
+    "round?": "scale:radius",
+    "pageframe?": {
+      "type": "boolean",
+      "description": "Gives every page an edge in the line colour, as a row of outlined pages."
+    },
+    "chosentone?": "scale:tone",
     "tap?": "scale:tap",
+    "itempadding?": "scale:space",
     "size?": "scale:size",
     "tracking?": "scale:tracking"
   },
@@ -34,7 +41,11 @@
         "children": [
           {
             "list": {
+              "itempadding": "@props.itempadding",
               "look": "pages",
+              "round": "@props.round",
+              "pageframe": "@props.pageframe",
+              "chosentone": "@props.chosentone",
               "edges": "@props.arrows",
               "tap": "@props.tap",
               "size": "@props.size",

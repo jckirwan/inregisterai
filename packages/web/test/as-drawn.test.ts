@@ -1,9 +1,10 @@
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Browser } from 'playwright';
 import { chromium } from '../../../tools/browser/playwright.ts';
+import { WRITES } from '../src/render/as-drawn.ts';
 
 /**
  * A page a server drew is as the drawer would have made it: the same bytes from the server's document and a browser's, with
@@ -458,5 +459,24 @@ describe('taking over HTML that was changed since', () => {
     expect(bands.length).toBeGreaterThan(3);
     expect(bands.filter(tag => tag.includes('onclick'))).toEqual([]);
     expect(bands.every(tag => tag.includes('title="Its own"') && tag.includes('--band-muted'))).toBe(true);
+  });
+
+  test('every style an atom writes on its own tag is in the list of what it may keep', () => {
+    const folder = join(import.meta.dir, '..', 'src', 'blocks');
+    const missing: string[] = [];
+    for (const file of readdirSync(folder).filter(name => name.endsWith('.ts'))) {
+      const code = readFileSync(join(folder, file), 'utf8');
+      const atom = `ir-${file.slice(0, -3)}`;
+      const names = new Set([...code.matchAll(/this\.style\.setProperty\('([a-z][\w-]+)'/g)].map(([, name = '']) => name));
+      for (const call of code.matchAll(/inline\(this, \{/g)) {
+        let end = call.index + call[0].length;
+        for (let depth = 1; depth > 0; end += 1) depth += code[end] === '{' ? 1 : code[end] === '}' ? -1 : 0;
+        for (const [, name = ''] of code.slice(call.index + call[0].length, end).matchAll(/(?:^|[{,\s])'?([a-z][a-z-]+)'?:\s/g)) names.add(name);
+      }
+      const kept = WRITES[atom] ?? [];
+      // A browser keeps `margin-inline` as its two sides.
+      for (const name of names) if (!kept.includes(`style:${name}`) && !kept.includes(`style:${name}-start`)) missing.push(`${atom} ${name}`);
+    }
+    expect(missing).toEqual([]);
   });
 });

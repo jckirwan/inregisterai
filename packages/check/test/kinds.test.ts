@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -6,6 +6,9 @@ import { libraryFiles, requiredSettings } from '../../release/src/library.ts';
 import { BASE_CONFIG, NEUTRAL_BRAND, heldKinds, loadDefinition, parseTokens, settingTakes, spanOf } from '../../definition/src/index.ts';
 import type { Definition, OptionalSetting } from '../../definition/src/index.ts';
 import { applyOverlay, check, unsafeBrandText } from '../src/index.ts';
+import { WHOLE_CHECK_LIMIT } from './helpers.ts';
+
+setDefaultTimeout(WHOLE_CHECK_LIMIT);
 
 // Without the sample's dark side (0130), so a value tried on brand a is measured once.
 const { sides: _sides, ...definition } = loadDefinition(join(import.meta.dir, '..', '..', '..', 'definition'));

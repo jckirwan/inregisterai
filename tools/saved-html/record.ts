@@ -44,7 +44,7 @@ const NAMES_AN_ID = ['id', 'for', 'list', 'headers', 'aria-labelledby', 'aria-de
 /** What a browser does something with. Each is held to the few values the drawer was seen to write. */
 const ACTS = ['type', 'target', 'rel', 'role', 'popover', 'kind', 'preload', 'data-ir-part', 'tabindex'];
 /** What a person sees or hears of an attribute. It is words wherever it is, whatever wrote it. */
-const SAID = ['aria-label', 'aria-valuetext', 'aria-roledescription', 'alt', 'title', 'placeholder', 'abbr', 'label', 'summary'];
+const SAID = ['aria-label', 'aria-valuetext', 'aria-roledescription', 'aria-description', 'aria-placeholder', 'aria-braillelabel', 'aria-brailleroledescription', 'alt', 'title', 'placeholder', 'abbr', 'label', 'summary'];
 /** Where a browser reads an address. The recording must have seen one in each it finds, or it does not know what may be there. */
 const READS_ADDRESS = ['href', 'src', 'srcset', 'poster', 'action', 'formaction', 'cite', 'data', 'background', 'ping', 'xlink:href', 'data-ir-src'];
 /** What no drawing may write. Seen once, nothing is recorded. */
@@ -71,10 +71,10 @@ const sheets = new Set<string>();
 /** Atoms no saved HTML may hold: an editor draws a box that can be typed in, so a saved block with one is refused. */
 const NEVER_SAVED = new Set(['rich-text-editor']);
 /**
- * Uses no saved HTML may hold, since each is put over the page: a bar held to the screen, and a window that leaves the page
- * usable. What they write is not noted, so neither their setting nor their place is in the list and a saved block with one is refused.
+ * Uses no saved HTML may hold, since each is put over the page: a bar held to the screen, a window that leaves the page
+ * usable, and the corner part of a window, which stands in the corner of the screen. What they write is not noted, so neither their setting nor their place is in the list and a saved block with one is refused.
  */
-const PUT_OVER_PAGE = 'ir-bar[fixed], ir-overlay[modal]';
+const PUT_OVER_PAGE = 'ir-bar[fixed], ir-overlay[modal], ir-overlay > dialog > [data-ir-part="corner"]';
 /** The product's own atoms. One of the sample company's is not every site's, so what it writes is no part of the list. */
 const product = new Set(readdirSync(join(ROOT, 'definition', 'atoms')).sort().map(file => file.replace(/\.json$/, '')).filter(name => !NEVER_SAVED.has(name)));
 

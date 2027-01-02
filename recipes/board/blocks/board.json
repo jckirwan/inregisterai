@@ -2,7 +2,7 @@
   "name": "board",
   "level": "block",
   "kind": "composition",
-  "purpose": "Cards in columns, such as work to do, in hand and done, that a person sends from one column to another. Each card has a button for the column before and one for the column after, Alt with the Left or Right key does the same, and a drag is a third way, never the only one. Give it its lanes, each with a key and its words, and its entries, each with the lane it starts in. A card goes to the end of its new column, focus goes with it, and a spoken update says where it went. It raises move with the card's key, the lane it was in and the one it goes to, and shows the move at once.",
+  "purpose": "Cards in columns, such as work to do, in hand and done, that a person sends from one column to another. Each card has a button for the column before and one for the column after, Alt with the Left or Right key does the same, and a drag is a third way, never the only one. Give it its lanes, each with a key and its words, and its entries, each with the lane it starts in. With search, from a search field on the page, only the cards that hold those words show. A card goes to the end of its new column, focus goes with it, and a spoken update says where it went. It raises move with the card's key, the lane it was in and the one it goes to, and shows the move at once.",
   "aliases": ["kanban", "kanban-board", "task-board", "columns-of-cards"],
   "drag": { "does": "send a card to another column", "instead": "board-card" },
   "props": {
@@ -23,6 +23,10 @@
         "required": ["key", "label", "lane"]
       },
       "description": "The cards, each with a key, its words and the key of the lane it starts in."
+    },
+    "search?": {
+      "type": "string",
+      "description": "Shows only the cards whose words hold this, whatever the letter case, each in its own column. Give it from a search field on the page. Empty, every card shows."
     }
   },
   "text": {
@@ -98,7 +102,14 @@
                                   ]
                                 },
                                 "as": "one",
-                                "key": "@one.key"
+                                "key": "@one.key",
+                                "when": {
+                                  "@one.key": "place-of",
+                                  "in": {
+                                    "@props.entries": "where",
+                                    "tests": [{ "field": "label", "is": "contains", "to": "@props.search" }]
+                                  }
+                                }
                               }
                             },
                             {
@@ -113,7 +124,14 @@
                                   "tests": [{ "field": "lane", "is": "equals", "to": "@lane.key" }]
                                 },
                                 "as": "one",
-                                "key": "@one.key"
+                                "key": "@one.key",
+                                "when": {
+                                  "@one.key": "place-of",
+                                  "in": {
+                                    "@props.entries": "where",
+                                    "tests": [{ "field": "label", "is": "contains", "to": "@props.search" }]
+                                  }
+                                }
                               }
                             }
                           ]

@@ -2,7 +2,7 @@ import { IrBlock, reflect } from './base.ts';
 import { nextId } from './ids.ts';
 import { BANDS, bandsOf, branches, listOf, numberIn, placeOf, seriesOf } from './plot-data.ts';
 import type { Branch, Row, Series } from './plot-data.ts';
-import { axes, cells, colourOf, dashOf, filled, marker, patterns, slices } from './plot-draw.ts';
+import { axes, CELL_EMS, cells, colourOf, dashOf, filled, marker, patterns, slices } from './plot-draw.ts';
 import type { Drawing, PlotGiven, RefLine } from './plot-draw.ts';
 import { held, loadLooks } from './plot-looks.ts';
 import { focusedIn } from './root.ts';
@@ -18,7 +18,7 @@ const PARTS: readonly string[] = ['pie', 'donut', 'funnel', 'pyramid', 'tree', '
 /** The parts whose note also says each one's share of the whole. */
 const SHARED_OUT: readonly string[] = ['pie', 'donut', 'pyramid', 'tree', 'waffle', 'sunburst'];
 /** The settings of a plot that only say how it is drawn, read off its attributes. */
-const SETTINGS = ['keyplace', 'keyalign', 'nokey', 'note', 'follow', 'xmin', 'xmax', 'barwidth', 'round', 'grid', 'axes', 'scale', 'endscale', 'values', 'valueplace', 'shown', 'turnlabels', 'cellsize', 'cellgap', 'shade', 'shape', 'projection', 'source', 'target', 'within', 'zoom', 'maxwidth', 'xtitle', 'ytitle', 'thickness', 'columntop'] as const;
+const SETTINGS = ['keyplace', 'keyalign', 'nokey', 'note', 'follow', 'xmin', 'xmax', 'barwidth', 'round', 'grid', 'axes', 'scale', 'endscale', 'values', 'valueplace', 'shown', 'turnlabels', 'cellsize', 'cellgap', 'shade', 'shape', 'projection', 'source', 'target', 'within', 'zoom', 'maxwidth', 'xtitle', 'ytitle', 'thickness', 'columntop', 'barfill', 'rowheight', 'axisline', 'griddash', 'flush'] as const;
 /** The buttons a plot that can be zoomed takes, by the slot each is put in. */
 const TOOLS = ['zoomin', 'zoomout', 'earlier', 'later'] as const;
 type Tool = (typeof TOOLS)[number];
@@ -45,6 +45,8 @@ interface Measured {
   direction: string | undefined;
   /** How wide a thickness step is, in the drawing's own pixels. */
   thick: number | undefined;
+  /** The room the brand sets for the axes, in pixels, which the stylesheet carries as the box's scroll padding. */
+  room?: PlotGiven['room'];
 }
 
 /** One watcher of sizes for every plot of a page. */
@@ -74,7 +76,7 @@ export class IrPlot extends IrBlock {
   protected override get ownTurn(): boolean {
     return true;
   }
-  static readonly observedAttributes = ['label', 'rows', 'x', 'series', 'lines', 'look', 'across', 'bare', 'xkind', 'kind', 'currency', 'endkind', 'endcurrency', 'min', 'max', 'minheight', ...NAMES, ...LINES, 'xname', 'middle', 'size', ...SETTINGS] as const;
+  static readonly observedAttributes = ['iconsize', 'tracking', 'label', 'rows', 'x', 'series', 'lines', 'look', 'across', 'bare', 'xkind', 'kind', 'currency', 'endkind', 'endcurrency', 'min', 'max', 'minheight', ...NAMES, ...LINES, 'xname', 'middle', 'size', ...SETTINGS] as const;
 
   declare label: string;
   declare rows: unknown;
@@ -94,6 +96,7 @@ export class IrPlot extends IrBlock {
   declare minheight: string;
   declare xname: string;
   declare middle: string;
+  declare shown: unknown;
 
   #kept: Kept = { drawing: undefined, at: -1, notes: [], width: 0, height: 0 };
   #box: HTMLDivElement | undefined;
@@ -134,7 +137,7 @@ export class IrPlot extends IrBlock {
     delete this.dataset.irMissing;
     // The size of the legend's and the axes' words is small unless a step of the size scale is named (0206).
     const zoomed = this.flag('zoom');
-    this.paint(`ir:flex ${zoomed ? 'ir:flex-row ir:flex-wrap ir:justify-end' : 'ir:flex-col'} ir:gap-ir-2 ir:min-w-0 ir:font-ir-body ${this.looks(['size']) || 'ir:text-ir-size-small'} ir:text-ir-ink ${this.looks(['maxwidth'])} ${this.space(['thickness'])}`.trim());
+    this.paint(`ir:flex ${zoomed ? 'ir:flex-row ir:flex-wrap ir:justify-end' : 'ir:flex-col'} ir:gap-ir-2 ir:min-w-0 ir:font-ir-body ${this.looks(['size']) || 'ir:text-ir-size-small'} ir:text-ir-ink ${this.looks(['tracking'])} ${this.looks(['maxwidth'])} ${this.space(['thickness'])}`.trim());
     // What a server drew: rows and series are handed over, and are not in the HTML, so one with figures is left as it is until they come.
     // The key may stand before the box.
     const server = this.#box === undefined ? this.querySelector<HTMLElement>(':scope > [role="application"]') : null;
@@ -153,7 +156,8 @@ export class IrPlot extends IrBlock {
     // A sunburst's nested rows are read as one list, so the note and the table say every slice.
     this.#tree = look === 'sunburst' ? branches(listOf(this.rows), this.getAttribute('within') ?? '', seriesOf(this.series)[0]?.value ?? '', row => this.#labelOf(row, xkind)) : [];
     const every = look === 'sunburst' ? this.#tree.map(one => one.row) : listOf(this.rows);
-    const shown = this.hasAttribute('shown') ? this.#list('shown') : undefined;
+    // A list is handed in as a property, and written on a tag it is JSON.
+    const shown = this.shown === '' ? undefined : Array.isArray(this.shown) ? this.shown.map(String) : this.#list('shown');
     // A series that is not shown keeps its place, so every other one keeps its name, colour and pattern.
     const series = seriesOf(this.series).map(one => (shown !== undefined && !shown.includes(one.value) ? { ...one, value: '', from: '', size: '', axis: 'start' as const } : one));
     this.#all = every.length;
@@ -183,6 +187,21 @@ export class IrPlot extends IrBlock {
     box.setAttribute('aria-label', label);
     box.style.setProperty('block-size', `var(--media-height-${this.scaleStep('minheight', bare ? 'short' : 'regular')})`);
     if (bare && !this.hasAttribute('minheight')) box.style.setProperty('block-size', 'var(--tap-roomy)');
+    if (this.hasAttribute('rowheight') && look === 'axes') {
+      // As tall as its rows, with room for what is written beside them and no more.
+      const figured = !bare && (this.getAttribute('axes') === 'x' || this.getAttribute('axes') === 'both' || !this.hasAttribute('axes'));
+      const beside = (figured ? 2.6 : 0) + (this.getAttribute('xtitle') ? 1.4 : 0) + (this.getAttribute('ytitle') ? 1.4 : 0);
+      box.style.setProperty('block-size', `calc(${rows.length} * var(--space-${this.scaleStep('rowheight', '6')}) + ${beside.toFixed(1)}em)`);
+    }
+    // A grid of a set cell size is only as tall as its lines of cells, and never taller than a plot is. A height said is kept.
+    const cell = look === 'cells' && !this.hasAttribute('minheight') ? CELL_EMS[this.choice('cellsize', ['fit', 'small', 'regular', 'large'] as const, 'fit')] : 0;
+    if (cell > 0) {
+      const gap = { none: 0, small: 2, regular: 4 }[this.choice('cellgap', ['none', 'small', 'regular'] as const, 'small')];
+      // Under the grid are the names of its columns, on their side where that is asked, and over it the words over chosen ones.
+      const under = this.flag('turnlabels') ? 1 + 0.6 * Math.max(0, ...labels.map(one => one.length)) : 1.8;
+      const over = this.#tops({ rows, labels }) === undefined ? 0 : 1.6;
+      box.style.setProperty('block-size', `min(calc(${series.filter(one => one.value !== '').length} * (${cell}em + ${gap}px) + ${under + over}em), var(--media-height-regular))`);
+    }
     if (zoomed) box.style.setProperty('touch-action', 'pan-y');
     else box.style.removeProperty('touch-action');
     const whole = PARTS.includes(look);
@@ -190,16 +209,20 @@ export class IrPlot extends IrBlock {
     const total = SHARED_OUT.includes(look) ? (look === 'sunburst' ? rows.filter((_, index) => this.#tree[index]?.depth === 0) : rows).reduce((sum, one) => sum + Math.max(numberIn(one, series[0]?.value ?? '') ?? 0, 0), 0) : undefined;
     this.#kept.notes = rows.map((row, at) => this.#note(row, labels[at] as string, series, names, total));
     const note = box.querySelector<HTMLElement>(':scope > [role="status"]');
-    if (this.getAttribute('note') === 'list') note?.style.setProperty('white-space', 'pre');
-    else note?.style.removeProperty('white-space');
+    // A class, not a style: a released stylesheet's utilities are important, and a style would lose to one.
+    const listed = this.getAttribute('note') === 'list';
+    note?.classList.toggle('ir:whitespace-pre', listed);
+    note?.classList.toggle('ir:whitespace-nowrap', !listed);
     const told = { rows, series, labels, names, lines, look, bare, xkind };
     this.#id ??= nextId('ir-plot');
     const waits = willMeasure();
     if (!waits) this.#paintDrawing(box, told, server ?? box);
-    const none = bare || look === 'flows' || (look === 'cells' && this.flag('nokey'));
+    // The key of a grid, or of one series on axes, can be left out. With more series it stays, since it names them.
+    const none = bare || look === 'flows' || (this.flag('nokey') && (look === 'cells' || series.filter(one => one.value !== '').length < 2));
     // A sunburst's key names its top slices only, which give their colour to all under them.
     const tops = this.#tree.filter(one => one.depth === 0).map(one => one.path[0]!);
-    if (look === 'map') this.#bandKey(into, every, series[0]);
+    if (look === 'map') this.#bandKey(into, every, series.slice(0, 1));
+    else if (look === 'cells' && this.getAttribute('shade') === 'bands' && !this.flag('nokey')) this.#bandKey(into, every, series);
     else if (look === 'sunburst') this.#legend(into, none ? [] : tops, tops.map((_, at) => (at % 8) + 1), undefined, false);
     else this.#legend(into, none ? [] : whole ? labels : names.map((name, index) => (series[index]?.value === '' ? '' : name)), whole ? rows.map((_, at) => ((at % 8) + 1)) : series.map(one => one.colour), whole ? undefined : series, look === 'cells');
     // A screen reader is given every row, also when the drawing is zoomed to some of them.
@@ -275,7 +298,7 @@ export class IrPlot extends IrBlock {
     box.className = 'ir:relative ir:block ir:w-full ir:ir-focus ir:rounded-ir-control';
     const note = document.createElement('div');
     note.setAttribute('role', 'status');
-    note.className = 'ir:absolute ir:whitespace-nowrap ir:bg-ir-surface ir:border-solid ir:border-(length:--rule-width) ir:border-ir-line ir:rounded-ir-control ir:p-ir-2';
+    note.className = 'ir:absolute ir:bg-ir-surface ir:border-solid ir:border-(length:--rule-width) ir:border-ir-line ir:rounded-ir-control ir:p-ir-2';
     note.hidden = true;
     box.append(note);
     for (const node of [...into.childNodes]) if (!slotted(node)) node.remove();
@@ -478,6 +501,13 @@ export class IrPlot extends IrBlock {
       cellsize: this.choice('cellsize', ['fit', 'small', 'regular', 'large'] as const, 'fit'),
       cellgap: this.choice('cellgap', ['none', 'small', 'regular'] as const, 'small'),
       tint: this.getAttribute('shade') === 'tint',
+      banded: this.getAttribute('shade') === 'bands',
+      soft: this.getAttribute('barfill') === 'soft' && this.getAttribute('valueplace') === 'inside' && this.flag('across'),
+      tight: this.hasAttribute('rowheight'),
+      room: read.room,
+      axisline: this.flag('axisline'),
+      griddash: this.flag('griddash'),
+      flush: this.flag('flush'),
     };
     const drawing = this.#drawn(told.look, given);
     const svg = shape('svg', { viewBox: `0 0 ${width} ${height}`, width: '100%', height: '100%', fill: 'none', 'aria-hidden': 'true', focusable: 'false' });
@@ -518,7 +548,11 @@ export class IrPlot extends IrBlock {
     });
     const read = plots.map(([plot, , sized], at): Measured => {
       const style = plot.isConnected && typeof getComputedStyle === 'function' ? getComputedStyle(plot) : undefined;
-      return { width: sized.clientWidth, height: sized.clientHeight, fontSize: style?.fontSize, direction: style?.direction, thick: probes[at]?.offsetWidth || undefined };
+      const room = (side: string): number | undefined => {
+        const set = Number.parseFloat(style?.getPropertyValue(`scroll-padding-${side}`) ?? '');
+        return Number.isFinite(set) ? set : undefined;
+      };
+      return { width: sized.clientWidth, height: sized.clientHeight, fontSize: style?.fontSize, direction: style?.direction, thick: probes[at]?.offsetWidth || undefined, room: { start: room('inline-start'), end: room('inline-end'), top: room('block-start'), bottom: room('block-end') } };
     });
     for (const probe of probes) probe?.remove();
     return read;
@@ -568,9 +602,10 @@ export class IrPlot extends IrBlock {
     }
   }
 
-  /** A map's key: each band with its pattern, its strength and the figures it runs between. */
-  #bandKey(into: HTMLElement, rows: readonly Row[], one: Series | undefined): void {
-    const values = rows.flatMap(row => numberIn(row, one?.value ?? '') ?? []);
+  /** A map's key, and a banded grid's: each band with its pattern, its strength and the figures it runs between. */
+  #bandKey(into: HTMLElement, rows: readonly Row[], series: readonly Series[]): void {
+    const one = series[0];
+    const values = series.flatMap(each => rows.flatMap(row => numberIn(row, each.value) ?? []));
     if (one === undefined || values.length === 0 || this.flag('bare')) {
       into.querySelector(':scope > ul')?.remove();
       return;
@@ -588,8 +623,12 @@ export class IrPlot extends IrBlock {
 
   #swatch(): SVGSVGElement {
     const swatch = shape('svg', { viewBox: '-8 -8 16 16', fill: 'none', focusable: 'false' });
-    swatch.style.setProperty('inline-size', '1em');
-    swatch.style.setProperty('block-size', '1em');
+    const step = this.scaleStep('iconsize', '');
+    if (step !== '') swatch.classList.add(`ir-iconsize-${step}`);
+    else {
+      swatch.style.setProperty('inline-size', '1em');
+      swatch.style.setProperty('block-size', '1em');
+    }
     return swatch;
   }
 
@@ -672,7 +711,8 @@ export class IrPlot extends IrBlock {
       const colour = colours[index] as number;
       const kind = series?.[index]?.kind;
       const square = (): SVGElement => shape('rect', { x: -7, y: -7, width: 14, height: 14, rx: 2 });
-      if (plain) swatch.append(paint(square(), colourOf(colour)));
+      if (plain || series?.[index]?.hatched) swatch.append(paint(square(), colourOf(colour)));
+      else if (kind === 'mark') swatch.append(paint(shape('path', { d: this.flag('across') ? 'M0-7V7' : 'M-7 0H7', 'stroke-width': 3 }), 'none', colourOf(colour)));
       else if (kind === 'line') swatch.append(paint(shape('path', { d: 'M-8 0H8', 'stroke-width': 2, 'stroke-dasharray': dashOf(series?.[index], index) }), 'none', colourOf(colour)), marker(index, colour, 0, 0));
       else if (kind === 'point') swatch.append(marker(index, colour, 0, 0, 1.4));
       else swatch.append(patterns(`${id}${index}`, index + 1), ...filled(square, `${id}${index}`, index, colour));

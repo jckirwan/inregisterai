@@ -19,7 +19,9 @@
     "scrim",
     "overlay-on-image",
     "text-over-image",
-    "hero-image"
+    "hero-image",
+    "loading-overlay",
+    "fullscreen-loader"
   ],
   "targets": { "web": "../../packages/web/src/blocks/layer.ts" },
   "control": "self",

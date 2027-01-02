@@ -41,7 +41,16 @@
       "type": "boolean",
       "description": "With wash, draws a thin edge in the colour that matches it (--wash-<step>-edge), or in the line colour for a wash with none."
     },
+    "shown?": {
+      "enum": ["always", "hover"],
+      "description": "With hover it is unseen until a mouse is over what holds it, or focus is in it, such as the actions in the corner of a block of code. It is still read and still in the tab order, and where there is no pointer to hover with it is always seen. Left out, always."
+    },
     "gap?": "scale:space per screen",
+    "itempadding?": {
+      "type": "string",
+      "scale": "space",
+      "description": "The room above and below each part, as a step of the space scale."
+    },
     "push?": "none | last-down",
     "align?": {
       "enum": ["start", "center", "end", "fit"],
@@ -77,6 +86,16 @@
     "padding?": "scale:space per screen",
     "paddinginline?": "scale:space per screen",
     "paddingblock?": "scale:space per screen",
+    "paddinginlinestart?": {
+      "type": "string",
+      "scale": "space",
+      "description": "The room at the start of the lines only, as a step of the space scale."
+    },
+    "paddinginlineend?": {
+      "type": "string",
+      "scale": "space",
+      "description": "The room at the end of the lines only, as a step of the space scale."
+    },
     "paddingstart?": "scale:space per screen",
     "paddingend?": "scale:space per screen",
     "wash?": "scale:wash",
@@ -88,6 +107,14 @@
     "scrim?": {
       "enum": ["light"],
       "description": "With wash scrim, the light scrim in place of the dark one, by the brand's --wash-scrim-light settings. Its words are dark."
+    },
+    "scrimstrength?": {
+      "enum": ["soft", "strong"],
+      "description": "With wash scrim, how much this one scrim lays over its picture: soft is the brand's --wash-scrim-soft-strength and strong its --wash-scrim-strong-strength. Left out, --wash-scrim-strength. The words keep their contrast over any picture at every step."
+    },
+    "joinedabove?": {
+      "type": "boolean",
+      "description": "With washedge, leaves out the top edge and squares the top corners, because what is above draws that line, such as a panel under a row of tabs that has its own rule."
     },
     "scrimfade?": {
       "enum": ["up", "down"],
@@ -125,7 +152,23 @@
   "slots": ["items"],
   "children": "free",
   "together": [
+    {
+      "if": "itempadding",
+      "needs": { "look": ["menu", "menu-ticks", "options"] },
+      "why": "It is the room above and below each part those looks draw."
+    },
     { "if": "scrim", "needs": { "wash": "scrim" }, "why": "It picks which scrim, so the stack must be one." },
+    {
+      "if": "scrimstrength",
+      "needs": { "wash": "scrim" },
+      "why": "It is the strength of the scrim, so the stack must be one."
+    },
+    { "if": "scrimstrength", "refuses": "scrim", "why": "The light scrim has one strength of its own." },
+    {
+      "if": "joinedabove",
+      "needs": "washedge",
+      "why": "It leaves out the top of the wash's edge, so there must be one."
+    },
     { "if": "scrimfade", "needs": { "wash": "scrim" }, "why": "It runs the scrim to solid, so the stack must be one." },
     { "if": "backdropblur", "needs": "wash", "why": "A blur shows only through a fill that is see-through." },
     {

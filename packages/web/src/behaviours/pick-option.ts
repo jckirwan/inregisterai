@@ -5,6 +5,9 @@ import { Line, Required } from './list-needs.ts';
 /** The marks the option atom reads to draw itself as a row it can see, and the chosen one with a tick (0053, answer 2). */
 const MARKS = ['data-ir-listed-by', 'data-ir-chosen', 'data-ir-picked'] as const;
 
+/** How long letters typed on a closed button add up, as type-ahead keeps them. */
+const TYPING = 700;
+
 /** The value an option sends, and the words a person reads on it. */
 const valueOf = (item: Item): string => item.element.getAttribute('value') ?? '';
 const wordsOf = (item: Item): string => (item.element.getAttribute('label') ?? item.control.textContent ?? '').trim();
@@ -32,6 +35,9 @@ const placedIn = (context: BehaviourContext): Item[] =>
  * words, and is the chosen one from then on; the composition closes the list and says it changed. When the page gives a new `value`, that is chosen instead. Moving between options is roving-focus's and typing a
  * letter type-ahead's, on the same atom. When the save a pick asked for did not work, the list shows the page's value again (0093). Whenever the chosen option's words are known or change, as when the language changes, it
  * raises `named` with them, so the button can show them; nothing is chosen for the page by this.
+ *
+ * With `lettertakes`, a letter on the closed button picks the next option that starts with it, as a browser's own select does, and
+ * says it. The list stays closed. Left out, a letter opens the list at the match, which is open-at-last's.
  */
 export const behaviour: Behaviour = {
   name: 'pick-option',
@@ -60,8 +66,9 @@ export const behaviour: Behaviour = {
     const optionsNow = (): Item[] => placedIn(context).filter(item => !SAYS_ONLY.test(item.control.localName));
     const itemOf = (target: EventTarget | null): Item | undefined => optionsNow().find(item => target instanceof Node && item.element.contains(target));
     /** The words of the chosen options, in the list's order, joined as the page's language joins a list. */
+    const each = (): string[] => optionsNow().filter(item => chosenNow.includes(valueOf(item))).map(wordsOf);
     const joined = (): string => {
-      const all = optionsNow().filter(item => chosenNow.includes(valueOf(item))).map(wordsOf);
+      const all = each();
       if (all.length < 2) return all[0] ?? '';
       const language = element.closest('[lang]')?.getAttribute('lang') || undefined;
       return new Intl.ListFormat(language, { style: 'narrow', type: 'conjunction' }).format(all);
@@ -74,7 +81,7 @@ export const behaviour: Behaviour = {
       const picked = multiple ? flipped(chosenNow, value) : [value];
       chosenNow = picked;
       draw(last);
-      const run = context.raise('choose', { value, words: multiple ? joined() : wordsOf(item), values: [...picked] });
+      const run = context.raise('choose', { value, words: multiple ? joined() : wordsOf(item), list: multiple ? each() : [wordsOf(item)], values: [...picked] });
       if (run === undefined) return;
       out += 1;
       void run.then(done => {
@@ -93,6 +100,11 @@ export const behaviour: Behaviour = {
       const value = text(reads['value']);
       return value === '' ? undefined : [value];
     };
+    let shows: ResizeObserver | undefined;
+    const atChosen = (): void => {
+      const first = optionsNow().find(item => chosenNow.includes(valueOf(item)));
+      if (!gone && first !== undefined) bringIn(element, first.element, last !== undefined && text(last['chosenat']) === 'top');
+    };
     const onKey = (event: KeyboardEvent): void => {
       // Tab takes the option with focus and goes on, when the use asks for it.
       const tab = event.key === 'Tab' && tabTakes && !multiple;
@@ -105,6 +117,35 @@ export const behaviour: Behaviour = {
     const onClick = (event: Event): void => {
       const item = itemOf(event.target);
       if (item !== undefined) choose(item);
+    };
+    /** Letters on the closed button, when they pick (`lettertakes`). Heard on the way in, before what would open the list. */
+    let letters = '';
+    let lettersAt = 0;
+    const onLetter = (event: KeyboardEvent): void => {
+      if (multiple || by === null || event.key.length !== 1 || event.key === ' ' || event.ctrlKey || event.metaKey || event.altKey) return;
+      const button = context.controlOf(by);
+      if (event.target !== button || button.getAttribute('aria-expanded') === 'true' || button.hasAttribute('data-ir-disabled')) return;
+      event.preventDefault();
+      const key = event.key.toLowerCase();
+      const now = Date.now();
+      letters = now - lettersAt > TYPING ? key : letters + key;
+      lettersAt = now;
+      // The same letter again goes on to the next one that starts with it. Other letters narrow from the one chosen.
+      const again = [...letters].every(one => one === key);
+      const all = optionsNow().filter(item => !isOff(item));
+      const from = all.findIndex(item => chosenNow.includes(valueOf(item)));
+      const start = again ? from + 1 : Math.max(0, from);
+      const found = all.map((_, step) => all[(start + step) % all.length]!).find(item => wordsOf(item).toLowerCase().startsWith(again ? key : letters));
+      if (found === undefined || chosenNow.includes(valueOf(found))) return;
+      choose(found);
+      context.announce(wordsOf(found));
+    };
+    let heard: HTMLElement | null = null;
+    const hearLetters = (button: HTMLElement | null): void => {
+      if (button === heard) return;
+      heard?.removeEventListener('keydown', onLetter, true);
+      button?.addEventListener('keydown', onLetter, true);
+      heard = button;
     };
     let labelled: HTMLElement | null = null;
     let by: HTMLElement | null = null;
@@ -171,7 +212,7 @@ export const behaviour: Behaviour = {
       const words = any ? joined() : '';
       if (words !== named) {
         named = words;
-        context.raise('named', { words });
+        context.raise('named', { words, list: any ? each() : [] });
       }
     };
     let drawn = false;
@@ -191,16 +232,26 @@ export const behaviour: Behaviour = {
         draw(reads);
         // A list that stands on the page opens at its chosen option. One behind a button is opened at it by open-at-last.
         if ((moved || !drawn) && reads['by'] === undefined) {
-          queueMicrotask(() => {
-            const first = optionsNow().find(item => chosenNow.includes(valueOf(item)));
-            if (!gone && first !== undefined) bringIn(element, first.element);
+          queueMicrotask(atChosen);
+        }
+        // Shut in a panel or a folded part it has no place to scroll to yet, so it goes there each time it is shown.
+        if (reads['by'] === undefined && shows === undefined && typeof ResizeObserver === 'function') {
+          let tall = -1;
+          shows = new ResizeObserver(([now]) => {
+            const height = now?.contentRect.height ?? 0;
+            if (tall === 0 && height > 0) atChosen();
+            tall = height;
           });
+          shows.observe(element);
         }
         drawn = true;
+        hearLetters(truth(reads['lettertakes']) ? partAt(element, reads['by']) : null);
       },
       detach() {
+        hearLetters(null);
         labelled?.removeEventListener('click', onLabel);
         gone = true;
+        shows?.disconnect();
         required?.drop();
         why?.drop();
         element.removeEventListener('keydown', onKey);

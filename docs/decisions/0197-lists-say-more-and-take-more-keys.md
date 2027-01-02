@@ -1,6 +1,6 @@
 # 0197. Lists, toolbars and scrolling boxes say more and take more keys
 
-**Status:** Proposed, 2027-01-01. Widens [0165](0165-the-whole-list-of-behaviours.md). Changed by [0213](0213-long-rows-mount-only-what-is-near.md).
+**Status:** Proposed, 2027-01-01. Widens [0165](0165-the-whole-list-of-behaviours.md). Changed by [0213](0213-long-rows-mount-only-what-is-near.md) and, for a double press, by [0255](0255-a-tree-renames-tags-and-takes-branches.md).
 **Waits for:** the maintainer to accept or refuse it at the merge.
 **Box:** Components: atoms, behaviours and the behaviour registry.
 

@@ -21,7 +21,7 @@
 --heading-style: normal;
 --heading-case: none;
 --heading-tracking: -0.01em;
---heading-size: 27px;
+--heading-size: 1.6875rem;
 
 --radius-control: 4px;
 --radius-card: 4px;
@@ -39,7 +39,7 @@
 --button-case: none;
 --button-tracking: 0;
 --button-weight: 600;
---button-size: 15px;
+--button-size: 0.9375rem;
 
 --field-surface: var(--palette-white);
 --field-line: var(--palette-steel);

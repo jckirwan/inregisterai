@@ -3,6 +3,7 @@ import { ownValue } from '../own.ts';
 import { IrBlock, reflect } from './base.ts';
 import { CARD_HOVERS, CARD_HOVER_CLASSES } from './card-hover.ts';
 import { drawIcon, stepIcon } from './icons.ts';
+import { ownToneClass } from './panel.ts';
 
 const TONES = ['none', 'info', 'success', 'warning', 'danger'] as const;
 
@@ -59,7 +60,7 @@ export class IrIcon extends IrBlock {
     const edge = this.flag('washedge') ? 'ir-washedge ir:box-border' : '';
     // The corner of the frame for this one use, else the avatar shape. Its size is the brand's frame size, or boxwidth below.
     const corner = this.space(['round']) || 'ir:rounded-ir-avatar';
-    box.className = this.getAttribute('framed') === 'true' ? `ir:inline-flex ir:size-(--icon-frame-size) ir:items-center ir:justify-center ${corner} ir:align-middle ${filled === '' ? 'ir:bg-ir-highlight ir:text-ir-ink' : `${filled} ${edge} ir:[print-color-adjust:exact]`}` : 'ir:inline-flex ir:align-middle';
+    box.className = this.getAttribute('framed') === 'true' ? `ir:inline-flex ir:size-(--icon-frame-size) ir:items-center ir:justify-center ${corner} ir:align-middle ${filled === '' ? 'ir:bg-ir-highlight ir:text-ir-ink' : `${filled} ${ownToneClass(this.scaleStep('wash', ''))} ${edge} ir:[print-color-adjust:exact]`}` : 'ir:inline-flex ir:align-middle';
     // A step of the extent scale is the frame's size for this one use (0206), in place of the brand's --icon-frame-size.
     const own = this.getAttribute('framed') === 'true' ? this.space(['boxwidth']) : '';
     if (own !== '') box.classList.add(own);

@@ -1,6 +1,6 @@
 import { describe, expect, setDefaultTimeout, test } from 'bun:test';
-import type { CompositionNode, IconSet } from '@inregister/definition';
-import { SAMPLE, addComposite, checkPage, checkWith, codes, WHOLE_CHECK_LIMIT } from './helpers.ts';
+import { iconsUsed, type CompositionNode, type IconSet } from '@inregister/definition';
+import { SAMPLE, addComposite, addPage, checkPage, checkWith, codes, WHOLE_CHECK_LIMIT } from './helpers.ts';
 import type { Mutable } from './helpers.ts';
 
 setDefaultTimeout(WHOLE_CHECK_LIMIT);
@@ -225,6 +225,21 @@ describe('assets', () => {
       expect(fix).toContain('"mark"');
       expect(fix).not.toContain('star');
     }
+  });
+
+  test('a mark brings its filled form, also through a setting of a composition (IR834 where a set lacks it)', () => {
+    const page: CompositionNode[] = [{ use: 'checkbox', props: { name: 'a', markicon: 'heart', label: 'Keep' } }, { use: 'one-mark', props: { symbol: 'material:bookmark' } }];
+    let used: readonly string[] = [];
+    const problems = checkWith(d => {
+      addComposite(d, { name: 'one-mark', level: 'block', props: { type: 'object', properties: { symbol: { type: 'string', format: 'icon' } } }, composition: [{ use: 'checkbox', props: { name: 'b', markicon: { $bind: 'props.symbol' }, label: 'Keep' } }] });
+      addPage(d, page);
+      used = iconsUsed(d);
+    });
+    expect(used).toContain('heart-filled');
+    expect(used).toContain('material:bookmark-filled');
+    const marks = problems.filter(problem => problem.code === 'IR834');
+    expect(marks.map(problem => problem.message.includes('bookmark-filled'))).toContain(true);
+    expect(problems.filter(problem => problem.code === 'IR803')).toEqual([]);
   });
 
   test('IR803 an old name and a pinned name that exists are fine', () => {

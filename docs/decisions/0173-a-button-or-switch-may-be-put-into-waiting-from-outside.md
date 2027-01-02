@@ -6,7 +6,7 @@
 
 ## Context
 
-[0083](0083-marks-in-a-long-list-a-pressed-symbol-waiting-and-a-card-off-screen.md) left out a `waiting` setting: a button whose press runs an action waits by itself, and a second way to say it is a choice a tool could get wrong. That holds for the press. It does not cover work a press did not start: a file still being made, a save started by another part, or a site that saves from its own code.
+[0083](0083-marks-in-a-long-list.md) left out a `waiting` setting: a button whose press runs an action waits by itself, and a second way to say it is a choice a tool could get wrong. That holds for the press. It does not cover work a press did not start: a file still being made, a save started by another part, or a site that saves from its own code.
 
 ## Decision
 

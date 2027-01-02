@@ -1,7 +1,7 @@
 import { inline } from './inline.ts';
 import { IrBlock, reflect } from './base.ts';
 import { passComing } from './whole-page.ts';
-import { FILLED, FILLING_WASHES, surfaceClasses, tintWords } from './panel.ts';
+import { FILLED, FILLING_WASHES, groundClass, surfaceClasses, tintWords } from './panel.ts';
 
 const STICKS = ['top', 'bottom'] as const;
 
@@ -27,13 +27,37 @@ const STICK_CLASSES: Readonly<Record<(typeof STICKS)[number], string>> = {
  * With `fixed` it stays on the screen wherever the page is scrolled to (0199). Across the whole edge it takes its own room in the
  * page and sticks to that edge, so it must stand directly on the page (the check's IR196). With `hug` it is held to the screen
  * itself, may sit anywhere, and makes no room.
+ *
+ * With `pinpast` it stands where it is written until the page scrolls past that place, then holds to its edge (0243). It raises
+ * `pin` with `{ pinned }` each time it takes hold or lets go.
  */
 export class IrBar extends IrBlock {
   // It follows the page while it is on it, and lets go when it leaves, so it draws again each time it goes on (issue 184).
   protected override readonly drawsOnConnect = true;
-  static readonly observedAttributes = ['stick', 'hug', 'bare', 'edge', 'surface', 'wash', 'washedge', 'padding', 'paddinginline', 'paddingblock', 'at', 'offset', 'layer', 'fixed'] as const;
+  static readonly observedAttributes = ['stick', 'hug', 'bare', 'edge', 'surface', 'wash', 'washedge', 'padding', 'paddinginline', 'paddingblock', 'at', 'offset', 'layer', 'fixed', 'pinpast'] as const;
 
   declare stick: string;
+
+  /** The code of `pinpast`, once it is asked for (0243). */
+  #pin: import('./bar-pin.ts').Pin | undefined;
+  #pinning = false;
+
+  #holdPast(): void {
+    if (!this.flag('pinpast')) {
+      this.#pin?.stop();
+      this.#pin = undefined;
+      return;
+    }
+    if (this.#pin !== undefined) return this.#pin.refresh(this.#edge);
+    if (this.#pinning) return;
+    this.#pinning = true;
+    void import('./bar-pin.ts').then(({ pinPast }) => {
+      this.#pinning = false;
+      if (!this.isConnected || !this.flag('pinpast')) return;
+      this.#pin = pinPast(this, pinned => this.raise('pin', { pinned }));
+      this.#pin.refresh(this.#edge);
+    });
+  }
 
   /**
    * One watcher for every bar. Each is measured before any of them writes its room: a write styles the whole page anew, and a bar
@@ -53,7 +77,7 @@ export class IrBar extends IrBlock {
     // Filled buttons bring their own surface, so the page may show round them, and a press beside them reaches it (0122).
     const bare = hug && this.flag('bare');
     const wash = this.scaleStep('wash', '');
-    const tinted = wash === '' ? '' : `ir-wash-${wash} ${FILLING_WASHES.includes(wash) ? FILLED : ''} ${tintWords(wash)} ${this.flag('washedge') ? 'ir-washedge' : ''}`;
+    const tinted = wash === '' ? '' : `ir-wash-${wash} ${FILLING_WASHES.includes(wash) ? FILLED : groundClass(wash)} ${tintWords(wash)} ${this.flag('washedge') ? 'ir-washedge' : ''}`;
     const fill = bare ? 'ir:pointer-events-none ir:[&>*]:pointer-events-auto' : tinted || surfaceClasses(step, 'ir:bg-ir-surface');
     // Off a phone's own strips: the one at the side when it hugs a corner, and the one at the bottom when it is there.
     const fixed = this.flag('fixed');
@@ -79,6 +103,7 @@ export class IrBar extends IrBlock {
     });
     const held = `${over ? 'ir:fixed' : 'ir:sticky'} ${fixed ? 'ir:max-h-[70dvh] ir:overflow-y-auto ir:overscroll-contain' : ''}`;
     this.paint(`${held} ${this.choice('layer', ['bar', 'badge'] as const, 'bar') === 'badge' ? 'ir:ir-layer-badge' : 'ir:ir-layer-sticky'} ir:flex ir:min-w-0 ir:flex-wrap ir:items-center ir:border-solid ir:border-ir-line ${fill} ${step === '' ? '' : 'ir:text-ir-ink'} ir-gap-3 ${foot ? stick?.replace('ir:[inset-block-end:0]', 'ir:ir-off-foot') : stick} ${corner} ${this.space(['padding', 'paddinginline', 'paddingblock']) || 'ir:px-ir-4 ir:py-ir-2'}`);
+    this.#holdPast();
     if (typeof ResizeObserver === 'function') {
       IrBar.#watch ??= new ResizeObserver(entries => {
         const bars = entries.map(one => one.target as IrBar).filter(bar => bar.isConnected);
@@ -95,6 +120,8 @@ export class IrBar extends IrBlock {
 
   disconnectedCallback(): void {
     this.#release();
+    this.#pin?.stop();
+    this.#pin = undefined;
   }
 
   /** How much room the bar takes on its edge, with the room it stands off that edge. */

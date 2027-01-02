@@ -5,10 +5,10 @@
       "library": "shadcn",
       "component": "Checkbox",
       "importFrom": "@/components/ui/checkbox",
-      "page": "shadcn-checkbox",
-      "props": {
+      "other": {
         "label (font-medium leading-none)": "checkbox variant: shadcn.labelled"
       },
+      "page": "shadcn-checkbox",
       "parity": {
         "visual": 8.23,
         "behaviourDiffs": 0

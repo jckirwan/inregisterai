@@ -66,6 +66,15 @@ describe('the page backdrop (#132)', () => {
   });
 });
 
+test('letter smoothing takes auto or antialiased and nothing else (IR536)', () => {
+  const told = (value: string) => codes(checkWith(d => { brand(d, 'a')['--letter-smoothing'] = value; }));
+  expect(told('auto')).toEqual([]);
+  expect(told('antialiased')).toEqual([]);
+  for (const value of ['grayscale', 'none']) expect(told(value)).toContain('IR536');
+  // A value that holds more than one is refused before its name is read.
+  expect(told('antialiased; color: red')).toContain('IR514');
+});
+
 describe('font-synthesis is a value the stylesheet can write (IR517)', () => {
   test('refuses a word font-synthesis does not know', () => {
     const problems = checkWith(d => { brand(d, 'a')['--font-synthesis'] = 'bold'; });
@@ -295,4 +304,10 @@ describe('brands', () => {
     });
     expect(codes(problems)).toEqual(['IR507', 'IR507', 'IR507']);
   });
+});
+
+test('a focus ring is never told to stand over its control, or further off than it has room (IR536)', () => {
+  const told = (value: string) => codes(checkWith(d => { brand(d, 'a')['--focus-ring-offset'] = value; }));
+  for (const value of ['0px', '2px', '4px']) expect(told(value)).toEqual([]);
+  for (const value of ['-2px', '12px']) expect(told(value)).not.toEqual([]);
 });

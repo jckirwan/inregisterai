@@ -3,7 +3,7 @@
  * one list of blocks to another, so none of it needs a page, and nothing in it is ever markup.
  */
 import { isSafeAddress } from '../address.ts';
-import { isStep, MARK_NAMES, type MarkName, type Marks } from './rich-marks.ts';
+import { isAlign, isStep, MARK_NAMES, type Align, type MarkName, type Marks } from './rich-marks.ts';
 import type { RichBlock, RichPart } from './rich-text.ts';
 
 export interface Run extends Marks {
@@ -22,6 +22,7 @@ export interface TextBlock {
   readonly runs: readonly Run[];
   /** How deep a list item sits, from 1 to 3. */
   readonly depth?: number;
+  readonly align?: Align;
   readonly language?: RichBlock['language'];
 }
 
@@ -49,6 +50,7 @@ export const lengthOf = (block: Block): number => textOf(block).length;
 const isList = (kind: TextKind): boolean => kind === 'bullets' || kind === 'numbered';
 const isHeading = (kind: TextKind): boolean => /^h\d$/.test(kind);
 export const empty = (kind: TextKind = 'p'): TextBlock => ({ kind, runs: [] });
+const aligned = (block: { readonly align?: unknown }): { align?: Align } => (isAlign(block.align) ? { align: block.align } : {});
 
 const sameLook = (a: Run, b: Run): boolean => {
   const { text: _a, ...left } = a;
@@ -122,7 +124,7 @@ export function toBlocks(value: unknown): Block[] {
     const runs = tidy((Array.isArray(block.parts) ? block.parts : []).filter(isRecord).flatMap(part => runOf(part as RichPart) ?? []));
     const level = block.heading;
     const kind: TextKind = block.quote === true ? 'quote' : block.item !== undefined ? (block.item === 'numbered' ? 'numbered' : 'bullets') : level !== undefined && level >= 2 && level <= 6 ? (`h${level}` as TextKind) : 'p';
-    blocks.push(isList(kind) ? { kind, runs, depth: Math.min(3, Math.max(1, Math.trunc(Number(block.depth ?? 1)) || 1)) } : { kind, runs });
+    blocks.push({ kind, runs, ...aligned(block), ...(isList(kind) ? { depth: Math.min(3, Math.max(1, Math.trunc(Number(block.depth ?? 1)) || 1)) } : {}) });
   }
   return blocks.length === 0 ? [empty()] : blocks;
 }
@@ -141,10 +143,11 @@ export function toValue(blocks: readonly Block[]): RichBlock[] {
     if (block.kind === 'other') return block.raw;
     if (block.kind === 'code') return { code: textOf(block), ...(block.language === undefined ? {} : { language: block.language }) };
     const parts = partsOf(block.runs);
-    if (block.kind === 'quote') return { quote: true, parts };
-    if (block.kind === 'bullets' || block.kind === 'numbered') return { item: block.kind, ...((block.depth ?? 1) > 1 ? { depth: block.depth as 2 | 3 } : {}), parts };
-    if (isHeading(block.kind)) return { heading: Number(block.kind.slice(1)) as 2, parts };
-    return { parts };
+    const align = aligned(block);
+    if (block.kind === 'quote') return { quote: true, ...align, parts };
+    if (block.kind === 'bullets' || block.kind === 'numbered') return { item: block.kind, ...((block.depth ?? 1) > 1 ? { depth: block.depth as 2 | 3 } : {}), ...align, parts };
+    if (isHeading(block.kind)) return { heading: Number(block.kind.slice(1)) as 2, ...align, parts };
+    return { ...align, parts };
   });
 }
 
@@ -225,12 +228,12 @@ export function splitBlock(blocks: readonly Block[], at: Place): Changed {
     return insertText(blocks, at, '\n');
   }
   if (lengthOf(block) === 0 && (isList(block.kind) || block.kind === 'quote')) {
-    next[at.block] = empty();
+    next[at.block] = { ...empty(), ...aligned(block) };
     return { blocks: next, caret: at };
   }
   const [head, tail] = cut(block.runs, at.offset);
   const kind: TextKind = isHeading(block.kind) && tail.length === 0 ? 'p' : block.kind;
-  next.splice(at.block, 1, { ...block, runs: head }, isList(kind) ? { kind, runs: tail, depth: block.depth ?? 1 } : { kind, runs: tail });
+  next.splice(at.block, 1, { ...block, runs: head }, { kind, runs: tail, ...aligned(block), ...(isList(kind) ? { depth: block.depth ?? 1 } : {}) });
   return { blocks: next, caret: { block: at.block + 1, offset: 0 } };
 }
 
@@ -241,7 +244,7 @@ export function mergeBack(blocks: readonly Block[], index: number): Changed {
   const next = [...blocks];
   // At the very start, a list item, a heading or a quotation becomes a paragraph.
   if (block !== undefined && block.kind !== 'other' && block.kind !== 'p' && (before === undefined || isList(block.kind))) {
-    next[index] = { kind: 'p', runs: block.runs };
+    next[index] = { kind: 'p', runs: block.runs, ...aligned(block) };
     return { blocks: next, caret: { block: index, offset: 0 } };
   }
   if (block === undefined || before === undefined) return { blocks: next, caret: { block: index, offset: 0 } };
@@ -291,6 +294,36 @@ export function setMark(blocks: readonly Block[], a: Place, b: Place, name: Mark
   });
 }
 
+/** Takes every mark, colour and link off the words of a range. */
+export function clearLook(blocks: readonly Block[], a: Place, b: Place): Block[] {
+  return onRange(blocks, a, b, run => ({ text: run.text, ...(run.leftOut === undefined ? {} : { leftOut: run.leftOut }) }));
+}
+
+/** Sets the blocks of a range to one side or the middle, or back to the start with none. Code stays as it is. */
+export function setAlign(blocks: readonly Block[], a: Place, b: Place, align: Align | undefined): Block[] {
+  const [from, to] = ordered(a, b);
+  const next = [...blocks];
+  for (const { index, block } of covered(blocks, from, to)) {
+    if (block.kind === 'code') continue;
+    const { align: _old, ...rest } = block;
+    next[index] = align === undefined ? rest : { ...rest, align };
+  }
+  return next;
+}
+
+/** A rule at a place: the block is cut in two round it, and the caret goes to what follows. */
+export function insertRule(blocks: readonly Block[], at: Place): Changed {
+  const block = blocks[at.block];
+  if (block === undefined) return { blocks: [...blocks], caret: at };
+  const whole = block.kind === 'other' || block.kind === 'code';
+  const [head, tail] = whole ? [[], []] : cut(block.runs, at.offset);
+  const before: Block[] = whole ? [block] : head.length === 0 ? [] : [{ ...block, runs: head }];
+  const after: Block = whole ? empty() : { ...block, kind: isHeading(block.kind) && tail.length === 0 ? 'p' : block.kind, runs: tail };
+  const next = [...blocks];
+  next.splice(at.block, 1, ...before, { kind: 'other', raw: { rule: true } }, after);
+  return { blocks: next, caret: { block: at.block + before.length + 1, offset: 0 } };
+}
+
 /** Links the range to an address, or takes its links off with none. */
 export function setLink(blocks: readonly Block[], a: Place, b: Place, address: string | undefined): Block[] {
   return onRange(blocks, a, b, run => {
@@ -308,7 +341,7 @@ export function setKind(blocks: readonly Block[], a: Place, b: Place, kind: Text
   for (const { index, block } of all) {
     const wanted: TextKind = off ? 'p' : kind;
     const runs = wanted === 'code' ? tidy([{ text: textOf(block) }]) : block.runs;
-    next[index] = isList(wanted) ? { kind: wanted, runs, depth: block.depth ?? 1 } : { kind: wanted, runs };
+    next[index] = { kind: wanted, runs, ...(wanted === 'code' ? {} : aligned(block)), ...(isList(wanted) ? { depth: block.depth ?? 1 } : {}) };
   }
   return next;
 }

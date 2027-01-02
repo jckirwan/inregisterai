@@ -2,15 +2,19 @@
   "name": "dialog",
   "level": "block",
   "kind": "composition",
-  "purpose": "A window over the page that must be dealt with before going on. It has a title, words that describe it, a close button, a body and a footer for its actions. It may be an alert, for a question that must be answered, may leave out its close button, and may put first focus in its body, in its footer or on itself. It is on the overlay stack: place it with a handle, open it with { \"open\": \"<handle>\" } and close it with { \"close\": \"<handle>\" }, and read whether it is open as @open.<handle>. A site's code does the same by the handle: overlayStack().open('<handle>') and .close('<handle>'). It has no open setting and no close event: the stack alone says whether it is open (0056). Escape, its close button or a press outside closes it, the keyboard stays inside while it is open, and focus goes back to where it was. Its width is a step of the panel scale, its height a step of the panel height scale, and its words a step of the size scale. Its title may be read and not seen (titleunseen). It may take its own size, line height, weight, face, case, letter spacing and tone, and its size and line height may change at each screen size. The page behind it is dimmed, and may be blurred by a step of the blur scale. The title and the footer stay in view while the body scrolls between them, and a fade at the end of the scrolling part shows there is more, as tall as the brand's --dialog-fade. A head or footer with nothing in it takes no room. Its padding is a step of the space scale, its corners a step of the radius scale, and its edge one of a few named edges. Its close button may take its own tap size, a step of the tap scale, without changing the buttons the page puts inside it. It is made of an overlay holding a heading, a close button and the page's blocks, with the dismiss and trap-focus behaviours.",
+  "purpose": "A window over the page that must be dealt with before going on. It has a title, words that describe it, a close button, a body and a footer for its actions. It may be an alert, for a question that must be answered, may leave out its close button, and may put first focus in its body, in its footer or on itself. It is on the overlay stack: place it with a handle, open it with { \"open\": \"<handle>\" } and close it with { \"close\": \"<handle>\" }, and read whether it is open as @open.<handle>. A site's code does the same by the handle: overlayStack().open('<handle>') and .close('<handle>'). It has no open setting and no close event: the stack alone says whether it is open (0056). Escape, its close button or a press outside closes it (with modal false a press outside does not, unless outside is true), the keyboard stays inside while it is open, and focus goes back to where it was. Its width is a step of the panel scale, its height a step of the panel height scale, and its words a step of the size scale. Its title may be read and not seen (titleunseen). It may take its own size, line height, weight, face, case, letter spacing and tone, and its size and line height may change at each screen size. The page behind it is dimmed, and may be blurred by a step of the blur scale. The title and the footer stay in view while the body scrolls between them, and a fade at the end of the scrolling part shows there is more, as tall as the brand's --dialog-fade. A head or footer with nothing in it takes no room. Its padding is a step of the space scale, its corners a step of the radius scale, and its edge one of a few named edges. Its close button may take its own tap size, a step of the tap scale, without changing the buttons the page puts inside it. It is made of an overlay holding a heading, a close button and the page's blocks, with the dismiss and trap-focus behaviours.",
   "aliases": ["modal", "modal-dialog", "popup"],
   "props": {
     "width?": "scale:panel",
+    "place?": {
+      "enum": ["center", "top", "beside"],
+      "description": "Where it stands: the middle of the screen, near its top, or beside what opened it, as the overlay's place. The default is center."
+    },
     "size?": "scale:size",
     "height?": "scale:panelheight",
     "backdropblur?": "scale:blur",
     "backdrop?": {
-      "enum": ["dim", "solid", "none", "scrim"],
+      "enum": ["dim", "solid", "none", "scrim", "faint", "deep"],
       "description": "What covers the page behind it, as the overlay's backdrop. None leaves the page as it is seen. The default is dim."
     },
     "titlesize?": "scale:size per screen",
@@ -62,6 +66,10 @@
     "firstfocus?": {
       "enum": ["start", "body", "footer", "window"],
       "description": "Where focus goes as it opens. Start is the first thing in it, the browser's own way. Body and footer are the first thing to press in that part, such as the first field, or the answer a person is most likely to give. Window is the window itself, so a screen reader starts at its title. The default is start."
+    },
+    "outside?": {
+      "type": "boolean",
+      "description": "Whether a press outside closes it. The default is true, and false with modal false: a window used along with the page stays open while the page is used. Escape and its own buttons always close it."
     },
     "modal?": {
       "type": "boolean",
@@ -121,6 +129,7 @@
     {
       "overlay": {
         "width": "@props.width",
+        "place": "@props.place",
         "height": "@props.height",
         "size": "@props.size",
         "backdropblur": "@props.backdropblur",
@@ -144,7 +153,15 @@
           {
             "dismiss": {
               "active": "@open.window",
-              "outside": { "@props.alert": "match", "to": true, "then": false, "else": true }
+              "outside": {
+                "@props.alert": "match",
+                "to": true,
+                "then": false,
+                "else": {
+                  "@props.outside": "or",
+                  "else": { "@props.modal": "match", "to": false, "then": false, "else": true }
+                }
+              }
             }
           },
           { "trap-focus": { "active": "@open.window" } }

@@ -1,10 +1,13 @@
 import { IrBlock, reflect } from './base.ts';
-import { firstWeekday } from './dates.ts';
+import { firstWeekday, isoWeek, weekendDays } from './dates.ts';
+import { drawIcon } from './icons.ts';
 import { listOf, type Row } from './plot-data.ts';
 import { focusedIn } from './root.ts';
-import { DAY, lanesOf, readMoment, writeMoment } from './schedule-time.ts';
+import { DAY, lanesOf, readMoment, treeRows, writeMoment, type ResourceRow } from './schedule-time.ts';
 
 const STEPS = { quarter: 15, half: 30, hour: 60 } as const;
+const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const;
+const WEEKEND = 'var(--day-weekend-surface, var(--highlight-surface))';
 /** The most events one is said to follow: each is a line drawn and a name said. */
 const MOST_AFTER = 32;
 const MOVES = ['earlier', 'later', 'back', 'forward', 'shorter', 'longer'] as const;
@@ -36,6 +39,10 @@ interface Column {
   readonly name: string;
   /** The row of whole days over the time grid. */
   readonly allday: boolean;
+  /** In a timeline over several days of several resources: its row, which of the row's days it is, and how many there are. */
+  readonly row?: number;
+  readonly track?: number;
+  readonly tracks?: number;
 }
 
 interface Drag {
@@ -55,6 +62,7 @@ interface Drag {
 
 const VIEWS = ['time', 'timeline', 'days', 'month'] as const;
 const floorDay = (minutes: number): number => Math.floor(minutes / DAY) * DAY;
+const dayText = (minutes: number): string => writeMoment(minutes).slice(0, 10);
 const clamp = (value: number, least: number, most: number): number => Math.min(Math.max(value, least), most);
 /** Where the days a stretch covers end: the day after its last. A whole-day event's `end` is its last day. */
 const dayEnd = (one: { readonly start: number; readonly end: number; readonly allday: boolean }): number =>
@@ -89,7 +97,7 @@ function same(drawn: Node, made: Node): boolean {
  * pressed or has the focus, over what is under it (WCAG 1.4.12).
  */
 const EVENT =
-  'ir:absolute ir:overflow-hidden ir:wrap-anywhere ir:hover:min-h-fit ir:hover:z-10 ir:focus:min-h-fit ir:focus:z-10 ir:ir-focus ir:rounded-ir-control ir:text-start ir:border-solid ir:border-(length:--rule-width) ir:cursor-pointer ir:p-ir-1';
+  'ir:absolute ir:overflow-hidden ir:wrap-anywhere ir:ir-event-shown ir:ir-focus ir:rounded-ir-control ir:text-start ir:border-solid ir:border-(length:--rule-width) ir:cursor-pointer ir:p-ir-1';
 
 /**
  * `ir-schedule`: events on a grid of time, by their start and end (0182). Props: `events`, `start`, `days`, `resources`,
@@ -108,12 +116,17 @@ const EVENT =
  * `span` of them, and an event is a bar as long as it runs. `month` has a week in each row. An event with `allday` stands in a
  * row over the time grid. `now` draws a line at the present time. An event's `after` names those it follows: a line is drawn
  * from each in a timeline or days view, and it moves when they do.
+ *
+ * A resource may stand under another (`parent`): in a timeline or days view the names are then a tree, whose branches the grid
+ * opens and closes, and `resourcehead` heads them. `days` with resources puts that many days across a timeline. `firstday`
+ * starts a month's weeks, `weekends` tints the days of the weekend, `allday` names the row of whole days, and with `daypress`
+ * each day's number in a month is an item of the grid that raises `day`.
  */
 export class IrSchedule extends IrBlock {
   protected override get ownTurn(): boolean {
     return true;
   }
-  static readonly observedAttributes = ['label', 'events', 'start', 'days', 'resources', 'from', 'to', 'step', 'edit', 'hint', 'tint', 'view', 'span', 'now', 'hourcycle', 'headlook', 'hourheight', 'follows', 'boxheight', 'cut'] as const;
+  static readonly observedAttributes = ['weeknumbers', 'label', 'events', 'start', 'days', 'resources', 'from', 'to', 'step', 'edit', 'hint', 'tint', 'view', 'span', 'now', 'hourcycle', 'headlook', 'hourheight', 'follows', 'boxheight', 'cut', 'firstday', 'weekends', 'daypress', 'allday', 'resourcehead', 'columngap', 'headsize', 'headweight', 'eventsize', 'eventweight', 'eventround', 'eventpadding', 'notime', 'headtone', 'headrule', 'weekrows', 'dayalign'] as const;
 
   declare label: string;
   declare events: unknown;
@@ -134,6 +147,16 @@ export class IrSchedule extends IrBlock {
   declare follows: string;
   declare boxheight: string;
   declare cut: string;
+  declare firstday: string;
+  declare weekends: string;
+  declare daypress: string;
+  declare allday: string;
+  declare resourcehead: string;
+  /** The branches a person opened or closed since the list of resources was last handed in. */
+  #folded = new Map<string, boolean>();
+  #resourcesGiven: unknown;
+  /** The resources as rows, as last read, by id. */
+  #rows = new Map<string, ResourceRow>();
   #clock: ReturnType<typeof setTimeout> | undefined;
 
   /** What a person has moved since the list of events was last handed in, by id. */
@@ -178,6 +201,11 @@ export class IrSchedule extends IrBlock {
     if (held !== this.#given) {
       this.#given = held;
       this.#changed.clear();
+    }
+    const resources = this.resources;
+    if (resources !== this.#resourcesGiven) {
+      this.#resourcesGiven = resources;
+      this.#folded.clear();
     }
     // What a server drew: the events are handed over, and are not in the HTML, so a grid with some is left as it is until they come.
     const server = this.#own.size === 0 ? this.querySelector<HTMLElement>(':scope > [data-ir-part]') !== null : false;
@@ -253,7 +281,10 @@ export class IrSchedule extends IrBlock {
     let first = this.#first();
     const resources = listOf(this.resources).filter(one => typeof one['id'] === 'string');
     const day = new Intl.DateTimeFormat(this.locale(), { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
-    const named = resources.map(one => ({ resource: one['id'] as string, name: typeof one['name'] === 'string' ? one['name'] : (one['id'] as string) }));
+    // In a view with rows of resources, they are a tree: nothing under a closed one is shown.
+    const tree = view === 'timeline' || view === 'days' ? treeRows(resources, this.#folded) : undefined;
+    this.#rows = new Map(tree?.map(one => [one.id, one]));
+    const named = tree?.map(one => ({ resource: one.id, name: one.name })) ?? resources.map(one => ({ resource: one['id'] as string, name: typeof one['name'] === 'string' ? one['name'] : (one['id'] as string) }));
     const count = clamp(Math.floor(this.count('days') ?? 1), 1, 7);
     const [from, to] = this.#hours();
     const hours = { from, to, step: this.#minutes(), allday: false };
@@ -261,8 +292,9 @@ export class IrSchedule extends IrBlock {
       const date = new Date(first * 60_000);
       const start = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1) / 60_000;
       const next = Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1) / 60_000;
-      const lead = (new Date(start * 60_000).getUTCDay() - firstWeekday(this.locale()) + 7) % 7;
-      const weeks = Math.ceil((lead + (next - start) / DAY) / 7);
+      const chosen = WEEKDAYS.indexOf(this.getAttribute('firstday') as (typeof WEEKDAYS)[number]);
+      const lead = (new Date(start * 60_000).getUTCDay() - (chosen < 0 ? firstWeekday(this.locale()) : chosen) + 7) % 7;
+      const weeks = this.getAttribute('weekrows') === 'six' ? 6 : Math.ceil((lead + (next - start) / DAY) / 7);
       return Array.from({ length: weeks }, (_, at) => {
         const base = start + (at * 7 - lead) * DAY;
         return { base, from: 0, to: 7 * DAY, step: DAY, resource: '', name: day.format(base * 60_000), allday: false };
@@ -280,7 +312,12 @@ export class IrSchedule extends IrBlock {
       return named.length > 0 ? named.map(one => ({ ...whole, ...one })) : [{ ...whole, resource: '', name: '' }];
     }
     const days = Array.from({ length: count }, (_, at) => ({ ...hours, base: first + at * DAY, resource: '', name: day.format((first + at * DAY) * 60_000) }));
-    return named.length > 0 ? named.map(one => ({ ...hours, base: first, ...one })) : days;
+    if (named.length === 0) return days;
+    if (count === 1) return named.map(one => ({ ...hours, base: first, ...one }));
+    // Several days of several resources: a timeline has a row for each resource and its days across, and the time grid a column
+    // for each resource of each day.
+    if (view === 'timeline') return named.flatMap((one, row) => days.map((lane, track) => ({ ...lane, ...one, row, track, tracks: count })));
+    return days.flatMap(lane => named.map(one => ({ ...lane, ...one, name: `${one.name}, ${lane.name}` })));
   }
 
   /** The row of whole days over the time grid: one lane across the days, or one over each resource. Empty with no such event. */
@@ -333,6 +370,22 @@ export class IrSchedule extends IrBlock {
     return days > DAY ? `${this.#date(item.start)} – ${this.#date(dayEnd(item) - DAY)}, ${times}` : times;
   }
 
+  /** The tint of the weekend days a lane shows, as a picture behind it, or nothing. */
+  #weekend(column: Column, way: string): string {
+    if (!this.flag('weekends')) return '';
+    const days = column.step === DAY ? (column.to - column.from) / DAY : 1;
+    const ends = weekendDays(this.locale());
+    const stops: string[] = [];
+    for (let at = 0; at < days; at += 1) {
+      if (!ends.includes(new Date((column.base + at * DAY) * 60_000).getUTCDay())) continue;
+      const from = Math.round((at * 1_000_000) / days) / 10_000;
+      const to = Math.round(((at + 1) * 1_000_000) / days) / 10_000;
+      stops.push(`transparent 0 ${from}%`, `${WEEKEND} ${from}% ${to}%`, `transparent ${to}%`);
+    }
+    // One picture for each day, so the stops of one never run into those of the next.
+    return Array.from({ length: stops.length / 3 }, (_, at) => `, linear-gradient(${way}, ${stops.slice(at * 3, at * 3 + 3).join(', ')})`).join('');
+  }
+
   /** The head, the lanes and the events. Every part is kept from draw to draw, so focus stays where it was. */
   #paintGrid(label: string, root: HTMLElement = this): void {
     const view = this.#view();
@@ -364,21 +417,55 @@ export class IrSchedule extends IrBlock {
     const percent = (minutes: number, lane: Column): string => `${Math.round(((minutes - lane.from) / (lane.to - lane.from)) * 10_000) / 100}%`;
     const share = (length: number, lane: Column): string => `${Math.round((length / (lane.to - lane.from)) * 10_000) / 100}%`;
     const corner = '4.5em';
+    // A step a use names, as its class. Left out, nothing is added and the schedule keeps its own.
+    const stepped = (name: string, scale: string): string => {
+      const found = this.scaleStep(name, '');
+      return found === '' ? '' : `ir-${scale}-${found}`;
+    };
+    const columngap = stepped('columngap', 'gap');
+    const between = columngap || 'ir:gap-ir-1';
+    const headed = [stepped('headsize', 'size'), stepped('headweight', 'weight'), stepped('headtone', 'tone')].filter(Boolean).join(' ');
+    const round = stepped('eventround', 'round');
+    const padding = stepped('eventpadding', 'padding');
+    let dressed = round === '' ? EVENT : EVENT.replace('ir:rounded-ir-control', round);
+    if (padding !== '') dressed = dressed.replace('ir:p-ir-1', padding);
+    const worded = stepped('eventsize', 'size');
+    if (worded !== '') dressed = `${dressed} ${worded}`;
+    const titled = stepped('eventweight', 'weight');
+    // How tall one step of the time view is. A brand may give it a height of its own.
+    const rowheight = 'var(--schedule-row-height, var(--tap-compact))';
     if (!turned) {
       const head = part(root, 'div', 'head');
-      head.className = 'ir:flex ir:w-full ir:gap-ir-1';
+      head.className = `ir:flex ir:w-full ${between}`;
       head.setAttribute('aria-hidden', 'true');
       this.fillWith(head, [undefined, ...columns].map((column, at) => {
         const cell = document.createElement('div');
         cell.className = at === 0 ? 'ir:shrink-0' : 'ir:min-w-0 ir:text-center ir:ir-clamp-1';
         cell.style.setProperty(at === 0 ? 'inline-size' : 'flex', at === 0 ? corner : '1 1 0');
-        if (column === undefined) return cell;
-        if (this.getAttribute('headlook') === 'number' && column.resource === '') {
+        if (column === undefined) {
+          if (this.flag('weeknumbers') && columns[0] !== undefined) {
+            cell.textContent = String(isoWeek(dayText(columns[0].base)));
+            cell.className += ' ir:text-center ir:self-center';
+          }
+          return cell;
+        }
+        const look = this.getAttribute('headlook');
+        if (look === 'line' && column.resource === '') {
+          cell.className = 'ir:min-w-0 ir:flex ir:items-center ir:justify-center ir:gap-ir-1';
+          const weekday = document.createElement('span');
+          weekday.textContent = new Intl.DateTimeFormat(this.locale(), { weekday: 'short', timeZone: 'UTC' }).format(column.base * 60_000);
+          const number = this.#number(column.base);
+          number.classList.remove('ir:text-ir-size-heading');
+          cell.append(weekday, number);
+        } else if (look === 'number' && column.resource === '') {
           cell.className = 'ir:min-w-0 ir:flex ir:flex-col ir:items-center';
           const weekday = document.createElement('span');
           weekday.textContent = new Intl.DateTimeFormat(this.locale(), { weekday: 'short', timeZone: 'UTC' }).format(column.base * 60_000);
           cell.append(weekday, this.#number(column.base));
         } else cell.textContent = column.name;
+        if (headed !== '') cell.className += ` ${headed}`;
+        const tinted = this.flag('weekends') && weekendDays(this.locale()).includes(new Date(column.base * 60_000).getUTCDay());
+        if (tinted) cell.style.setProperty('background', WEEKEND);
         return cell;
       }));
     } else {
@@ -414,12 +501,15 @@ export class IrSchedule extends IrBlock {
       const cell = Math.round((every / length) * 1_000_000) / 10_000;
       if (flat) {
         const way = this.#rtl ? 'to left' : 'to right';
-        box.style.setProperty('background', `repeating-linear-gradient(${way}, var(--color-line) 0 var(--rule-width), transparent var(--rule-width) ${cell}%)`);
+        box.style.setProperty('background', `repeating-linear-gradient(${way}, var(--color-line) 0 var(--rule-width), transparent var(--rule-width) ${cell}%)${this.#weekend(column, way)}`);
       } else {
         box.style.setProperty('flex', '1 1 0');
         // The hour is a setting of its own: a server's document drops a gradient with a sum of settings written inside it.
-        box.style.setProperty('--ir-hour', `calc(var(--tap-compact) * ${tall * (60 / step)})`);
-        box.style.setProperty('background', 'repeating-linear-gradient(to bottom, var(--color-line) 0 var(--rule-width), transparent var(--rule-width) var(--ir-hour))');
+        box.style.setProperty('--ir-hour', `calc(${rowheight} * ${tall * (60 / step)})`);
+        // With no room between the columns, two edges would stand side by side. Important, as the atoms' borders are.
+        if (columngap === 'ir-gap-0' && box.previousElementSibling?.hasAttribute('data-ir-column')) box.style.setProperty('border-inline-start-width', '0', 'important');
+        else box.style.removeProperty('border-inline-start-width');
+        box.style.setProperty('background', `repeating-linear-gradient(to bottom, var(--color-line) 0 var(--rule-width), transparent var(--rule-width) var(--ir-hour))${this.#weekend(column, 'to right')}`);
       }
       const day = column.step === DAY;
       const shown = items
@@ -442,7 +532,8 @@ export class IrSchedule extends IrBlock {
       const top = view === 'month' ? 1 : 0;
       if (flat) {
         // Weeks that share a named height are never less than their events need.
-        const filled = view === 'month' && this.scaleStep('boxheight', '') !== '';
+        // So are the days of a timeline's row, which share its height.
+        const filled = (view === 'month' && this.scaleStep('boxheight', '') !== '') || column.tracks !== undefined;
         box.style.removeProperty(filled ? 'block-size' : 'min-block-size');
         box.style.setProperty(filled ? 'min-block-size' : 'block-size', `calc(var(--tap-compact) * ${tall * 1.5 * Math.max(1, ...lanes.map(one => one.lanes)) + top})`);
       }
@@ -461,10 +552,10 @@ export class IrSchedule extends IrBlock {
         const { lane: row, lanes: wide } = lanes[index]!;
         if (flat) tile.dataset['irRow'] = String(row);
         const span = spans[index]!;
-        tile.className = EVENT;
+        tile.className = dressed;
         const where = turned ? (column.resource === '' ? (view === 'timeline' ? column.name : '') : column.name) : column.name;
         // Where no column heads a day, the day is said with the hours.
-        const dated = day && !item.allday && dayEnd(item) - floorDay(item.start) === DAY ? this.#date(item.start) : '';
+        const dated = (day || column.tracks !== undefined) && !item.allday && dayEnd(item) - floorDay(item.start) === DAY ? this.#date(item.start) : '';
         // The name starts with the words the tile shows, its title and then its time, so it can be asked for by them.
         tile.setAttribute('aria-label', [[item.title, this.#when(item)].filter(Boolean).join(' '), dated, where].filter(Boolean).join(', '));
         const follows = this.getAttribute('follows');
@@ -487,29 +578,35 @@ export class IrSchedule extends IrBlock {
         const paint = tint ? `--wash-data-${item.colour}` : `--data-${item.colour}`;
         style.setProperty('background', `var(${paint})`);
         style.setProperty('color', `var(${paint}-text)`);
-        style.setProperty('border-color', tint ? `var(${paint}-edge)` : 'var(--color-surface)');
+        // Important, or the atoms' reset of every border takes the colour back.
+        style.setProperty('border-color', tint ? `var(${paint}-edge)` : 'var(--color-surface)', 'important');
         // A finger on an event that can be moved moves it. Elsewhere it scrolls the page as ever.
         style.setProperty('touch-action', edit ? 'none' : 'auto');
         // Cut to one line each, and whole again under the pointer and in focus.
         // Only a change is written: taking off a class that is not there leaves an empty `class` on a server.
         const cut = this.flag('cut');
-        for (const line of [tile.children[0]!, tile.children[1]!]) if (line.classList.contains('ir:ir-cut-line') !== cut) line.classList.toggle('ir:ir-cut-line', cut);
+        for (const [at, line] of [tile.children[0]!, tile.children[1]!].entries()) {
+          const wanted = [cut ? 'ir:ir-cut-line' : '', at === 0 ? titled : ''].filter(Boolean).join(' ');
+          if (line.className !== wanted) line.className = wanted;
+        }
         this.setText(tile.children[0] as HTMLElement, item.title);
-        this.setText(tile.children[1] as HTMLElement, this.#when(item));
+        // The name of the tile says the time, so a screen reader has it whether or not it is drawn.
+        this.setText(tile.children[1] as HTMLElement, this.flag('notime') ? '' : this.#when(item));
         return tile;
       });
       box.querySelectorAll<HTMLElement>(':scope > [data-ir-event]').forEach(one => !tiles.includes(one as HTMLDivElement) && one.remove());
       // The events are kept in the order they happen. One already in its place is not moved, so it keeps the focus.
       const offset = box.querySelectorAll(':scope > [data-ir-day]').length;
+      box.toggleAttribute('data-ir-weekend', this.#weekend(column, 'to right') !== '');
       tiles.forEach((tile, index) => box.children[index + offset] !== tile && box.insertBefore(tile, box.children[index + offset] ?? null));
       return box;
     };
 
     if (!turned) {
-      body.className = 'ir:flex ir:w-full ir:gap-ir-1';
+      body.className = `ir:flex ir:w-full ${between}`;
       // The grid a timeline or a month laid out goes with it.
       for (const name of ['grid-template-columns', 'grid-template-rows']) if (body.style.getPropertyValue(name) !== '') body.style.removeProperty(name);
-      body.style.setProperty('block-size', `calc(var(--tap-compact) * ${(tall * (to - from)) / step})`);
+      body.style.setProperty('block-size', `calc(${rowheight} * ${(tall * (to - from)) / step})`);
       const scale = part(body, 'div', 'scale');
       scale.setAttribute('aria-hidden', 'true');
       scale.className = 'ir:relative ir:shrink-0 ir:text-ir-muted';
@@ -526,12 +623,15 @@ export class IrSchedule extends IrBlock {
       if (whole.length === 0) above?.remove();
       else {
         above = part(root, 'div', 'allday');
-        above.className = 'ir:flex ir:w-full ir:gap-ir-1';
+        above.className = `ir:flex ir:w-full ${between}`;
         above.setAttribute('role', 'application');
-        above.setAttribute('aria-label', label);
+        const words = this.getAttribute('allday') ?? '';
+        above.setAttribute('aria-label', words === '' ? label : `${label}, ${words}`);
         const space = part(above, 'div', 'corner');
-        space.className = 'ir:shrink-0';
+        space.className = 'ir:shrink-0 ir:min-w-0 ir:wrap-anywhere ir:text-ir-muted';
+        space.setAttribute('aria-hidden', 'true');
         space.style.setProperty('inline-size', corner);
+        this.setText(space, words);
         // Their numbers come after those of the time grid.
         above.querySelectorAll<HTMLElement>(':scope > [data-ir-column]').forEach(one => Number(one.dataset['irColumn']) >= columns.length + whole.length && one.remove());
         whole.forEach((column, at) => lane(above!, column, columns.length + at, true));
@@ -539,7 +639,7 @@ export class IrSchedule extends IrBlock {
       }
     } else {
       above?.remove();
-      this.#turnedGrid(body, columns, view, lane);
+      this.#turnedGrid(body, columns, view, lane, headed);
     }
     this.#paintCursor(body, columns);
     this.#roam(root);
@@ -556,27 +656,85 @@ export class IrSchedule extends IrBlock {
     number.className = 'ir:inline-flex ir:items-center ir:justify-center ir:min-w-ir-tap ir:aspect-square ir:rounded-full ir:text-ir-size-heading';
     if (day === floorDay(clockNow())) {
       number.dataset['irToday'] = '';
-      number.style.setProperty('background', 'var(--color-text)');
-      number.style.setProperty('color', 'var(--color-surface)');
+      number.style.setProperty('background', 'var(--schedule-today-surface, var(--color-text))');
+      number.style.setProperty('color', 'var(--schedule-today-text, var(--color-surface))');
     }
     number.textContent = new Intl.DateTimeFormat(this.locale(), { day: 'numeric', timeZone: 'UTC' }).format(day * 60_000);
     return number;
   }
 
+  /** The number of a day of a month. With `daypress` it is an item of the grid, named by its whole date, that raises `day`. */
+  #dayNumber(cell: HTMLElement, day: number, press: boolean): void {
+    let number = cell.firstElementChild as HTMLElement | null;
+    if (number === null) {
+      number = document.createElement('span');
+      cell.append(number);
+    }
+    const today = day === floorDay(clockNow());
+    number.className = `ir:inline-flex ir:items-center ir:justify-center ir:aspect-square ir:rounded-full ir:px-ir-1${press ? ' ir:pointer-events-auto ir:cursor-pointer ir:ir-focus' : ''}`;
+    number.toggleAttribute('data-ir-today', today);
+    for (const [name, value] of [['background', 'var(--schedule-today-surface, var(--color-text))'], ['color', 'var(--schedule-today-text, var(--color-surface))']] as const) {
+      if (today) number.style.setProperty(name, value);
+      else number.style.removeProperty(name);
+    }
+    // A thing to press is never smaller than a target (0029).
+    for (const name of ['min-inline-size', 'block-size']) {
+      if (press) number.style.setProperty(name, 'var(--tap-compact)');
+      else number.style.removeProperty(name);
+    }
+    this.pass(number, 'role', press ? 'button' : null);
+    this.pass(number, 'data-ir-date', press ? dayText(day) : null);
+    this.pass(number, 'aria-label', press ? new Intl.DateTimeFormat(this.locale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(day * 60_000) : null);
+    if (!press) number.removeAttribute('tabindex');
+    this.setText(number, new Intl.DateTimeFormat(this.locale(), { day: 'numeric', timeZone: 'UTC' }).format(day * 60_000));
+  }
+
+  /** A row's name: words, set in by how deep it stands, and in a tree a branch is a thing to press that opens and closes. */
+  #dressName(name: HTMLElement, column: Column, tree: boolean): void {
+    const row = this.#rows.get(column.resource);
+    const branch = tree && row?.branch === true;
+    name.className = `ir:min-w-0 ir:wrap-anywhere ir:p-ir-1${tree ? ' ir:flex ir:items-start ir:gap-ir-1' : ''}${branch ? ' ir:cursor-pointer ir:ir-focus-inset' : ''}`;
+    if (branch) name.removeAttribute('aria-hidden');
+    else name.setAttribute('aria-hidden', 'true');
+    this.pass(name, 'role', branch ? 'button' : null);
+    this.pass(name, 'data-ir-branch', branch ? column.resource : null);
+    this.pass(name, 'aria-expanded', branch ? String(row.open) : null);
+    if (!branch) name.removeAttribute('tabindex');
+    // Important, or the atoms' reset of every element's padding takes it back.
+    if (tree && (row?.depth ?? 0) > 0) name.style.setProperty('padding-inline-start', `calc(var(--space-4) * ${row!.depth})`, 'important');
+    else name.style.removeProperty('padding-inline-start');
+    if (!tree) return this.setText(name, column.name);
+    // The mark is drawn again only when it changes, so a name that is pressed is not torn down.
+    const mark = branch ? (row.open ? 'down' : 'next') : '';
+    if (name.dataset['irMark'] === mark && name.textContent === column.name) return;
+    name.dataset['irMark'] = mark;
+    const words = document.createElement('span');
+    words.textContent = column.name;
+    name.replaceChildren(...(mark === '' ? [words] : [drawIcon(mark), words]));
+  }
+
   /** A timeline, a span of days or a month: a head row, then a row for each lane, with its name before it where it has one. */
-  #turnedGrid(body: HTMLElement, columns: readonly Column[], view: string, lane: (parent: HTMLElement, column: Column, at: number, flat: boolean) => HTMLDivElement): void {
+  #turnedGrid(body: HTMLElement, columns: readonly Column[], view: string, lane: (parent: HTMLElement, column: Column, at: number, flat: boolean) => HTMLDivElement, headed: string): void {
     const first = columns[0]!;
     const named = view !== 'month' && columns.some(column => column.name !== '');
+    const tracks = first.tracks ?? 1;
+    const rows = columns.length / tracks;
     const marks = view === 'month' ? 7 : (first.to - first.from) / (first.step === DAY ? DAY : 60);
     const height = view === 'month' ? this.space(['boxheight']) : '';
     body.className = `ir:grid ir:w-full ir:overflow-x-auto ${height}`.trim();
     body.style.removeProperty('block-size');
     // With a height, the weeks share what the names of the days leave.
-    if (height === '') body.style.removeProperty('grid-template-rows');
-    else body.style.setProperty('grid-template-rows', `auto repeat(${columns.length}, minmax(min-content, 1fr))`);
+    if (height === '') {
+      body.style.removeProperty('grid-template-rows');
+      body.style.removeProperty('min-block-size');
+    } else {
+      body.style.setProperty('grid-template-rows', `auto repeat(${rows}, minmax(min-content, 1fr))`);
+      body.style.setProperty('min-block-size', 'var(--ir-box-height)');
+    }
     // Each hour or day is wide enough to press twice over, and a grid wider than its room scrolls in its own box.
     const least = view === 'month' ? '0' : `calc(var(--tap-compact) * ${marks * 2})`;
-    body.style.setProperty('grid-template-columns', `${named ? 'minmax(0, 8em) ' : ''}minmax(${least}, 1fr)`);
+    // The names keep their room: the days scroll, and the names never shrink to a letter a line.
+    body.style.setProperty('grid-template-columns', `${named ? 'minmax(min(8em, 35%), 8em) ' : ''}${tracks > 1 ? `repeat(${tracks}, minmax(${least}, 1fr))` : `minmax(${least}, 1fr)`}`);
     const track = named ? '2' : '1';
     const own = (mark: string): HTMLDivElement => {
       let found = body.querySelector<HTMLDivElement>(`:scope > [data-ir-part="${mark}"]`);
@@ -590,25 +748,78 @@ export class IrSchedule extends IrBlock {
     const top = own('days');
     top.setAttribute('aria-hidden', 'true');
     top.className = view === 'month' ? 'ir:grid ir:grid-cols-7 ir:text-center ir:text-ir-muted' : 'ir:flex ir:text-ir-muted';
-    top.style.setProperty('grid-column', track);
+    const across = tracks > 1 ? `${track} / span ${tracks}` : track;
+    top.style.setProperty('grid-column', across);
     top.style.setProperty('grid-row', '1');
     const weekday = new Intl.DateTimeFormat(this.locale(), { weekday: 'short', timeZone: 'UTC' });
-    this.fillWith(top, Array.from({ length: marks }, (_, at) => {
+    const month = new Intl.DateTimeFormat(this.locale(), { month: 'short', timeZone: 'UTC' });
+    const weekends = this.flag('weekends') ? weekendDays(this.locale()) : [];
+    const tint = (cell: HTMLElement, day: number): void => {
+      if (weekends.includes(new Date(day * 60_000).getUTCDay())) cell.style.setProperty('background', WEEKEND);
+    };
+    const mark = (at: number): HTMLDivElement => {
       const cell = document.createElement('div');
       cell.className = 'ir:min-w-0 ir:whitespace-nowrap ir:overflow-hidden';
       if (view !== 'month') cell.style.setProperty('flex', '1 1 0');
-      if (view === 'month') cell.textContent = weekday.format((first.base + at * DAY) * 60_000);
-      else if (view === 'days') cell.append(this.#number(first.base + at * DAY));
-      else cell.textContent = this.#time(first.from + at * 60);
+      if (view === 'month') {
+        cell.textContent = weekday.format((first.base + at * DAY) * 60_000);
+        if (headed !== '') cell.className += ` ${headed}`;
+        if (this.flag('headrule')) cell.style.setProperty('border-block-end', 'var(--rule-width) solid var(--color-line)', 'important');
+        tint(cell, first.base + at * DAY);
+      } else if (view === 'days') {
+        // The weekday over the number, and the month under it where it starts.
+        const day = first.base + at * DAY;
+        cell.className += ' ir:flex ir:flex-col ir:items-start';
+        const name = document.createElement('span');
+        name.textContent = weekday.format(day * 60_000);
+        cell.append(name, this.#number(day));
+        if (at === 0 || new Date(day * 60_000).getUTCDate() === 1) {
+          const under = document.createElement('span');
+          under.textContent = month.format(day * 60_000);
+          cell.append(under);
+        }
+        tint(cell, day);
+      } else cell.textContent = this.#time(first.from + at * 60);
       return cell;
+    };
+    const hours = (): HTMLDivElement[] => Array.from({ length: marks }, (_, at) => mark(at));
+    top.className = view === 'month' ? 'ir:grid ir:grid-cols-7 ir:text-center ir:text-ir-muted' : 'ir:flex ir:text-ir-muted';
+    // Over several days, each day is named over its own hours.
+    this.fillWith(top, tracks === 1 ? hours() : columns.slice(0, tracks).map(column => {
+      const day = document.createElement('div');
+      day.className = 'ir:min-w-0';
+      day.style.setProperty('flex', '1 1 0');
+      const name = document.createElement('div');
+      name.className = 'ir:text-ir-ink';
+      name.textContent = `${weekday.format(column.base * 60_000)} ${this.#date(column.base)}`;
+      const row = document.createElement('div');
+      row.className = 'ir:flex';
+      row.append(...hours());
+      day.append(name, row);
+      tint(day, column.base);
+      return day;
     }));
+    // Over the names, what they are.
+    const head = this.getAttribute('resourcehead') ?? '';
+    if (named && head !== '') {
+      const corner = own('corner');
+      corner.setAttribute('aria-hidden', 'true');
+      corner.className = 'ir:min-w-0 ir:wrap-anywhere ir:p-ir-1 ir:text-ir-muted ir:self-end';
+      corner.style.setProperty('grid-column', '1');
+      corner.style.setProperty('grid-row', '1');
+      this.setText(corner, head);
+      // After the days, also when it is named after the lanes are there: the order is the same however it was drawn.
+      if (top.nextElementSibling !== corner) top.after(corner);
+    } else body.querySelector(':scope > [data-ir-part="corner"]')?.remove();
     body.querySelectorAll<HTMLElement>(':scope > [data-ir-column]').forEach(one => Number(one.dataset['irColumn']) >= columns.length && one.remove());
-    body.querySelectorAll<HTMLElement>(':scope > [data-ir-name]').forEach(one => (!named || Number(one.dataset['irName']) >= columns.length) && one.remove());
-    const month = new Date((first.base + 7 * DAY) * 60_000).getUTCMonth();
+    body.querySelectorAll<HTMLElement>(':scope > [data-ir-name]').forEach(one => (!named || Number(one.dataset['irName']) >= rows) && one.remove());
+    const shownMonth = new Date((first.base + 7 * DAY) * 60_000).getUTCMonth();
+    const press = view === 'month' && this.flag('daypress');
+    const tree = [...this.#rows.values()].some(one => one.depth > 0 || one.branch);
     columns.forEach((column, at) => {
       const box = lane(body, column, at, true);
-      box.style.setProperty('grid-column', track);
-      box.style.setProperty('grid-row', String(at + 2));
+      box.style.setProperty('grid-column', tracks > 1 ? String((named ? 2 : 1) + column.track!) : track);
+      box.style.setProperty('grid-row', String((column.row ?? at) + 2));
       if (view === 'month') {
         Array.from({ length: 7 }, (_, index) => {
           const day = column.base + index * DAY;
@@ -616,30 +827,29 @@ export class IrSchedule extends IrBlock {
           if (cell === null) {
             cell = document.createElement('div');
             cell.dataset['irDay'] = String(index);
-            cell.setAttribute('aria-hidden', 'true');
             box.insertBefore(cell, box.children[index] ?? null);
           }
-          cell.className = `ir:absolute ir:top-0 ir:text-center ir:pointer-events-none${new Date(day * 60_000).getUTCMonth() === month ? '' : ' ir:text-ir-muted'}`;
+          // Out of hearing, unless the number is a thing to press.
+          if (press) cell.removeAttribute('aria-hidden');
+          else cell.setAttribute('aria-hidden', 'true');
+          cell.className = `ir:absolute ir:top-0 ir:text-${this.choice('dayalign', ['start', 'center', 'end'] as const, 'center')} ir:pointer-events-none${new Date(day * 60_000).getUTCMonth() === shownMonth ? '' : ' ir:text-ir-muted'}`;
           cell.style.setProperty('inset-inline-start', `${Math.round((index * 10_000) / 7) / 100}%`);
           cell.style.setProperty('inline-size', `${Math.round(10_000 / 7) / 100}%`);
-          const number = this.#number(day);
-          number.classList.remove('ir:text-ir-size-heading', 'ir:min-w-ir-tap');
-          number.classList.add('ir:px-ir-1');
-          if (!cell.firstElementChild?.isEqualNode(number)) cell.replaceChildren(number);
+          this.#dayNumber(cell, day, press);
         });
       }
-      if (!named) return;
-      let name = body.querySelector<HTMLDivElement>(`:scope > [data-ir-name="${at}"]`);
+      // A resource is named once for its row.
+      if (!named || (column.track ?? 0) > 0) return;
+      const row = column.row ?? at;
+      let name = body.querySelector<HTMLDivElement>(`:scope > [data-ir-name="${row}"]`);
       if (name === null) {
         name = document.createElement('div');
-        name.dataset['irName'] = String(at);
-        name.setAttribute('aria-hidden', 'true');
+        name.dataset['irName'] = String(row);
         body.append(name);
       }
-      name.className = 'ir:min-w-0 ir:wrap-anywhere ir:p-ir-1';
       name.style.setProperty('grid-column', '1');
-      name.style.setProperty('grid-row', String(at + 2));
-      this.setText(name, column.name);
+      name.style.setProperty('grid-row', String(row + 2));
+      this.#dressName(name, column, tree);
     });
     if (view !== 'month') this.#paintLinks(body, columns, track);
   }
@@ -659,19 +869,24 @@ export class IrSchedule extends IrBlock {
     const places = new Map<string, { x1: number; x2: number; y: number }>();
     let total = 0;
     const boxes = columns.map((_, at) => body.querySelector<HTMLElement>(`:scope > [data-ir-column="${at}"]`)!);
-    boxes.forEach((box, at) => {
-      const column = columns[at]!;
-      const tiles = [...box.querySelectorAll<HTMLElement>(':scope > [data-ir-event]')];
-      const rows = tiles.map(tile => Number(tile.dataset['irRow'] ?? 0));
-      const height = Math.max(1, ...rows.map(row => row + 1));
-      tiles.forEach((tile, index) => {
-        const item = items.find(one => one.id === tile.dataset['irEvent'])!;
-        const [first, last] = day ? [floorDay(item.start), dayEnd(item)] : [item.start, item.end];
-        const x = (moment: number): number => clamp(((moment - column.base - column.from) / (column.to - column.from)) * 100, 0, 100);
-        places.set(item.id, { x1: x(first), x2: x(last), y: total + rows[index]! + 0.5 });
+    const tracks = columns[0]!.tracks ?? 1;
+    for (let from = 0; from < columns.length; from += tracks) {
+      let height = 1;
+      boxes.slice(from, from + tracks).forEach((box, track) => {
+        const column = columns[from + track]!;
+        for (const tile of box.querySelectorAll<HTMLElement>(':scope > [data-ir-event]')) {
+          const row = Number(tile.dataset['irRow'] ?? 0);
+          height = Math.max(height, row + 1);
+          const item = items.find(one => one.id === tile.dataset['irEvent'])!;
+          const [first, last] = day ? [floorDay(item.start), dayEnd(item)] : [item.start, item.end];
+          const x = (moment: number): number => (track * 100 + clamp(((moment - column.base - column.from) / (column.to - column.from)) * 100, 0, 100)) / tracks;
+          // An event over several days of the row starts in the first of them and ends in the last.
+          const before = places.get(item.id);
+          places.set(item.id, { x1: before?.x1 ?? x(first), x2: x(last), y: before?.y ?? total + row + 0.5 });
+        }
       });
       total += height;
-    });
+    }
     const SVG = 'http://www.w3.org/2000/svg';
     if (drawing === null) {
       drawing = document.createElementNS(SVG, 'svg');
@@ -681,8 +896,8 @@ export class IrSchedule extends IrBlock {
       body.append(drawing);
     }
     drawing.setAttribute('class', 'ir:w-full ir:h-full ir:pointer-events-none ir:overflow-hidden ir:z-1');
-    drawing.style.setProperty('grid-column', track);
-    drawing.style.setProperty('grid-row', `2 / span ${columns.length}`);
+    drawing.style.setProperty('grid-column', tracks > 1 ? `${track} / span ${tracks}` : track);
+    drawing.style.setProperty('grid-row', `2 / span ${columns.length / tracks}`);
     const rtl = this.#rtl;
     const made: SVGElement[] = [];
     const line = (x1: number, y1: number, x2: number, y2: number): void => {
@@ -737,10 +952,10 @@ export class IrSchedule extends IrBlock {
         box.append(line);
       }
       const across = view === 'time';
-      line.className = 'ir:absolute ir:pointer-events-none ir:z-1 ir:border-solid ir:border-(color:--color-text)';
+      // Classes, not inline styles: the atoms' reset of every border beats an inline width. A border also shows in forced colours.
+      line.className = `ir:absolute ir:pointer-events-none ir:z-1 ir:border-solid ir:border-(color:--color-text) ${across ? 'ir:border-t-[calc(var(--rule-width)*2)]' : 'ir:border-s-[calc(var(--rule-width)*2)]'}`;
       line.style.setProperty(across ? 'top' : 'inset-inline-start', `${Math.round(((minute - column.from) / (column.to - column.from)) * 10_000) / 100}%`);
       line.style.setProperty(across ? 'inset-inline' : 'inset-block', '0');
-      line.style.setProperty(across ? 'border-block-start-width' : 'border-inline-start-width', 'calc(var(--rule-width) * 2)');
     }
     // Only while the line is on the page, or today is shown and the hours have not begun, is the next minute waited for.
     const today = columns.some(column => at >= column.base && at < column.base + Math.max(column.to, DAY));
@@ -770,6 +985,7 @@ export class IrSchedule extends IrBlock {
     const at = Math.min(drag?.column ?? this.#cursor.column, columns.length - 1);
     const lane = columns[at]!;
     const [start, end] = drag === undefined ? this.#free(lane) : [drag.start - lane.base, drag.end - lane.base];
+    const day = lane.tracks === undefined ? '' : `${this.#date(lane.base)}, `;
     const box = body.querySelector(`[data-ir-column="${at}"]`);
     if (box === null) return;
     if (cursor === null) {
@@ -782,7 +998,7 @@ export class IrSchedule extends IrBlock {
     cursor.className = `ir:absolute ir:ir-focus ir:rounded-ir-control ir:border-solid ir:border-(length:--rule-width) ir:pointer-events-none ir:text-center ir:text-ir-ink ir:bg-ir-surface ${flat ? 'ir:h-full' : 'ir:w-full'}`;
     const words = lane.step === DAY ? this.#date(lane.base + start) + (end - start > DAY ? ` – ${this.#date(lane.base + end - DAY)}` : '') : `${this.#time(start)} – ${this.#time(end)}`;
     const named = lane.name !== '' && this.#view() !== 'month' && (this.#view() !== 'days' || lane.resource !== '');
-    cursor.setAttribute('aria-label', [words, named ? lane.name : ''].filter(Boolean).join(', '));
+    cursor.setAttribute('aria-label', day + [words, named ? lane.name : ''].filter(Boolean).join(', '));
     this.#hinted(cursor);
     const length = lane.to - lane.from;
     cursor.style.setProperty(flat ? 'inset-inline-start' : 'top', `${Math.round(((start - lane.from) / length) * 10_000) / 100}%`);
@@ -803,13 +1019,20 @@ export class IrSchedule extends IrBlock {
     return [...root.querySelectorAll<HTMLElement>('[data-ir-event]')];
   }
 
+  /** What an item of the grid is remembered by, for the one stop of Tab. The free time is nothing. */
+  #stopOf(item: HTMLElement): string {
+    const { irEvent, irBranch, irDate } = item.dataset;
+    return irEvent ?? (irBranch !== undefined ? `\n${irBranch}` : irDate !== undefined ? `\t${irDate}` : '');
+  }
+
   /** One stop for Tab: the event last moved to, the first one, or the free time when there is none. */
   #roam(root: ParentNode = this): void {
     const tiles = this.#tiles(root);
     const cursor = root.querySelector<HTMLElement>('[data-ir-cursor]');
-    const held = this.#stop === '' ? cursor : tiles.find(tile => tile.dataset['irEvent'] === this.#stop);
-    const stop = held ?? tiles[0] ?? cursor;
-    for (const item of [...tiles, ...(cursor === null ? [] : [cursor])]) item.tabIndex = item === stop ? 0 : -1;
+    const others = [...root.querySelectorAll<HTMLElement>('[data-ir-branch], [data-ir-date]')];
+    const held = this.#stop === '' ? cursor : [...tiles, ...others].find(one => this.#stopOf(one) === this.#stop);
+    const stop = held ?? tiles[0] ?? others.find(one => one.dataset['irBranch'] !== undefined) ?? cursor ?? others[0];
+    for (const item of [...tiles, ...others, ...(cursor === null ? [] : [cursor])]) item.tabIndex = item === stop ? 0 : -1;
   }
 
   /** The page's buttons that do what a drag does show while there is an event in hand. */
@@ -835,9 +1058,12 @@ export class IrSchedule extends IrBlock {
   }
 
   #columnOf(item: Item, columns: readonly Column[]): number {
-    const at = columns.findIndex(column =>
-      column.resource === '' ? item.start >= column.base && item.start < column.base + Math.max(column.to, DAY) : column.resource === item.resource,
-    );
+    const at = columns.findIndex(column => {
+      const here = item.start >= column.base && item.start < column.base + Math.max(column.to, DAY);
+      if (column.resource === '') return here;
+      // Over several days of several resources a lane is both: the resource's, and the day's.
+      return column.resource === item.resource && (columns.length === new Set(columns.map(one => one.resource)).size || here);
+    });
     return Math.max(at, 0);
   }
 
@@ -863,7 +1089,11 @@ export class IrSchedule extends IrBlock {
         start += moved;
         end += moved;
       } else {
-        start = clamp(start + by, lane.base + lane.from, lane.base + Math.max(lane.to - length, lane.from));
+        const most = lane.base + Math.max(lane.to - length, lane.from);
+        // Past the first or last hour of a day of a timeline's row, it goes on in the day before or after.
+        const beside = lane.tracks === undefined ? undefined : by > 0 && start + by > most ? columns[here + 1] : by < 0 && start + by < lane.base + lane.from ? columns[here - 1] : undefined;
+        if (beside !== undefined && beside.row === lane.row) start = beside.base + (by > 0 ? beside.from : Math.max(beside.to - length, beside.from));
+        else start = clamp(start + by, lane.base + lane.from, most);
         end = start + length;
       }
     } else if (way === 'shorter' || way === 'longer') {
@@ -872,7 +1102,8 @@ export class IrSchedule extends IrBlock {
         if (dayEnd({ start, end: end + by, allday: item.allday }) - floorDay(start) >= DAY && (by > 0 || dayEnd(item) - floorDay(start) > DAY)) end = Math.max(end + by, start);
       } else end = clamp(end + by, start + step, lane.base + lane.to);
     } else {
-      const next = columns[clamp(here + (way === 'forward' ? 1 : -1), 0, columns.length - 1)]!;
+      const to = here + (way === 'forward' ? 1 : -1) * (lane.tracks ?? 1);
+      const next = columns[to] ?? lane;
       resource = next.resource === '' ? resource : next.resource;
       start += next.base - lane.base;
       end += next.base - lane.base;
@@ -929,8 +1160,9 @@ export class IrSchedule extends IrBlock {
     const cursor = this.querySelector<HTMLElement>('[data-ir-cursor]');
     cursor?.style.setProperty('opacity', target === cursor ? '0.9' : '0');
     const item = this.#item(target);
-    if (item === undefined && target !== cursor) return;
-    this.#stop = item?.id ?? '';
+    const other = target.matches('[data-ir-branch], [data-ir-date]');
+    if (item === undefined && target !== cursor && !other) return;
+    this.#stop = item?.id ?? (other ? this.#stopOf(target) : '');
     this.#roam();
     if (item === undefined || item.id === this.#hand) return;
     this.#hand = item.id;
@@ -946,11 +1178,24 @@ export class IrSchedule extends IrBlock {
       if (column !== undefined) this.#make(column, ...this.#free(column));
       return;
     }
+    const date = target.closest<HTMLElement>('[data-ir-date]')?.dataset['irDate'];
+    if (date !== undefined) return this.raise('day', { date });
+    const branch = target.closest<HTMLElement>('[data-ir-branch]');
+    if (branch !== null) return this.#fold(branch.dataset['irBranch']!, branch.getAttribute('aria-expanded') === 'true');
     const item = this.#item(target);
     if (item === undefined) return;
     this.#hand = item.id;
     this.#showTools();
     this.raise('open', { id: item.id });
+  }
+
+  /** Closes or opens a branch, and keeps the focus on its name. */
+  #fold(id: string, closed: boolean): void {
+    this.#folded.set(id, closed);
+    this.#stop = `\n${id}`;
+    this.#hand = '';
+    this.#paintGrid(this.getAttribute('label') ?? '');
+    this.#focusOn(this.querySelector<HTMLElement>(`[data-ir-branch="${CSS.escape(id)}"]`));
   }
 
   #focusOn(element: HTMLElement | null | undefined): void {
@@ -967,7 +1212,8 @@ export class IrSchedule extends IrBlock {
     const target = event.target as HTMLElement;
     const item = this.#item(target);
     const free = target.closest('[data-ir-cursor]') !== null;
-    if ((item === undefined && !free) || event.ctrlKey || event.metaKey) return;
+    const other = target.matches('[data-ir-branch], [data-ir-date]');
+    if ((item === undefined && !free && !other) || event.ctrlKey || event.metaKey) return;
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       target.click();
@@ -984,6 +1230,11 @@ export class IrSchedule extends IrBlock {
     }
     if (across === 0 && down === 0) return;
     event.preventDefault();
+    if (other) {
+      if (target.dataset['irBranch'] !== undefined) this.#branchKey(target, across, down);
+      else this.#dateKey(target.dataset['irDate']!, across, down);
+      return;
+    }
     // In a timeline, days or month view the arrows are turned: along the line is time, and up and down are the lanes.
     const turned = this.#view() !== 'time';
     const [lanes, time] = turned ? [down, across] : [across, down];
@@ -999,29 +1250,97 @@ export class IrSchedule extends IrBlock {
       }
       const tile = target.closest<HTMLElement>('[data-ir-event]')!;
       const at = tiles.indexOf(tile);
-      if (time !== 0) return this.#focusOn(tiles[at + time]);
       const column = Number(tile.closest<HTMLElement>('[data-ir-column]')!.dataset['irColumn']);
-      const count = this.#columns().length;
+      const columns = this.#columns();
+      const count = columns.length;
+      const tracks = columns[0]?.tracks ?? 1;
+      if (time !== 0) {
+        // Back from the first event of a row is its branch: its own name, or the nearest one over it.
+        if (time < 0 && column < count) {
+          const first = column - (column % tracks);
+          const inRow = tiles.findIndex(one => { const in_ = Number(one.parentElement!.dataset['irColumn']); return in_ >= first && in_ < first + tracks; });
+          const names = [...this.querySelectorAll<HTMLElement>('[data-ir-branch]')].filter(name => Number(name.dataset['irName']) <= first / tracks);
+          if (at === inRow && names.length > 0) return this.#focusOn(names.at(-1));
+        }
+        return this.#focusOn(tiles[at + time]);
+      }
+      const press = this.querySelector('[data-ir-date]') !== null;
+      // With days to press, up from an event is the number of its day, and down the number of that day a week on.
+      if (press && column < count) {
+        const base = columns[column]!.base;
+        const day = clamp(floorDay(this.#item(tile)!.start), base, base + 6 * DAY) + (lanes > 0 ? 7 * DAY : 0);
+        const number = this.querySelector<HTMLElement>(`[data-ir-date="${dayText(day)}"]`);
+        if (number !== null) this.#focusOn(number);
+        return;
+      }
       // The row of whole days is one step of the arrows: along it the events are taken in turn.
       if (column >= count) return this.#focusOn(tiles[at + lanes]);
-      // The nearest lane that way with an event in it.
-      for (let next = column + lanes; next >= 0 && next < count; next += lanes) {
-        const found = this.querySelector<HTMLElement>(`[data-ir-column="${next}"] > [data-ir-event]`);
-        if (found !== null) return this.#focusOn(found);
+      // The nearest lane that way with an event in it: over several days, the same day of the row first.
+      for (let next = column + lanes * tracks; next >= 0 && next < count; next += lanes * tracks) {
+        const first = next - (next % tracks);
+        for (const one of [next, ...Array.from({ length: tracks }, (_, day) => first + day)]) {
+          const found = this.querySelector<HTMLElement>(`[data-ir-column="${one}"] > [data-ir-event]`);
+          if (found !== null) return this.#focusOn(found);
+        }
       }
       return;
     }
     const columns = this.#columns();
     const cursor = this.#cursor;
-    cursor.column = clamp(cursor.column + lanes, 0, columns.length - 1);
-    const lane = columns[cursor.column]!;
-    const [start] = this.#free(lane);
+    const tracks = columns[0]?.tracks ?? 1;
+    const to = cursor.column + lanes * tracks;
+    if (to >= 0 && to < columns.length) cursor.column = to;
+    let lane = columns[cursor.column]!;
+    let [start] = this.#free(lane);
+    // Past the end of a day of a timeline's row, the free time goes on in the next.
+    const beside = tracks === 1 || event.shiftKey ? undefined : time > 0 && start + time * lane.step > lane.to - lane.step ? columns[cursor.column + 1] : time < 0 && start <= lane.from ? columns[cursor.column - 1] : undefined;
+    if (beside !== undefined && beside.row === lane.row) {
+      cursor.column += time;
+      lane = beside;
+      cursor.start = time > 0 ? lane.from : lane.to - lane.step;
+      this.#stop = '';
+      this.#paintGrid(this.getAttribute('label') ?? '');
+      this.#focusOn(this.querySelector<HTMLElement>('[data-ir-cursor]'));
+      return;
+    }
     cursor.start = start;
     if (event.shiftKey) cursor.length = clamp(Math.max(cursor.length, lane.step) + time * lane.step, lane.step, lane.to - start);
     else cursor.start = clamp(start + time * lane.step, lane.from, lane.to - lane.step);
     this.#stop = '';
     this.#paintGrid(this.getAttribute('label') ?? '');
     this.#focusOn(this.querySelector<HTMLElement>('[data-ir-cursor]'));
+  }
+
+  /** On a branch's name, along the line opens and closes it, and up and down go from branch to branch. */
+  #branchKey(name: HTMLElement, across: number, down: number): void {
+    const names = [...this.querySelectorAll<HTMLElement>('[data-ir-branch]')].sort((a, b) => Number(a.dataset['irName']) - Number(b.dataset['irName']));
+    if (down !== 0) return this.#focusOn(names[names.indexOf(name) + down]);
+    const open = name.getAttribute('aria-expanded') === 'true';
+    if (across < 0) {
+      if (open) this.#fold(name.dataset['irBranch']!, true);
+      return;
+    }
+    if (!open) return this.#fold(name.dataset['irBranch']!, false);
+    // Open already: on to the first event of its row or of one under it.
+    const first = Number(name.dataset['irName']) * (this.#columns()[0]?.tracks ?? 1);
+    this.#focusOn(this.#tiles().find(one => Number(one.parentElement!.dataset['irColumn']) >= first));
+  }
+
+  /** On a day's number: along the line is a day, and down and up go through the events of the weeks between numbers. */
+  #dateKey(date: string, across: number, down: number): void {
+    const day = readMoment(date)!;
+    const number = (at: number): HTMLElement | null => this.querySelector<HTMLElement>(`[data-ir-date="${dayText(at)}"]`);
+    if (across !== 0) return this.#focusOn(number(day + across * DAY));
+    const columns = this.#columns();
+    // The week under the number on the way down, or the week before on the way up.
+    const covered = down > 0 ? day : day - 7 * DAY;
+    const week = columns.findIndex(column => covered >= column.base && covered < column.base + 7 * DAY);
+    const held = this.#items();
+    const found = [...this.querySelectorAll<HTMLElement>(`[data-ir-column="${week}"] > [data-ir-event]`)].filter(tile => {
+      const item = held.find(one => one.id === tile.dataset['irEvent'])!;
+      return floorDay(item.start) <= covered && dayEnd(item) > covered;
+    });
+    this.#focusOn(found.at(down > 0 ? 0 : -1) ?? number(day + down * 7 * DAY));
   }
 
   /** The lane and the moment under a pointer, to the step. */
@@ -1033,7 +1352,9 @@ export class IrSchedule extends IrBlock {
     const boxes = columns.map((_, at) => this.querySelector<HTMLElement>(`[data-ir-column="${skip + at}"]`)!);
     const inside = boxes.findIndex(box => {
       const edge = box.getBoundingClientRect();
-      return turned ? event.clientY >= edge.top && event.clientY < edge.bottom : event.clientX >= edge.left && event.clientX < edge.right;
+      const across = event.clientX >= edge.left && event.clientX < edge.right;
+      const along = event.clientY >= edge.top && event.clientY < edge.bottom;
+      return columns[0]!.tracks !== undefined ? across && along : turned ? along : across;
     });
     const column = inside >= 0 ? inside : (this.#drag?.now.column ?? 0);
     const lane = columns[column]!;
@@ -1050,6 +1371,8 @@ export class IrSchedule extends IrBlock {
   #grab(event: PointerEvent): void {
     if (!this.flag('edit') || event.button !== 0 || this.#drag !== undefined) return;
     const target = event.target as HTMLElement;
+    // A day's number is pressed, not dragged from.
+    if (target.closest('[data-ir-date]') !== null) return;
     const item = this.#item(target);
     const box = target.closest<HTMLElement>('[data-ir-column]');
     // A finger on empty time scrolls the page. A tap there still makes an event, as a press with no drag.

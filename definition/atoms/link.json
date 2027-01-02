@@ -76,7 +76,7 @@
     "tap?": "scale:tap",
     "reach?": {
       "enum": ["tap", "words"],
-      "description": "How tall the link is. Tap keeps the tap height. Words makes it only as tall as its words, such as a name in a long table whose rows should not grow. That may be under 24px: WCAG 2.2 allows it only when a 24px circle round it touches no other target (2.5.8), and the WCAG gate measures that on every page. Tap is the default."
+      "description": "How tall the link is. Tap keeps the tap height. Words makes it only as tall as its words, such as a name in a long table whose rows should not grow. Where its line is under 24px, unseen room above and below keeps other targets out of reach, as WCAG 2.2 asks (2.5.8). Tap is the default."
     },
     "disabled?": {
       "type": "boolean",
@@ -84,11 +84,11 @@
     },
     "underline?": {
       "enum": ["line", "hover", "none"],
-      "description": "Whether a line stands under the words: always (line, the default), only under a pointer and the keyboard (hover), or never (none). Hover and none need a bold or heavy weight, so the link is still marked by more than colour (WCAG 1.4.1)."
+      "description": "Whether a line stands under the words: always (line, the default), only under a pointer and the keyboard (hover), or never (none). A link that stands alone, such as a card's title or a link of a navigation, may drop its line. Among words on one line, such as beside a text in a row, it keeps it unless its weight is bold or heavy (WCAG 1.4.1, IR197)."
     },
     "currentmark?": {
-      "enum": ["bar", "line", "fill"],
-      "description": "How the current one (aria-current) is marked: bar, a bar down its start edge; line, a line under it; fill, a fill and heavier words. Each takes the colours of a navigation's current item."
+      "enum": ["bar", "line", "fill", "solid", "underline", "beside"],
+      "description": "How the current one (aria-current) is marked: bar, a bar down its start edge; line, a line under it, at the foot of the link; underline, a line under the words themselves; beside, a bar before the link, outside it; fill, a fill and heavier words; solid, the action colour filled behind the words. The brand's --current-mark-width says how thick a line or bar is, and --current-mark-offset how far underline and beside stand from the words. Each takes the colours of a navigation's current item."
     }
   },
   "together": [
@@ -107,11 +107,6 @@
       "if": { "opens": "new" },
       "needs": "newwindowlabel",
       "why": "A person who cannot see a new window open must be told first, so a link that opens one always has its words."
-    },
-    {
-      "if": { "underline": ["hover", "none"] },
-      "needs": { "weight": ["bold", "heavy"] },
-      "why": "With no line at rest, a link must still be marked by more than colour, so its words are drawn bold or heavier (WCAG 1.4.1)."
     }
   ],
   "events": { "navigate": { "to": "string" } },

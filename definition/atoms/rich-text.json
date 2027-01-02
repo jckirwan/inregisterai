@@ -45,7 +45,7 @@
     "icontone?": "scale:tone",
     "value": {
       "type": "array",
-      "description": "The blocks. A block with only parts is a paragraph. `heading` (2 to 6) makes it a heading. `item` makes it an item of a bulleted or numbered list, and `depth` (1 to 3) puts it in a list inside the item before. A part with a `link` may take `opens`: `new` opens it in a new window, and needs the `newwindowlabel` words. `image` names a registered image. `leftOut` says, in plain words, what the source had that rich-text does not draw. A part may also be underline, strike (needs the strucklabel words), code, key or mark (with a wash step), and take a tone step. `quote` makes a paragraph of a quotation, `code` holds lines of code with their `language`, `rule` is a line, and `table` has a `caption`, a `head` and `rows` of cells, each a list of parts.",
+      "description": "The blocks. A block with only parts is a paragraph. `heading` (2 to 6) makes it a heading. `item` makes it an item of a bulleted or numbered list, and `depth` (1 to 3) puts it in a list inside the item before. A part with a `link` may take `opens`: `new` opens it in a new window, and needs the `newwindowlabel` words. `image` names a registered image. `leftOut` says, in plain words, what the source had that rich-text does not draw. A part may also be underline, strike (needs the strucklabel words), code, key, sub, sup or mark (with a wash step), and take a tone step. A block with `align` is set to `center`, `end` or `justify`. `quote` makes a paragraph of a quotation, `code` holds lines of code with their `language`, `rule` is a line, and `table` has a `caption`, a `head` and `rows` of cells, each a list of parts.",
       "items": {
         "type": "object",
         "properties": {
@@ -62,6 +62,8 @@
                 "code": { "type": "boolean" },
                 "key": { "type": "boolean" },
                 "mark": { "type": "boolean" },
+                "sub": { "type": "boolean" },
+                "sup": { "type": "boolean" },
                 "wash": { "type": "string" },
                 "tone": { "type": "string" },
                 "link": { "type": "string" },
@@ -77,6 +79,7 @@
           "depth": { "enum": [1, 2, 3] },
           "image": { "type": "string" },
           "quote": { "type": "boolean" },
+          "align": { "enum": ["center", "end", "justify"] },
           "code": { "type": "string" },
           "language": { "enum": ["javascript", "typescript", "json", "css", "html", "shell", "python", "sql"] },
           "rule": { "type": "boolean" },
@@ -99,6 +102,8 @@
                       "code": { "type": "boolean" },
                       "key": { "type": "boolean" },
                       "mark": { "type": "boolean" },
+                      "sub": { "type": "boolean" },
+                      "sup": { "type": "boolean" },
                       "wash": { "type": "string" },
                       "tone": { "type": "string" },
                       "link": { "type": "string" },
@@ -127,6 +132,8 @@
                         "code": { "type": "boolean" },
                         "key": { "type": "boolean" },
                         "mark": { "type": "boolean" },
+                        "sub": { "type": "boolean" },
+                        "sup": { "type": "boolean" },
                         "wash": { "type": "string" },
                         "tone": { "type": "string" },
                         "link": { "type": "string" },

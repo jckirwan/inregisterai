@@ -17,19 +17,20 @@ import { planFixes, verifyCleared, writeFixes } from './fix.ts';
 import type { FixOptions, FixResult } from './fix.ts';
 import { leftToDoFiles, REST_FILE, shell } from './left-to-do.ts';
 import type { Connected } from './left-to-do.ts';
-import { libraryUsesIn, matchUses, readMatches } from './libraries.ts';
+import { isUsual, libraryUsesIn, matchUses, readMatches } from './libraries.ts';
+import { isTemplate, templateUses } from './templates.ts';
 import type { RecipeMatch } from './libraries.ts';
 import { unifiedDiff } from './line-diff.ts';
 import { filesUnder, findReleases, importSourceFolders, isCss, isInside, isSource, projectFile, ProjectError, readProjectConfig, tokenFiles } from './project.ts';
 import type { ProjectConfig } from './project.ts';
 import { drawable, findTokenFiles, holdsFiles, readSite, rescan, SCAN_VERSION, uncommitted } from './site.ts';
 import type { Site } from './site.ts';
-import { planSwaps, reactMajor } from './swap.ts';
+import { reactMajor } from './react-major.ts';
 import { serverFramework } from './server-drawn.ts';
 import { canWrite, plain, reasonOf, writeInside } from './safe.ts';
 import { brandStylesheet, canFollow, installRelease, lacksLooks, mountFolder, mountTargets, planMount, registryAddress, watchInstall, writeMount } from './mount.ts';
 import type { Mount, MountPlan } from './mount.ts';
-import type { SwapLeft } from './swap.ts';
+import type { planSwaps, SwapLeft } from './swap.ts';
 
 export interface GuidedOptions {
   readonly root: string;
@@ -89,8 +90,8 @@ interface Plan extends Changes {
   /** The swap of the MUI provider, when it is made, or why it is not. */
   readonly mui: MuiConnect;
   readonly swapLeft: readonly SwapLeft[];
-  /** shadcn/ui and MUI imports with no rule to rewrite them, by file. */
-  readonly noRule: readonly { file: string; name: string; recipe?: string }[];
+  /** Library imports, and elements in templates, with no rule to rewrite them, by file. */
+  readonly noRule: readonly { file: string; name: string; recipe?: string; library?: string }[];
 }
 
 const THEME = /\b(createTheme|extendTheme)\b/;
@@ -144,7 +145,7 @@ function draftInto(site: Site, options: GuidedOptions, scratch: string, out: str
 }
 
 /** Works out every change on a copy of the site's own files, so nothing here can touch the site. */
-function plan(site: Site, options: GuidedOptions, out: string, scratch: string): Plan {
+function plan(site: Site, options: GuidedOptions, out: string, scratch: string, swaps: typeof planSwaps): Plan {
   const { root } = site;
   const config = readProjectConfig(root);
   const pristine = join(scratch, 'site');
@@ -153,7 +154,10 @@ function plan(site: Site, options: GuidedOptions, out: string, scratch: string):
   const wanted = (name: string): boolean => isSource(name) || isCss(name) || name.endsWith('.json');
   const folders = [scanned, ...config.libraries.map(p => resolve(root, p)), ...importSourceFolders(root, config.importSources), ...config.tokenCss.map(p => resolve(root, p.replace(/\*.*$/, '')))];
   const beside = ['drift-scan.config.json', 'tsconfig.json', 'tsconfig.app.json', 'jsconfig.json'].flatMap(name => filesUnder(join(root, name), () => true));
-  const files = new Set([...folders.filter(f => isInside(root, f)).flatMap(f => filesUnder(f, wanted)), ...tokens, ...beside]);
+  // Templates may stand outside the folder that was scanned. They are read only for the elements a recipe names.
+  const matches = readMatches(options.recipes);
+  const templates = matches.some(m => m.tag !== undefined) ? filesUnder(root, isTemplate).filter(path => !/^(?:vendor|drift-scan)[\\/]/.test(relative(root, path))) : [];
+  const files = new Set([...templates, ...folders.filter(f => isInside(root, f)).flatMap(f => filesUnder(f, wanted)), ...tokens, ...beside]);
   mkdirSync(join(pristine, site.scanned), { recursive: true });
   for (const path of files) {
     // A link that leads out of the site is not the site's file.
@@ -182,7 +186,6 @@ function plan(site: Site, options: GuidedOptions, out: string, scratch: string):
   const connect = connectFiles(sheets, root);
 
   // Then the swaps, on the files as the fixes left them.
-  const matches = readMatches(options.recipes);
   const can = drawable(root);
   const dark = hasDarkLook(filesUnder(root, isCss).filter(path => !/(^|[\\/])(vendor|\.next)[\\/]/.test(relative(root, path)) && projectFile(root, relative(root, path)) !== undefined).map(path => readFileSync(path, 'utf8')));
   // A brand is one look, so on a site with a dark one a swapped component would lose it.
@@ -192,7 +195,7 @@ function plan(site: Site, options: GuidedOptions, out: string, scratch: string):
   // The copy has no package.json, so the React version, and whether a server draws the site, are read from the site.
   const react = reactMajor(resolve(root, site.scanned));
   const context = { brand: spaces, server: serverFramework(resolve(root, site.scanned)), ...(react === undefined ? {} : { react }) };
-  const everything = planSwaps(source, matches, context);
+  const everything = swaps(source, matches, context);
   const fixed = read();
   const restore = (): void => {
     for (const [path, text] of fixed) writeFileSync(path, text);
@@ -205,7 +208,7 @@ function plan(site: Site, options: GuidedOptions, out: string, scratch: string):
   /** The changes when the site can draw what `draws` says it can. */
   const withSwaps = (draws: (tag: string) => boolean, connects = false): Changes => {
     const ready = matches.map(match => (swapping && tagsOf(match).every(draws) ? match : (({ swap: _, ...rest }) => rest)(match)));
-    writeFixes(source, planSwaps(source, ready, context));
+    writeFixes(source, swaps(source, ready, context));
     if (connects) for (const edit of connect.edits) writeFileSync(edit.path, edit.after);
     const after = read();
     const moved = new Map<string, number>();
@@ -242,9 +245,9 @@ function plan(site: Site, options: GuidedOptions, out: string, scratch: string):
   const at = (file: string): string => (site.scanned === '' ? file : `${site.scanned}/${file}`);
   // With swaps off every library use is left, so each is listed with its recipe.
   if (swapping) writeFixes(source, everything);
-  const noRule = matchUses(filesUnder(source, isSource).flatMap(path => libraryUsesIn(at(relative(source, path).split('\\').join('/')), readFileSync(path, 'utf8'))), matches)
+  const noRule = matchUses([...filesUnder(source, isSource).flatMap(path => libraryUsesIn(at(relative(source, path).split('\\').join('/')), readFileSync(path, 'utf8'), matches)), ...templateUses(copy, matches)], matches)
     .filter(entry => (!swapping || entry.swap === undefined) && entry.part !== true)
-    .map(entry => ({ file: entry.use.file, name: entry.use.name, ...(entry.recipe === undefined ? {} : { recipe: entry.recipe }) }));
+    .map(entry => ({ file: entry.use.file, name: entry.use.name, ...(entry.recipe === undefined ? {} : { recipe: entry.recipe }), ...(isUsual(entry.library ?? entry.use.library) ? {} : { library: entry.library ?? entry.use.library }) }));
   return {
     draft: { ...draft, out },
     swapping,
@@ -432,14 +435,16 @@ export async function runGuided(options: GuidedOptions): Promise<number> {
     if (files.length > 0) say(`${files.join(' and ')} ${files.length === 1 ? 'was' : 'were'} changed by adding the release, and ${files.length === 1 ? 'is' : 'are'} left that way.`);
   };
   try {
-    const planned = plan(site, options, out, scratch);
+    // The swap brings a parser with it, which is large, so it is loaded only here.
+    const { planSwaps: swaps } = await import('./swap.ts');
+    const planned = plan(site, options, out, scratch, swaps);
     let result = planned;
     const reports = join(root, 'drift-scan');
     // Line numbers are those of the files as they are now, so the uses left alone are read from the site each time.
     let applied = false;
     const todo = (findings: Site['findings']): void => {
       const source = join(root, site.scanned);
-      const swapLeft = (result.swapping ? planSwaps(source, readMatches(options.recipes), { brand: filesUnder(source, isCss) }).leftUses : []).map(l => ({ ...l, file: site.scanned === '' ? l.file : `${site.scanned}/${l.file}` }));
+      const swapLeft = (result.swapping ? swaps(source, readMatches(options.recipes), { brand: filesUnder(source, isCss) }).leftUses : []).map(l => ({ ...l, file: site.scanned === '' ? l.file : `${site.scanned}/${l.file}` }));
       writeTodo(root, reports, leftToDoFiles({ findings, swapLeft, noRule: result.noRule, fixLeft: result.fix.left, held: result.held, draft: holdsFiles(out) ? out : undefined, scanned: site.scanned, recipes: options.recipes, connected: connectedFor(result, applied), ...(result.dark ? { dark: true } : {}) }));
     };
     for (const line of summary(site, result, writesDraft, out, options.swap === true)) say(line);

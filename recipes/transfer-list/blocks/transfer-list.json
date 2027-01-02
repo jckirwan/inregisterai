@@ -1,0 +1,333 @@
+{
+  "name": "transfer-list",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "Two lists with rows moved between them: tick rows on one side and press the button under it to send them to the other. With columns each side is a table, and with pagesize each side shows that many rows at a time. It raises change with the keys on the second side.",
+  "aliases": [
+    "transfer",
+    "dual-listbox",
+    "transfer-table"
+  ],
+  "props": {
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "cells": {
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "label"
+        ]
+      },
+      "description": "Every row, each with a key and its words, and with columns its cells."
+    },
+    "chosen?": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The keys on the second side. Given, the page owns them and sets them from change."
+    },
+    "columns?": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label"
+        ]
+      },
+      "description": "The columns, which make each side a table."
+    },
+    "pagesize?": {
+      "type": "number",
+      "description": "How many rows each side shows at a time. Left out, every row."
+    }
+  },
+  "text": {
+    "fromlabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Names the first side, such as \"Available\"."
+    },
+    "tolabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Names the second side, such as \"Chosen\"."
+    },
+    "addlabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The button that sends the ticked rows on, such as \"Add\"."
+    },
+    "removelabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The button that sends them back, such as \"Remove\"."
+    },
+    "selectall": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Names the box that ticks every row shown, such as \"Select all\"."
+    },
+    "previouslabel": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Names the button for the page before."
+    },
+    "nextlabel": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Names the button for the page after."
+    },
+    "pagesword": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "The word between the page and the number of pages, such as \"of\"."
+    },
+    "previousreason": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Why the button for the page before cannot be pressed."
+    },
+    "nextreason": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Why the button for the page after cannot be pressed."
+    }
+  },
+  "together": [
+    {
+      "if": "pagesize",
+      "needs": "previouslabel",
+      "why": "The page buttons and the page's place need their words."
+    },
+    {
+      "if": "pagesize",
+      "needs": "nextlabel",
+      "why": "The page buttons and the page's place need their words."
+    },
+    {
+      "if": "pagesize",
+      "needs": "pagesword",
+      "why": "The page buttons and the page's place need their words."
+    },
+    {
+      "if": "pagesize",
+      "needs": "previousreason",
+      "why": "The page buttons and the page's place need their words."
+    },
+    {
+      "if": "pagesize",
+      "needs": "nextreason",
+      "why": "The page buttons and the page's place need their words."
+    }
+  ],
+  "print": "hidden",
+  "events": {
+    "change": {
+      "chosen": [
+        "string"
+      ]
+    }
+  },
+  "local": {
+    "own": {
+      "shape": [
+        "string"
+      ],
+      "start": [],
+      "purpose": "The keys on the second side, read only while the page gives none."
+    },
+    "left": {
+      "shape": [
+        "string"
+      ],
+      "start": [],
+      "purpose": "The ticked keys of the first side."
+    },
+    "right": {
+      "shape": [
+        "string"
+      ],
+      "start": [],
+      "purpose": "The ticked keys of the second side."
+    }
+  },
+  "composition": [
+    {
+      "columns": {
+        "min": "regular",
+        "gap": 4,
+        "children": [
+          {
+            "stack": {
+              "gap": 2,
+              "children": [
+                {
+                  "transfer-side": {
+                    "rows": {
+                      "@props.entries": "dropped",
+                      "keys": {
+                        "@props.chosen": "or",
+                        "else": "@local.own"
+                      }
+                    },
+                    "columns": {
+                      "@props.columns": "or",
+                      "else": []
+                    },
+                    "pagesize": "@props.pagesize",
+                    "ticked": "@local.left",
+                    "title": "@text.fromlabel",
+                    "on tick": [
+                      {
+                        "set": {
+                          "local.left": "@event.ticked"
+                        }
+                      }
+                    ],
+                    "selectall": "@text.selectall",
+                    "previouslabel": "@text.previouslabel",
+                    "nextlabel": "@text.nextlabel",
+                    "pagesword": "@text.pagesword",
+                    "previousreason": "@text.previousreason",
+                    "nextreason": "@text.nextreason"
+                  }
+                },
+                {
+                  "button": {
+                    "emphasis": "secondary",
+                    "label": "@text.addlabel",
+                    "on press": [
+                      {
+                        "set": {
+                          "local.own": {
+                            "@props.chosen": "or",
+                            "else": "@local.own"
+                          }
+                        }
+                      },
+                      {
+                        "set": {
+                          "local.own": {
+                            "@local.own": "added",
+                            "with": "@local.left"
+                          }
+                        }
+                      },
+                      {
+                        "set": {
+                          "local.left": []
+                        }
+                      },
+                      {
+                        "raise": {
+                          "change": {
+                            "chosen": "@local.own"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "stack": {
+              "gap": 2,
+              "children": [
+                {
+                  "transfer-side": {
+                    "rows": {
+                      "@props.entries": "kept",
+                      "keys": {
+                        "@props.chosen": "or",
+                        "else": "@local.own"
+                      }
+                    },
+                    "columns": {
+                      "@props.columns": "or",
+                      "else": []
+                    },
+                    "pagesize": "@props.pagesize",
+                    "ticked": "@local.right",
+                    "title": "@text.tolabel",
+                    "on tick": [
+                      {
+                        "set": {
+                          "local.right": "@event.ticked"
+                        }
+                      }
+                    ],
+                    "selectall": "@text.selectall",
+                    "previouslabel": "@text.previouslabel",
+                    "nextlabel": "@text.nextlabel",
+                    "pagesword": "@text.pagesword",
+                    "previousreason": "@text.previousreason",
+                    "nextreason": "@text.nextreason"
+                  }
+                },
+                {
+                  "button": {
+                    "emphasis": "secondary",
+                    "label": "@text.removelabel",
+                    "on press": [
+                      {
+                        "set": {
+                          "local.own": {
+                            "@props.chosen": "or",
+                            "else": "@local.own"
+                          }
+                        }
+                      },
+                      {
+                        "set": {
+                          "local.own": {
+                            "@local.own": "dropped",
+                            "keys": "@local.right"
+                          }
+                        }
+                      },
+                      {
+                        "set": {
+                          "local.right": []
+                        }
+                      },
+                      {
+                        "raise": {
+                          "change": {
+                            "chosen": "@local.own"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

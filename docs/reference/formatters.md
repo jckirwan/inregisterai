@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A formatter writes a value as words for the page's language and region (record 0067). A bind names one with `as`, and the content layer writes the value with the platform's own `Intl`. A value that is missing, or not a value the formatter shows, gives the language's word `format.missing`, never a symbol typed into a block. A company adds its own in its `formatters.json`, as one of the coded kinds with its settings. This definition has 28 formatters.
+A formatter writes a value as words for the page's language and region (record 0067). A bind names one with `as`, and the content layer writes the value with the platform's own `Intl`. A value that is missing, or not a value the formatter shows, gives the language's word `format.missing`, never a symbol typed into a block. A company adds its own in its `formatters.json`, as one of the coded kinds with its settings. This definition has 29 formatters.
 
 ```json
 { "text": { "text": { "@order.total as money": { "currency": "@order.currency" } } } }
@@ -11,7 +11,7 @@ A formatter writes a value as words for the page's language and region (record 0
 
 | Name | Kind | Purpose |
 |---|---|---|
-| [clock](#clock) | `duration` | A length of time in seconds, written as a clock does: "1:02:03", or "02:03" under an hour. |
+| [clock](#clock) | `duration` | A length of time in seconds, written as a clock does: "1:02:03", or "02:03" under an hour. A formatter of your own with keephour writes "0:02:03", so a running time keeps its width. |
 | [compact](#compact) | `compact` | A large number made short, as an axis or a count shows it: 12K, 1.5M. |
 | [date](#date) | `date` | A day or a moment written short, with its year: "25 Dec 2026". For a time of day use time, and for "2 hours ago" use relative-time. |
 | [date-time](#date-time) | `date` | A moment with its day and its time, short: "25 Dec 2026, 15:40". With to, a range. |
@@ -29,6 +29,7 @@ A formatter writes a value as words for the page's language and region (record 0
 | [numeric-date](#numeric-date) | `date` | A day in figures, in the order the language and region write them: "25/12/2026". |
 | [ordinal](#ordinal) | `ordinal` | A place in an order, such as 1st or 3rd, written with the language's ordinal rules and its word format.ordinal. |
 | [percent](#percent) | `percent` | A share of one as a percent, so 0.25 is 25%, with up to two digits after the point. |
+| [quarter](#quarter) | `date` | A quarter and its year, such as "Q3 2026", from 2026-Q3, a month or a day. Its words are format.quarter, with {quarter} and {year}. |
 | [relative-time](#relative-time) | `relative-time` | How long ago or how soon a time is, from now or from the time handed over as now: "3 days ago", "tomorrow". |
 | [rounded](#rounded) | `number` | A measure with one digit after the point below 10 and none from there, so small values keep their detail and large ones stay short. |
 | [signed](#signed) | `number` | A change, with a plus sign above nothing and a minus below: "+4", "-2.5". |
@@ -42,7 +43,7 @@ A formatter writes a value as words for the page's language and region (record 0
 
 ## clock
 
-A length of time in seconds, written as a clock does: "1:02:03", or "02:03" under an hour.
+A length of time in seconds, written as a clock does: "1:02:03", or "02:03" under an hour. A formatter of your own with keephour writes "0:02:03", so a running time keeps its width.
 
 - **Kind:** `duration`
 - **unit:** `"seconds"`
@@ -299,6 +300,21 @@ A share of one as a percent, so 0.25 is 25%, with up to two digits after the poi
 | `0.5` | `fr` |  | 50 % |
 | `0.12345` | `es` |  | 12,35 % |
 | `null` | `fr` |  | Inconnu |
+
+## quarter
+
+A quarter and its year, such as "Q3 2026", from 2026-Q3, a month or a day. Its words are format.quarter, with {quarter} and {year}.
+
+- **Kind:** `date`
+- **shows:** `"quarter"`
+- **word:** `"format.quarter"`
+- **A bind may hand it:** `to`
+
+| Value | Language | Handed | Gives |
+|---|---|---|---|
+| `"2026-Q3"` | `en` |  | Q3 2026 |
+| `"2026-11-05"` | `fr` |  | T4 2026 |
+| `null` | `en` |  | Not known |
 
 ## relative-time
 

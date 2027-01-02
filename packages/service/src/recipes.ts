@@ -11,12 +11,16 @@ import { join, resolve } from 'node:path';
 /** One library component a recipe stands in for, and what was measured against it by `bun run parity`. */
 export interface RecipeMatch {
   readonly library: string;
+  /** The library's name as a person reads it, when `library` is not that. */
+  readonly libraryName?: string;
   readonly component: string;
   readonly importFrom: string;
   /** The page of `tools/parity` the figures come from. */
   readonly page?: string;
   readonly props?: Readonly<Record<string, string>>;
   readonly events?: Readonly<Record<string, string>>;
+  /** What is no single prop: a part's own settings, something the library draws, or markup put inside. */
+  readonly other?: Readonly<Record<string, string>>;
   /** Null when the match has no page to measure. `reason` then says why. */
   readonly parity: { readonly visual: number; readonly visualOpen?: number; readonly behaviourDiffs: number } | null;
   /** Why `parity` is null: what stops it being measured. */
@@ -208,7 +212,7 @@ const LIBRARY_NAMES: Readonly<Record<string, string>> = { shadcn: 'shadcn/ui', m
 /** The matches of a recipe in one line: `shadcn/ui Dialog (18% apart), MUI Dialog (not measured)`. */
 export function matchLine(recipe: Recipe): string {
   if (recipe.matches.length === 0) return 'matches no shadcn/ui or MUI component';
-  return recipe.matches.map(match => `${ownValue(LIBRARY_NAMES, match.library) ?? match.library} ${match.component}${match.parity === null ? ' (not measured)' : ` (${match.parity.visual}% apart, ${match.parity.behaviourDiffs} behaviour ${match.parity.behaviourDiffs === 1 ? 'difference' : 'differences'})`}`).join(', ');
+  return recipe.matches.map(match => `${match.libraryName ?? ownValue(LIBRARY_NAMES, match.library) ?? match.library} ${match.component}${match.parity === null ? ' (not measured)' : ` (${match.parity.visual}% apart, ${match.parity.behaviourDiffs} behaviour ${match.parity.behaviourDiffs === 1 ? 'difference' : 'differences'})`}`).join(', ');
 }
 
 /** The first sentence of a purpose, for a list. */
@@ -228,8 +232,8 @@ export function formatRecipes(found: readonly Recipe[], registered: (name: strin
 export function formatRecipe(recipe: Recipe, registered: boolean): string {
   const matches = recipe.matches.map(match => {
     const figures = match.parity === null ? (match.reason === undefined ? 'not measured yet' : `not measured: ${match.reason}`) : `${match.parity.visual}% visual difference${match.parity.visualOpen === undefined ? '' : ` (${match.parity.visualOpen}% open)`}, ${match.parity.behaviourDiffs} behaviour differences`;
-    const props = match.props === undefined ? [] : Object.entries(match.props).map(([from, to]) => `    ${from} -> ${to}`);
-    return [`- ${ownValue(LIBRARY_NAMES, match.library) ?? match.library} ${match.component} (import from ${match.importFrom}): ${figures}.`, ...(props.length === 0 ? [] : ['  Settings:', ...props])].join('\n');
+    const props = [...Object.entries(match.props ?? {}), ...Object.entries(match.other ?? {})].map(([from, to]) => `    ${from} -> ${to}`);
+    return [`- ${match.libraryName ?? ownValue(LIBRARY_NAMES, match.library) ?? match.library} ${match.component} (import from ${match.importFrom}): ${figures}.`, ...(props.length === 0 ? [] : ['  Settings:', ...props])].join('\n');
   });
   return [
     `${recipe.name}: a recipe${registered ? ', already registered in this registry' : ', not registered in this registry'}.`,

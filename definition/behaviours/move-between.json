@@ -1,15 +1,15 @@
 {
   "name": "move-between",
   "kind": "behaviour",
-  "purpose": "Sends the items of several lists beside each other, as the columns of a board, from one list to another. It sits on each list, told its own name and where every list is. Alt with the Left or Right key sends the item that has focus to the list on that side. An item that raises send, from a button of its own, goes one list back (by -1) or on (by 1). A drag lets it go over any of them. Each raises move with the item's key, the list it was in and the one it goes to, and the page keeps which list holds what. Focus follows the item to its new list.",
-  "aliases": ["kanban", "board", "transfer-items", "drag-between-lists"],
+  "purpose": "Sends the items of several lists beside each other, as the columns of a board, from one list to another. It sits on each list, told its own name and where every list is. Alt with the Left or Right key sends the item that has focus to the list on that side. An item that raises send, from a button of its own, goes one list back (by -1) or on (by 1). A drag lets it go over any of them, and the one it is held over raises over, so it can show where to let go. A list may be empty but for a line of words, as a place to drop things is. Each raises move with the item's key, the list it was in and the one it goes to, and the page keeps which list holds what. Focus follows the item to its new list.",
+  "aliases": ["kanban", "board", "transfer-items", "drag-between-lists", "drop-items", "drop-zone-for-items"],
   "targets": { "web": "../../packages/web/src/behaviours/move-between.ts" },
   "items": true,
   "reads": {
     "lane": { "type": "string", "required": true, "description": "The key of the list it sits on." },
     "lanes": { "type": "parts", "required": true, "description": "Every list of the board, in page order." }
   },
-  "raises": { "move": { "key": "string", "from": "string", "to": "string", "moved": [{ "key": "string", "lane": "string" }] } },
+  "raises": { "move": { "key": "string", "from": "string", "to": "string", "moved": [{ "key": "string", "lane": "string" }] }, "over": { "over": "boolean" } },
   "focus": "On a button of the moved item, in its new list: the first after a move back, the last after a move on.",
   "keys": ["Alt+ArrowLeft", "Alt+ArrowRight"],
   "gestures": ["drag"],

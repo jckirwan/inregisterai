@@ -17,6 +17,7 @@
     "markertone?": "scale:tone",
     "separatortone?": "scale:tone",
     "tracking?": "scale:tracking",
+    "weight?": { "type": "string", "scale": "weight", "description": "How heavy the words are." },
     "look?": {
       "enum": ["none", "trail", "pages", "steps"],
       "description": "A look for the blocks placed in it, from a closed list (0055). With trail it is the way back up from a page: the items run on in one line, small and muted, the page being shown darker, with the brand's next symbol between two items, or the words of separator when the use gives them, which a screen reader skips. With pages it is links to the pages of a long list: square ghost links in one line that wraps, the page being shown with an edge in the text colour and semibold, a first link that is not a number with the brand's back symbol before its words and a last one with the next symbol after them. With steps it is the steps of a task, and every item is a button: one line that wraps with a short line between two steps, each button saying its number in a ring before its words, the ring of the current step filled, and a button told it is done showing the check in place of its number. Every value is a brand setting. The default is none."
@@ -31,6 +32,11 @@
       "description": "A part that names the list, as @handle.name, such as the heading over a group of links. A screen reader says that name with the list."
     },
     "gap?": "scale:space",
+    "itempadding?": {
+      "type": "string",
+      "scale": "space",
+      "description": "The room above and below each part, as a step of the space scale."
+    },
     "marker?": { "enum": ["disc", "circle", "square"], "description": "The shape of a bullet. The default is disc." },
     "start?": { "type": "number", "description": "With kind numbered, the number of the first item." },
     "reversed?": {
@@ -40,6 +46,10 @@
     "markersize?": {
       "enum": ["small", "regular", "large"],
       "description": "With look steps, how large the ring round each number is. The default is small, the badge's height."
+    },
+    "stepmarker?": {
+      "enum": ["number", "dot"],
+      "description": "With look steps, what stands before each step's words: its number in a ring, the default, or a small dot, filled for the current step. A done step still shows the check."
     },
     "labelplace?": {
       "enum": ["beside", "below"],
@@ -55,6 +65,15 @@
       "enum": ["wrap", "scroll"],
       "description": "With look steps, what happens when the steps do not fit on one line. Wrap, the default, puts them on a second line. Scroll keeps them on one line that scrolls sideways."
     },
+    "round?": {
+      "type": "string",
+      "scale": "radius",
+      "description": "How round the page links and buttons are, with the pages look."
+    },
+    "pageframe?": {
+      "type": "boolean",
+      "description": "With the pages look, every page link or button has an edge in the line colour, such as a row of outlined pages. The brand's --pages-edge is drawn where it sets one. The current page keeps its own edge."
+    },
     "equal?": {
       "type": "boolean",
       "description": "With look steps, the steps share the width of the list, and the line between two takes what their words leave."
@@ -66,9 +85,26 @@
   },
   "together": [
     {
+      "if": "itempadding",
+      "needs": { "look": ["pages", "trail"] },
+      "why": "It is the room above and below each part those looks draw."
+    },
+    { "if": "stepmarker", "needs": { "look": "steps" }, "why": "Only steps have a marker before their words." },
+    { "if": "stepmarker", "refuses": "markersize", "why": "A dot has one size." },
+    {
+      "if": "round",
+      "needs": { "look": "pages" },
+      "why": "It rounds the page links and buttons, and only the pages look draws them."
+    },
+    {
+      "if": "pageframe",
+      "needs": { "look": "pages" },
+      "why": "It edges the page links and buttons, and only the pages look draws them."
+    },
+    {
       "if": "chosentone",
-      "needs": { "look": "steps" },
-      "why": "It fills the current step's ring, and only steps have one."
+      "needs": { "look": ["steps", "pages"] },
+      "why": "It fills the ring of the current step, or the current page, and only steps and pages have one."
     },
     {
       "if": "chosentone",

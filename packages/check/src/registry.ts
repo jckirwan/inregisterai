@@ -1,5 +1,5 @@
 import { readdirSync, statSync } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 import { drawableTargets, inAtomsFolder, elementExport, isPage, usedNames, ownValue } from '@inregister/definition';
 import type { Definition } from '@inregister/definition';
 import { error, quoteList, warning, problemList } from './problem.ts';
@@ -77,6 +77,12 @@ function checkAliases(definition: Definition, out: Problem[]): void {
           out.push(warning('IR133', `"${taken.name}" has the name "${alias}", which is also another name of the released block "${card.name}". "${alias}" now leads to "${taken.name}".`, `${taken.file}: name`, `Nothing to fix if you meant it. To reach the released block, use "${card.name}".`));
           continue;
         }
+        // A recipe registered from a folder may arrive with an upgrade under a name the definition already used as another
+        // name. The definition's card still passes: the recipe's name leads to the recipe.
+        if (!same && fromFolder(definition, taken) && !fromFolder(definition, card) && !locked.has(card.name)) {
+          out.push(warning('IR133', `"${card.name}" lists "${alias}" as another name, and "${alias}" is now a block registered from a folder in "registerFrom". "${alias}" leads to that block.`, at, `Remove "${alias}" from the other names of "${card.name}", or take that folder out of "registerFrom".`));
+          continue;
+        }
         const message = same ? `"${card.name}" lists its own name as another name.` : `"${card.name}" lists "${alias}" as another name, but "${alias}" is a block in the shared list.`;
         out.push(error('IR119', message, at, `Remove "${alias}" from the other names of "${card.name}". Every name must lead to one block.`));
         continue;
@@ -98,6 +104,11 @@ function checkAliases(definition: Definition, out: Problem[]): void {
       owners.set(alias, card.name);
     }
   }
+}
+
+/** Whether a card was read from a folder `inregister.json` registers from, as a recipe is. */
+function fromFolder(definition: Definition, card: { readonly file: string }): boolean {
+  return (definition.manifest.registerFrom ?? []).some(folder => card.file.startsWith(join(relative(definition.root, resolve(definition.root, folder)), '/')));
 }
 
 function checkLeftOut(definition: Definition, out: Problem[]): void {

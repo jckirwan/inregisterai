@@ -9,7 +9,7 @@ import { openRuns, whenSettled } from '../blocks/runs.ts';
 import { ownValue } from '../own.ts';
 import type { BehaviourUse, CompositionNode } from '@inregister/definition';
 import { registerBaseBehaviours } from '../behaviours/base.ts';
-import { behaviourNamed } from '../behaviours/behaviour.ts';
+import { behaviourNamed, loadBehaviour } from '../behaviours/behaviour.ts';
 import type { Attached, BehaviourContext, Item, ItemsChange } from '../behaviours/behaviour.ts';
 import type { WebDefinition } from '../definition.ts';
 import { isBind, isWordRef, resolveText, resolveValue } from './resolve.ts';
@@ -104,6 +104,9 @@ function sameReads(one: Readonly<Record<string, unknown>> | undefined, two: Read
   return true;
 }
 
+/** How long a press waits for a behaviour, in milliseconds, before it goes on without it. */
+const HELD_MOST = 4000;
+
 /** What a host needs from the runtime. */
 export interface HostOptions {
   readonly state: Behaving;
@@ -114,6 +117,8 @@ export interface HostOptions {
   readonly items: () => readonly Node[];
   /** Whether an element is still on the page, and not on its way out. */
   readonly still: (element: Element) => boolean;
+  /** What the runtime has handed the atom, its settings and words, so a held press is not made on something else (0281). */
+  readonly handed?: () => string;
   /** The page's language now, so a read given a shared word is handed its words (#227). */
   readonly language?: () => Language;
 }
@@ -124,6 +129,8 @@ export function host(element: HTMLElement, node: CompositionNode, scope: Scope, 
   let now = { node, scope };
   let attached: { use: BehaviourUse; one: Attached; last?: Readonly<Record<string, unknown>> }[] = [];
   let names = '';
+  /** Set once the atom is let go, so a behaviour that arrives late is not attached. */
+  let gone = false;
   let keys: string[] | undefined;
   /** What stands in the named groups among the items, so an option that comes or goes inside a group is told too. */
   let grouped = '';
@@ -139,6 +146,7 @@ export function host(element: HTMLElement, node: CompositionNode, scope: Scope, 
     control: () => controlIn(element, options.source()),
     controlOf: one => controlIn(one, options.source()),
     items,
+    keyed: key => [...element.querySelectorAll<HTMLElement>('*')].find(one => itemKeys.get(one) === key),
     cells() {
       const table = controlIn(element, options.source());
       // By its name, not its class, so it works wherever the page is drawn.
@@ -185,6 +193,43 @@ export function host(element: HTMLElement, node: CompositionNode, scope: Scope, 
     return reads;
   };
 
+  // Presses made before a behaviour has arrived. Nothing hears one then; each is made again once all are attached, so
+  // neither the behaviour nor the page loses it (0281). A press the browser gives a second meaning, as with Ctrl, goes by.
+  // One is kept for each target, with what it acted on, and holding ends after a few seconds however the loading goes.
+  const presses = new Map<EventTarget, { readonly event: MouseEvent; readonly on: string }>();
+  let waited: ReturnType<typeof setTimeout> | undefined;
+  /** What a press acts on: what the atom was handed, and the words of what was pressed. */
+  const actsOn = (target: EventTarget): string => JSON.stringify([options.handed?.(), (target as Node).textContent]);
+  /** Whether a person could still make this press: the part is on the page, shown, in use, and behind no open window. */
+  const pressable = (target: Element): boolean =>
+    target.isConnected &&
+    target.closest('[inert], [hidden], [disabled], [aria-disabled="true"]') === null &&
+    ![...target.ownerDocument.querySelectorAll('dialog[open]')].some(one => one.matches(':modal') && !one.contains(target));
+  const hold = (event: MouseEvent): void => {
+    const [target] = event.composedPath();
+    if (target === undefined || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (!presses.has(target)) presses.set(target, { event, on: actsOn(target) });
+    waited ??= setTimeout(letGo, HELD_MOST);
+  };
+  const stopHolding = (): [EventTarget, { readonly event: MouseEvent; readonly on: string }][] => {
+    element.removeEventListener('click', hold, true);
+    clearTimeout(waited);
+    waited = undefined;
+    const held = [...presses];
+    presses.clear();
+    return held;
+  };
+  const letGo = (): void => {
+    const held = stopHolding();
+    // After the behaviours have been handed what they read.
+    if (held.length === 0) return;
+    queueMicrotask(() => {
+      for (const [target, { event, on }] of held) if (pressable(target as Element) && actsOn(target) === on) target.dispatchEvent(new MouseEvent('click', event));
+    });
+  };
+
   const detachAll = (): void => {
     for (const { one } of attached) one.detach();
     attached = [];
@@ -193,6 +238,26 @@ export function host(element: HTMLElement, node: CompositionNode, scope: Scope, 
   const attachAll = (uses: readonly BehaviourUse[]): void => {
     detachAll();
     keys = undefined;
+    // One not here yet is loaded first (0225). None is attached before then, so they still run in the order written.
+    const coming = uses.flatMap(use => loadBehaviour(use.use) ?? []);
+    if (coming.length > 0) {
+      element.addEventListener('click', hold, true);
+      const asked = names;
+      Promise.all(coming).then(
+        () => {
+          if (gone || asked !== names) return;
+          names = '';
+          result.sync(now.node, now.scope);
+          settleBehaviours(state);
+        },
+        (error: unknown) => {
+          console.error('InRegisterAi: a behaviour did not load, so it does nothing.', error);
+          // The page's own answer to a press still runs.
+          if (!gone && asked === names) letGo();
+        },
+      );
+      return;
+    }
     attached = uses.flatMap(use => {
       const behaviour = behaviourNamed(use.use);
       // The check refuses a behaviour that is not registered (IR151); this holds if one slips by.
@@ -202,6 +267,7 @@ export function host(element: HTMLElement, node: CompositionNode, scope: Scope, 
       }
       return [{ use, one: behaviour.attach(context) }];
     });
+    letGo();
   };
 
   const result: Host = {
@@ -239,9 +305,14 @@ export function host(element: HTMLElement, node: CompositionNode, scope: Scope, 
     },
     alive: () => element.isConnected && options.still(element),
     leaving() {
+      for (const { one } of attached) one.release?.();
       for (const { one } of attached) one.leaving?.();
     },
-    detach: detachAll,
+    detach() {
+      gone = true;
+      stopHolding();
+      detachAll();
+    },
   };
   state.hosts.add(result);
   result.sync(node, scope);

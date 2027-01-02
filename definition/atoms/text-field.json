@@ -32,6 +32,7 @@
     "label": "The label and the input of a field are made once together and kept (0053), so a behaviour can write to both. The field-label atom is a separate element that is drawn again."
   },
   "props": {
+    "labeltone?": { "type": "string", "scale": "tone", "description": "The colour of the field's own label." },
     "controlsize?": "scale:controlsize",
     "round?": "scale:radius",
     "name": "string",
@@ -110,21 +111,25 @@
     },
     "decimals?": {
       "type": "number",
-      "description": "With format thousands, how many decimals a number has. No more are typed, and they are filled in as the person leaves."
+      "description": "With a number format, how many decimals a number has. No more are typed, and they are filled in as the person leaves."
     },
     "step?": {
       "type": "number",
-      "description": "With format thousands, the Up and Down keys move the number by this much, and it says it is a spin button."
+      "description": "With a number format, the Up and Down keys move the number by this much, and it says it is a spin button."
     },
     "min?": { "type": "number", "description": "The least the keys step to." },
     "max?": { "type": "number", "description": "The most the keys step to." },
     "mask?": {
       "type": "string",
-      "description": "The shape of what is typed, such as \"(###) ###-####\" or \"AA ## ##\": # is a digit, A a letter, * either, and anything else is a mark the field puts in as a person types. What does not fit is left out, a paste lands in place, and the value sent is what was typed, with no marks. An unfinished one is refused with the invalid words. Say the shape in a field-hint or a placeholder."
+      "description": "The shape of what is typed, such as \"(###) ###-####\" or \"AA ## ##\": # is a digit, A a letter, * either, and anything else is a mark the field puts in as a person types, as is #, A or * between apostrophes, so \"'#'******\" with maskletters abcdef is a hex colour. What does not fit is left out, a paste lands in place, and the value sent is what was typed, with no marks. An unfinished one is refused with the invalid words. Say the shape in a field-hint or a placeholder."
     },
     "format?": {
-      "enum": ["thousands", "date"],
-      "description": "A named way of writing what is typed. Thousands groups a number as the page's language does, such as 1,234,567.5, and sends it plain, as 1234567.5. For money, put the currency symbol as a text in start. Date reads a day typed as words, in the order or the month names of the page's language with a four digit year, writes it as that language's medium date on leaving, or as dateshows says, and sends it as 2027-01-31. It needs the invalid words."
+      "enum": ["thousands", "money", "percent", "date"],
+      "description": "A named way of writing what is typed. Thousands groups a number as the page's language does, such as 1,234,567.5, and sends it plain, as 1234567.5. Money writes it in the currency, with the sign where the language puts it and the currency's decimals, and percent writes the percent sign the same way; both send the number alone, so 45 percent is sent as 45. Date reads a day typed as words, in the order or the month names of the page's language with a four digit year, writes it as that language's medium date on leaving, or as dateshows says, and sends it as 2027-01-31. It needs the invalid words."
+    },
+    "currency?": {
+      "type": "string",
+      "description": "With format money, the three letter code of the currency, such as NZD or EUR."
     },
     "dateshows?": {
       "enum": ["date", "numeric"],
@@ -157,6 +162,11 @@
     },
     "tap?": "scale:tap",
     "face?": "scale:face",
+    "fieldpadding?": {
+      "type": "string",
+      "scale": "space",
+      "description": "The room at the two sides inside the field, as a step of the space scale."
+    },
     "maxwidth?": "scale:maxwidth",
     "fullwidth?": {
       "type": "boolean",
@@ -178,8 +188,8 @@
     "size?": "scale:size per screen",
     "tracking?": "scale:tracking",
     "labelplace?": {
-      "enum": ["above", "inside", "raised", "within"],
-      "description": "Where the label sits. Above is the default. Inside draws it as a floating label in the field's own box, which lifts onto the border while the field has focus or words, so the field is as tall as the brand draws it and the label is still a real label tied to it. Raised is inside with the label kept on the border, over an empty field too, so its placeholder shows. Within is inside with the label lifted over the typed words, in the box and not on its border, as a filled or underlined field wants it."
+      "enum": ["above", "beside", "inside", "raised", "within"],
+      "description": "Where the label sits. Above is the default. Beside puts it at the field's side, as wide as the brand's --field-label-width so the fields of a form line up, and above it by itself where there is no room for both. Inside draws it as a floating label in the field's own box, which lifts onto the border while the field has focus or words, so the field is as tall as the brand draws it and the label is still a real label tied to it. Raised is inside with the label kept on the border, over an empty field too, so its placeholder shows. Within is inside with the label lifted over the typed words, in the box and not on its border, as a filled or underlined field wants it."
     },
     "endlook?": {
       "enum": ["ruled", "column"],
@@ -193,6 +203,7 @@
     "icontone?": "scale:tone"
   },
   "together": [
+    { "if": "labeltone", "refuses": "labelunseen", "why": "A label that is not drawn has no colour." },
     { "if": "controlsize", "refuses": "tap", "why": "A control size sets the height and the words together." },
     { "if": "controlsize", "refuses": "density", "why": "A control size sets the height and the words together." },
     { "if": "controlsize", "refuses": "size", "why": "A control size sets the height and the words together." },
@@ -320,8 +331,8 @@
     { "if": "digits", "refuses": { "kind": ["email", "url"] }, "why": "An address is not digits alone." },
     {
       "if": "labelunseen",
-      "refuses": { "labelplace": ["inside", "raised"] },
-      "why": "A floating label is a drawn label, so one that is not drawn has no place to sit."
+      "refuses": { "labelplace": ["beside", "inside", "raised"] },
+      "why": "A label that is not drawn has no place to sit."
     },
     { "if": "maskletters", "needs": "mask", "why": "Letters are limited in the places of a mask." },
     { "if": "restore", "needs": "mask", "why": "Only a mask says when a value is unfinished." },
@@ -330,13 +341,20 @@
       "needs": "invalid",
       "why": "A value put back is said, in your words, so nothing changes unheard."
     },
-    { "if": "decimals", "needs": { "format": "thousands" }, "why": "Only a number has decimals." },
-    { "if": "step", "needs": { "format": "thousands" }, "why": "Only a number steps." },
+    { "if": "decimals", "needs": { "format": ["thousands", "money", "percent"] }, "why": "Only a number has decimals." },
+    { "if": "step", "needs": { "format": ["thousands", "money", "percent"] }, "why": "Only a number steps." },
+    { "if": { "format": "money" }, "needs": "currency", "why": "Money is in a currency." },
+    { "if": "currency", "needs": { "format": "money" }, "why": "Only money has a currency." },
     { "if": "min", "needs": "step", "why": "The ends hold what the Up and Down keys reach." },
     { "if": "max", "needs": "step", "why": "The ends hold what the Up and Down keys reach." },
-    { "if": "labelunseen", "refuses": "labelsize", "why": "A label that is not drawn has no size." },
-    { "if": "labelunseen", "refuses": "labelweight", "why": "A label that is not drawn has no weight." },
-    { "if": "labelunseen", "refuses": "labelleading", "why": "A label that is not drawn has no line height." },
+    { "if": "labelunseen", "refuses": "labelsize", "idle": true, "why": "A label that is not drawn has no size." },
+    { "if": "labelunseen", "refuses": "labelweight", "idle": true, "why": "A label that is not drawn has no weight." },
+    {
+      "if": "labelunseen",
+      "refuses": "labelleading",
+      "idle": true,
+      "why": "A label that is not drawn has no line height."
+    },
     {
       "if": "density",
       "refuses": "tap",
@@ -344,8 +362,8 @@
     },
     {
       "if": "description",
-      "refuses": { "labelplace": ["inside", "raised", "within"] },
-      "why": "A label in the box is placed from the top of the field, where the description would stand."
+      "refuses": { "labelplace": ["beside", "inside", "raised", "within"] },
+      "why": "The description stands between the label and the field, which a label in the box or beside it leaves no room for. Use a field-hint."
     },
     { "if": "characters", "refuses": "fullwidth", "why": "Each says how wide the field is." },
     { "if": "characters", "refuses": "maxwidth", "why": "Each says how wide the field is." },
@@ -354,6 +372,11 @@
       "if": "characters",
       "refuses": "expands",
       "why": "A field that opens a list is laid out in the width of its row."
+    },
+    {
+      "if": "expands",
+      "refuses": { "labelplace": ["beside"] },
+      "why": "A field that opens a list lays its arrow over its words, in a grid with the label above."
     },
     { "if": "description", "refuses": "expands", "why": "A field that opens a list has no row for the line." },
     { "if": "iconsize", "needs": "expands", "why": "It sizes the arrow, so it needs one." },

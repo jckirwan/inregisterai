@@ -11,6 +11,7 @@ import { librarySharedList, matchCards, readLibrary } from './cards.ts';
 import type { CardDraft } from './cards.ts';
 import { composeTodo } from './compose.ts';
 import { libraryUsesIn, localValuesIn, matchUses, readMatches, stateTodo, swapTodo } from './libraries.ts';
+import { templateUses } from './templates.ts';
 import { readApi } from './api.ts';
 import { backendJson, callsJson, callsLeftOut, draftCalls } from './contract.ts';
 import type { CallDraft } from './contract.ts';
@@ -42,7 +43,7 @@ export interface DraftOptions {
    * Default: the one release found in the project (an installed `@inregister/release`, or a `library/library.json` a few folders down).
    */
   readonly libraryRelease?: string;
-  /** A recipes folder (`recipes/` of this repository, or a release's). With it, shadcn/ui and MUI components the site imports are matched to recipes and listed on the to-do list. */
+  /** A recipes folder (`recipes/` of this repository, or a release's). With it, the library components the site uses are matched to recipes and listed on the to-do list. */
   readonly recipes?: string;
   readonly name?: string;
   /** The folder whose files may read the site's settings. Default: the project. */
@@ -68,8 +69,10 @@ export interface DraftResult {
   readonly calls: readonly CallDraft[];
   /** Hand-written calls that could not be drafted. Each is on the to-do list with why. */
   readonly callsLeftOut: number;
-  /** Uses of shadcn/ui and MUI components found, when recipes were given. */
+  /** Uses of library components found, when recipes were given. */
   readonly swaps: number;
+  /** The libraries they are from, as a person reads them. */
+  readonly swapLibraries: readonly string[];
   /** Brand settings read from the site's MUI theme, after any were raised to the floors. */
   readonly themed: readonly ThemeSetting[];
   /** The theme values the floors would refuse, each moved to the nearest value that passes. */
@@ -181,9 +184,11 @@ export function draftDefinition(file: FindingsFile, options: DraftOptions): Draf
 
   // The check is the only rulebook. Its refusals are the to-do list.
   const problems = check(loadDefinition(out));
-  // shadcn/ui and MUI components the site uses, and the recipe that stands in for each. The mapping is the recipes' own matches.
-  const swaps = options.recipes === undefined ? [] : matchUses(filesUnder(project, isSource).flatMap(path => libraryUsesIn(relative(project, path), readFileSync(path, 'utf8'))), readMatches(resolve(options.recipes)));
-  const todo = [...makeTodo(problems, file), ...swapTodo(swaps), ...stateTodo(options.recipes === undefined ? [] : filesUnder(project, isSource).flatMap(path => localValuesIn(relative(project, path), readFileSync(path, 'utf8')))), ...composeTodo(file), ...callTodo(callsNotDrafted), ...api.items, ...componentTodo(cards, file, path => relative(project, path))].sort(
+  // The library components the site uses, and the recipe that stands in for each. The mapping is the recipes' own matches.
+  const matches = options.recipes === undefined ? [] : readMatches(resolve(options.recipes));
+  const code = options.recipes === undefined ? [] : filesUnder(project, isSource).map(path => ({ file: relative(project, path), text: readFileSync(path, 'utf8') }));
+  const swaps = matchUses([...code.flatMap(one => libraryUsesIn(one.file, one.text, matches)), ...templateUses(project, matches)], matches);
+  const todo = [...makeTodo(problems, file), ...swapTodo(swaps), ...stateTodo(code.flatMap(one => localValuesIn(one.file, one.text, matches))), ...composeTodo(file), ...callTodo(callsNotDrafted), ...api.items, ...componentTodo(cards, file, path => relative(project, path))].sort(
     (a, b) => b.clears - a.clears || b.where.length - a.where.length || a.code.localeCompare(b.code),
   );
   write(join(out, 'TODO.md'), todoMarkdown(todo));
@@ -206,6 +211,7 @@ export function draftDefinition(file: FindingsFile, options: DraftOptions): Draf
     calls,
     callsLeftOut: callsNotDrafted.length,
     swaps: swaps.length,
+    swapLibraries: [...new Set(swaps.map(one => one.libraryName ?? one.use.libraryName))],
     todo,
     connect: { names: connect.connected.map(one => one.name), joined: sited.joined, left: connect.left },
   };

@@ -49,6 +49,14 @@ describe('IR136: settings that go together on one use', () => {
     expect(codes(checkPage([button({ icon: 'next', iconplace: 'end' })]))).toEqual([]);
   });
 
+  test('a rule with "unless" says nothing where that is met, or cannot be told yet', () => {
+    const schedule = (props: Record<string, unknown>): CompositionNode => ({ use: 'schedule', props: { events: [], resources: [], days: 3, ...props }, text: { label: { $word: 'nav.pricing' } } }) as CompositionNode;
+    const raised = (props: Record<string, unknown>): string[] => codes(checkPage([schedule(props)])).filter(code => code === 'IR136');
+    expect(raised({})).toEqual(['IR136']);
+    expect(raised({ view: 'days' })).toEqual(['IR136']);
+    expect(raised({ view: 'timeline' })).toEqual([]);
+  });
+
   test('a wash for a count needs a count (issue 375)', () => {
     expect(codes(checkPage([button({ badgetone: 'danger' })]))).toEqual(['IR136']);
   });
@@ -102,6 +110,22 @@ describe('IR136: settings that go together on one use', () => {
     }).filter(problem => problem.code === 'IR136');
     expect(problems.length).toBe(1);
     expect(problems[0]?.message).toContain('hands "tinted" "wash"');
+  });
+
+  test('two settings a use hands on from one value of its own never hold together (0222)', () => {
+    const on = (to: string, then: unknown, other: unknown) => ({ $bind: 'props.variant', via: 'match', args: { to, then, else: other } });
+    const found = (look: unknown, tone: unknown, guarded = true) =>
+      checkWith(d => {
+        const composition = [{ use: 'tag', props: { wash: { $bind: 'props.look' }, tone: guarded ? { $bind: 'props.look', via: 'match', args: { to: ['muted', 'pale'], then: null, else: { $bind: 'props.tone' } } } : { $bind: 'props.tone' } }, text: { label: { $word: 'nav.pricing' } } }];
+        d.entries['picker'] = { name: 'picker', level: 'block', kind: 'composition', purpose: 'Test block.', file: 'blocks/picker.json', props: { type: 'object', properties: { look: { enum: ['muted', 'pale'] }, tone: { type: 'string', scale: 'tone' } } }, composition } as never;
+        d.entries['outer'] = { name: 'outer', level: 'block', kind: 'composition', purpose: 'Test block.', file: 'blocks/outer.json', props: { type: 'object', properties: { variant: { type: 'string' } } }, composition: [{ use: 'picker', props: { look, tone } }] } as never;
+      }).filter(problem => problem.code === 'IR136').length;
+    expect(found(on('filled', 'muted', null), on('filled', null, 'text'))).toBe(0);
+    expect(found(on('filled', 'muted', null), on('filled', null, 'text'), false)).toBe(0);
+    // The card's own guard reads the value the use handed it.
+    expect(found(on('filled', 'muted', null), 'text')).toBe(0);
+    expect(found(on('filled', 'muted', null), 'text', false)).toBe(1);
+    expect(found(on('filled', 'muted', null), on('other', null, 'text'), false)).toBe(1);
   });
 
   test('a select and a link size and tone their arrow or icon, and a button its arrow with no icon (0212)', () => {

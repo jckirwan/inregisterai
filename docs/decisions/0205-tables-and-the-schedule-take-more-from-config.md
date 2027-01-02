@@ -1,6 +1,6 @@
 # 0205. Tables and the schedule take more from config
 
-**Status:** Proposed, 2027-01-01. Changes [0182](0182-a-schedule-atom-for-events-by-the-hour.md) (more than one to seven days by the hour) and [0186](0186-tables-disclosures-and-file-lists.md). Changed by [0218](0218-data-grouped-by-several-fields.md).
+**Status:** Proposed, 2027-01-01. Changes [0182](0182-a-schedule-atom-for-events-by-the-hour.md) (more than one to seven days by the hour) and [0186](0186-tables-disclosures-and-file-lists.md). Changed by [0218](0218-data-grouped-by-several-fields.md). Widened by [0246](0246-items-of-a-schedule-and-a-window-beside-its-opener.md). Changed in part by [0253](0253-tables-with-several-row-headers-no-heads-and-a-sorted-tree.md).
 **Waits for:** the maintainer to accept or refuse it at the merge.
 **Box:** Components: the table and schedule atoms, the grid-cells and resize-parts behaviours; the door (column widths).
 

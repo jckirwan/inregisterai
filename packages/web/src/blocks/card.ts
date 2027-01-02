@@ -1,13 +1,13 @@
 import { inline, sizeBox } from './inline.ts';
 import { IrBlock, reflect } from './base.ts';
 import { TIP_LOOK } from './floating.ts';
-import { FILLED, FILLING_WASHES, tintWords } from './panel.ts';
+import { FILLED, FILLING_WASHES, groundClass, tintWords } from './panel.ts';
 
 const EMPHASES = ['normal', 'picked', 'plain', 'dashed', 'overlay', 'menu', 'tip', 'bare', 'raised'] as const;
 
 const EMPHASIS_CLASSES: Readonly<Record<(typeof EMPHASES)[number], string>> = {
   normal: 'ir:ir-frame-card ir:bg-ir-raised',
-  picked: 'ir:ir-frame-pick ir:bg-ir-chosen-surface ir:ir-chosen-card',
+  picked: 'ir:ir-frame-pick ir:bg-ir-chosen-surface ir:ir-chosen-words ir:ir-chosen-card',
   plain: 'ir:ir-frame-tier ir:bg-ir-surface',
   dashed: 'ir:ir-frame-dashed ir:bg-ir-surface',
   // A panel that opens over the page, such as a popover's: the overlay's edge and surface, its motion in the top layer, and the
@@ -33,7 +33,7 @@ const REACT_CLASSES: Readonly<Record<(typeof REACTS)[number], string>> = {
   ring: 'ir:ir-card-ring',
 };
 
-const TONES = ['none', 'info', 'success', 'warning', 'danger'] as const;
+const TONES = ['none', 'info', 'success', 'warning', 'danger', 'action'] as const;
 
 /**
  * A card with a tone (0055) is a message in the page: a thin edge in the line colour, a wider one down its start side in the
@@ -46,6 +46,7 @@ const TONE_EDGES: Readonly<Record<Exclude<(typeof TONES)[number], 'none'>, strin
   success: 'ir:border-s-(--color-success)',
   warning: 'ir:border-s-(--color-warning)',
   danger: 'ir:border-s-ir-danger',
+  action: 'ir:border-s-ir-action',
 };
 
 const TONE_LINES: typeof TONE_EDGES = {
@@ -53,6 +54,7 @@ const TONE_LINES: typeof TONE_EDGES = {
   success: 'ir:border-(--color-success)',
   warning: 'ir:border-(--color-warning)',
   danger: 'ir:border-ir-danger',
+  action: 'ir:border-ir-action',
 };
 
 /**
@@ -79,7 +81,7 @@ const TONE_LINES: typeof TONE_EDGES = {
  * With a `label` it is a named group by its own words, such as the panel a popover opens. Without either it says nothing of its own.
  */
 export class IrCard extends IrBlock {
-  static readonly observedAttributes = ['emphasis', 'picked', 'react', 'tone', 'labelledby', 'gap', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'label', 'maxwidth', 'shadow', 'round', 'kind', 'boxwidth', 'boxheight', 'leastwidth', 'wash', 'washedge', 'fill', 'toneedge', 'motion'] as const;
+  static readonly observedAttributes = ['emphasis', 'picked', 'react', 'tone', 'labelledby', 'gap', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'label', 'maxwidth', 'shadow', 'round', 'kind', 'boxwidth', 'boxheight', 'leastwidth', 'wash', 'washedge', 'fill', 'toneedge', 'motion', 'joinedabove'] as const;
 
   /** Whether the card named itself last time, so the group goes when the name does. */
   #named = false;
@@ -127,7 +129,7 @@ export class IrCard extends IrBlock {
     const wash = this.scaleStep('wash', '');
     if (wash === '') return '';
     const edge = this.flag('washedge') ? (edgeless ? 'ir-washedge' : 'ir-washline') : '';
-    return `ir-wash-${wash} ${FILLING_WASHES.includes(wash) ? FILLED : ''} ${tintWords(wash)} ${edge}`;
+    return `ir-wash-${wash} ${FILLING_WASHES.includes(wash) ? FILLED : groundClass(wash)} ${tintWords(wash)} ${edge}`;
   }
 
   /** A full data colour in place of the card's surface, with its words for everything inside. */

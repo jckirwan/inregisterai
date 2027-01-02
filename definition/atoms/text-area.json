@@ -7,10 +7,11 @@
   "targets": { "web": "../../packages/web/src/blocks/text-area.ts" },
   "control": "textarea",
   "props": {
+    "labeltone?": { "type": "string", "scale": "tone", "description": "The colour of the field's own label." },
     "face?": "scale:face",
     "labelplace?": {
-      "enum": ["above", "inside", "raised", "within"],
-      "description": "Where the field's own label sits. Above is the default. Inside draws it as a floating label in the field's box, which lifts onto the border while the field has focus or something in it. Raised keeps it on the border. It needs the label words. Within is inside with the label lifted over the typed words, in the box and not on its border, as a filled or underlined field wants it."
+      "enum": ["above", "beside", "inside", "raised", "within"],
+      "description": "Where the field's own label sits. Above is the default. Beside puts it at the field's side, as wide as the brand's --field-label-width so the fields of a form line up, and above it by itself where there is no room for both. Inside draws it as a floating label in the field's box, which lifts onto the border while the field has focus or something in it. Raised keeps it on the border. It needs the label words. Within is inside with the label lifted over the typed words, in the box and not on its border, as a filled or underlined field wants it."
     },
     "field": {
       "type": "string",
@@ -53,6 +54,11 @@
       "description": "The control cannot be used. It stays in the Tab order and says why, in its reason."
     },
     "tap?": "scale:tap",
+    "fieldpadding?": {
+      "type": "string",
+      "scale": "space",
+      "description": "The room at the two sides inside the field, as a step of the space scale."
+    },
     "maxwidth?": "scale:maxwidth",
     "size?": "scale:size per screen",
     "fullwidth?": {
@@ -67,14 +73,20 @@
       "type": "string",
       "description": "Words that start with one of these characters are underlined as they are typed, such as \"@#\" for names and tags. The field stays plain text. Pair it with the mentions behaviour."
     },
+    "signlook?": {
+      "enum": ["tokens"],
+      "description": "With tokens, each word that starts with one of the signs is filled and is one piece: once it has been left, Backspace and Delete take all of it, the arrows pass over it whole, and a press on it selects it. The word being typed is still deleted a letter at a time."
+    },
     "slotplace?": {
       "enum": ["beside", "around"],
       "description": "Where start and end stand in the frame. Beside, the default, is at the two sides of what is typed. Around puts start over it and end under it, such as a count of characters or a row of buttons."
     }
   },
   "together": [
+    { "if": "labeltone", "needs": "label", "why": "It colours the field's own label, so there must be one." },
     { "if": "minlength", "needs": "invalid", "why": "A rule needs words that say it." },
     { "if": "format", "needs": "invalid", "why": "A rule needs words that say it." },
+    { "if": "signlook", "needs": "signs", "why": "The signs say which words are pieces." },
     { "if": "labelplace", "needs": "label", "why": "There must be words to place." },
     {
       "if": "fullwidth",
@@ -88,8 +100,8 @@
     },
     {
       "if": "description",
-      "refuses": { "labelplace": ["inside", "raised", "within"] },
-      "why": "A label in the box is placed from the top of the field, where the description would stand."
+      "refuses": { "labelplace": ["beside", "inside", "raised", "within"] },
+      "why": "The description stands between the label and the field, which a label in the box or beside it leaves no room for. Use a field-hint."
     }
   ],
   "slots": ["start", "end"],

@@ -10,6 +10,11 @@
     "img": "The avatar is a circle that shows a picture or initials, and cuts it to a shape and size of its own. The image atom draws a picture with a backing and a link, which an avatar must not have."
   },
   "props": {
+    "image?": {
+      "type": "string",
+      "format": "image",
+      "description": "A registered picture drawn in it, such as a team's mark. The person is still named once, by name."
+    },
     "boxwidth?": "scale:extent",
     "src?": {
       "type": "string",
@@ -38,6 +43,7 @@
     }
   },
   "events": {
+    "loading": { "type": "object", "properties": {}, "required": [] },
     "load": { "type": "object", "properties": {}, "required": [] },
     "error": { "type": "object", "properties": {}, "required": [] }
   },
@@ -54,6 +60,7 @@
     }
   },
   "together": [
+    { "if": "image", "refuses": "src", "why": "Both say which picture it shows, so only one of them can." },
     { "if": "boxwidth", "refuses": "width", "why": "Both say how big the avatar is, so only one of them can." },
     { "if": "fromname", "refuses": "initials", "why": "Both say what letters it shows, so only one of them can." }
   ]

@@ -26,6 +26,11 @@
       "shape": "plain",
       "required": true,
       "purpose": "The note. Keep it short. A screen reader reads it after the control's own name."
+    },
+    "keylabel": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "A keyboard key after the words, such as \"K\". It takes the note's own colours."
     }
   },
   "slots": ["trigger"],
@@ -54,7 +59,28 @@
           }
         ],
         "on show": { "set": { "local.open": "@event.open" } },
-        "children": [{ "text": { "size": "small", "text": "@text.text" } }]
+        "children": [
+          {
+            "stack": {
+              "gap": 0,
+              "when": "@text.keylabel",
+              "otherwise": [{ "text": { "size": "small", "text": "@text.text" } }],
+              "children": [
+                {
+                  "row": {
+                    "gap": 2,
+                    "align": "center",
+                    "narrow": "keep",
+                    "children": [
+                      { "text": { "size": "small", "text": "@text.text" } },
+                      { "key": { "label": "@text.keylabel" } }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
       }
     }
   ]

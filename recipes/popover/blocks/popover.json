@@ -6,6 +6,11 @@
   "aliases": ["flyout", "popout", "disclosure-panel"],
   "props": {
     "buttontap?": "scale:tap",
+    "shown?": {
+      "type": "boolean",
+      "description": "Whether the panel is shown, when the page holds it: set it again on openchange. Left out, the popover holds it."
+    },
+    "panelwidth?": "scale:extent",
     "gap?": "scale:space",
     "pointed?": {
       "type": "boolean",
@@ -42,6 +47,10 @@
       "type": "boolean",
       "description": "With true keyboard focus on its button also opens it, and focus stays on the button."
     },
+    "group?": {
+      "type": "string",
+      "description": "A name the popovers of one set share, such as tools. A panel then stays open while keyboard focus is on another button of the set, so Shift with Tab goes back into it, and one panel of the set is open at a time."
+    },
     "closeonpick?": {
       "type": "boolean",
       "description": "With true picking a radio or an option in the panel closes it, by a press, Enter or Space."
@@ -65,6 +74,7 @@
     { "if": "badgelabel", "needs": "badgecount", "why": "The words are heard after a count, so there must be one." }
   ],
   "slots": ["body"],
+  "events": { "openchange": { "open": "boolean" } },
   "local": { "open": { "shape": "boolean", "start": false, "purpose": "Whether the panel is shown." } },
   "composition": [
     {
@@ -80,26 +90,30 @@
         "behaviours": [
           {
             "disclose": {
-              "open": "@local.open",
+              "open": { "@props.shown": "or", "else": "@local.open" },
               "panel": "@handle.panel",
               "hover": "@props.openonhover",
               "onfocus": "@props.openonfocus"
             }
           }
         ],
-        "on expand": { "set": { "local.open": "@event.open" } }
+        "on expand": [
+          { "set": { "local.open": "@event.open" } },
+          { "raise": { "openchange": { "open": "@event.open" } } }
+        ]
       }
     },
     {
       "card": {
         "emphasis": "overlay",
+        "boxwidth": "@props.panelwidth",
         "handle": "panel",
         "behaviours": [
           { "dialog-role": { "by": "@handle.trigger" } },
           {
             "anchor-position": {
               "anchor": "@handle.trigger",
-              "active": "@local.open",
+              "active": { "@props.shown": "or", "else": "@local.open" },
               "align": "@props.align",
               "gap": "panel",
               "space": "@props.gap",
@@ -110,10 +124,17 @@
               "edgepadding": "@props.edgepadding"
             }
           },
-          { "dismiss": { "active": "@local.open", "besides": "@handle.trigger", "onpick": "@props.closeonpick" } },
-          { "focus-restore": { "active": "@local.open", "into": true } }
+          {
+            "dismiss": {
+              "active": { "@props.shown": "or", "else": "@local.open" },
+              "besides": "@handle.trigger",
+              "onpick": "@props.closeonpick",
+              "group": "@props.group"
+            }
+          },
+          { "focus-restore": { "active": { "@props.shown": "or", "else": "@local.open" }, "into": true } }
         ],
-        "on dismiss": { "set": { "local.open": false } },
+        "on dismiss": [{ "set": { "local.open": false } }, { "raise": { "openchange": { "open": false } } }],
         "children": [{ "outlet": "body" }]
       }
     }

@@ -1,12 +1,13 @@
 {
   "name": "reveal",
   "kind": "behaviour",
-  "purpose": "Makes a slider show as much of a part as its value says, from the start of the line. Lay two pictures on each other in a layer and point it at the upper one to compare them: before and after, or old and new. Both stay whole and in place, and the upper one is uncovered or covered.",
+  "purpose": "Makes a slider show as much of a part as its value says, from the start of the line. Lay two pictures on each other in a layer and point it at the upper one to compare them: before and after, or old and new. Both stay whole and in place, and the upper one is uncovered or covered. With onpicture, lay the slider over the pictures: it is drawn as a line where they meet, with a knob on it. With onpicture, lay the slider over the pictures: it is drawn as a line where they meet, with a knob on it.",
   "aliases": ["before-after", "image-comparison", "compare-slider"],
   "targets": { "web": "../../packages/web/src/behaviours/reveal.ts" },
   "attachesTo": ["input"],
   "reads": {
-    "part": { "type": "handle", "required": true, "description": "The part shown more or less of, as @handle.name." }
+    "part": { "type": "handle", "required": true, "description": "The part shown more or less of, as @handle.name." },
+    "onpicture": { "type": "boolean", "description": "The slider lies over the pictures, as the last thing in the layer's fill, and its line and knob are drawn on the divider." }
   },
   "wcag": [
     { "criterion": "2.1.1", "name": "Keyboard", "how": "The slider is the browser's own, so the arrow keys, Home and End move it." },

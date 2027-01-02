@@ -66,6 +66,10 @@ describe('fields and their helpers, drawn (0193)', () => {
     expect(seen['send']).toEqual({ empty: 0, shifted: 0, sent: 1 });
   });
 
+  test('a field with two errors is marked and described by the one that has words, whichever comes first', () => {
+    expect(seen['two']).toEqual({ distinct: 2, both: { invalid: 'true', said: ['Missing'] }, none: { invalid: null, said: [] }, one: { invalid: 'true', said: ['Not an address'] } });
+  });
+
   test('check-on-leave: a wrong address is said as it is left', () => {
     expect(seen['leave']).toEqual({ said: 'Not an address', invalid: 'true', right: '' });
   });

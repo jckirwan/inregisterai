@@ -3,13 +3,13 @@ import { labelId, markRequired } from './field.ts';
 import { rootOf } from './root.ts';
 
 /**
- * `ir-field-label`: names a field. Props: `for`, `size`, `weight`, `face`, `tone`, `align`, `unseen` and `required`. Text slot: `text`.
+ * `ir-field-label`: names a field. Props: `for`, `size`, `weight`, `face`, `tone`, `leading`, `align`, `unseen` and `required`. Text slot: `text`.
  *
  * `for` is the `field` setting of the field it names. It draws a real `<label>`, so a screen reader
  * reads it with the field and pressing the words puts the cursor in the field.
  */
 export class IrFieldLabel extends IrBlock {
-  static readonly observedAttributes = ['text', 'for', 'size', 'weight', 'face', 'tone', 'align', 'unseen', 'required', 'markplace'] as const;
+  static readonly observedAttributes = ['text', 'for', 'size', 'weight', 'face', 'tone', 'leading', 'align', 'unseen', 'required', 'markplace'] as const;
 
   declare text: string;
   declare for: string;
@@ -17,6 +17,7 @@ export class IrFieldLabel extends IrBlock {
   declare weight: string;
   declare face: string;
   declare tone: string;
+  declare leading: string;
   declare align: string;
   declare unseen: string;
 
@@ -29,7 +30,7 @@ export class IrFieldLabel extends IrBlock {
     if (field === '') label.removeAttribute('id');
     else label.id = labelId(field);
     // A block, so its line is as tall as its own words and `align` has a width to line them up in.
-    label.className = `ir:block ir:font-ir-body ${this.scaleStep('size', '') === '' ? 'ir:text-ir-size-small' : ''} ${this.scaleStep('weight', '') === '' ? 'ir:font-medium' : ''} ${this.scaleStep('tone', '') === '' ? 'ir:text-ir-ink' : ''} ${this.looks()} ${this.behave()}`;
+    label.className = `ir:block ir:font-ir-body ${this.scaleStep('size', '') === '' ? 'ir:text-ir-size-small' : ''} ${this.scaleStep('weight', '') === '' ? 'ir:font-medium' : ''} ${this.scaleStep('tone', '') === '' ? 'ir:text-ir-ink' : ''} ${this.looks(['size', 'weight', 'face', 'tone', 'leading'])} ${this.behave()}`;
     this.setText(label, this.getAttribute('text') ?? '');
     markRequired(label, this.flag('required'), this.getAttribute('markplace') === 'start');
     if (!this.#steady) {

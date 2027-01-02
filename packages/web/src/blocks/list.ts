@@ -29,7 +29,7 @@ const ACROSS = { '2': 'ir:grid-cols-2', '3': 'ir:grid-cols-3', '4': 'ir:grid-col
  * named by `separatortone` (`--ir-separator-tone`, set by `ir-separatortone-<step>`).
  */
 const INLINE =
-  'ir:flex-row ir:flex-wrap ir:items-baseline ir:gap-x-ir-2 ir:gap-y-ir-1 ir:[&>*]:list-none! ir:[&>*]:inline-flex! ir:[&>*]:items-baseline ir:[&>*]:gap-x-ir-2 ir:[&>*:not(:last-child)]:after:text-[color:var(--ir-separator-tone,var(--color-muted))] ir:[&>*:not(:last-child)]:after:content-(--ir-separator)';
+  'ir:flex-row ir:flex-wrap ir:items-baseline ir:gap-x-ir-2 ir:gap-y-ir-1 ir:[&>*]:list-none! ir:[&>*]:inline-flex! ir:ir-list-inline';
 
 /**
  * The `trail` look (0055): the way back up from a page, as a breadcrumb draws it. The items run on in one line that wraps,
@@ -37,7 +37,7 @@ const INLINE =
  * plain, darker and underlined when hovered. The page being shown is darker, in the brand's `--trail-current-weight`. The gap round a symbol is `--trail-gap`. Every value is a brand setting.
  */
 const TRAIL =
-  'ir:flex-row ir:flex-wrap ir:items-center ir:gap-x-(--trail-gap) ir:gap-y-ir-1 ir:[&>*]:list-none! ir:[&_a]:min-h-(--row-height) ir:[&_a]:rounded-ir-control ir:[&_a]:text-ir-size-small ir:[&_a]:text-ir-muted ir:[&_a]:no-underline ir:[&_a]:ir-motion-colour ir:[&_a:hover]:text-ir-ink ir:[&_a:hover]:underline ir:[&_a[aria-current=page]]:font-(weight:--trail-current-weight) ir:[&_a[aria-current=page]]:text-ir-ink ir:[&_a[aria-current=page]]:no-underline';
+  'ir:flex-row ir:flex-wrap ir:items-center ir:ir-trail ir:gap-y-ir-1 ir:[&>*]:list-none! ir:[&_a]:rounded-ir-control ir:[&_a]:text-ir-size-small ir:[&_a]:no-underline';
 
 /**
  * The `pages` look (0055): links to the pages of a long list, as pagination draws them. One line of ghost links, each at
@@ -64,6 +64,9 @@ const NUMBER = /^\d+$/;
 /** What marks a symbol the list draws between two items, so it is never taken for an item. */
 const SEPARATOR = 'irSeparator';
 
+/** The links and buttons of the rows take the list's weight. The one being shown keeps its own. */
+const ROW_WEIGHT = 'ir:[&_:is(a,button):not([aria-current])]:[font-weight:inherit]';
+
 /**
  * `ir-list`: a list of items: bulleted, numbered, bare or inline. Props: `gap` (a step of the space scale for the room between items, one step by default), `kind`, `size` (a step of the brand's size scale,
  * body when left out), `leading` (a step of the brand's leading scale, or a step per screen; 1.6 when left out), `markertone` (a step of the brand's tones, for the bullet or number; muted when left out), `separatortone` (a step of the brand's tones, for the separator of an inline list, or the words between the steps of a trail) and `look`. `labelledby` (a part that names it, as `@handle.name`). Text slot: `separator`, shown between the items of an inline list or a trail. Slot: `items` (its children).
@@ -84,7 +87,7 @@ const SEPARATOR = 'irSeparator';
  * `data-ir-separator` and hidden from a screen reader, and are put right again whenever the page adds, removes or moves an item.
  */
 export class IrList extends IrBlock {
-  static readonly observedAttributes = ['kind', 'size', 'separatortone', 'separator', 'look', 'edges', 'tracking', 'tap', 'labelledby', 'gap', 'leading', 'markertone', 'controlsize', 'marker', 'start', 'reversed', 'markersize', 'labelplace', 'fullwidth', 'equal', 'columns', 'chosentone', 'thickness', 'overflow'] as const;
+  static readonly observedAttributes = ['kind', 'size', 'separatortone', 'separator', 'look', 'edges', 'tracking', 'tap', 'labelledby', 'gap', 'leading', 'markertone', 'controlsize', 'itempadding', 'marker', 'start', 'reversed', 'markersize', 'labelplace', 'fullwidth', 'equal', 'columns', 'chosentone', 'thickness', 'overflow', 'round', 'pageframe', 'stepmarker', 'weight'] as const;
 
   declare kind: string;
   declare size: string;
@@ -236,7 +239,8 @@ export class IrList extends IrBlock {
     const below = this.choice('labelplace', LABEL_PLACES, 'beside') === 'below' ? 'ir:ir-steps-below' : '';
     // One line that scrolls, when asked. The room round it keeps the focus ring of a step from being cut off.
     const line = this.getAttribute('overflow') === 'scroll' ? 'ir:flex-nowrap! ir:overflow-x-auto ir:p-ir-1 ir:*:shrink-0' : '';
-    return `${STEPS} ${size} ${below} ${line} ${this.flag('fullwidth') ? 'ir:ir-steps-full' : ''} ${this.space(['chosentone', 'thickness'])}`;
+    const dot = this.getAttribute('stepmarker') === 'dot' ? 'ir:ir-steps-dot' : '';
+    return `${STEPS} ${dot} ${size} ${below} ${line} ${this.flag('fullwidth') ? 'ir:ir-steps-full' : ''} ${this.space(['chosentone', 'thickness'])}`;
   }
 
   protected override update(): void {
@@ -249,10 +253,14 @@ export class IrList extends IrBlock {
     const marks = look === 'steps' ? `${this.#steps()}${this.flag('equal') ? ' ir:ir-steps-equal' : ''}` : trail ? (this.scaleStep('size', '') === '' ? TRAIL : TRAIL.replace('ir:[&_a]:text-ir-size-small', 'ir:[&_a]:text-[length:inherit]')) : pages ? (this.scaleStep('size', '') === '' ? PAGES : PAGES.replaceAll('text-ir-size-small', 'text-[length:inherit]')) : kind === 'inline' ? INLINE : kind === 'inline-numbered' ? 'ir:flex-row ir:flex-wrap ir:gap-x-ir-6 ir:ps-ir-5 ir:marker:text-ir-muted ir:[&>*]:list-item! ir:list-decimal' : kind === 'bare' ? 'ir:flex-col ir:[&>*]:list-none!' : `ir:flex-col ir:ps-ir-5 ${marker === '' ? 'ir:marker:text-ir-muted' : `ir:marker:text-[color:var(--ir-marker-tone)] ${marker}`} ir:[&>*]:list-item! ${numbered ? 'ir:list-decimal' : MARKER_CLASSES[this.choice('marker', MARKERS, 'disc')]}`;
     const size = this.scaleStep('size', '');
     const room = this.hasAttribute('gap') ? this.looks(['gap']) : 'ir:gap-ir-1';
+    // An inline list keeps its own room between its items. A gap the use names takes its place, 0 too.
+    const inlined = kind === 'inline' && look === 'none' && this.hasAttribute('gap') ? this.looks(['gap']) : '';
     const leading = this.space(['leading']);
     const separatorTone = (kind === 'inline' && look === 'none') || (trail && this.hasAttribute('separator')) ? this.space(['separatortone']) : '';
     const across = kind === 'bare' && look === 'none' ? this.choice('columns', ['2', '3', '4', '5', '6', ''] as const, '') : '';
-    this.paint(`${across === '' ? 'ir:flex' : `ir:grid ${ACROSS[across]}`} ir:min-w-0 ${kind === 'inline' || trail || pages || look === 'steps' ? '' : room} ir:font-ir-body ${size === '' ? 'ir:text-ir-size-body' : `ir-size-${size}`} ${leading === '' ? 'ir:leading-[1.6]' : leading} ir:text-ir-ink ${marks} ${separatorTone} ${this.looks(['tracking', 'controlsize'])}`.trim());
+    // The corner of one use rounds each page link, not the list (0260).
+    const round = this.scaleStep('round', '') === '' ? '' : `ir-corner-${this.scaleStep('round', '')}`;
+    this.paint(`${across === '' ? 'ir:flex' : `ir:grid ${ACROSS[across]}`} ir:min-w-0 ${kind === 'inline' || trail || pages || look === 'steps' ? inlined : room} ir:font-ir-body ${size === '' ? 'ir:text-ir-size-body' : `ir-size-${size}`} ${leading === '' ? 'ir:leading-[1.6]' : leading} ir:text-ir-ink ${inlined === '' ? marks : marks.replace('ir:gap-x-ir-2 ir:gap-y-ir-1 ', '')} ${separatorTone} ${this.looks(['tracking', 'controlsize'])} ${this.scaleStep('weight', '') === '' ? '' : `${this.looks(['weight'])} ${ROW_WEIGHT}`} ${pages ? `${this.space(['chosentone', 'itempadding'])} ${round}` : trail ? this.space(['itempadding']) : ''} ${pages && this.flag('pageframe') ? 'ir-pageframe' : ''}`.trim());
     // The words go into a CSS string, so a quote or a backslash in them is escaped and cannot end it.
     const separator = kind === 'inline' && look === 'none' ? (this.getAttribute('separator') ?? '') : '';
     if (separator === '') this.style.removeProperty('--ir-separator');

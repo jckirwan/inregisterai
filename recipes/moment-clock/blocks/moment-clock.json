@@ -1,0 +1,48 @@
+{
+  "name": "moment-clock",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "The time left to a moment, or the time gone since one, written as a clock does and changed each second. Give until to count down, or since to count up. It says done when the moment comes. It is made of a stack, texts and the time-left behaviour.",
+  "aliases": ["count-up", "deadline-clock", "time-to-go"],
+  "props": {
+    "until?": { "type": "string", "description": "The moment to count down to, such as 2026-12-31T23:59:00Z." },
+    "since?": { "type": "string", "description": "The moment to count up from." },
+    "size?": "scale:size"
+  },
+  "together": [{ "if": "since", "refuses": "until", "why": "It counts one way." }],
+  "text": { "label": { "shape": "plain", "required": true, "purpose": "What the time is, such as \"Sale ends in\"." } },
+  "events": { "done": {} },
+  "local": {
+    "left": { "shape": "number", "start": 0, "purpose": "How many seconds are left." },
+    "passed": { "shape": "number", "start": 0, "purpose": "How many seconds have gone." }
+  },
+  "composition": [
+    {
+      "stack": {
+        "gap": 1,
+        "behaviours": [{ "time-left": { "active": true, "until": "@props.until", "since": "@props.since" } }],
+        "on tick": { "set": { "local.left": "@event.left", "local.passed": "@event.passed" } },
+        "on done": { "raise": "done" },
+        "children": [
+          { "text": { "text": "@text.label" } },
+          {
+            "text": {
+              "numbers": "tabular",
+              "size": "@props.size",
+              "text": "@local.left as clock",
+              "when": "@props.until"
+            }
+          },
+          {
+            "text": {
+              "numbers": "tabular",
+              "size": "@props.size",
+              "text": "@local.passed as clock",
+              "when": "@props.since"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

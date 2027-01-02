@@ -210,7 +210,11 @@
     "whatElseTheAtomsDraw": "Ce que les atomes dessinent encore",
     "moreSettingsAndLooksAtom": "D’autres réglages et aspects, atome par atome. Changez de marque ou de langue et chacun suit.",
     "backToEveryAtom": "Retour à tous les atomes",
-    "fixedBarsAndAWaiting": "Barres fixes et écran d’attente"
+    "fixedBarsAndAWaiting": "Barres fixes et écran d’attente",
+    "pivotCaption": "Unités vendues par région et trimestre",
+    "pivotRow": "Région et produit",
+    "pivotTotal": "Total : ",
+    "jobsCaption": "Travaux et ce qu’on peut en faire"
   },
   "d": {
     "code": "const total = prices.reduce((sum, price) => sum + price, 0);\nconsole.log(total);",
@@ -550,6 +554,115 @@
         "day": "2026-06-02",
         "count": 3,
         "first": false
+      }
+    ],
+    "records": [
+      {
+        "region": "Nord",
+        "product": "Chaises",
+        "quarter": "T1",
+        "units": 12
+      },
+      {
+        "region": "Nord",
+        "product": "Chaises",
+        "quarter": "T2",
+        "units": 7
+      },
+      {
+        "region": "Nord",
+        "product": "Tables",
+        "quarter": "T1",
+        "units": 9
+      },
+      {
+        "region": "Nord",
+        "product": "Tables",
+        "quarter": "T2",
+        "units": 14
+      },
+      {
+        "region": "Sud",
+        "product": "Chaises",
+        "quarter": "T1",
+        "units": 4
+      },
+      {
+        "region": "Sud",
+        "product": "Chaises",
+        "quarter": "T2",
+        "units": 11
+      },
+      {
+        "region": "Sud",
+        "product": "Tables",
+        "quarter": "T1",
+        "units": 6
+      },
+      {
+        "region": "Sud",
+        "product": "Tables",
+        "quarter": "T2",
+        "units": 8
+      }
+    ],
+    "sums": [
+      {
+        "field": "units",
+        "is": "sum",
+        "label": "Unités"
+      }
+    ],
+    "jobcolumns": [
+      {
+        "key": "name",
+        "label": "Travail",
+        "kind": "link"
+      },
+      {
+        "key": "kinds",
+        "label": "Types",
+        "kind": "tags"
+      },
+      {
+        "key": "state",
+        "label": "État"
+      },
+      {
+        "key": "act",
+        "label": "Actions",
+        "kind": "actions",
+        "actions": [
+          {
+            "key": "open",
+            "label": "Ouvrir"
+          },
+          {
+            "key": "close",
+            "label": "Clore le travail"
+          }
+        ]
+      }
+    ],
+    "jobs": [
+      {
+        "key": "1",
+        "name": "Maison du nord",
+        "to": "/team",
+        "kinds": [
+          "Toit",
+          "Urgent"
+        ],
+        "state": "Réservé"
+      },
+      {
+        "key": "2",
+        "name": "Appartement du port",
+        "to": "/team",
+        "kinds": [
+          "Peinture"
+        ],
+        "state": "Terminé"
       }
     ]
   }

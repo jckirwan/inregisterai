@@ -18,16 +18,19 @@
  *
  * The sample definition must pass the check first. A release is never made from a definition that fails.
  */
+import './steady-bun.ts';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
-import { elementExport, loadDefinition } from '@inregister/definition';
+import { HELPER_FILES, elementExport, loadDefinition } from '@inregister/definition';
 import { check, formatReport, summarize } from '../../check/src/index.ts';
 import { createHash } from 'node:crypto';
+import type { BunPlugin } from 'bun';
 import { STYLESHEET_BUDGET, blocksStylesheet, stylesheetGate, tailwindPreset } from './css.ts';
 import { OLD_STYLESHEET_FILE, RELEASE, STYLESHEET_FILE, libraryFiles, productBlocks } from './library.ts';
 import { holdFolder } from './hold-folder.ts';
 import { renameReservedPrivateNames } from './private-names.ts';
 import { readme } from './readme.ts';
+import { joinCoreChunks, refuseCircles } from './join-chunks.ts';
 import { copyRecipes } from './recipes.ts';
 import { keepTopLevelNamesApart } from './top-level-names.ts';
 import { inBrowser } from './in-browser/plugin.ts';
@@ -66,7 +69,7 @@ if (existsSync(join(ROOT, 'recipes'))) copyRecipes(join(ROOT, 'recipes'), join(o
 // 2. The web runtime, split so a site loads only the blocks its pages use:
 //    web/core.js           everything the web offers except the sample definition, with no blocks
 //    web/blocks/<name>.js  one block each. Importing it registers the block (and the blocks its code makes)
-//    web/index.js          the core and every block, for a site that does not use generate's list
+//    web/index.js          the core, every block and the common behaviours, for a site that does not use generate's list
 // They are built together, so they share one copy of the core and one list of registrations.
 const entryDir = join(ROOT, 'generated', 'release', 'entries');
 // The entries' place shows in the release (its types sit under it), so it is one fixed folder. Two builds at once, such as
@@ -82,6 +85,94 @@ const REGISTER = join(WEB_SOURCE, 'blocks', 'register.ts');
 const NOTE = '// Written by the release builder. Do not edit.';
 const blocks = productBlocks(definition);
 const names = new Set(blocks.map(card => card.name));
+// The base's behaviours, one module each, as the blocks are (0225).
+const behaviours = Object.values(definition.behaviours ?? {})
+  .filter(card => /(^|[\\/])behaviours[\\/]/.test(card.file) && !card.file.startsWith('..'))
+  .sort((a, b) => a.name.localeCompare(b.name, 'en'));
+const BEHAVIOUR = join(WEB_SOURCE, 'behaviours', 'behaviour.ts');
+const LAZY_BASE = join(entryDir, 'behaviours-base.ts');
+mkdirSync(join(entryDir, 'behaviours'), { recursive: true });
+for (const card of behaviours) {
+  const at = join(entryDir, 'behaviours');
+  writeFileSync(
+    join(at, `${card.name}.ts`),
+    [NOTE, `import { behaviour } from '${from(at, join(WEB_SOURCE, 'behaviours', `${card.name}.ts`))}';`, "import { keepBase } from '../behaviours-base.ts';", 'keepBase(behaviour);', ''].join('\n'),
+  );
+}
+// What stands for the web's behaviours/base.ts in the split build: none is registered with the core, and each can be loaded.
+writeFileSync(
+  LAZY_BASE,
+  [
+    NOTE,
+    `import { behaviourLoaders, registerBehaviour, type Behaviour } from '${from(entryDir, BEHAVIOUR)}';`,
+    '/** The base behaviours loaded so far. */',
+    'export const BASE_BEHAVIOURS: Behaviour[] = [];',
+    'export function registerBaseBehaviours(): void {}',
+    'export function keepBase(behaviour: Behaviour): void {',
+    '  registerBehaviour(behaviour);',
+    '  if (!BASE_BEHAVIOURS.includes(behaviour)) BASE_BEHAVIOURS.push(behaviour);',
+    '}',
+    'behaviourLoaders({',
+    ...behaviours.map(card => `  '${card.name}': () => import('./behaviours/${card.name}.ts'),`),
+    '});',
+    '',
+  ].join('\n'),
+);
+// The helpers only some pages use, a file for each kind (0284), and what stands for the web's helpers/seldom.ts in the split build.
+const SELDOM = join(WEB_SOURCE, 'helpers', 'seldom.ts');
+const LAZY_SELDOM = join(entryDir, 'helpers-seldom.ts');
+const helperFiles = Object.keys(HELPER_FILES);
+mkdirSync(join(entryDir, 'helpers'), { recursive: true });
+for (const file of helperFiles) {
+  const at = join(entryDir, 'helpers');
+  writeFileSync(join(at, `${file}.ts`), [NOTE, `import { HELPERS } from '${from(at, join(WEB_SOURCE, 'helpers', `${file}.ts`))}';`, "import { keepHelpers } from '../helpers-seldom.ts';", `keepHelpers('${file}', HELPERS);`, ''].join('\n'));
+}
+writeFileSync(
+  LAZY_SELDOM,
+  [
+    NOTE,
+    '/** Every helper that is here: the core adds its own, and each file its own as it is loaded. */',
+    'export const SELDOM: Record<string, unknown> = {};',
+    'const files: Record<string, readonly [names: string, load: () => Promise<unknown>]> = {',
+    ...helperFiles.map(file => `  ${file}: ['${HELPER_FILES[file]?.join(' ')}', () => import('./helpers/${file}.ts')],`),
+    '};',
+    'const loading = new Map<string, Promise<boolean>>();',
+    'export function keepHelpers(file: string, helpers: Readonly<Record<string, unknown>>): void {',
+    '  Object.assign(SELDOM, helpers);',
+    '  delete files[file];',
+    '}',
+    'function load(file: string, get: () => Promise<unknown>): Promise<boolean> {',
+    '  let asked = loading.get(file);',
+    '  if (asked === undefined) {',
+    '    asked = get().then(',
+    '      () => true,',
+    '      (error: unknown) => {',
+    "        console.error('InRegisterAi: a file of helpers did not load, so they give nothing.', error);",
+    '        delete files[file];',
+    '        return false;',
+    '      },',
+    '    );',
+    '    loading.set(file, asked);',
+    '  }',
+    '  return asked;',
+    '}',
+    'export function askHelpers(names: Iterable<string>): Promise<boolean> | undefined {',
+    '  if (Object.keys(files).length === 0) return undefined;',
+    '  const found = new Set<Promise<boolean>>();',
+    "  for (const name of names) for (const [file, [held, get]] of Object.entries(files)) if (held.split(' ').includes(name)) found.add(load(file, get));",
+    '  return found.size === 0 ? undefined : Promise.all(found).then(came => came.includes(true));',
+    '}',
+    '',
+  ].join('\n'),
+);
+/** Only for the split build: the CommonJS files and the server's are one piece each, and register every behaviour at once. */
+const lazyBehaviours: BunPlugin = {
+  name: 'lazy-behaviours',
+  setup(build) {
+    build.onResolve({ filter: /(^|\/|\\)seldom\.ts$/ }, args => (resolve(dirname(args.importer), args.path) === SELDOM ? { path: LAZY_SELDOM } : undefined));
+    build.onResolve({ filter: /(^|\/|\\)base\.ts$/ }, args => (resolve(dirname(args.importer), args.path) === join(WEB_SOURCE, 'behaviours', 'base.ts') ? { path: LAZY_BASE } : undefined));
+  },
+};
 writeFileSync(
   join(entryDir, 'core.ts'),
   [
@@ -110,7 +201,15 @@ for (const card of blocks) {
     ].join('\n'),
   );
 }
-writeFileSync(join(entryDir, 'index.ts'), [NOTE, "export * from './core.ts';", ...blocks.map(card => `import './blocks/${card.name}.ts';`), ''].join('\n'));
+/**
+ * The behaviours `web/index.js` holds from the start: those a typical page uses (`tools/size/page.json`). A site with no
+ * bundler asks for each file on its own, so the rest are loaded when a page names one (0282).
+ */
+const COMMON = (JSON.parse(readFileSync(join(ROOT, 'tools', 'size', 'page.json'), 'utf8')) as { behaviours: string[] }).behaviours;
+writeFileSync(
+  join(entryDir, 'index.ts'),
+  [NOTE, "export * from './core.ts';", ...blocks.map(card => `import './blocks/${card.name}.ts';`), ...COMMON.map(name => `import './behaviours/${name}.ts';`), ...helperFiles.map(name => `import './helpers/${name}.ts';`), ''].join('\n'),
+);
 // 2a2. The brand over a site's MUI theme (0099), an entry of its own so the provider in a site is only the component and the
 //      registry line. MUI is the site's: its createTheme is handed in. It needs no browser to be imported.
 writeFileSync(join(entryDir, 'mui.ts'), [NOTE, `export * from '${from(entryDir, join(WEB_SOURCE, 'mui-brand.ts'))}';`, ''].join('\n'));
@@ -133,7 +232,8 @@ writeFileSync(
 const KEEP_MODE = { 'process.env.NODE_ENV': 'process.env.NODE_ENV' };
 const web = await Bun.build({
   define: KEEP_MODE,
-  entrypoints: [join(entryDir, 'core.ts'), join(entryDir, 'index.ts'), join(entryDir, 'mui.ts'), ...blocks.map(card => join(entryDir, 'blocks', `${card.name}.ts`))],
+  entrypoints: [join(entryDir, 'core.ts'), join(entryDir, 'index.ts'), join(entryDir, 'mui.ts'), ...blocks.map(card => join(entryDir, 'blocks', `${card.name}.ts`)), ...behaviours.map(card => join(entryDir, 'behaviours', `${card.name}.ts`)), ...helperFiles.map(file => join(entryDir, 'helpers', `${file}.ts`))],
+  plugins: [lazyBehaviours],
   root: entryDir,
   outdir: join(out, 'web'),
   naming: { entry: '[dir]/[name].[ext]', chunk: 'chunks/[name]-[hash].[ext]' },
@@ -143,6 +243,8 @@ const web = await Bun.build({
   format: 'esm',
 });
 if (!web.success) throw new AggregateError(web.logs, 'The web runtime did not build.');
+await joinCoreChunks(join(out, 'web'), file => file === 'mui.js' || file.startsWith('helpers/'));
+refuseCircles(join(out, 'web'));
 
 // 2a1. `web/editor.js`, one piece of its own: an editor's page asks for nothing else. Built with the rest, it would take along
 //      the chunk of helpers the parts loaded on first use share (0170).
@@ -455,6 +557,8 @@ write(
         ['./tools', { types: './web/tools.d.ts', default: './web/tools.js' }],
         // One block each, by the package's name, so a site's generated blocks.js reaches the same copy as its import of `./core` (#125).
         ['./blocks/*', './web/blocks/*.js'],
+        ['./behaviours/*', './web/behaviours/*.js'],
+        ['./helpers/*', './web/helpers/*.js'],
         [`./${STYLESHEET_FILE}`, `./web/${STYLESHEET_FILE}`],
         [`./${OLD_STYLESHEET_FILE}`, `./web/${OLD_STYLESHEET_FILE}`],
         ['./manifest.json', './web/manifest.json'],

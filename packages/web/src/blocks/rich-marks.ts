@@ -15,14 +15,24 @@ export interface Marks {
   readonly key?: boolean;
   /** Marked as found or important. */
   readonly mark?: boolean;
+  /** Set below the line, as in a formula. */
+  readonly sub?: boolean;
+  /** Set above the line, as a power or the mark of a note. */
+  readonly sup?: boolean;
   /** The mark's own colour: a step of the wash scale. */
   readonly wash?: string;
   /** The words' colour: a step of the tone scale. */
   readonly tone?: string;
 }
 
-export const MARK_NAMES = ['code', 'key', 'strike', 'underline', 'emphasis', 'bold', 'mark'] as const;
+export const MARK_NAMES = ['code', 'key', 'strike', 'underline', 'emphasis', 'bold', 'mark', 'sub', 'sup'] as const;
 export type MarkName = (typeof MARK_NAMES)[number];
+
+/** Where a block of words may be set, but for at the start, which is how it stands. By the side it starts on, never left or right. */
+export const ALIGNS = ['center', 'end', 'justify'] as const;
+export type Align = (typeof ALIGNS)[number];
+export const isAlign = (value: unknown): value is Align => (ALIGNS as readonly unknown[]).includes(value);
+export const ALIGN_LOOKS: Readonly<Record<Align, string>> = { center: 'ir:text-center', end: 'ir:text-end', justify: 'ir:text-justify' };
 
 /** A step of a scale as content writes it. Anything else makes no class. */
 export const isStep = (value: unknown): value is string => typeof value === 'string' && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(value);
@@ -38,6 +48,8 @@ export function markedWords(words: string, marks: Marks, struck = ''): Node {
   let node: Node = document.createTextNode(words);
   if (marks.code === true) node = wrap(document.createElement('code'), node, 'ir:font-ir-code');
   if (marks.key === true) node = wrap(document.createElement('kbd'), node, 'ir:ir-frame-rule ir:rounded-ir-control ir:px-ir-1 ir:font-ir-code');
+  if (marks.sub === true) node = wrap(document.createElement('sub'), node);
+  if (marks.sup === true) node = wrap(document.createElement('sup'), node);
   if (marks.strike === true) {
     const removed = wrap(document.createElement('del'), node);
     if (struck !== '') {

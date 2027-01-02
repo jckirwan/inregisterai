@@ -21,6 +21,8 @@ The diagram and the gap map, which says what is built, partial or missing, are i
 
 Before you design anything, read the decision records for the box you are in: [docs/decisions/](docs/decisions/README.md). If your change goes against one, stop and say so. A record is replaced by a new record, never by a quiet change.
 
+Before you build something that seems missing, look in [docs/how-do-i.md](docs/how-do-i.md) and run `bun run find`. Most things are there under another name.
+
 ## Who owns what
 
 Specialist agents live in `.claude/agents/`. Pick the one whose box the work is in:
@@ -67,6 +69,7 @@ bun test                    # or bun run test:shards: the same tests in shards s
 bun run a11y                # WCAG 2.2 AA gate, for any change a person can see; its groups run side by side
 bun run keys                # keyboard and ARIA of switch, popover, menu and pagination in Chromium
 bun run sheet-cost          # the atoms' stylesheet stays cheap on a very large page, in Chromium
+bun run size                # what a site downloads before its first paint, gzipped, within tools/size/budgets.json
 bun run parity              # each recipe's parity figures, measured again beside the library's component, in Chromium
 bun run live-site           # the site following a local registry over /live, in Chromium: no page error, no blank page
 bun run sign-in --keycloak  # both sign-in recipes with a real provider, Keycloak in a container, in Chromium. Needs Docker

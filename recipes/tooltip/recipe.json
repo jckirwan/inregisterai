@@ -10,7 +10,6 @@
         "TooltipContent": "gap: no tooltip; drawn as a popover body that opens on press, not on hover or focus",
         "delayDuration": "gap: no show delay behaviour"
       },
-      "events": {},
       "parity": {
         "visual": 36.66,
         "visualOpen": 91.97,
@@ -27,10 +26,11 @@
       "importFrom": "@mui/material",
       "page": "mui-tooltip",
       "props": {
-        "title": "gap: no tooltip; popover body opens on press",
+        "title": "gap: no tooltip; popover body opens on press"
+      },
+      "other": {
         "IconButton child": "trigger.icon (gap: the label word is drawn beside the icon)"
       },
-      "events": {},
       "parity": {
         "visual": 60,
         "visualOpen": 61.55,

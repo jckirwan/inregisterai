@@ -82,6 +82,24 @@ describe('text and words', () => {
     expect(count({ count: { $bind: 'props.people.length' } })).toEqual([]);
   });
 
+  test('a shared word keeps the blanks its block fills itself, and no others', () => {
+    const said = (word: string): string[] =>
+      codes(
+        checkWith(d => {
+          for (const language of d.manifest.languages) (d.words[language] as Record<string, string>)['said'] = word;
+          addPage(d, [{ use: 'field-label', props: { for: 'v' }, text: { text: { $word: 'plans.choose' } } }, { use: 'slider', props: { name: 'v', field: 'v', value: 2 }, text: { valuewords: { $word: 'said' } } }]);
+        }),
+      );
+    expect(said('{value} degrees')).toEqual([]);
+    expect(said('{value} of {most}')).toEqual(['IR206']);
+  });
+
+  test('a button may hold a colour chip as its picture, and no other shape of colour-area (IR219)', () => {
+    const button = (shape: string) => codes(checkPage([{ use: 'button', text: { label: { $word: 'plans.choose' } }, slots: { picture: [{ use: 'colour-area', props: { shape, value: '#336699' }, text: { label: { $word: 'plans.choose' } } }] } }]));
+    expect(button('chip')).toEqual([]);
+    expect(button('strip')).toContain('IR219');
+  });
+
   test('IR207 text bound to something that is not text', () => {
     const problems = checkPage([{ use: 'heading', text: { text: { $bind: 'data.plans' } } }], { data: { plans: { call: 'plans.list' } } });
     expect(codes(problems)).toEqual(['IR207']);

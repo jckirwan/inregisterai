@@ -36,6 +36,10 @@ describe('the settings of an outside link (#369)', () => {
     [{ look: 'button', density: 'compact' }],
     [{ icon: 'check', gap: 1 }],
     [{ tone: 'muted', align: 'start' }],
+    [{ tone: 'muted', underline: 'none' }],
+    [{ look: 'button', emphasis: 'secondary', tone: 'muted', outline: 'tone' }],
+    [{ look: 'button', emphasis: 'primary', ownlook: true }],
+    [{ current: true, currentmark: 'underline', underline: 'none' }],
   ])('takes %o', props => {
     expect(codes(checkPage([outside(props)]))).toEqual([]);
   });
@@ -44,8 +48,9 @@ describe('the settings of an outside link (#369)', () => {
     [{ density: 'compact' }],
     [{ look: 'button', density: 'compact', tap: 'compact' }],
     [{ gap: 1 }],
-    [{ tone: 'muted', underline: 'none', weight: 'bold' }],
     [{ look: 'button', tone: 'muted' }],
+    [{ outline: 'strong' }],
+    [{ ownlook: true }],
   ])('refuses %o', props => {
     expect(codes(checkPage([outside(props)]))).toEqual(['IR136']);
   });

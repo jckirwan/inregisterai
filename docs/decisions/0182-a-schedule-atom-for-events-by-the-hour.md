@@ -1,6 +1,6 @@
 # 0182. A schedule atom for events by the hour
 
-**Status:** Proposed, 2026-12-31. Widens [0068](0068-no-atom-draws-a-control-it-does-not-keep.md): an event is a control the atom draws and keeps Changed in part by [0205](0205-tables-and-the-schedule-take-more-from-config.md).
+**Status:** Proposed, 2026-12-31. Widens [0068](0068-no-atom-draws-a-control-it-does-not-keep.md): an event is a control the atom draws and keeps Changed in part by [0205](0205-tables-and-the-schedule-take-more-from-config.md). Widened by [0246](0246-items-of-a-schedule-and-a-window-beside-its-opener.md).
 **Waits for:** the maintainer to accept or refuse it at the merge.
 **Box:** Components: atoms; the door (one rule). Changes one line of [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md): a scheduler is no longer left to a company's own block
 

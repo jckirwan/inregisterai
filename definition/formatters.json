@@ -537,7 +537,7 @@
     ]
   },
   "clock": {
-    "purpose": "A length of time in seconds, written as a clock does: \"1:02:03\", or \"02:03\" under an hour.",
+    "purpose": "A length of time in seconds, written as a clock does: \"1:02:03\", or \"02:03\" under an hour. A formatter of your own with keephour writes \"0:02:03\", so a running time keeps its width.",
     "kind": "duration",
     "unit": "seconds",
     "clock": true,
@@ -617,6 +617,17 @@
         "language": "en",
         "gives": "Not known"
       }
+    ]
+  },
+  "quarter": {
+    "purpose": "A quarter and its year, such as \"Q3 2026\", from 2026-Q3, a month or a day. Its words are format.quarter, with {quarter} and {year}.",
+    "kind": "date",
+    "shows": "quarter",
+    "word": "format.quarter",
+    "cases": [
+      { "value": "2026-Q3", "language": "en", "gives": "Q3 2026" },
+      { "value": "2026-11-05", "language": "fr", "gives": "T4 2026" },
+      { "value": null, "language": "en", "gives": "Not known" }
     ]
   }
 }

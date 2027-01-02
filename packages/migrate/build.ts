@@ -1,15 +1,16 @@
 /**
  * Builds the npm package @inregisterai/migrate into a folder (packages/migrate/dist by default):
- * one bundled file for Node 22 or later, its package.json, the README and the licence.
+ * bundled files for Node 22 or later, its package.json, the README and the licence.
  * Publish from that folder: `cd packages/migrate/dist && npm publish --access public`.
  */
-import { copyFileSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { refuseMachinePaths } from '../../tools/machine-paths/machine-paths.ts';
 
 const here = import.meta.dir;
 const root = resolve(here, '..', '..');
 const out = resolve(process.argv[2] ?? join(here, 'dist'));
-const version = process.env['MIGRATE_VERSION'] ?? '0.3.0';
+const version = process.env['MIGRATE_VERSION'] ?? '0.4.0';
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, 'dist'), { recursive: true });
@@ -31,6 +32,13 @@ if (!built.success) {
   process.exit(1);
 }
 
+// The bundler writes where a file stood into it, for code that asks for its own folder. The parser only reads that, so any path will do.
+for (const name of readdirSync(join(out, 'dist'))) {
+  const file = join(out, 'dist', name);
+  const text = readFileSync(file, 'utf8');
+  if (text.includes(root)) writeFileSync(file, text.replaceAll(root, '/inregisterai'));
+}
+
 // The recipes go with the tool: each card and recipe.json, and no pictures.
 const recipes = join(root, 'recipes');
 for (const file of (readdirSync(recipes, { recursive: true }) as string[]).filter((one) => one.endsWith('.json'))) {
@@ -45,7 +53,7 @@ const pkg = {
   license: 'Apache-2.0',
   type: 'module',
   bin: { 'inregisterai-migrate': 'dist/cli.js' },
-  files: ['dist', 'recipes', 'README.md', 'LICENSE', 'NOTICE', 'CHANGELOG.md'],
+  files: ['dist', 'recipes', 'README.md', 'LICENSE', 'NOTICE', 'THIRD-PARTY.txt', 'CHANGELOG.md'],
   engines: { node: '>=22' },
   peerDependencies: { playwright: '>=1.40' },
   peerDependenciesMeta: { playwright: { optional: true } },
@@ -58,5 +66,9 @@ writeFileSync(join(out, 'package.json'), `${JSON.stringify(pkg, null, 2)}\n`);
 copyFileSync(join(here, 'README.md'), join(out, 'README.md'));
 copyFileSync(join(here, 'CHANGELOG.md'), join(out, 'CHANGELOG.md'));
 copyFileSync(join(root, 'LICENSE'), join(out, 'LICENSE'));
-copyFileSync(join(root, 'NOTICE'), join(out, 'NOTICE'));
+// The swap reads a site's source with TypeScript's parser. It is in a chunk of its own, loaded only then, so the package needs no other.
+const parser = join(root, 'node_modules', 'typescript');
+writeFileSync(join(out, 'NOTICE'), `${readFileSync(join(root, 'NOTICE'), 'utf8').trimEnd()}\n\nTypeScript (in dist)\n  Copyright Microsoft Corporation. Licensed under the Apache License, Version 2.0.\n  https://github.com/microsoft/TypeScript\n  What it holds of others is listed in THIRD-PARTY.txt.\n`);
+copyFileSync(join(parser, 'ThirdPartyNoticeText.txt'), join(out, 'THIRD-PARTY.txt'));
+refuseMachinePaths(out);
 console.log(`Built ${pkg.name}@${version} in ${out}`);

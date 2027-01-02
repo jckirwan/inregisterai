@@ -2,13 +2,23 @@
   "name": "qr-code",
   "level": "atom",
   "kind": "coded",
-  "purpose": "A QR code drawn from a value, such as an address for a phone to open. Put a link to the same address beside it, for a person who cannot scan it. Its dark and light are the brand settings --qr-ink and --qr-paper.",
+  "purpose": "A QR code drawn from a value, such as an address for a phone to open. Put a link to the same address beside it, for a person who cannot scan it. Its dark and light are the brand settings --qr-ink and --qr-paper, or a tone for each. For a picture in its middle, use the marked-code recipe.",
   "aliases": ["qr", "qrcode", "matrix-code", "scan-code"],
   "targets": { "web": "../../packages/web/src/blocks/qr-code.ts" },
   "control": "svg",
   "props": {
     "value": { "type": "string", "description": "What the code holds, such as an address. Up to about 2,300 bytes." },
     "boxwidth?": "scale:extent",
+    "correction?": {
+      "enum": ["low", "medium", "quarter", "high"],
+      "description": "How much of the code may be covered or lost and still read: about 7, 15, 25 or 30 in 100. Medium is the default. A picture in the middle needs high."
+    },
+    "tone?": {
+      "type": "string",
+      "scale": "tone",
+      "description": "The colour of the squares. The check holds it readable on the ground."
+    },
+    "ground?": { "type": "string", "scale": "tone", "description": "The colour behind the squares." },
     "faded?": {
       "type": "boolean",
       "description": "Drawn faint and passed over by a screen reader, to stand behind words that say the code is loading, used or out of date."

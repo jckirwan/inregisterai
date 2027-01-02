@@ -120,6 +120,14 @@ describe('a field and what stands at its ends', () => {
     }
   });
 
+  test('a select with less room above and below its words is as tall as the brand says a field is', async () => {
+    await open(`document.documentElement.style.cssText = '--field-height:32px;--control-height:32px;--text-body:0.875rem;--leading-normal:1.43';
+      show(...['select', 'text-field'].flatMap(tag => [{}, { paddingblock: '0' }].map(room => block(tag, { label: 'A', field: tag + room.paddingblock, name: tag, ...room }, tag === 'select' ? [block('option', { value: 'a', label: 'A' })] : []))));`);
+    const [plain, less, ...typed] = await read<number[]>(`[...document.querySelectorAll('select, input')].map(one => one.getBoundingClientRect().height)`);
+    expect(plain).toBeGreaterThan(32);
+    expect([less, typed[1]]).toEqual([32, 32]);
+  });
+
   test('a select shows a choice added or taken away after it was drawn', async () => {
     await open(`const a = block('option', { value: 'a', label: 'A' }); const select = block('select', { field: 's', name: 's' }, [a]); show(select); window.select = select;`);
     const choices = `[...document.querySelectorAll('select option')].map(one => one.value)`;
@@ -263,5 +271,71 @@ describe('required and invalid', () => {
     await read(`document.querySelector('ir-field-error').setAttribute('text', '')`);
     expect(await read<unknown>(marks)).toEqual([null, null]);
     expect(await read<unknown>(`[...document.querySelectorAll('input[type=radio], input[role=switch]')].map(one => one.required)`)).toEqual([true, true]);
+  });
+});
+
+describe('room and size by a named step', () => {
+  const height = (of: string): string => `document.querySelector('${of}').getBoundingClientRect().height`;
+
+  test('a field label takes a leading, and keeps its own without one', async () => {
+    await open(`show(block('field-label', { id: 'own', for: 'a', text: 'Name' }), block('field-label', { id: 'tight', for: 'b', text: 'Name', leading: 'tight' }), block('field-label', { id: 'loose', for: 'c', text: 'Name', leading: 'loose' }));`);
+    const [own, tight, loose] = await read<number[]>(`[${height('#own label')}, ${height('#tight label')}, ${height('#loose label')}]`) as [number, number, number];
+    expect(tight).toBeLessThan(own);
+    expect(loose).toBeGreaterThan(own);
+  });
+
+  test('a grid of days draws six weeks, or only the weeks of its month', async () => {
+    await open(`show(...['six', 'month'].map(weekrows => block('day-grid', { id: weekrows, label: 'Days', month: '2026-02', firstday: 'sunday', outside: 'true', weekrows })));`);
+    const weeks = (id: string): Promise<number> => read(`[...document.querySelectorAll('#${id} tbody tr')].filter(one => one.getBoundingClientRect().height > 0).length`);
+    expect([await weeks('six'), await weeks('month')]).toEqual([6, 4]);
+    // A week that is not drawn holds no day to move to, and comes back with a longer month.
+    expect(await read<unknown>(`document.querySelectorAll('#month tr[hidden] [data-ir-day], #month tr[hidden] [tabindex]').length`)).toBe(0);
+    for (const [month, many] of [['2026-08', 6], ['2026-04', 5]] as const) {
+      await read(`document.querySelector('#month').setAttribute('month', '${month}')`);
+      expect(await weeks('month')).toBe(many);
+    }
+  });
+
+  test('the busy sign has sizes between small, regular and large, in order in every brand', async () => {
+    await open(`show(...['tiny', 'small', 'small-5', 'small-75', 'regular', 'regular-5', 'large', 'huge'].map(size => block('busy', { label: 'Loading', size })));`);
+    for (const brand of ['a', 'b', 'c']) {
+      const sizes = await read<number[]>(`(document.documentElement.dataset.brand = '${brand}', [...document.querySelectorAll('ir-busy [aria-hidden]')].map(one => one.getBoundingClientRect().width))`);
+      expect(new Set(sizes).size).toBe(8);
+      expect([...sizes].sort((one, other) => one - other)).toEqual(sizes);
+    }
+    await read(`document.documentElement.style.cssText = '--icon-size-small:16px;--icon-size:24px;--icon-size-large:32px'`);
+    expect(await read<number[]>(`[...document.querySelectorAll('ir-busy [aria-hidden]')].slice(1, 7).map(one => one.offsetWidth)`)).toEqual([16, 20, 22, 24, 28, 32]);
+  });
+
+  test('a group of options may have a rule above it, and a stack room at one side of its lines', async () => {
+    await open(`const text = () => block('text', { value: 'A' });
+      show(block('option-group', { id: 'plain', label: 'One' }, [text()]), block('option-group', { id: 'ruled', label: 'Two', ruleabove: 'true' }, [text()]), block('stack', { id: 'side', paddinginline: '1', paddinginlinestart: '4' }, [text()]));
+      document.documentElement.style.cssText = '--rule-width:1px;--space-1:4px;--space-4:16px';`);
+    expect(await read<number>(`${height('#ruled')} - ${height('#plain')}`)).toBe(5);
+    expect(await read<unknown>(`(one => [one.borderTopWidth, one.borderBottomWidth, one.borderLeftWidth])(getComputedStyle(document.querySelector('#ruled')))`)).toEqual(['1px', '0px', '0px']);
+    expect(await read<unknown>(`(one => [one.paddingLeft, one.paddingRight])(getComputedStyle(document.querySelector('#side')))`)).toEqual(['16px', '4px']);
+    await read(`document.documentElement.dir = 'rtl'`);
+    expect(await read<unknown>(`(one => [one.paddingLeft, one.paddingRight])(getComputedStyle(document.querySelector('#side')))`)).toEqual(['4px', '16px']);
+  });
+
+  test('a file field drawn plain is as tall as a field and has its words', async () => {
+    await open(`show(block('text-field', { id: 'typed', label: 'A', field: 'a', name: 'a', paddingblock: '0' }), block('file-field', { id: 'file', field: 'b', name: 'b', drawn: 'plain' }));`);
+    for (const tall of ['32px', '40px', '56px']) {
+      await read(`document.documentElement.style.cssText = '--field-height:${tall};--control-height:${tall};--text-body:0.875rem'`);
+      expect(await read<unknown>(`[${height('#file input')}, getComputedStyle(document.querySelector('#file input')).fontSize]`)).toEqual([Number.parseInt(tall, 10), '14px']);
+    }
+  });
+
+  test('radios drawn as cards and joined stand in one frame', async () => {
+    await open(`document.documentElement.style.setProperty('--radius-control', '8px'); document.documentElement.style.setProperty('--radius-card', '8px');
+      show(block('row', { look: 'joined', fit: 'true' }, ['a', 'b', 'c'].map(value => block('radio', { name: 'r', value, label: value, look: 'card' }))));`);
+    const corners = await read<string[]>(`[...document.querySelectorAll('ir-radio label')].map(one => { const { borderStartStartRadius: start, borderStartEndRadius: end } = getComputedStyle(one); return start + ' ' + end; })`);
+    expect(corners).toEqual(['8px 0px', '0px 0px', '0px 8px']);
+  });
+
+  test('joined buttons with an edge of their own are as tall as one button', async () => {
+    await open(`const button = () => block('button', { label: 'A', emphasis: 'secondary' });
+      show(block('row', { fit: 'true' }, [button()]), block('row', { id: 'joined', look: 'joined', fit: 'true' }, [button(), button()]));`);
+    expect(await read<number>(height('#joined'))).toBe(await read<number>(height('button')));
   });
 });

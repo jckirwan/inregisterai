@@ -1,0 +1,116 @@
+{
+  "name": "pagination-every",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "Every page number written out, with previous and next, for a list with few enough pages that none need leaving out (up to 500). It wraps onto more lines as the row fills. It is pagination-pages with no gaps.",
+  "aliases": ["every-page-number"],
+  "props": {
+    "count": { "type": "number", "description": "How many pages there are." },
+    "current": {
+      "type": "number",
+      "description": "The page being shown, counted from 1. That link is marked as the current page."
+    },
+    "to": {
+      "type": "string",
+      "description": "The path of a page on this site with its number put after it, such as /list?page=. It must start with one /; anything else (a script, another site) is refused by the check and draws no links.",
+      "format": "path"
+    },
+    "arrows?": {
+      "enum": ["words", "icon-only", "icon-only-narrow"],
+      "description": "What previous and next show. With icon-only only their symbols are seen, and with icon-only-narrow only below the small screen size; their words are still required and a screen reader still reads them. Words is the default."
+    },
+    "settled?": {
+      "type": "boolean",
+      "description": "False while count may still answer an older question, as while the next page of a list loads. Left out, true. A current past the count raises past only while it is true."
+    },
+    "tap?": "scale:tap",
+    "size?": "scale:size",
+    "tracking?": "scale:tracking"
+  },
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader calls the navigation, such as \"Pages\". Required, because a page can hold more than one navigation."
+    },
+    "previous": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the link to the page before says, such as \"Previous\"."
+    },
+    "next": { "shape": "plain", "required": true, "purpose": "What the link to the page after says, such as \"Next\"." }
+  },
+  "events": { "past": { "page": "integer" } },
+  "print": "hidden",
+  "composition": [
+    {
+      "region": {
+        "kind": "navigation",
+        "label": "@text.label",
+        "children": [
+          {
+            "list": {
+              "look": "pages",
+              "edges": "@props.arrows",
+              "tap": "@props.tap",
+              "size": "@props.size",
+              "tracking": "@props.tracking",
+              "behaviours": [
+                { "mark-current": { "current": "@props.current" } },
+                {
+                  "within-count": { "current": "@props.current", "count": "@props.count", "settled": "@props.settled" }
+                },
+                "hold-place"
+              ],
+              "on past": { "raise": { "past": { "page": "@event.page" } } },
+              "children": [
+                {
+                  "link": {
+                    "to": "@step.to",
+                    "label": "@text.previous",
+                    "each": {
+                      "@props.current": "page-window",
+                      "count": "@props.count",
+                      "part": "previous",
+                      "to": "@props.to"
+                    },
+                    "as": "step",
+                    "key": "@step.key"
+                  }
+                },
+                {
+                  "link": {
+                    "to": "@page.to",
+                    "label": "@page.label as number",
+                    "each": {
+                      "@props.current": "page-window",
+                      "count": "@props.count",
+                      "part": "all",
+                      "to": "@props.to"
+                    },
+                    "as": "page",
+                    "key": "@page.key"
+                  }
+                },
+                {
+                  "link": {
+                    "to": "@step.to",
+                    "label": "@text.next",
+                    "each": {
+                      "@props.current": "page-window",
+                      "count": "@props.count",
+                      "part": "next",
+                      "to": "@props.to"
+                    },
+                    "as": "step",
+                    "key": "@step.key"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

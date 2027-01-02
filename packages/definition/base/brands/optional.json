@@ -70,7 +70,7 @@
   },
   "--tap-min": {
     "purpose": "The least width and height of anything a person presses: a button, a field, a tab, a menu item. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029). The default, 44px, is the larger AAA size (2.5.5).",
-    "default": "44px",
+    "default": "2.75rem",
     "kind": "length",
     "least": "0px",
     "most": "160px",
@@ -86,11 +86,11 @@
   },
   "--tap-compact": {
     "purpose": "The least width and height of a pressed block whose use names the compact step of the tap scale, for a dense row of controls. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029), and it may not be larger than the roomy step.",
-    "default": "32px"
+    "default": "2rem"
   },
   "--tap-roomy": {
     "purpose": "The least width and height of a pressed block whose use names the roomy step of the tap scale, for a target that must be easy to hit. It may not be under 24px, and it may not be smaller than the compact step.",
-    "default": "56px"
+    "default": "3.5rem"
   },
   "--media-height-short": {
     "purpose": "The most a picture given the short step of the mediaheight scale may be tall before it is cut. It may not be taller than the regular step.",
@@ -103,6 +103,25 @@
   "--media-height-tall": {
     "purpose": "The most a picture given the tall step of the mediaheight scale may be tall before it is cut. It may not be shorter than the regular step.",
     "default": "40rem"
+  },
+  "--button-fill-box": {"purpose": "Where a button's fill stops, for every kind and state of button and a link drawn as one. padding-box, the default, stops it inside the edge, so a clear edge shows a thin ring of what is behind the button. border-box runs it under the edge, out to the button's outside, so a clear edge looks like the fill. The button stays the same size. A half clear edge is then seen over the fill, and the check measures it so.", "default": "padding-box", "kind": "keyword", "values": ["padding-box", "border-box"]},
+  "--button-open-look": {"purpose": "What the main button looks like while the menu, popover or panel it opens is open. none keeps its look at rest, hover holds the fill, words and edge it has under a pointer, and press holds those it has while pressed. The other kinds follow this unless they set their own. A toggle button and a disclosure keep their own look.", "default": "none", "kind": "keyword", "values": ["none", "hover", "press"]},
+  "--button-secondary-open-look": {"purpose": "What a secondary button looks like while the menu, popover or panel it opens is open. none keeps its look at rest, hover holds the fill, words and edge it has under a pointer, and press holds those it has while pressed.", "default": "var(--button-open-look)", "kind": "keyword", "values": ["none", "hover", "press"]},
+  "--button-quiet-open-look": {"purpose": "What a quiet button looks like while the menu, popover or panel it opens is open. none keeps its look at rest, hover holds the fill, words and edge it has under a pointer, and press holds those it has while pressed.", "default": "var(--button-open-look)", "kind": "keyword", "values": ["none", "hover", "press"]},
+  "--button-danger-open-look": {"purpose": "What a danger button looks like while the menu, popover or panel it opens is open. none keeps its look at rest, hover holds the fill, words and edge it has under a pointer, and press holds those it has while pressed.", "default": "var(--button-open-look)", "kind": "keyword", "values": ["none", "hover", "press"]},
+  "--button-success-open-look": {"purpose": "What a success button looks like while the menu, popover or panel it opens is open. none keeps its look at rest, hover holds the fill, words and edge it has under a pointer, and press holds those it has while pressed.", "default": "var(--button-open-look)", "kind": "keyword", "values": ["none", "hover", "press"]},
+  "--button-warning-open-look": {"purpose": "What a warning button looks like while the menu, popover or panel it opens is open. none keeps its look at rest, hover holds the fill, words and edge it has under a pointer, and press holds those it has while pressed.", "default": "var(--button-open-look)", "kind": "keyword", "values": ["none", "hover", "press"]},
+  "--button-bare-open-look": {"purpose": "What a button drawn as words alone looks like while the menu, popover or panel it opens is open. none keeps its look at rest, hover holds the fill, words and edge it has under a pointer, and press holds those it has while pressed. A button in a menu bar has --menubar-open-surface.", "default": "var(--button-open-look)", "kind": "keyword", "values": ["none", "hover", "press"]},
+  "--button-leading": {
+    "purpose": "The line height of the words on a button, a toggle button and a link drawn as a button, as a plain number such as 1.25, or normal to leave it to the typeface. A leading step on one button wins. The default, initial, leaves it unset, so the words keep the line height round them, or the one for small words (--small-leading). The button's height is held by its own settings.",
+    "default": "initial",
+    "kind": "number",
+    "least": "0.8",
+    "most": "3",
+    "values": [
+      "inherit",
+      "normal"
+    ]
   },
   "--button-quiet-border-width": {
     "purpose": "How thick the edge of a quiet button is, drawn in --button-quiet-border-color and, under a pointer and while pressed, in its hover and press edge colours. A quiet button's words already mark it, so this edge has no contrast floor and may be faint. 0px draws no edge.",
@@ -120,13 +139,37 @@
     "most": "16px",
     "step": "0.5px"
   },
+  "--text-tiny": {
+    "purpose": "The size of the tiny step of the size scale, under small, such as 12px for captions and small labels. It may not be under 12px (record 0030) unless the site allows small words (0082), and may not be larger than small text. Left out, tiny is as small.",
+    "default": "var(--text-small)"
+  },
+  "--tiny-tracking": {
+    "purpose": "The space added between the letters of words at the tiny step, such as 0.01em. The default, initial, leaves them spaced as small words are.",
+    "default": "initial",
+    "kind": "tracking",
+    "least": "-0.1em",
+    "most": "0.5em",
+    "values": [
+      "inherit"
+    ]
+  },
+  "--tiny-leading": {
+    "purpose": "How far apart the lines of words at the tiny step are, as a plain number such as 1.33. A leading step on one block wins. The default, initial, leaves them as the lines of small words are.",
+    "default": "initial",
+    "kind": "number",
+    "least": "0.8",
+    "most": "3",
+    "values": [
+      "inherit"
+    ]
+  },
   "--text-small": {
     "purpose": "The size of the small step of the size scale: fine print, captions, hints and badges. It may not be under 12px (record 0030) unless the site allows small words (0082). It may not be larger than body text.",
-    "default": "13px"
+    "default": "0.8125rem"
   },
   "--text-body": {
     "purpose": "The size of body text, the body step of the size scale, read by text, rich-text, list and every block that holds running words. It may not be under 14px (record 0030).",
-    "default": "15px"
+    "default": "0.9375rem"
   },
   "--text-lede": {
     "purpose": "The size of text set as a lede: the opening lines of a page or a section. The default is a third larger than body text.",
@@ -187,6 +230,20 @@
     "least": "5s",
     "most": "600s"
   },
+  "--scrollbar-stay-short": {
+    "purpose": "How long a scroll bar shown on hover stays after the pointer has gone, where a scroll box asks for a short stay. A time such as 600ms.",
+    "default": "600ms",
+    "kind": "time",
+    "least": "0s",
+    "most": "10s"
+  },
+  "--scrollbar-stay-long": {
+    "purpose": "How long a scroll bar shown on hover stays after the pointer has gone, where a scroll box asks for a long stay. A time such as 1500ms.",
+    "default": "1500ms",
+    "kind": "time",
+    "least": "0s",
+    "most": "10s"
+  },
   "--menu-hold-page": {
     "purpose": "Whether an open menu holds the page still, so scrolling goes to the menu and the page keeps its place. Hold, or free to leave the page scrollable; any other word is refused (IR525). The menu fits the window and scrolls inside itself when it is taller, and the room the page's scrollbar took stays reserved so nothing shifts.",
     "default": "hold",
@@ -235,7 +292,7 @@
   },
   "--space-1": {
     "purpose": "Space step 1 of the space scale: the room a block puts between or inside things when a page names step 1. Steps must not shrink as they go up.",
-    "default": "4px"
+    "default": "0.25rem"
   },
   "--space-1-5": {
     "purpose": "Space step 1-5 of the space scale, between steps 1 and 2, for a close layout. A length such as 6px. The default is half way between them.",
@@ -243,7 +300,7 @@
   },
   "--space-2": {
     "purpose": "Space step 2 of the space scale: the room a block puts between or inside things when a page names step 2. Steps must not shrink as they go up.",
-    "default": "8px"
+    "default": "0.5rem"
   },
   "--space-2-5": {
     "purpose": "Space step 2-5 of the space scale, between steps 2 and 3, for a close layout. A length such as 12px. The default is half way between them.",
@@ -251,7 +308,7 @@
   },
   "--space-3": {
     "purpose": "Space step 3 of the space scale: the room a block puts between or inside things when a page names step 3. Steps must not shrink as they go up.",
-    "default": "14px"
+    "default": "0.875rem"
   },
   "--space-3-5": {
     "purpose": "Space step 3-5 of the space scale, between steps 3 and 4, for a close layout. A length such as 16px. The default is half way between them.",
@@ -259,7 +316,7 @@
   },
   "--space-4": {
     "purpose": "Space step 4 of the space scale: the room a block puts between or inside things when a page names step 4. Steps must not shrink as they go up.",
-    "default": "20px"
+    "default": "1.25rem"
   },
   "--space-4-5": {
     "purpose": "Space step 4-5 of the space scale, between steps 4 and 5, for a close layout. A length such as 24px. The default is half way between them.",
@@ -267,19 +324,19 @@
   },
   "--space-5": {
     "purpose": "Space step 5 of the space scale: the room a block puts between or inside things when a page names step 5. Steps must not shrink as they go up.",
-    "default": "32px"
+    "default": "2rem"
   },
   "--space-6": {
     "purpose": "Space step 6 of the space scale: the room a block puts between or inside things when a page names step 6. Steps must not shrink as they go up.",
-    "default": "48px"
+    "default": "3rem"
   },
   "--space-7": {
     "purpose": "Space step 7 of the space scale: the room a block puts between or inside things when a page names step 7. Steps must not shrink as they go up.",
-    "default": "64px"
+    "default": "4rem"
   },
   "--space-8": {
     "purpose": "Space step 8 of the space scale: the room a block puts between or inside things when a page names step 8. Steps must not shrink as they go up.",
-    "default": "96px"
+    "default": "6rem"
   },
   "--section-gap": {
     "purpose": "The room between the sections of a stack with the sections look, such as the parts of a page, in place of a gap per use. It is one value for the whole brand, so every page keeps the same rhythm. The default is space step 6.",
@@ -335,7 +392,7 @@
   },
   "--control-height-compact": {
     "purpose": "The least height of a control at the compact density step, for dense forms and tables. It may not be under 24px (WCAG 2.5.8).",
-    "default": "32px"
+    "default": "2rem"
   },
   "--button-height": {
     "purpose": "The least height of a button with no density step, so a brand can draw its buttons shorter or taller than its fields, such as a 32px button. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029). A use given a tap step takes that step's size instead. The default is the tap size.",
@@ -369,6 +426,80 @@
     "most": "160px",
     "step": "1px"
   },
+  "--field-parts": {
+    "purpose": "How tall a button or a part of a date is inside a field's frame. full (the default) gives each the whole tap size, so the frame is that and its edge. inside gives up the edge, so the frame keeps --field-height. A part is never under 24px.",
+    "default": "full",
+    "kind": "keyword",
+    "values": [
+      "full",
+      "inside"
+    ]
+  },
+  "--choice-row": {
+    "purpose": "How tall the row of a checkbox, a radio or a switch is. tap (the default) makes it at least the tap size. words makes it as tall as its box and words, and a press still counts within 24px of height, so leave that much from the middle of one row to the middle of the next.",
+    "default": "tap",
+    "kind": "keyword",
+    "values": [
+      "tap",
+      "words"
+    ]
+  },
+  "--colour-knob": {
+    "purpose": "How big the knob of a colour square or strip is. A press on the square or the strip moves it, so the knob may be small.",
+    "default": "var(--tap-min)",
+    "kind": "length",
+    "least": "0px",
+    "most": "160px",
+    "step": "2px"
+  },
+  "--colour-strip-height": {
+    "purpose": "How thick a colour strip is. It is never under 24px, since a press lands on it.",
+    "default": "var(--tap-min)",
+    "kind": "length",
+    "least": "0px",
+    "most": "160px",
+    "step": "2px"
+  },
+  "--segment-width": {
+    "purpose": "The least width of each part of a date or a time in a segment-field, such as 24px. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029). The default, initial, leaves it unset, so a part is as wide as the tap size.",
+    "default": "initial",
+    "kind": "length",
+    "least": "0px",
+    "most": "160px",
+    "step": "2px"
+  },
+  "--field-text": {
+    "purpose": "The colour of what is typed or chosen in a field, such as darker than the words of the page. The default, initial, leaves it unset, so it is the brand's text colour.",
+    "default": "initial",
+    "kind": "colour"
+  },
+  "--table-caption-gap": {
+    "purpose": "The room between a table and its caption, above or below it, such as 10px. The default, initial, leaves it unset: the second space step above the table and the fourth below it.",
+    "default": "initial",
+    "kind": "length",
+    "least": "0px",
+    "most": "160px",
+    "step": "2px"
+  },
+  "--label-leading": {
+    "purpose": "The line height of a field's own label and a field group's heading, as a plain number such as 1.25, or normal to leave it to the typeface. A leading step on one label wins. The default, initial, leaves it unset, so the label keeps the line height round it, or the one for small words (--small-leading).",
+    "default": "initial",
+    "kind": "number",
+    "least": "0.8",
+    "most": "3",
+    "values": ["inherit", "normal"]
+  },
+  "--tick-wrong-box-surface": {
+    "purpose": "The fill of a tick box or a radio that is wrong and not ticked, such as a pale red. Its edge stays the danger colour. The default, initial, leaves it unset, so the box is filled as any box is.",
+    "default": "initial",
+    "kind": "colour"
+  },
+  "--button-tone-hover": {
+    "purpose": "What a secondary, quiet or text button with a tone of its own does under a pointer and pressed. own, the default, takes the look its kind has there. tone keeps its words in the tone on the fill it has at rest, and a secondary button's edge takes the tone, such as a red button that stays red.",
+    "default": "own",
+    "kind": "keyword",
+    "values": ["own", "tone"]
+  },
   "--field-height": {
     "purpose": "The least height of a field with no density step: a text field, a select, a number, date, time, file or colour field. It is apart from the button height, so a brand can draw 56px fields beside 36px buttons. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029). A use given a tap step takes that step's size instead. The default is the tap size.",
     "default": "var(--tap-min)",
@@ -379,7 +510,7 @@
   },
   "--control-height-roomy": {
     "purpose": "The least height of a control at the roomy density step, for a large button or field. It may not be smaller than the regular step.",
-    "default": "56px"
+    "default": "3.5rem"
   },
   "--tick-mark-width": {
     "purpose": "The width of the line that draws the tick in a ticked checkbox drawn from the brand's settings. A small length such as 2px. It is drawn in the button text colour on the action colour.",
@@ -391,7 +522,7 @@
   },
   "--tick-size": {
     "purpose": "How wide and tall the box of a checkbox or a radio is. The row it sits in keeps the tap height, so the target stays as large. The default is 20px.",
-    "default": "20px",
+    "default": "1.25rem",
     "kind": "length",
     "least": "0px",
     "most": "160px",
@@ -606,6 +737,13 @@
     "default": "color-mix(in srgb, var(--color-text) 6%, transparent)",
     "kind": "colour"
   },
+  "--watermark-picture-strength": {
+    "purpose": "How strongly a watermark's picture is drawn, from 0 to 1. The words over it must stay readable, so it may be fainter than the default and never stronger.",
+    "default": "0.15",
+    "kind": "number",
+    "least": "0",
+    "most": "0.15"
+  },
   "--panel-small": {
     "purpose": "The width of a dialog or a drawer at the small step of the panel scale. The default is the width of a side drawer.",
     "default": "24rem"
@@ -742,14 +880,35 @@
     "least": "-0.1em",
     "most": "0.5em"
   },
+  "--letter-smoothing": {
+    "purpose": "How the edges of letters are smoothed. antialiased draws them a little thinner, in the browsers that take it (on a Mac or an iPhone). Everything in the brand follows it, the words in a drawing too. auto, the default, writes nothing, so the site's own choice stands.",
+    "default": "auto",
+    "kind": "keyword",
+    "values": [
+      "auto",
+      "antialiased"
+    ]
+  },
   "--font-synthesis": {
     "purpose": "Whether the browser may draw a bold or an italic the font does not have, as a CSS font-synthesis value: none, or any of weight, style, small-caps and position. auto, the default, writes nothing, so the site's own choice stands.",
     "default": "auto",
     "kind": "synthesis"
   },
+  "--icon-size-small-5": {
+    "purpose": "How big a symbol is at the small-5 step of the icon scale, between small and regular. The default is half way between the two.",
+    "default": "calc((var(--icon-size-small) + var(--icon-size)) / 2)"
+  },
+  "--icon-size-small-75": {
+    "purpose": "How big a symbol is at the small-75 step of the icon scale, between small-5 and regular. The default is three quarters of the way from small to regular.",
+    "default": "calc((var(--icon-size-small) + var(--icon-size) * 3) / 4)"
+  },
+  "--icon-size-regular-5": {
+    "purpose": "How big a symbol is at the regular-5 step of the icon scale, between regular and large. The default is half way between them.",
+    "default": "calc((var(--icon-size) + var(--icon-size-large)) / 2)"
+  },
   "--icon-size-tiny": {
     "purpose": "How big a symbol is at the tiny step of the icon scale, for a mark in a long list. It may not be larger than the small step.",
-    "default": "14px"
+    "default": "0.875rem"
   },
   "--toggle-hover-tint": {
     "purpose": "How much of a toggle button's own words colour fills it while a pointer is on it, such as 8%. 0%, the default, draws none. The words and symbols must stay readable on it.",
@@ -806,6 +965,15 @@
       "none",
       "asterisk",
       "asterisk-danger"
+    ]
+  },
+  "--required-mark-place": {
+    "purpose": "Where the required mark of a field's own label stands: after the words (end, the default) or before them (start).",
+    "default": "end",
+    "kind": "keyword",
+    "values": [
+      "end",
+      "start"
     ]
   },
   "--term-width": {
@@ -887,6 +1055,14 @@
     "least": "0px",
     "most": "160px",
     "step": "1px"
+  },
+  "--side-item-room-block": {
+    "purpose": "The room above and below the words of a row in a navigation down the side of a page (a region with look side): a link, a button drawn as words, and a group heading. The row is then as tall as one line of its words with that room, and never under 24px. 10px round a 21px line is a 41px row. The default, initial, leaves it unset, so a link is as tall as --row-height, a button as --tap-min and a heading as --group-label-height. A link or a button with a tap step of its own keeps it.",
+    "default": "initial",
+    "kind": "length",
+    "least": "0px",
+    "most": "160px",
+    "step": "0.5px"
   },
   "--side-item-gap": {
     "purpose": "The room between the icon and the words of a link in a navigation down the side of a page (a region with look side), and between its words and a count beside them. The default is step 2 of the space scale.",
@@ -1093,6 +1269,7 @@
   },
   "--print-text-size": {
     "purpose": "The size of body text on paper, in pt, px or rem, such as 11pt. One size for every screen and phone, sized for the page. It may not be under 10.5pt (14px), the floor for body text (record 0030, IR523).",
+    "words": true,
     "default": "11pt",
     "kind": "length",
     "least": "0px",
@@ -1442,6 +1619,67 @@
     "purpose": "The fill of the scrim wash, over a picture. Leave it as it is: it is made from --wash-scrim-color and --wash-scrim-strength. Words on it use --wash-scrim-text, at least 4.5 over any picture.",
     "default": "color-mix(in srgb, var(--wash-scrim-color) var(--wash-scrim-strength), transparent)"
   },
+  "--radius-small": {
+    "purpose": "The small step of the radius scale, for one tag, badge or button in a brand whose controls and cards are square or rounder (0275).",
+    "default": "4px"
+  },
+  "--radius-medium": {
+    "purpose": "The medium step of the radius scale, for one alert, card or picture (0275).",
+    "default": "6px"
+  },
+  "--wash-scrim-soft-strength": {
+    "purpose": "The strength of a scrim with scrimstrength soft, on one use. The check holds its words over a white and a black picture where a page asks for it. The default is 55%.",
+    "default": "55%",
+    "kind": "share",
+    "least": "0%",
+    "most": "100%"
+  },
+  "--wash-scrim-strong-strength": {
+    "purpose": "The strength of a scrim with scrimstrength strong, on one use. The default is 80%.",
+    "default": "80%",
+    "kind": "share",
+    "least": "0%",
+    "most": "100%"
+  },
+  "--wash-scrim-soft": {
+    "purpose": "The fill of a scrim with scrimstrength soft. Leave it as it is: it is made from --wash-scrim-color and --wash-scrim-soft-strength.",
+    "default": "color-mix(in srgb, var(--wash-scrim-color) var(--wash-scrim-soft-strength), transparent)",
+    "kind": "colour"
+  },
+  "--wash-scrim-strong": {
+    "purpose": "The fill of a scrim with scrimstrength strong. Leave it as it is: it is made from --wash-scrim-color and --wash-scrim-strong-strength.",
+    "default": "color-mix(in srgb, var(--wash-scrim-color) var(--wash-scrim-strong-strength), transparent)",
+    "kind": "colour"
+  },
+  "--dialog-backdrop-cover-faint": {
+    "purpose": "How much of the backdrop colour a window with backdrop faint lays over the page. The default is 30%.",
+    "default": "30%",
+    "kind": "share",
+    "least": "0%",
+    "most": "100%"
+  },
+  "--dialog-backdrop-cover-deep": {
+    "purpose": "How much of the backdrop colour a window with backdrop deep lays over the page, such as a search window. The default is 90%.",
+    "default": "90%",
+    "kind": "share",
+    "least": "0%",
+    "most": "100%"
+  },
+  "--field-underline-line": {
+    "purpose": "The colour of the line of an underlined field (look underlined) at rest. At least 3 against the field and the page, since the line is all that shows where the field is. Left unset, the field line colour as for any field.",
+    "default": "initial",
+    "kind": "colour"
+  },
+  "--field-underline-focus": {
+    "purpose": "The colour of the line of an underlined field (look underlined) while it has focus. At least 3 against the field and the page, since the line is all that shows where the field is. Left unset, the field line colour as for any field.",
+    "default": "initial",
+    "kind": "colour"
+  },
+  "--field-underline-open": {
+    "purpose": "The colour of the line of an underlined field (look underlined) while its list is open. At least 3 against the field and the page, since the line is all that shows where the field is. Left unset, the field line colour as for any field.",
+    "default": "initial",
+    "kind": "colour"
+  },
   "--wash-scrim-light-color": {
     "purpose": "The colour of the light scrim, a stack with scrim light. Solid. The default is white.",
     "default": "#FFFFFF",
@@ -1500,7 +1738,7 @@
   },
   "--icon-size": {
     "purpose": "How big a symbol is when its use names no size: the regular step of the icon scale. A brand that draws its symbols at 16px or 24px sets its own.",
-    "default": "20px"
+    "default": "1.25rem"
   },
   "--row-height": {
     "purpose": "The least height of a row of links or choices: a menu item, a nav link, a crumb, a page number. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029).",
@@ -1594,6 +1832,14 @@
     "least": "0px",
     "most": "16px",
     "step": "0.5px"
+  },
+  "--overlay-radius": {
+    "purpose": "The corner radius of a dialog, a drawer or a sheet. One on a side rounds only the corners away from the screen's edge. A use's own round step wins. The default, initial, leaves it unset: the card radius, and square corners on a side.",
+    "default": "initial",
+    "kind": "length",
+    "least": "0px",
+    "most": "9999px",
+    "step": "1px"
   },
   "--panel-radius": {
     "purpose": "The corner radius of the panel of a popover and the list of a menu. The default is the card radius.",
@@ -1719,6 +1965,16 @@
       "inherit"
     ]
   },
+  "--small-tracking": {
+    "purpose": "The space added between the letters of small words, such as 0.01em: text at the small size, field labels, hints, errors, captions and every other word drawn small. A tracking step on one block wins, and buttons, tabs and headings keep their own. The default, initial, leaves it unset, so small words keep the spacing round them.",
+    "default": "initial",
+    "kind": "tracking",
+    "least": "-0.1em",
+    "most": "0.5em",
+    "values": [
+      "inherit"
+    ]
+  },
   "--notice-inset": {
     "purpose": "How far a toast stands from the corner of the screen it comes up in, such as 24px. The default is the fourth space step.",
     "default": "var(--space-4)",
@@ -1792,6 +2048,7 @@
   },
   "--table-head-size": {
     "purpose": "How big the words of a table's column headers are, a size such as var(--text-small). It is for text and rich text with no size of their own. The default, initial, leaves them at the body size, and at the small size in a table with a muted headlook.",
+    "words": true,
     "default": "initial",
     "kind": "length",
     "least": "0px",
@@ -1838,6 +2095,13 @@
       "tabular-nums",
       "normal"
     ]
+  },
+  "--avatar-fit": {
+    "purpose": "How wide an avatar with a size step is, as a number of times the size of its letters, such as 2.4. The circle then follows the step, apart from the widths of cards. A width or boxwidth on a use wins. The default, initial, leaves it unset: every avatar is --avatar-size.",
+    "default": "initial",
+    "kind": "number",
+    "least": "2",
+    "most": "8"
   },
   "--avatar-border-width": {
     "purpose": "How thick the edge of an avatar is, drawn in the edge colour a use picks (outline). The default is 0px, no edge. A faint edge is a mark, not the only cue: the initials or the picture say what it is.",
@@ -1945,6 +2209,14 @@
   "--disclosure-summary-height": {
     "purpose": "The least height of the summary of a disclosure, the part that is pressed to open it. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029). The default is the brand's tap size.",
     "default": "var(--tap-min)",
+    "kind": "length",
+    "least": "0px",
+    "most": "160px",
+    "step": "2px"
+  },
+  "--disclosure-summary-height-open": {
+    "purpose": "The least height of the summary of a disclosure while it is open, such as a taller one. It may not be under 24px, as --disclosure-summary-height may not. The default, initial, leaves it unset, so an open summary is as tall as a closed one.",
+    "default": "initial",
     "kind": "length",
     "least": "0px",
     "most": "160px",
@@ -2166,6 +2438,14 @@
     "most": "480px",
     "step": "4px"
   },
+  "--field-label-width": {
+    "purpose": "How wide a field's own label is where it stands beside the field (labelplace beside), so the fields of a form line up. Where the label and the field do not fit side by side, the label stands above.",
+    "default": "10rem",
+    "kind": "length",
+    "least": "48px",
+    "most": "480px",
+    "step": "4px"
+  },
   "--field-padding-inline": {
     "purpose": "How much room a typed field has at each side of its words, edge not counted. The default is the third space step, so a brand whose fields sit closer to or further from their words can say so.",
     "default": "var(--space-3)",
@@ -2252,6 +2532,22 @@
     "most": "160px",
     "step": "2px"
   },
+  "--current-mark-width": {
+    "purpose": "How thick the line or bar of currentmark underline and beside is, and of line and bar. Left unset, a line is 2px and a bar 3px.",
+    "default": "initial",
+    "kind": "length",
+    "least": "1px",
+    "most": "8px",
+    "step": "0.5px"
+  },
+  "--current-mark-offset": {
+    "purpose": "How far the line of currentmark underline stands under the words, and the bar of currentmark beside from them. Left unset, the line is a quarter of the words' size below them and the bar the first space step before them.",
+    "default": "initial",
+    "kind": "length",
+    "least": "0px",
+    "most": "32px",
+    "step": "1px"
+  },
   "--nav-item-room": {
     "purpose": "The room at each side of a link, and of a words-only button that opens a box, when it is placed straight in a row of a navigation (a nav region), as the items of a site's menu are. It sits inside the link or button, so a hover fill covers it. A list of links, such as a breadcrumb, keeps its own room, and a button given room by its use keeps that. 0px, the default, adds none. It never reaches a link in running text (0065).",
     "default": "0px",
@@ -2277,6 +2573,16 @@
     "least": "0%",
     "most": "100%"
   },
+  "--row-chosen-surface": {
+    "purpose": "The fill of a chosen row of a table, solid or see-through: a row toned chosen, or one whose tick is on where the table tints ticked rows. The other tints keep --row-tint. A bar at the row's start then marks it in more than colour. The default, initial, leaves it unset: the action colour at --row-tint.",
+    "default": "initial",
+    "kind": "colour"
+  },
+  "--row-chosen-text": {
+    "purpose": "The colour of every word and mark on a chosen row, used where --row-chosen-surface is given. The check holds it at 4.5:1 on that fill. The default, initial, leaves it unset: the text colour.",
+    "default": "initial",
+    "kind": "colour"
+  },
   "--row-hover-tint": {
     "purpose": "How much of the text colour a row of a table takes under a pointer, where the table asks for it. A share from 0% to 100%. The default is 4%.",
     "default": "4%",
@@ -2301,6 +2607,18 @@
     "step": "1px",
     "values": [
       "auto"
+    ]
+  },
+  "--link-line-width": {
+    "purpose": "How thick the line under a link is: on link, outside-link and links in rich text. A length such as 1px, or auto or from-font to leave it to the browser or the typeface, which draw a thicker line under larger words. The default is the brand's rule width.",
+    "default": "var(--rule-width)",
+    "kind": "length",
+    "least": "0.5px",
+    "most": "32px",
+    "step": "0.5px",
+    "values": [
+      "auto",
+      "from-font"
     ]
   },
   "--link-line-colour": {
@@ -2433,7 +2751,7 @@
     "kind": "colour"
   },
   "--sidebar-folded-width": {
-    "purpose": "How wide a side or rail look stays while a part placed in it is hidden, such as a folded navigation. Left unset, it is as wide as what still shows.",
+    "purpose": "How wide a side or rail look stays while a part placed in it is hidden, such as a folded navigation. Left unset, it is as wide as what still shows. With nothing left to show, it takes no room at all.",
     "default": "initial",
     "kind": "length",
     "least": "24px",
@@ -2723,6 +3041,14 @@
     "most": "96px",
     "step": "4px"
   },
+  "--day-content-height": {
+    "purpose": "How tall a day of a calendar is where it holds blocks, such as 96px. It grows where what it holds needs more. Left unset, two and a half of the brand's tap sizes.",
+    "default": "initial",
+    "kind": "length",
+    "least": "48px",
+    "most": "240px",
+    "step": "8px"
+  },
   "--day-radius": {
     "purpose": "How round a picked day, a hovered day and today's ring are, such as 999px for a circle. Left unset, it takes the radius of a control.",
     "default": "initial",
@@ -2731,9 +3057,144 @@
     "most": "999px",
     "step": "1px"
   },
+  "--plot-room-start": {
+    "purpose": "The room a plot on axes keeps before the side axis, where its figures are written, such as 48px. Left unset, as much as its words ask for.",
+    "default": "initial",
+    "kind": "length",
+    "least": "0px",
+    "most": "200px",
+    "step": "1px"
+  },
+  "--plot-room-end": {
+    "purpose": "The room a plot on axes keeps after the far end of the axis along the bottom, such as 48px. Left unset, as much as its words ask for.",
+    "default": "initial",
+    "kind": "length",
+    "least": "0px",
+    "most": "200px",
+    "step": "1px"
+  },
+  "--plot-room-top": {
+    "purpose": "The room a plot on axes keeps over the plot, such as 48px. Left unset, as much as its words ask for.",
+    "default": "initial",
+    "kind": "length",
+    "least": "0px",
+    "most": "200px",
+    "step": "1px"
+  },
+  "--plot-room-bottom": {
+    "purpose": "The room a plot on axes keeps under the plot, where the labels along the bottom are written, such as 48px. Left unset, as much as its words ask for.",
+    "default": "initial",
+    "kind": "length",
+    "least": "0px",
+    "most": "200px",
+    "step": "1px"
+  },
+  "--schedule-row-height": {
+    "purpose": "How tall one step of the time view of a schedule is, such as 30px for half an hour. Never under 24px. Left unset, the compact tap size.",
+    "default": "initial",
+    "kind": "length",
+    "least": "24px",
+    "most": "160px",
+    "step": "1px"
+  },
+  "--schedule-week-height": {
+    "purpose": "How tall a week of a schedule's month is at least, such as 100px. Left unset, as tall as its events ask for. A month given a boxheight shares that height instead.",
+    "default": "initial",
+    "kind": "length",
+    "least": "24px",
+    "most": "320px",
+    "step": "1px"
+  },
+  "--schedule-head-height": {
+    "purpose": "How tall the row of day names of a schedule's month is at least, such as 36px. Left unset, as tall as its words.",
+    "default": "initial",
+    "kind": "length",
+    "least": "24px",
+    "most": "96px",
+    "step": "1px"
+  },
+  "--day-gap-inline": {
+    "purpose": "The room between two days of a calendar along a week, such as 4px. A band between the ends of a range is broken by it. Left unset, none.",
+    "default": "initial",
+    "kind": "length",
+    "least": "0px",
+    "most": "16px",
+    "step": "1px"
+  },
+  "--day-gap-block": {
+    "purpose": "The room between two weeks of a calendar, such as 2px. Left unset, a rule's width.",
+    "default": "initial",
+    "kind": "length",
+    "least": "0px",
+    "most": "16px",
+    "step": "1px"
+  },
+  "--tree-selected-mark": {
+    "purpose": "The colour of a bar down the start edge of a chosen row of a tree. It must be seen on the page (3). Left unset, there is none. A weight under 600 needs it.",
+    "default": "initial",
+    "kind": "colour"
+  },
+  "--tree-selected-weight": {
+    "purpose": "How heavy the words of a chosen row of a tree are. Left unset, 600. Under 600 the brand sets --tree-selected-mark too.",
+    "default": "initial",
+    "kind": "weight",
+    "least": "100",
+    "most": "900"
+  },
+  "--schedule-today-surface": {
+    "purpose": "The fill of the circle round today's number in a schedule. It must be seen on the page (3). Left unset, the text colour.",
+    "default": "initial",
+    "kind": "colour"
+  },
+  "--schedule-today-text": {
+    "purpose": "The colour of today's number in that circle. Readable on its fill (4.5). Left unset, the page's surface colour.",
+    "default": "initial",
+    "kind": "colour"
+  },
+  "--dial-size": {
+    "purpose": "How wide and tall a dial is where its use names no width, such as 220px. Left unset, 56 times the first space step.",
+    "default": "initial",
+    "kind": "length",
+    "least": "120px",
+    "most": "480px",
+    "step": "1px"
+  },
+  "--dial-thumb": {
+    "purpose": "How wide the thumb of a dial is, which on a clock face is the ring round the chosen number. Never under 24px. Left unset, the slider's thumb.",
+    "default": "initial",
+    "kind": "length",
+    "least": "24px",
+    "most": "64px",
+    "step": "1px"
+  },
+  "--dial-dot": {
+    "purpose": "A dot at the middle of a clock face, where its hand turns, such as 6px. Left unset, there is none.",
+    "default": "initial",
+    "kind": "length",
+    "least": "0px",
+    "most": "24px",
+    "step": "1px"
+  },
+  "--dial-surface": {
+    "purpose": "The fill of a clock face. Its numbers must be readable on it (4.5) and its hand seen (3). Left unset, none.",
+    "default": "initial",
+    "kind": "colour"
+  },
+  "--dial-line": {
+    "purpose": "The colour of the ring round a clock face. Left unset, the line colour.",
+    "default": "initial",
+    "kind": "colour"
+  },
+  "--dial-chosen-weight": {
+    "purpose": "How heavy the chosen number of a clock face is, in its filled thumb. Left unset, 600.",
+    "default": "initial",
+    "kind": "weight",
+    "least": "100",
+    "most": "900"
+  },
   "--controlsize-small": {
     "purpose": "The height of a control given controlsize small: a button, a toggle or a tab, and the row of a checkbox, radio or switch. It may not be under 24px (WCAG 2.2 AA 2.5.8).",
-    "default": "32px"
+    "default": "2rem"
   },
   "--controlsize-text-small": {
     "purpose": "The size of the words of a control given controlsize small.",
@@ -2745,7 +3206,7 @@
   },
   "--controlsize-mark-small": {
     "purpose": "How wide and tall the box of a control given controlsize small is, when it is a checkbox or a radio.",
-    "default": "16px",
+    "default": "1rem",
     "kind": "length",
     "least": "0px",
     "most": "160px",
@@ -2777,7 +3238,7 @@
   },
   "--controlsize-icon-small": {
     "purpose": "How big a symbol of a control given controlsize small is.",
-    "default": "16px",
+    "default": "1rem",
     "kind": "length",
     "least": "0px",
     "most": "160px",
@@ -2797,7 +3258,7 @@
   },
   "--controlsize-mark-large": {
     "purpose": "How wide and tall the box of a control given controlsize large is, when it is a checkbox or a radio.",
-    "default": "24px",
+    "default": "1.5rem",
     "kind": "length",
     "least": "0px",
     "most": "160px",
@@ -2829,7 +3290,7 @@
   },
   "--controlsize-icon-large": {
     "purpose": "How big a symbol of a control given controlsize large is.",
-    "default": "24px",
+    "default": "1.5rem",
     "kind": "length",
     "least": "0px",
     "most": "160px",
@@ -2885,6 +3346,14 @@
     "kind": "length",
     "least": "0px",
     "most": "16px",
+    "step": "0.5px"
+  },
+  "--focus-ring-offset": {
+    "purpose": "How far the focus ring stands from what it goes round, such as 0px for a ring that touches the control. It is never drawn over the control, where its colour could be lost, and never further off than rings have room for. A ring drawn inside a row, a segment or a day, where nothing may cut it, stays inside. Left unset, it is the first space step round most controls, and 2px round a slider's knob, a dial and a choice drawn as a card, a swatch or a symbol.",
+    "default": "initial",
+    "kind": "length",
+    "least": "0px",
+    "most": "4px",
     "step": "0.5px"
   },
   "--focus-ring-color": {

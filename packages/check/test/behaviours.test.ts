@@ -31,7 +31,7 @@ const panel = (behaviours: NonNullable<CompositionNode['behaviours']>, on: NonNu
 
 describe('behaviours (0053)', () => {
   test('the sample has these behaviours and its seven sample compositions pass', () => {
-    expect(Object.keys(SAMPLE.behaviours ?? {}).sort()).toEqual(['active-descendant', 'advance-value', 'anchor-position', 'check-on-leave', 'colour-scheme', 'copy-text', 'count-left', 'dialog-role', 'dictate', 'disclose', 'dismiss', 'drop-files', 'edit-keys', 'field-helper', 'filter', 'focus-place', 'focus-restore', 'fold-overflow', 'fold-when-narrow', 'format-text', 'full-screen', 'gather-errors', 'grid-cells', 'grid-list', 'hold-focus', 'hold-page', 'hold-place', 'hold-together', 'hold-unsaved', 'hover-tip', 'join-form', 'keep-apart', 'keep-awake', 'list-files', 'live-region', 'live-value', 'mark-busy', 'mark-current', 'mark-in-view', 'marquee', 'mentions', 'menu-role', 'menubar-role', 'move-between', 'move-panel', 'one-track', 'open-at-last', 'open-by-itself', 'open-context', 'pan-zoom', 'pick-one', 'pick-option', 'press-one', 'print-part', 'reading-direction', 'remove-item', 'reorder', 'resize-parts', 'reveal', 'revert-after', 'roving-focus', 'save-file', 'scroll-strip', 'scroll-to', 'scroll-to-top', 'select-one', 'send-on-enter', 'send-when-full', 'share-box', 'share-link', 'shortcut', 'show-added', 'skip-offscreen', 'slide-mark', 'slides', 'swipe-dismiss', 'tag-entry', 'tell-arrival', 'tell-pointed', 'tick-range', 'tilt', 'time-left', 'timed-dismiss', 'toolbar-role', 'trap-focus', 'tree-keys', 'type-ahead', 'unfold-cut', 'unpick-file', 'watch-in-view', 'watch-value', 'watch-width', 'within-count']);
+    expect(Object.keys(SAMPLE.behaviours ?? {}).sort()).toEqual(['active-descendant', 'advance-value', 'anchor-position', 'check-on-leave', 'colour-entry', 'colour-scheme', 'copy-text', 'count-left', 'dialog-role', 'dictate', 'disclose', 'dismiss', 'double-press', 'drop-files', 'edit-keys', 'field-helper', 'filter', 'focus-place', 'focus-restore', 'fold-overflow', 'fold-when-narrow', 'format-text', 'full-screen', 'gather-errors', 'grid-cells', 'grid-list', 'hold-focus', 'hold-page', 'hold-place', 'hold-together', 'hold-unsaved', 'hover-tip', 'join-form', 'keep-apart', 'keep-awake', 'list-files', 'live-region', 'live-value', 'mark-busy', 'mark-current', 'mark-in-view', 'marquee', 'mentions', 'menu-role', 'menubar-role', 'move-between', 'move-panel', 'one-track', 'open-at-last', 'open-by-itself', 'open-context', 'pan-zoom', 'pick-one', 'pick-option', 'pick-screen-colour', 'press-one', 'print-part', 'print-when-asked', 'reading-direction', 'remove-item', 'reorder', 'resize-parts', 'reveal', 'revert-after', 'roving-focus', 'save-file', 'scroll-strip', 'scroll-to', 'scroll-to-top', 'select-one', 'send-on-enter', 'send-when-full', 'share-box', 'share-link', 'shortcut', 'show-added', 'skip-offscreen', 'slide-mark', 'slides', 'swipe-dismiss', 'tag-entry', 'tell-arrival', 'tell-pointed', 'tick-all', 'tick-range', 'tilt', 'time-left', 'timed-dismiss', 'toolbar-role', 'trap-focus', 'tree-keys', 'type-ahead', 'unfold-cut', 'unpick-file', 'watch-in-view', 'watch-value', 'watch-width', 'within-count']);
     expect(checkPage([overlay([{ use: 'dismiss', with: { active: open } }, { use: 'trap-focus', with: { active: open } }])])).toEqual([]);
   });
 
@@ -61,6 +61,16 @@ describe('behaviours (0053)', () => {
     // disclose sits on a button, not on an overlay's dialog.
     expect(codes(checkPage([overlay([{ use: 'dismiss', with: { active: open } }, { use: 'disclose', with: { open, panel: { $bind: 'handle.x' } } }])]))).toContain('IR151');
     expect(codes(checkPage([overlay([{ use: 'dismiss' }])]))).toEqual(['IR151']);
+  });
+
+  test('IR159 one character or a key that moves stands alone only with "within" (0243)', () => {
+    const button = (keys: string, within?: unknown): CompositionNode => ({ use: 'button', text: { label: { $word: 'plans.choose' } }, behaviours: [{ use: 'shortcut', with: { keys, ...(within === undefined ? {} : { within }) } as never }] }) as CompositionNode;
+    const row = (node: CompositionNode): CompositionNode => ({ use: 'row', handle: 'box', slots: { items: [node] } }) as CompositionNode;
+    for (const keys of ['a', '1', 'ArrowRight', 'Home']) {
+      expect(codes(checkPage([row(button(keys, { $bind: 'handle.box' }))]))).toEqual([]);
+      expect(codes(checkPage([button(keys)]))).toEqual(['IR159']);
+    }
+    expect(codes(checkPage([row(button('Escape', { $bind: 'handle.box' }))]))).toEqual(['IR159']);
   });
 
   test('a read of words takes a shared word (#227); a word that does not exist, or one given to a read that is not words, is refused', () => {

@@ -1,5 +1,7 @@
 import { childLists, isBind, ownValue } from '@inregister/definition';
-import type { BlockCard, CompositionNode, Definition, SettingGiven, SettingValue, Together } from '@inregister/definition';
+import type { BlockCard, CompositionNode, Definition, Schema, SettingGiven, SettingValue, Together } from '@inregister/definition';
+import { canAllHold } from './holds.ts';
+import type { Domain, Given, When } from './holds.ts';
 import { error } from './problem.ts';
 import type { Problem } from './problem.ts';
 
@@ -8,7 +10,8 @@ import type { Problem } from './problem.ts';
  * check knows such rules, and IR136 is the one code they raise.
  *
  * A card lists them in `together`. Each rule says: when `if` is given, `needs` must be given too, and `refuses` must not be.
- * `needs` may be a list, and then any one of them is enough.
+ * `needs` may be a list, and then any one of them is enough. A rule with `unless` says nothing where that is met, or may be;
+ * a list there is met when every one of it is.
  * A setting is named alone (`"icon"`, given any value), with one value (`{ "look": "button" }`), or with a list of values,
  * any one of which meets it (`{ "grow": ["first", "last"] }`). A word of the card counts as a setting here. A setting left out
  * has no value, so `{ "look": "button" }` is not met by a use that leaves `look` to its default.
@@ -19,7 +22,9 @@ import type { Problem } from './problem.ts';
  *
  * Two settings that fight are looked for wherever they come from (0212): written on the use, set by the variant it asks for,
  * handed to a part through a setting of its composition, or bound. A bind through `match`, `equals` or `not` says when it
- * holds a value, so two that can never both hold one pass.
+ * holds a value, so two that can never both hold one pass, however deep the matches are nested, as does a part no `when`
+ * ever draws (holds.ts). A rule marked `idle` is one where a setting only does nothing, and is held only where one use
+ * writes both (0222).
  *
  * The same code is raised for a card whose rule names a setting the card does not have, or a value the setting does not take,
  * so a rule can never quietly hold nothing.
@@ -143,8 +148,15 @@ function neverBoth(one: Holds, two: Holds): boolean {
   return typed(is.to) && typed(isNot.to) && list(is.to).every(value => list(isNot.to).includes(value));
 }
 
+/** Where a use stands: what its values can hold, and what has to be truthy or not for it to be drawn. */
+interface Standing {
+  readonly domain?: Domain;
+  readonly whens?: readonly When[];
+  readonly given?: Given;
+}
+
 /** Whether a use gives both sides of a fight at once. */
-function fight(read: Read, rule: Together, maybe: (value: unknown) => boolean = () => false): boolean {
+function fight(read: Read, rule: Together, maybe: (value: unknown) => boolean = () => false, standing: Standing = {}): boolean {
   const side = (given: SettingGiven): Holds => {
     const { name, values } = parts(given);
     const set = read(name);
@@ -153,8 +165,16 @@ function fight(read: Read, rule: Together, maybe: (value: unknown) => boolean = 
   const one = side(rule.if);
   if (one === false || one === undefined) return false;
   const two = side(rule.refuses as SettingGiven);
-  return two !== false && two !== undefined && !neverBoth(one, two);
+  if (two === false || two === undefined || neverBoth(one, two)) return false;
+  const sides = [rule.if, rule.refuses as SettingGiven].map(given => {
+    const { name, values } = parts(given);
+    return { set: read(name), values };
+  });
+  return canAllHold(sides, standing.whens ?? [], standing.domain, standing.given);
 }
+
+/** Whether the rule's `unless` is met, or cannot be told before the page runs. */
+const excused = (read: Read, rule: Together, maybe?: (value: unknown) => boolean): boolean => rule.unless !== undefined && alternatives(rule.unless).every(one => meets(read, one, maybe) !== false);
 
 /** One rule broken by one use. */
 interface Broken {
@@ -162,11 +182,12 @@ interface Broken {
   readonly kind: 'needs' | 'refuses';
 }
 
-function broken(rules: readonly Together[], read: Read, maybe?: (value: unknown) => boolean): Broken[] {
+function broken(rules: readonly Together[], read: Read, maybe?: (value: unknown) => boolean, standing?: Standing): Broken[] {
   const out: Broken[] = [];
   for (const rule of rules) {
+    if (excused(read, rule, maybe)) continue;
     if (rule.needs !== undefined && meets(read, rule.if, maybe) === true && needMet(read, rule.needs, maybe) === false) out.push({ rule, kind: 'needs' });
-    if (rule.refuses !== undefined && fight(read, rule, maybe)) out.push({ rule, kind: 'refuses' });
+    if (rule.refuses !== undefined && fight(read, rule, maybe, standing)) out.push({ rule, kind: 'refuses' });
   }
   return out;
 }
@@ -181,7 +202,7 @@ function rulesOf(card: BlockCard): Together[] {
 export function fightsWithin(card: BlockCard, settings: Readonly<Record<string, unknown>>): { readonly first: string; readonly other: string; readonly why: string }[] {
   const read: Read = name => ownValue(settings, name);
   return rulesOf(card)
-    .filter(rule => rule.refuses !== undefined && fight(read, rule))
+    .filter(rule => rule.refuses !== undefined && !excused(read, rule) && fight(read, rule))
     .map(rule => ({ first: saidAsGiven(rule.if, read), other: saidAsGiven(rule.refuses as SettingGiven, read), why: rule.why }));
 }
 
@@ -190,17 +211,18 @@ export function fightsWithin(card: BlockCard, settings: Readonly<Record<string, 
  * writes itself wins over them. A variant's setting meets a need and can fight with a written one; a need of its own, and a
  * fight inside it, are not this use's.
  */
-export function togetherProblems(used: BlockCard, node: CompositionNode, where: string, card: string, maybe?: (value: unknown) => boolean, looks?: Readonly<Record<string, unknown>>): Problem[] {
+export function togetherProblems(used: BlockCard, node: CompositionNode, where: string, card: string, maybe?: (value: unknown) => boolean, looks?: Readonly<Record<string, unknown>>, domain?: Domain): Problem[] {
   const props: Readonly<Record<string, unknown>> = node.props ?? {};
   const text: Readonly<Record<string, unknown>> = node.text ?? {};
   const written = (name: string): boolean => Object.hasOwn(props, name) || Object.hasOwn(text, name);
   const read: Read = name => (Object.hasOwn(props, name) ? ownValue(props, name) : Object.hasOwn(text, name) ? ownValue(text, name) : ownValue(looks, name));
   const variant = String(ownValue(props, 'variant'));
   const from = (name: string, said: string): string => (written(name) ? said : `${said} (from the variant "${variant}")`);
-  return broken(rulesOf(used), read, maybe).flatMap(({ rule, kind }): Problem[] => {
+  return broken(rulesOf(used), read, maybe, { ...(domain === undefined ? {} : { domain }) }).flatMap(({ rule, kind }): Problem[] => {
     const name = parts(rule.if).name;
     const otherName = kind === 'refuses' ? parts(rule.refuses as SettingGiven).name : '';
     if (!written(name) && !written(otherName)) return [];
+    if (rule.idle === true && !(written(name) && written(otherName))) return [];
     const shown = written(name) ? name : otherName;
     const at = `${where}.${Object.hasOwn(props, shown) || ownValue(used.text, shown) === undefined ? 'props' : 'text'}.${shown}`;
     const first = saidAsGiven(rule.if, read);
@@ -226,24 +248,54 @@ export function handedOnProblems(
   card: string,
   mayBeLeftOut: (value: unknown) => boolean,
   looksOf: (block: string, variant: unknown) => Readonly<Record<string, unknown>> | undefined,
+  outer?: Domain,
 ): Problem[] {
   const out: Problem[] = [];
   const optional = (value: unknown): boolean => isBind(value) && value.via === undefined && value.as === undefined && value.$bind.startsWith('props.') && !(used.props?.required ?? []).includes(value.$bind.slice('props.'.length));
-  const visit = (nodes: readonly CompositionNode[]): void => {
+  // Inside the composition, a setting the use wrote holds that value, and one it left out holds nothing.
+  const own = propsDomain(used);
+  const domain: Domain = path => {
+    if (path.startsWith(OUTER)) return outer?.(path.slice(OUTER.length));
+    const [head, setting, deeper] = path.split('.');
+    if (head !== 'props' || setting === undefined || deeper !== undefined) return undefined;
+    const given = ownValue(node.props, setting);
+    if (given === undefined) return [ownValue(used.props?.properties, setting)?.['default' as keyof Schema]];
+    return isBind(given) ? own(path) : [given];
+  };
+  // A setting the use bound is read as that bind, so two parts of one answer are seen to come from it.
+  const given: Given = path => {
+    const [head, setting, deeper] = path.split('.');
+    if (head !== 'props' || setting === undefined || deeper !== undefined) return undefined;
+    const value = ownValue(node.props, setting);
+    return isBind(value) ? fromOuter(value) : undefined;
+  };
+  const visit = (nodes: readonly CompositionNode[], above: readonly When[]): void => {
     for (const part of nodes) {
-      for (const [, children] of childLists(part)) visit(children);
+      const whens = part.when === undefined ? above : [...above, { bind: part.when, truthy: true }];
+      for (const [slot, children] of childLists(part)) visit(children, slot === 'otherwise' && part.when !== undefined ? [...above, { bind: part.when, truthy: false }] : whens);
       const block = part.use === undefined ? undefined : ownValue(definition.entries, part.use);
       if (block === undefined || rulesOf(block).length === 0) continue;
       const own: Readonly<Record<string, unknown>> = part.props ?? {};
       const handed = new Map<string, string>();
-      const filled = Object.entries(own).map(([name, value]): [string, unknown] => {
+      // A match on a setting this use writes out, or leaves out, has one answer here, so only that answer is read.
+      const answered = (value: unknown): unknown => {
+        if (!isBind(value) || value.via !== 'match' || !value.$bind.startsWith('props.') || node.props?.['variant'] !== undefined) return value;
+        const setting = value.$bind.slice('props.'.length);
+        const given = ownValue(node.props, setting);
+        const to = value.args?.['to'];
+        if (isBind(given) || (typeof to === 'object' && !Array.isArray(to))) return value;
+        const same = given !== undefined && (Array.isArray(to) ? to : [to]).map(String).includes(String(given));
+        return answered(value.args?.[same ? 'then' : 'else']) ?? undefined;
+      };
+      const filled = Object.entries(own).map(([name, written]): [string, unknown] => {
+        const value = answered(written);
         if (!isBind(value) || value.via !== undefined || value.as !== undefined || !value.$bind.startsWith('props.')) return [name, value];
         const setting = value.$bind.slice('props.'.length);
         const given = ownValue(node.props, setting);
         if (given === undefined || mayBeLeftOut(given)) return [name, undefined];
         handed.set(name, setting);
         // A bind of the use is read where the use is, so it is never taken for one of the composition's with the same path.
-        return [name, isBind(given) ? { ...given, $bind: `outer:${given.$bind}` } : given];
+        return [name, fromOuter(given)];
       });
       if (handed.size === 0) continue;
       const after = Object.fromEntries(filled);
@@ -251,8 +303,8 @@ export function handedOnProblems(
       const read: Read = name => (Object.hasOwn(after, name) ? ownValue(after, name) : ownValue(part.text, name) ?? ownValue(look, name));
       const alone: Read = name => (Object.hasOwn(own, name) ? ownValue(own, name) : ownValue(part.text, name) ?? ownValue(look, name));
       const before = new Set(broken(rulesOf(block), alone, optional).map(one => one.rule));
-      for (const { rule, kind } of broken(rulesOf(block), read)) {
-        if (kind !== 'refuses' || before.has(rule)) continue;
+      for (const { rule, kind } of broken(rulesOf(block), read, undefined, { domain, whens, given })) {
+        if (kind !== 'refuses' || before.has(rule) || rule.idle === true) continue;
         const setting = handed.get(parts(rule.if).name) ?? handed.get(parts(rule.refuses as SettingGiven).name);
         if (setting === undefined) continue;
         const first = saidAsGiven(rule.if, read);
@@ -261,8 +313,29 @@ export function handedOnProblems(
       }
     }
   };
-  visit(used.composition ?? []);
+  visit(used.composition ?? [], []);
   return out;
+}
+
+/** Marks a path of the use's own card, so it is never taken for one of the composition's with the same letters. */
+const OUTER = 'outer:';
+
+function fromOuter(value: unknown): unknown {
+  if (!isBind(value)) return value;
+  const args = value.args === undefined ? {} : { args: Object.fromEntries(Object.entries(value.args).map(([name, arg]) => [name, fromOuter(arg)])) };
+  return { ...value, $bind: `${OUTER}${value.$bind}`, ...args };
+}
+
+/** What a card's own settings can hold, where their shape lists it: an `enum` or a yes or no, and nothing where optional. */
+export function propsDomain(card: BlockCard): Domain {
+  return path => {
+    const [head, setting, deeper] = path.split('.');
+    if (head !== 'props' || setting === undefined || deeper !== undefined) return undefined;
+    const shape = ownValue(card.props?.properties, setting);
+    const listed: readonly unknown[] | undefined = shape?.enum ?? (shape?.type === 'boolean' ? [true, false] : undefined);
+    if (listed === undefined) return undefined;
+    return (card.props?.required ?? []).includes(setting) ? listed : [...listed, undefined];
+  };
 }
 
 /** Rules for a node's own fields, which no card declares. */
@@ -315,6 +388,30 @@ export function windowedTableProblems(node: CompositionNode, where: string, card
   );
 }
 
+/**
+ * IR199: a chosen control is not a disabled one, and the grey of what is disabled is not held at 4.5 to 1 as the words of a
+ * chosen one.
+ */
+export function chosenDisabledProblems(node: CompositionNode, where: string, card: string): Problem[] {
+  if (ownValue(node.props, 'chosentone') !== 'disabled') return [];
+  return [error('IR199', `A "${node.use}" in "${card}" has "chosentone" set to "disabled". A chosen control is not a disabled one, and the disabled grey is not held at 4.5 to 1 on it.`, `${where}.props.chosentone`, 'Give "chosentone" another tone, such as "action", or take it off. To stop the control being used, set "disabled" with a reason.')];
+}
+
+/**
+ * IR374: a link or a button only as tall as its words in a row whose items overlap. Room round it keeps other targets out of its
+ * reach (WCAG 2.2, 2.5.8), and the row draws the next item over that room.
+ */
+export function overlappedTargetProblems(node: CompositionNode, where: string, card: string): Problem[] {
+  if (node.use !== 'row' || ownValue(node.props, 'overlap') === undefined) return [];
+  return childLists(node).flatMap(([slot, children]) =>
+    children.flatMap((child, index) =>
+      ownValue(child.props, 'reach') !== 'words'
+        ? []
+        : [error('IR374', `A row in "${card}" has "overlap", and a "${child.use}" in it with "reach" set to "words". The next item is drawn over the room that makes it a target of its own (WCAG 2.2, 2.5.8).`, `${where}.slots.${slot}[${index}].props.reach`, `Take "reach" off the "${child.use}", or take "overlap" off the row.`)],
+    ),
+  );
+}
+
 /** IR136 on a card: every rule names settings or words the card has, and values they take. */
 export function checkTogetherRules(card: BlockCard, out: Problem[]): void {
   const props = card.props?.properties ?? {};
@@ -331,7 +428,7 @@ export function checkTogetherRules(card: BlockCard, out: Problem[]): void {
     const at = `${card.file}: together[${index}]`;
     if (typeof rule.why !== 'string' || rule.why.trim() === '') out.push(error('IR136', `Rule ${index + 1} of "together" on "${card.name}" does not say why.`, at, 'Give the rule a "why": one plain sentence a person reads when the check refuses a use.'));
     if (rule.needs === undefined && rule.refuses === undefined) out.push(error('IR136', `Rule ${index + 1} of "together" on "${card.name}" has no "needs" and no "refuses", so it holds nothing.`, at, 'Add "needs" or "refuses", or take the rule out.'));
-    const named = [rule.if, ...(rule.needs === undefined ? [] : alternatives(rule.needs)), rule.refuses];
+    const named = [rule.if, ...(rule.needs === undefined ? [] : alternatives(rule.needs)), rule.refuses, ...(rule.unless === undefined ? [] : alternatives(rule.unless))];
     for (const given of named) {
       if (given === undefined) continue;
       const { name, values } = parts(given);

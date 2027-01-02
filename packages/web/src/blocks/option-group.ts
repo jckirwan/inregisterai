@@ -11,7 +11,7 @@ const DIRECTION_CLASSES: Readonly<Record<(typeof DIRECTIONS)[number], string>> =
 
 /**
  * `ir-option-group`: a named group of options a listbox, a menu or a pick-one behaviour can sit on. Props: `direction`
- * (`column` or `row`) and `gap` (a step of the space scale). Text slot: `label`. Slot: `options` (its children).
+ * (`column` or `row`), `gap` (a step of the space scale) and `ruleabove` (a line over the group). Text slot: `label`. Slot: `options` (its children).
  *
  * Its control is the block itself (0053). It never moves or wraps its children, so a behaviour finds the options right under the
  * element it sets the role on. It is a `group` until told otherwise: it sets that role only when the element has none, so a role a
@@ -19,7 +19,7 @@ const DIRECTION_CLASSES: Readonly<Record<(typeof DIRECTIONS)[number], string>> =
  * and moves no focus: that is the pick-one and roving-focus behaviours. With no label it marks itself missing and lays out what it holds.
  */
 export class IrOptionGroup extends IrBlock {
-  static readonly observedAttributes = ['direction', 'gap', 'label'] as const;
+  static readonly observedAttributes = ['direction', 'gap', 'ruleabove', 'label'] as const;
 
   declare direction: string;
   declare gap: string;
@@ -27,7 +27,7 @@ export class IrOptionGroup extends IrBlock {
 
   protected override update(): void {
     const direction = this.choice('direction', DIRECTIONS, 'column');
-    this.paint(`ir:flex ir:min-w-0 ${DIRECTION_CLASSES[direction]} ir-gap-${this.scaleStep('gap', '2')}`);
+    this.paint(`ir:flex ir:min-w-0 ${DIRECTION_CLASSES[direction]} ir-gap-${this.scaleStep('gap', '2')} ${this.flag('ruleabove') ? 'ir:border-t-(length:--rule-width) ir:border-solid ir:border-ir-line ir:pt-ir-1' : ''}`);
     if (!this.hasAttribute('role')) this.setAttribute('role', 'group');
     const label = this.getAttribute('label') ?? '';
     this.pass(this, 'aria-label', label);

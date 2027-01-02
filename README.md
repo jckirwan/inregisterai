@@ -50,6 +50,7 @@ Everything is in [docs/](docs/README.md). The index has a reading order for a de
 | [Using it in a site](docs/using-in-a-site.md) | The release, plain HTML, React, pages, the backend client, following a registry |
 | [Changelog](CHANGELOG.md) | What each release changed, and how to upgrade |
 | [Brands](docs/brands.md) | Add a brand, the settings, the floors, motion |
+| [How do I](docs/how-do-i.md) | Find the atom, setting or recipe for what you want |
 | [Blocks guide](docs/blocks-guide.md) | Add a block, register one from outside |
 | [The registry service](docs/registry.md) | Flags, environment, routes, MCP tools, the live socket, storage |
 | [Self-hosting](docs/self-hosting.md) | Docker Compose, Render, databases, backups |

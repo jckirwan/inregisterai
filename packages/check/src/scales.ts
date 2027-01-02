@@ -1,12 +1,12 @@
 import { TICKS } from './tick-floors.ts';
 import { faintAsked } from './fill-floors.ts';
-import { childLists, handledParts, isBind, isPage, measureContrast, parseScreenSteps, resolveToken, stepSetting, ownValue, settingsWith } from '@inregister/definition';
+import { followValue, followsTooFar, MOST_BRAND_VALUE, childLists, handledParts, isBind, isPage, measureContrast, parseScreenSteps, resolveToken, stepSetting, ownValue, settingsWith } from '@inregister/definition';
 import { leastFor } from './contrast.ts';
 import type { Bind, CompositionNode, Definition, Scale, Schema } from '@inregister/definition';
 import { error, quoteList, warning, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
-import { allCards, quietShape, walkCard } from './walk.ts';
-import type { Card, Scope } from './walk.ts';
+import { allCards, once, quietShape, usesByBlock, walkCard } from './walk.ts';
+import type { Card, Scope, Use } from './walk.ts';
 
 /**
  * Scales: the named steps a per-use look may take (0024).
@@ -19,6 +19,7 @@ import type { Card, Scope } from './walk.ts';
  * IR512 a step is under the least size the scale allows (a compact control under 24px), or a brand sets the tap size or a
  *       floored type size under the product's least (LEAST_SETTINGS: 24px tap size, 14px body, 12px small), or in a way the check cannot read
  * IR510 a ramp scale's steps are out of order in a brand
+ * IR549 a size of words is written in px (0303)
  * IR526 (warning) words under 12px, which the site allows with `smallWords` in inregister.json (0082)
  * IR527 `smallWords` in inregister.json is written so it allows nothing: no reason, or no size under 12px
  * IR516 a step is not written in the unit its scale asks for (a line height in pixels, a letter spacing not in em)
@@ -178,6 +179,7 @@ function checkSteps(definition: Definition, out: Problem[]): void {
   for (const [id, tokens] of Object.entries(definition.brands)) {
     checkLeastSettings(id, tokens, definition, allowed, out);
     checkWords(id, tokens, definition, allowed, out);
+    checkWordUnits(id, tokens, definition, out);
     for (const [name, scale] of Object.entries(definition.scales)) {
       const file = `brands/${id}.css`;
       const missing = scale.steps.flatMap(step => (scale.suffixes ?? ['']).map(suffix => stepSetting(scale, step) + suffix)).filter(setting => resolveToken(setting, tokens, definition.sharedTokens) === undefined);
@@ -283,7 +285,7 @@ function checkWords(id: string, tokens: Readonly<Record<string, string>>, defini
     if (under.has(setting) && !held) {
       const least = allowed ?? LEAST_WORDS;
       if (leastPixels(value) === undefined) {
-        out.push(error('IR512', `In brand "${id}", ${setting} (${value}) cannot be read as a size, so the check cannot prove it is at least ${least}px, the smallest any text may be (record 0030).`, at, `Write ${setting} in px or rem, or as clamp() whose first value is in px or rem, at least ${least}px.`));
+        out.push(error('IR512', `In brand "${id}", ${setting} (${value}) cannot be read as a size, so the check cannot prove it is at least ${least}px, the smallest any text may be (record 0030).`, at, `Write ${setting} in rem, or as clamp() whose first value is in rem, at least ${inRem(least)}.`));
         continue;
       }
       if ((size as number) < least) {
@@ -305,6 +307,52 @@ function checkWords(id: string, tokens: Readonly<Record<string, string>>, defini
   }
 }
 
+/** Every setting that is the size of words: the steps of the size scale, the words of a control size, the floored words, and what says so itself. */
+export function wordSettings(definition: Pick<Definition, 'scales' | 'optionalSettings'>): ReadonlySet<string> {
+  const size = definition.scales['size'];
+  return new Set([
+    ...(size === undefined ? [] : size.steps.map(step => stepSetting(size, step))),
+    ...(definition.scales['controlsize']?.steps ?? []).map(step => `--controlsize-text-${String(step)}`),
+    ...Object.entries(LEAST_SETTINGS).filter(([, least]) => least.pixels !== 24).map(([setting]) => setting),
+    ...Object.entries(definition.optionalSettings).filter(([, setting]) => setting.words === true).map(([name]) => name),
+  ]);
+}
+
+/** A length above nothing written in px. */
+/* Each digit is read once: a pattern that can split a run of digits two ways takes long on a long one. */
+const IN_PX = /(?<![\w.-])(\d+(?:\.\d+)?|\.\d+)px(?![\w-])/g;
+
+/** A size in rem at 16px to the rem, which is exact for every size a brand writes. */
+const inRem = (pixels: number): string => `${Number((pixels / 16).toFixed(6))}rem`;
+
+/**
+ * IR549: words sized in px do not grow when a person sets larger words in their browser (0303). A `var()` is followed to where it
+ * ends; one that ends at another size of words is told there, once.
+ */
+function checkWordUnits(id: string, tokens: Readonly<Record<string, string>>, definition: Definition, out: Problem[]): void {
+  const words = wordSettings(definition);
+  // A size of words a value points at is told where it is written, so here it counts as nothing.
+  const pointedAt = Object.fromEntries([...words].filter(name => (ownValue(tokens, name) ?? ownValue(definition.sharedTokens, name)) !== undefined).map(name => [name, '0']));
+  for (const setting of words) {
+    const written = (ownValue(tokens, setting) ?? ownValue(definition.sharedTokens, setting))?.trim();
+    if (written === undefined) continue;
+    const followed = followValue(written, { ...tokens, ...pointedAt }, { ...definition.sharedTokens, ...pointedAt });
+    const file = ownValue(tokens, setting) === undefined ? 'shared' : id;
+    if (followed === null) {
+      // IR504 and IR514 already refuse one that goes too far with no fallback on the way.
+      if (!followsTooFar(setting, tokens, definition.sharedTokens)) {
+        out.push(error('IR549', `In brand "${id}", the value of ${setting} cannot be worked out: it goes through too many settings or comes to more than ${MOST_BRAND_VALUE} characters, so it cannot be checked for px (record 0303).`, `brands/${file}.css: ${setting}`, 'Point it at a setting nearer the plain value.'));
+      }
+      continue;
+    }
+    // One that leads nowhere is told by the rules about pointers; what it writes itself is still judged.
+    const full = followed ?? (written.length > MOST_BRAND_VALUE ? '' : written);
+    if (![...full.matchAll(IN_PX)].some(found => Number(found[1]) > 0)) continue;
+    const fixed = full.replace(IN_PX, (all, pixels: string) => (Number(pixels) > 0 ? inRem(Number(pixels)) : all));
+    out.push(error('IR549', `In brand "${id}", ${setting} is "${written}", a size of words in px, which does not grow when a person sets larger words in their browser (record 0303).`, `brands/${file}.css: ${setting}`, `Write ${fixed}.`));
+  }
+}
+
 /**
  * IR526: a heading of rank 4 is drawn at a share of the heading size, which may come to under 12px. A warning and never an
  * error: a brand with small headings may never use that rank, and one that passed before is not refused now.
@@ -314,13 +362,13 @@ function checkRank(id: string, value: string, size: number, at: string, out: Pro
   if (drawn >= LEAST_WORDS) return;
   const needed = Math.ceil((LEAST_WORDS / LEAST_RANK_SHARE) * 10) / 10;
   const said = `In brand "${id}", --heading-size (${value}) draws a heading of rank 4 at ${drawn}px, under ${LEAST_WORDS}px, which is hard to read for many people.`;
-  out.push(warning('IR526', said, at, `Make --heading-size at least ${needed}px, or use no heading of rank 4 in this brand.`));
+  out.push(warning('IR526', said, at, `Make --heading-size at least ${inRem(Math.ceil(needed))} (${Math.ceil(needed)}px), or use no heading of rank 4 in this brand.`));
 }
 
 /** IR512 for words under 12px, or under the size `smallWords` allows. */
 function tooSmall(id: string, setting: string, value: string, least: number, allowed: number | undefined, at: string): Problem {
   const why = allowed === undefined ? 'the smallest any text may be (record 0030)' : 'the smallest size "smallWords" in inregister.json allows';
-  const fix = allowed === undefined ? `Make ${setting} at least ${least}px.` : `Make ${setting} at least ${least}px, or lower "least" in "smallWords" if the smaller size is meant.`;
+  const fix = allowed === undefined ? `Make ${setting} at least ${inRem(least)} (${least}px).` : `Make ${setting} at least ${inRem(least)} (${least}px), or lower "least" in "smallWords" if the smaller size is meant.`;
   return error('IR512', `In brand "${id}", ${setting} (${value}) is under ${least}px, ${why}.`, at, fix);
 }
 
@@ -337,6 +385,9 @@ export const LEAST_SETTINGS: Readonly<Record<string, { readonly pixels: number; 
   '--tip-size': { pixels: 12, why: 'the smallest any text may be (record 0030)' },
   '--row-height': { pixels: 24, why: 'the smallest a target may be (WCAG 2.2 AA 2.5.8, record 0029)' },
   '--disclosure-summary-height': { pixels: 24, why: 'the smallest a target may be (WCAG 2.2 AA 2.5.8, record 0029)' },
+  '--disclosure-summary-height-open': { pixels: 24, why: 'the smallest a target may be (WCAG 2.2 AA 2.5.8, record 0029)' },
+  '--text-tiny': { pixels: 12, why: 'the smallest any text may be (record 0030)' },
+  '--segment-width': { pixels: 24, why: 'the smallest a target may be (WCAG 2.2 AA 2.5.8, record 0029)' },
   '--text-tag': { pixels: 12, why: 'the smallest any text may be (record 0030)' },
   '--button-size-compact': { pixels: 12, why: 'the smallest any text may be (record 0030)' },
   // Each of these is followed by, or follows, another setting unless a brand sets it, so each is held on its own.
@@ -384,6 +435,9 @@ function splitArgs(inside: string): string[] {
   return args;
 }
 
+/** Floored settings that may be `initial`: each stands in for another floored setting until a brand writes it. */
+const UNSET: ReadonlySet<string> = new Set(['--disclosure-summary-height-open', '--segment-width']);
+
 /** IR512: a brand setting under the least size the product allows, or written so the check cannot prove it is not. */
 function checkLeastSettings(id: string, tokens: Readonly<Record<string, string>>, definition: Definition, allowed: number | undefined, out: Problem[]): void {
   // The words of a controlsize step a site adds are held like the product's own (record 0206).
@@ -394,7 +448,8 @@ function checkLeastSettings(id: string, tokens: Readonly<Record<string, string>>
     const lowered = floor.pixels === LEAST_WORDS && allowed !== undefined;
     const least = lowered ? { pixels: allowed, why: 'the smallest size "smallWords" in inregister.json allows' } : floor;
     const value = resolveToken(setting, tokens, definition.sharedTokens);
-    if (value === undefined) continue;
+    // A setting that is left unset says nothing of its own: what stands for it is held by itself.
+    if (value === undefined || (UNSET.has(setting) && value.trim() === 'initial')) continue;
     // A size of words may be written as one that multiplies another, as a step is.
     const size = leastPixels(value) ?? (floor.pixels === LEAST_WORDS && setting !== '--text-small' ? rampPixels(value) : undefined);
     const at = `brands/${id}.css: ${setting}`;
@@ -419,7 +474,7 @@ function checkLeast(id: string, name: string, scale: Scale, least: number, token
     const size = leastPixels(value);
     const at = `brands/${id}.css: ${setting}`;
     if (size === undefined) {
-      out.push(error('IR512', `In brand "${id}", step ${step} of the scale "${name}" (${value}) cannot be read as a size, so the check cannot prove it is at least ${least}px, the smallest a target may be (WCAG 2.2 AA 2.5.8, record 0029).`, at, `Write ${setting} in px or rem, or as clamp() whose first value is in px or rem, at least ${least}px.`));
+      out.push(error('IR512', `In brand "${id}", step ${step} of the scale "${name}" (${value}) cannot be read as a size, so the check cannot prove it is at least ${least}px, the smallest a target may be (WCAG 2.2 AA 2.5.8, record 0029).`, at, `Write ${setting} in rem, or as clamp() whose first value is in rem, at least ${inRem(least)}.`));
     } else if (size < least) {
       out.push(error('IR512', `In brand "${id}", step ${step} of the scale "${name}" (${value}) is under ${least}px, the smallest a target may be (WCAG 2.2 AA 2.5.8, record 0029).`, at, `Make ${setting} at least ${least}px.`));
     }
@@ -697,21 +752,64 @@ function checkFixedBars(definition: Definition): Problem[] {
   return out;
 }
 
-/** IR188: a `bare` bar (0122) draws nothing behind what it holds, so all of it must be filled buttons, readable over any page. */
+/** IR188: a `bare` bar (0122) draws nothing behind what it holds, so all of it must draw a fill of its own, readable over any page. */
 function checkBareBars(definition: Definition): Problem[] {
   const out = problemList();
+  const read: Read = { definition, known: new Map() };
   for (const card of allCards(definition)) {
     walkCard(definition, card, visit => {
       const { props, slots } = visit.node;
       if (visit.node.use !== 'bar' || props?.['bare'] === undefined || props['bare'] === false) return;
       for (const held of slots?.['body'] ?? []) {
-        // The fill must be written, since a button that shows only its icon has none unless it is asked for.
-        if (held.use === 'button' && held.props?.['emphasis'] === 'primary' && held.props['wash'] === undefined) continue;
-        out.push(error('IR188', `"${card.name}" has a bar with nothing behind it that holds ${held.use === undefined ? 'something else' : `"${held.use}"`} with no fill of its own. What scrolls under it would show through its words.`, visit.where, 'Give a button there "emphasis": "primary" and no "wash", or take "bare" off the bar.'));
+        const bad = unfilled(read, card, held, [card.name]);
+        if (bad === undefined) continue;
+        out.push(error('IR188', `"${card.name}" has a bar with nothing behind it that holds ${bad.use === undefined ? 'something else' : `"${bad.use}"`} with no fill of its own. What scrolls under it would show through its words.`, visit.where, 'Give a button there "emphasis": "primary" and no "wash", put the words on a "card", or take "bare" off the bar.'));
       }
     });
   }
   return out;
+}
+
+/**
+ * The first thing `node` draws that has no fill of its own, or nothing. A filled button and a card bring their own. A row or a
+ * stack draws none and no words, so what they hold is asked. A composition is asked for what it draws, with what the use set on
+ * its parts, and an outlet for what each use of its card puts there. Each of those two is read once (`once`).
+ */
+function unfilled(read: Read, card: Card, node: CompositionNode, inside: readonly string[], reach?: CompositionNode['reach']): CompositionNode | undefined {
+  const { definition } = read;
+  const props = { ...node.props, ...(node.handle === undefined ? {} : reach?.[node.handle]) } as Readonly<Record<string, unknown>>;
+  const first = (all: readonly CompositionNode[], of: Card, seen: readonly string[], set?: CompositionNode['reach']): CompositionNode | undefined => {
+    for (const one of all) {
+      const bad = unfilled(read, of, one, seen, set);
+      if (bad !== undefined) return bad;
+    }
+    return undefined;
+  };
+  if (node.outlet !== undefined) {
+    const name = node.outlet;
+    return once(read.known, node, () => {
+      for (const use of (read.uses ??= usesByBlock(definition)).get(card.name) ?? []) {
+        const bad = inside.includes(use.card.name) ? undefined : first(ownValue(use.node.slots, name) ?? [], use.card, [...inside, use.card.name]);
+        if (bad !== undefined) return bad;
+      }
+      return undefined;
+    });
+  }
+  // The fill must be written, since a button that shows only its icon has none unless it is asked for.
+  if (node.use === 'button') return props['emphasis'] === 'primary' && props['wash'] === undefined ? undefined : node;
+  if (node.use === 'card') return [undefined, 'normal', 'overlay'].includes(props['emphasis'] as string | undefined) && props['wash'] === undefined ? undefined : node;
+  if ((node.use === 'row' || node.use === 'stack') && props['look'] === undefined) return first(node.slots?.['body'] ?? node.slots?.['children'] ?? [], card, inside, reach);
+  const used = node.use === undefined ? undefined : ownValue(definition.entries, node.use);
+  if (used === undefined || used.kind !== 'composition' || inside.includes(used.name)) return node;
+  // With nothing reached into it, a composition draws the same wherever it is placed.
+  return once(read.known, node.reach === undefined ? used : node, () => first(used.composition ?? [], used, [...inside, used.name], node.reach));
+}
+
+/** What the walk for IR188 keeps between bars. */
+interface Read {
+  readonly definition: Definition;
+  readonly known: Map<object, CompositionNode | undefined>;
+  uses?: ReadonlyMap<string, readonly Use[]>;
 }
 
 /** Raised by structure.ts: what a page gives a setting that takes a step. */
@@ -750,9 +848,11 @@ export function stepProblem(definition: Definition, block: string, name: string,
   return undefined;
 }
 
-/** An example of a step per screen in a scale's own steps: "5 lg:6" for space, "small lg:body" for size. */
+/** An example of a step per screen in a scale's own steps: "5 lg:6" for space, "body lg:lede" for size. */
 function screenExample(steps: readonly string[]): string {
   if (steps.includes('5') && steps.includes('6')) return '"5 lg:6"';
+  // Small words need a reason (0302), so an example never starts with them.
+  if (steps.includes('body') && steps.includes('lede')) return '"body lg:lede"';
   return `"${steps[0] ?? '5'} lg:${steps[1] ?? steps[0] ?? '6'}"`;
 }
 

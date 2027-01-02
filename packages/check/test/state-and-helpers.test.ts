@@ -202,12 +202,13 @@ describe('named helpers', () => {
       helper(d, 'equals').takes = { type: 'object', properties: { to: { type: 'string' } }, required: ['to'] };
       nodeAt(entry(d, 'plan-card')).props = { picked: { $bind: 'props.plan.id', via: 'equals', args: { to: 4 } } };
     });
-    expect(codes(literal).filter(code => code === 'IR311')).toEqual(['IR311']);
+    // Another card of the sample compares with a number too, so only the one written here counts.
+    expect(codes(literal.filter(problem => problem.code === 'IR311' && problem.where.includes('plan-card')))).toEqual(['IR311']);
     const bound = checkWith(d => {
       helper(d, 'equals').takes = { type: 'object', properties: { to: { type: 'string' } }, required: ['to'] };
       nodeAt(entry(d, 'plan-card')).props = { picked: { $bind: 'props.plan.id', via: 'equals', args: { to: { $bind: 'props.plan.features' } } } };
     });
-    expect(codes(bound).filter(code => code === 'IR311')).toEqual(['IR311']);
+    expect(codes(bound.filter(problem => problem.code === 'IR311' && problem.where.includes('plan-card')))).toEqual(['IR311']);
   });
 
   test('IR311 args with no helper to hand them to', () => {

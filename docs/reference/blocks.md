@@ -19,12 +19,12 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [bar](#bar) | atom | A bar that stays fixed to the top or the bottom of the page while the rest scrolls, such as a header or a row of actions. It is on the page's surface with a line, unless surface names another and edge is none. It sits above the page and below badges, drawers, dialogs and toasts. It tells the page how much room it takes, so a focused control is never hidden under it. A page may have one bar on each edge, or two hugging bars with at start and at end. With hug it is only as wide as what it holds, at the reading end, with no line: a help or source link, or one button, that stays at a corner of the screen while the page scrolls. Write stick bottom and hug, and put it last on the page, where it is also last to be read and tabbed to. On a page that may be shorter than the screen, put a spacer with size fill before it, so it is at the foot of the screen there too. It takes the bottom edge, so a page has one corner and no other bottom bar beside it. A window over the page covers it, and it is not printed. |
 | [brand-section](#brand-section) | atom | Puts everything inside it in a named brand, so one page can show or switch more than one whole brand. It is never a way to restyle one part: a look for one use is a step on the block's own settings. |
 | [busy](#busy) | atom | Shows that something is loading. |
-| [button](#button) | atom | Starts an action when pressed. A search button with a key hint is a card with maxwidth holding a row of an icon, this button with cover, and a key, the card in a row with grow first when it is in a bar. A grey second button, or one filled in any colour but the action colour, is emphasis secondary with the brand's --button-secondary-surface, whose edge must be seen at 3 to 1, or emphasis quiet with --button-quiet-surface, which has no edge. A bell with a number is icon with iconframe, badgecount and badgelabel: the count sits over the corner of the icon. With an image in its picture slot the picture is the whole button, named by its label. |
+| [button](#button) | atom | Starts an action when pressed. A search button with a key hint is a card with maxwidth holding a row of an icon, this button with cover, and a key, the card in a row with grow first when it is in a bar. A grey second button, or one filled in any colour but the action colour, is emphasis secondary with the brand's --button-secondary-surface, whose edge must be seen at 3 to 1, or emphasis quiet with --button-quiet-surface, which has no edge. A bell with a number is icon with iconframe, badgecount and badgelabel: the count sits over the corner of the icon. With an image or a colour-area chip or an avatar in its picture slot the picture is the whole button, named by its label, such as the last circle of a group of avatars that opens the rest. |
 | [card](#card) | atom | A framed surface that holds other blocks, named as a group when it has a label. A row of a list pressed as a whole, such as a chat with an avatar, two lines and a time, is a card holding those blocks and a link or a button set to cover. It is the group its parts react to: a link or an icon in it set with cardhover reacts when the card is hovered or something in it has focus. paddingstart is room above what is inside and paddingend room below it; the sides are paddinginline. round gives one card a corner of its own, in place of the one the brand gives every card. |
 | [change-story](#change-story) | atom | One change told line by line: an agent asks three times and the registry answers each time, with a dot that follows the change along the path it takes and turns back when it is refused. It plays once, when scrolled into view. |
 | [checkbox](#checkbox) | atom | One yes or no. With tone its ticked box is filled in that colour. |
 | [code-sample](#code-sample) | atom | Shows a piece of code or a file's contents exactly as written, coloured by its language, numbered, with lines marked, added or removed, or compared with what it was. |
-| [colour-area](#colour-area) | atom | One way of picking part of a colour: a square of shades, a ring of hues, a strip for one channel such as opacity, or a chip that shows a colour. The arrow keys move it and one press sets it, so nothing needs a drag. It sends nothing with a form. The colour-panel recipe joins several with a typed field and ready swatches. For the browser's own control use colour-field. |
+| [colour-area](#colour-area) | atom | One way of picking part of a colour: a square of shades, a ring of hues, a strip for one channel such as opacity, or a chip that shows a colour. The arrow keys move it and one press sets it, so nothing needs a drag. With name, xname or yname it is sent with a form. The colour-panel recipe joins several with a typed field and ready swatches. For the browser's own control use colour-field. |
 | [colour-field](#colour-field) | atom | Pick a colour. It uses the browser's own colour control. For an area, sliders, typed values or ready colours use colour-panel. |
 | [columns](#columns) | atom | Lays blocks out in columns: equal ones, a set number at each of Tailwind's breakpoints or as many as the space allows, or two side by side in a set proportion, or a side column of a set width beside the rest, from a screen size it names, one of which may stay in view while the other scrolls. Its widest and its space may be steps that change with the screen. |
 | [container](#container) | atom | Holds what is inside to a set width, centred: stepping up at Tailwind's breakpoints like Tailwind's container, or to a step of the brand's frame scale, the width a design measures. Its padding may change with the screen. |
@@ -32,7 +32,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [date-field](#date-field) | atom | A field for one date. It is the first choice for a date in a form: the browser's own control, where a person types the day, the month and the year each in its own part, or opens the picker their device shows. For a start and an end, use the date-range recipe. To pick from days where some are closed, use the calendar recipe. An iPhone zooms the page in when a person enters a field whose words are under 16px, so where size is smaller on a wide screen keep 16px on a phone, such as "lede md:small"; the check warns (IR535). |
 | [date-time](#date-time) | atom | A date or time, written the way the page's language writes it, with the month in full. For a short form, such as "25 Dec 2026", "Dec 25" or "3:40 PM", show words with the date, day-month or time formatter; for "2 hours ago" the relative-time formatter. For a month and its year as words, such as a heading, use the month formatter. |
 | [day-grid](#day-grid) | atom | The days of one month, or two, to pick one day, a week, a first and a last, or several. With unit it is a grid of months, quarters, years or decades instead. It is a part, not a whole control: it has no buttons to change the month, so use the calendar recipe, or date-range for a start and an end in a form. For one date in a form, use date-field. |
-| [dial](#dial) | atom | A value picked round a circle: an angle, or an hour or minute on a clock face. The arrow keys, Home, End, Page Up and Page Down move it, a press on the face sets it, and the thumb can be dragged round. Use slider for a value on a straight line, colour-area with shape ring for a hue, and time-field for a time in a form, which a phone shows its own picker for. |
+| [dial](#dial) | atom | A value picked round a circle: an angle, or an hour or minute on a clock face. The arrow keys, Home, End, Page Up and Page Down move it, a press on the face sets it, and the thumb can be dragged round. change is raised as the value moves, and done once a press or drag on the face is let go, or Enter or Space is pressed on a clock face, so a page can move from hours to minutes there and not at the first arrow key. Use slider for a value on a straight line, colour-area with shape ring for a hue, and time-field for a time in a form, which a phone shows its own picker for. |
 | [disclosure](#disclosure) | atom | Words that open to show more. The browser's own details and summary, so it works with the keyboard and a screen reader and needs no script. How it looks (its words, its room, its arrow and which way it points, and whether a stack of them is raised) is the brand's, in the --disclosure-* settings. For an arrow that points right while closed and down while open, the brand sets --disclosure-arrow-turn to -90deg and --disclosure-arrow-open-turn to 0deg. |
 | [divider](#divider) | atom | A line between two sections. It runs the full width unless given a length. Inside a row set to grow it, it fills the rest of the row, such as the space after a title. A solid or dashed line is the brand's line colour, or a step of the brand's tones when given one, such as a coloured rule under a title. For words in the middle of a line, such as "or continue with", place a divider, a text and a divider in a row with grow ends and narrow keep. With direction down it runs from top to bottom, such as the line between two markers of a timeline or between two parts of a row. |
 | [drift-picture](#drift-picture) | atom | A picture of one kind of drift going from out of line to in register, as it is scrolled into view: one section rebuilt three ways (architecture), twelve different buttons (design), or a field the backend renamed (contract). |
@@ -46,7 +46,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [file-preview](#file-preview) | atom | A small picture of a file a person has chosen in a file field, before it is sent. It reads the file from the field on the page, so no file and no address is kept in state. A file that is not a picture draws nothing. The upload-list recipe shows one beside each name. |
 | [form](#form) | atom | Gathers fields and sends them. Pressing Enter in a field sends it. It checks its fields first: a required field left empty, or an email that is not one, holds the send and the browser says why, so submit is raised only for a form that passes. A rule across fields or one the backend shares is a constraint: the action names it in "must" (find "validate a field"). One button with submits is enough to save, and on submit may also set a value or close a window. Never two Save buttons swapped by when, and never a button disabled until the form is valid: it stays on, and a press says what is missing. |
 | [gradient-field](#gradient-field) | atom | The colour stops of a gradient on one track that shows it. Each stop is moved with the arrow keys or one press on the track, added with Insert and taken away with Delete. It raises change with the stops, the stop in hand and the stop an add would make, so buttons and a colour picker beside it can act on them: the gradient-editor recipe joins them. It sends nothing with a form. |
-| [heading](#heading) | atom | A heading. Rank 1 is the page's own title, and a page has exactly one. The other ranks are for sections. The rank is where it sits in the outline; size, leading and the other looks are how it is drawn, so any rank can wear any step. With an icon, the icon is drawn before its words, in the same tone, and hidden from a screen reader. A pressable heading holds its words in a button. |
+| [heading](#heading) | atom | A heading. Rank 1 is the page's own title, and a page has exactly one. The other ranks are for sections. The rank is where it sits in the outline; size, leading and the other looks are how it is drawn, so any rank can wear any step. With an icon, the icon is drawn before its words, in the same tone, and hidden from a screen reader. A pressable heading holds its words in a button. A heading whose words are a link holds a link or an outside-link in its link slot and no text: it is heard as one heading holding one link, in the heading's own type, and with cover on that link a press anywhere on the card follows it. |
 | [highlight](#highlight) | atom | Marks words as found or important. With find or terms it draws a whole text and marks only what is found in it, as one paragraph that wraps. |
 | [icon](#icon) | atom | A small symbol, drawn in one colour. For a symbol in several colours, such as a flag or a logo in its own colours, use the image atom at width icon. |
 | [image](#image) | atom | A registered picture or logo, drawn by its name, or a picture whose address and alt text come from content or from a call's answer: a path on this site such as /assets/product-1.webp, or an https: address on a host the definition lists. The registry holds a registered picture's file, size, alt text and a picture for each brand that has its own. It keeps the file's own colours, so a symbol in several colours, such as a flag or a company's logo, is a registered image drawn at width icon, in place of an icon, which takes one colour. A real colour that comes from data, such as a product's, is a small round picture of it (round full, width icon or avatar) with the colour's name as its alt text. A picture may sit on a backing, one of the brand's surfaces, with room round it, so a dark logo can be read on a dark card. It may be cut to a height and placed in its box. It draws no link of its own: a picture that opens its full size is the linked-image recipe, an outside-link holding an image. |
@@ -60,23 +60,23 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [meter](#meter) | atom | A reading within a known range, such as storage used. |
 | [mosaic](#mosaic) | atom | A picture: a mosaic of square tiles that start a little out of line and settle into exact alignment, once, when it is first drawn. It is filled with the brand's settings, so it takes any brand. |
 | [number-field](#number-field) | atom | A field for a number. An iPhone zooms the page in when a person enters a field whose words are under 16px, so where size is smaller on a wide screen keep 16px on a phone, such as "lede md:small"; the check warns (IR535). |
-| [option](#option) | atom | One choice inside a select, a list of suggestions, a listbox or a combobox. In a select or a list of suggestions it is not shown: the block that holds it draws the choice. In a listbox or a combobox it is a row: the words typed so far are drawn heavier, and a chosen one has a tick. A row may hold an icon and a second line. A disabled one is still reached and read, cannot be chosen, and says why in the row. A title over a group of them is a text placed first in an option-group: it is not counted as a choice. |
+| [option](#option) | atom | One choice inside a select, a list of suggestions, a listbox or a combobox. In a select or a list of suggestions it is not shown: the block that holds it draws the choice. In a listbox or a combobox it is a row: the words typed so far are drawn heavier, and a chosen one has a tick. A row may hold an icon and a second line. With blocks in content, a row a site draws itself, such as a picture beside two lines: they are only looked at, and the label and description are still what a screen reader says, what is typed is matched against and what a field is given, so say in them what the row shows. Nothing in content can be pressed. A disabled one is still reached and read, cannot be chosen, and says why in the row. A title over a group of them is a text placed first in an option-group: it is not counted as a choice. |
 | [option-group](#option-group) | atom | A named group of options, such as buttons or ticks, that a listbox, a menu or a pick-one behaviour can sit on. It lays its options out one under another or side by side, and a screen reader says its name when focus enters it. It is a group until a behaviour tells it otherwise: the behaviour sets its role, and the group never takes it back. It holds no choice of its own and moves no focus. |
 | [outside-link](#outside-link) | atom | Goes to an address on another site, or to one this site serves that has no page in the definition, such as a terms page or a sign-out route, or gets a file. It can look like a link or like a button, or be a picture: with an image in its picture slot the picture is the link, named by the picture's alt text, such as a photo that opens its full-size file. For an icon as the whole link, such as a source code mark, write icon and show icon-only, with no picture: the label still names it. A round one is look button with iconframe square, and round set to round where the brand's buttons are not. |
-| [overlay](#overlay) | atom | The browser's own modal window, drawn once and kept, with three parts for what it holds: a top, a body and a footer. It does only what the browser does: while open, the page behind it is out of reach, unless modal is false, and Escape closes it. It holds no open state of its own: the overlay stack does. Give it a handle, and it registers into the stack by that handle; the page opens it with { "open": "<handle>" }, and it asks the stack to close itself when the browser closes it, when it is dismissed, or on { "close": "<handle>" }. A second overlay opens on top of it only when marked stacking, such as a confirm. It has no title or close button of its own: put them in its top, and name it with a label, or with labelledby pointing at the handle of a heading inside it, and describe it with describedby pointing at the words that say more. It may be an alert window, for a question that must be answered, and may put first focus in its body, in its footer or on itself. When it holds more than fits, either the whole window scrolls with its top and footer stuck to its edges, or only its body scrolls, as a region the keyboard reaches; a fade at the end of what scrolls shows there is more, until it is scrolled to the end. A top or footer with nothing in it takes no room. Each part takes the padding step all round, and less where two parts meet. It may send every set of tabs inside back to its first tab each time it opens. It may stand against one side of the screen, come in by a named motion, and be drawn on a step of the surface scale. Its width is a step of the panel scale, its height a step of the panel height scale, its words a step of the size scale, its padding a step of the space scale, its corners a step of the radius scale, its edge one of a few named edges, and the page behind it may be blurred by a step of the blur scale. It moves in and out with the brand's motion, and stays still for a person who asked for less. A site's code opens and closes it by the same handle: overlayStack().open('<handle>') and .close('<handle>'). |
+| [overlay](#overlay) | atom | The browser's own modal window, drawn once and kept, with three parts for what it holds: a top, a body and a footer. It does only what the browser does: while open, the page behind it is out of reach, unless modal is false, and Escape closes it. It holds no open state of its own: the overlay stack does. Give it a handle, and it registers into the stack by that handle; the page opens it with { "open": "<handle>" }, and it asks the stack to close itself when the browser closes it, when it is dismissed, or on { "close": "<handle>" }. A second overlay opens on top of it only when marked stacking, such as a confirm. It has no title or close button of its own: put them in its top, or a close button in its corner slot, which stands in the top corner of the screen at the reading end, outside the window, on the scrim so it is always readable, still inside the window for the keyboard, and name it with a label, or with labelledby pointing at the handle of a heading inside it, and describe it with describedby pointing at the words that say more. It may be an alert window, for a question that must be answered, and may put first focus in its body, in its footer or on itself. When it holds more than fits, either the whole window scrolls with its top and footer stuck to its edges, or only its body scrolls, as a region the keyboard reaches; a fade at the end of what scrolls shows there is more, until it is scrolled to the end. A top or footer with nothing in it takes no room. Each part takes the padding step all round, and less where two parts meet. It may send every set of tabs inside back to its first tab each time it opens. It may stand against one side of the screen, come in by a named motion, and be drawn on a step of the surface scale. Its width is a step of the panel scale, its height a step of the panel height scale, its words a step of the size scale, its padding a step of the space scale, its corners a step of the radius scale, its edge one of a few named edges, and the page behind it may be blurred by a step of the blur scale. It moves in and out with the brand's motion, and stays still for a person who asked for less. A site's code opens and closes it by the same handle: overlayStack().open('<handle>') and .close('<handle>'). |
 | [placeholder](#placeholder) | atom | A shape that stands in for content still loading. |
 | [plot](#plot) | atom | A chart: figures drawn as bars, lines, areas and points on one or two axes, as the slices of a whole, round a centre, as a funnel, a pyramid or tiles, as a grid of cells, as shapes on a map or as flows between places. The figures come from the page's content or an answer as rows, and each series names the field it draws. A screen reader gets a table of the same figures. The arrow keys and a pointer give each row's figures. Series differ by pattern, dashes and shape as well as by colour. |
 | [progress](#progress) | atom | How far along a task is, as a bar, a ring or an arc. How thick its line is comes from a thickness step, or the brand setting --meter-height. |
-| [qr-code](#qr-code) | atom | A QR code drawn from a value, such as an address for a phone to open. Put a link to the same address beside it, for a person who cannot scan it. Its dark and light are the brand settings --qr-ink and --qr-paper. |
+| [qr-code](#qr-code) | atom | A QR code drawn from a value, such as an address for a phone to open. Put a link to the same address beside it, for a person who cannot scan it. Its dark and light are the brand settings --qr-ink and --qr-paper, or a tone for each. For a picture in its middle, use the marked-code recipe. |
 | [quote](#quote) | atom | A quotation, with its source. |
 | [radio](#radio) | atom | One choice out of a few. Radios with the same name work as a set. With look card it is a card to pick, such as a theme with a small picture of it above its name. With tone its chosen circle is in that colour (a card draws no circle). With look chip it is a round filled chip, with look swatch a bare swatch, and with markicon a symbol such as a star. |
 | [ratio-box](#ratio-box) | atom | Keeps a fixed shape, such as 16 by 9. |
-| [region](#region) | atom | A named part of a page: header, navigation, main, side, footer, search, or a section of its own, such as a panel of filters. With look bar, its links are a header's, the current one with a line under it in the action colour. With look side, its links are rows of a side navigation, the current one with a fill, its words and a mark down its start side, each a brand setting (--nav-current-surface, -text, -mark; in a dark side bar --inverse-nav-current-surface and -mark). A link with no tone takes --side-link-text at rest, and --inverse-side-link-text in a dark side bar. The room inside a row is --side-item-room, and between its icon and words --side-item-gap. A side bar or a drawer of links uses it. paddingstart is room above what is inside and paddingend room below it; the sides are paddinginline. |
+| [region](#region) | atom | A named part of a page: header, navigation, main, side, footer, search, or a section of its own, such as a panel of filters. With look bar, its links are a header's, the current one with a line under it in the action colour. With look side, its links are rows of a side navigation, the current one with a fill, its words and a mark down its start side, each a brand setting (--nav-current-surface, -text, -mark; in a dark side bar --inverse-nav-current-surface and -mark). A link with no tone takes --side-link-text at rest, and --inverse-side-link-text in a dark side bar. The room inside a row is --side-item-room at its sides and --side-item-room-block above and below, and between its icon and words --side-item-gap. A side bar or a drawer of links uses it. paddingstart is room above what is inside and paddingend room below it; the sides are paddinginline. |
 | [rich-text](#rich-text) | atom | Paragraphs, headings, lists, quotations, code, rules, tables and pictures, with bold, emphasis, links, marks and line breaks, drawn from structured content, never from markup. It is also how a link sits among words, such as a line agreeing to terms: one paragraph whose parts carry the links, so each language puts them in its own order, and in a stack with align center it is centred. Its pictures may share one look: a backing, room round them, a corner and an edge. With tone every word takes one step of the brand's tones, such as muted for a note, and a link in it keeps its line, so it still reads as a link. |
 | [rich-text-editor](#rich-text-editor) | atom | A box for formatted text: paragraphs, headings, lists, quotations and code, with bold, emphasis, links and other marks. Its value is the structured value rich-text draws, never markup, and pasted or dropped content is taken as plain text. Put buttons with the format-text behaviour in a toolbar above it. |
 | [row](#row) | atom | Places blocks side by side when there is room, and stacks them when there is not. A row on a wide screen that is a stack on a phone is narrow stack: below 24rem of its own width each item takes a full line. With overlap small pictures sit partly over each other, such as the people on a task. paddingstart is room above what is inside and paddingend room below it; the sides are paddinginline. |
-| [schedule](#schedule) | atom | Events on a grid of time, by their start and end, over one to seven days or over several resources on one day, or with view as a timeline, a span of days or a month. Events that overlap stand side by side. The grid is one stop of the Tab key, the arrows go from event to event, and End goes to a free time. With edit, an event is moved and made longer or shorter by dragging, by Alt with the arrows or by the buttons in its slots, and empty time makes a new one. For one month of days to pick from, use the calendar recipe. view timeline puts a row for each resource, or each day, with the hours across; view days puts a row for each resource with the days across, span of them, and each event a bar as long as it runs; view month puts a week in each row. In those the arrows are turned: left and right go along time, up and down between rows. An event with allday stands in a row over the time grid, and end names its last day. An event that lists others in after has a line from each in a timeline or days view, and moves when they are moved. |
-| [scroll-box](#scroll-box) | atom | An area that scrolls inside itself. With follow it starts at its end and stays there as rows are added, unless the person has scrolled up, as a chat or a log does. It may fade its words out above its end, in the colour of the surface it sits on, until it is scrolled to the end. With look bare it has no frame and no padding. How tall it may grow is --scroll-max, set in brands/shared.css or in every brand; it may follow the height of the screen, such as min(60dvh, 32rem). A group of rows in a card that would squeeze on a phone goes in one with look bare, height all and a contentwidth: it scrolls sideways, by touch or with the arrow keys once it has focus, and the page does not. |
+| [schedule](#schedule) | atom | Events on a grid of time, by their start and end, over one to seven days or over several resources on one day, or with view as a timeline, a span of days or a month. Events that overlap stand side by side. The grid is one stop of the Tab key, the arrows go from event to event, and End goes to a free time. With edit, an event is moved and made longer or shorter by dragging, by Alt with the arrows or by the buttons in its slots, and empty time makes a new one. For one month of days to pick from, use the calendar recipe. view timeline puts a row for each resource, or each day, with the hours across; view days puts a row for each resource with the days across, span of them, and each event a bar as long as it runs; view month puts a week in each row. In those the arrows are turned: left and right go along time, up and down between rows. An event with allday stands in a row over the time grid, and end names its last day. An event that lists others in after has a line from each in a timeline or days view, and moves when they are moved. A resource may stand under another by parent, and in a timeline or days view the resources are then a tree that opens and closes. A timeline takes days with resources, each day with its hours. In a month, firstday starts the weeks and daypress makes each day's number a thing to press. weekends tints the days of the weekend. |
+| [scroll-box](#scroll-box) | atom | An area that scrolls inside itself. With follow it starts at its end and stays there as rows are added, unless the person has scrolled up, as a chat or a log does. It may fade its words out above its end, in the colour of the surface it sits on, until it is scrolled to the end. With fade, a box that scrolls sideways also fades at each side that has more, while it does not hold the focus. With look bare it has no frame and no padding. How tall it may grow is --scroll-max, set in brands/shared.css or in every brand; it may follow the height of the screen, such as min(60dvh, 32rem). A group of rows in a card that would squeeze on a phone goes in one with look bare, height all and a contentwidth: it scrolls sideways, by touch or with the arrow keys once it has focus, and the page does not. |
 | [segment-field](#segment-field) | atom | A date, a time, or both, typed part by part in the brand's own look, with one edge round them, or a start and an end in one edge. Use date-field or time-field first: they are the browser's own, with a phone's own picker. Use this one where the parts must be in the page's language and region whatever the browser is set to, where seconds or a range are typed, or where the brand must draw the parts. It sends the value as date-field does, so required, min and max work in a form. |
 | [select](#select) | atom | Pick one from a list. To start with nothing chosen and no words, give value "" and no placeholder. An iPhone zooms the page in when a person enters a field whose words are under 16px, so where size is smaller on a wide screen keep 16px on a phone, such as "lede md:small"; the check warns (IR535). |
 | [skip-link](#skip-link) | atom | Lets a keyboard user jump past the navigation. |
@@ -119,7 +119,7 @@ A number or a sum of money, written the way the page's language writes it.
 | `value` | number |  | yes |  |
 | `kind` | any | `number`, `money`, `percent` | no |  |
 | `currency` | string |  | no | The three-letter code of the currency, such as EUR. Needed for money. |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `weight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
@@ -191,12 +191,13 @@ A person's picture, or their initials. It takes no press of its own. For an avat
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
+| `image` | string (image) |  | no | A registered picture drawn in it, such as a team's mark. The person is still named once, by name. |
 | `boxwidth` | any | `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl`, `full` | no |  |
 | `src` | string (address) |  | no | The address of the picture. A path on this site, or an https: address on a host in pictureHosts in inregister.json. Without it the initials are shown. |
 | `fill` | any | `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
-| `round` | any | `none`, `control`, `card`, `round` | no |  |
+| `round` | any | `none`, `small`, `medium`, `control`, `card`, `round` | no |  |
 | `width` | any | `icon`, `avatar`, `thumb`, `card`, `full` | no |  |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `weight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 | `outline` | any | `none`, `faint`, `strong`, `tone` | no |  |
 | `ring` | any | `none`, `thin`, `thick` | no |  |
@@ -206,6 +207,7 @@ A person's picture, or their initials. It takes no press of its own. For an avat
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `image` cannot go with `src`. Both say which picture it shows, so only one of them can.
 - `boxwidth` cannot go with `width`. Both say how big the avatar is, so only one of them can.
 - `fromname` cannot go with `initials`. Both say what letters it shows, so only one of them can.
 
@@ -220,6 +222,7 @@ A person's picture, or their initials. It takes no press of its own. For an avat
 
 | Name | Carries |
 |---|---|
+| `loading` | nothing |
 | `load` | nothing |
 | `error` | nothing |
 
@@ -241,16 +244,17 @@ A short label that marks a status or a role.
 | `case` | any | `none`, `upper`, `lower`, `title` | no | The letter case of the label, as on a heading. The words stay as written for a screen reader. |
 | `washedge` | boolean |  | no | With wash, draws a thin edge in the colour that matches it (--wash-<step>-edge), or in the line colour for a wash with none. |
 | `fill` | any | `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
 | `weight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
-| `round` | any | `none`, `control`, `card`, `round` | no |  |
+| `round` | any | `none`, `small`, `medium`, `control`, `card`, `round` | no |  |
 | `paddinginline` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `paddingblock` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `dashed` | boolean |  | no | Draws the badge's edge dashed, such as for a draft. It is drawn at least as thick as the brand's rule, so a brand with no badge edge still shows the dashes. |
 | `wash` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim`, `solid`, `info`, `pale`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8`, `faint`, `success-solid`, `warning-solid`, `danger-solid`, `info-solid`, `secondary-solid` | no |  |
 | `outline` | any | `none`, `faint`, `strong`, `tone` | no |  |
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `iconplace` | any | `start`, `end` | no | Which side of the letters the symbol is drawn on. Start is the default. |
 | `icon` | string (icon) |  | no | A symbol drawn before the words, at the brand's badge icon size, by name from the brand's icon set. It is hidden from a screen reader. |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
 | `ring` | any | `none`, `thin`, `thick` | no |  |
@@ -259,6 +263,7 @@ A short label that marks a status or a role.
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `iconplace` needs `icon`. It places the symbol, so there must be one.
 - `washedge` needs `wash`. The edge matches the wash, so it does nothing without one.
 - `tone` cannot go with `wash`. A tone colours the words and a wash brings its own words colour, so only one of them can.
 - `tone` cannot go with `fill`. A fill brings its own words colour, so only one of them can.
@@ -315,6 +320,7 @@ A bar that stays fixed to the top or the bottom of the page while the rest scrol
 | `washedge` | boolean |  | no | With wash, draws a thin edge in the colour that matches it (--wash-<step>-edge), or in the line colour for a wash with none. |
 | `stick` | any | `top`, `bottom` | no |  |
 | `fixed` | boolean |  | no | With true it stays on the screen wherever the page is scrolled to. Without hug it goes across the whole edge, such as a header or a bottom navigation, and takes its own room in the page, so it covers nothing; write it directly on the page, not inside another block (IR196). With hug it is a small box at a corner that may be written anywhere; it makes no room, so it can stand over the end of the page. It scrolls inside itself past most of the screen's height. |
+| `pinpast` | boolean |  | no | With true it stands where it is written, inside whatever holds it, and once the page scrolls past that place it is held to its edge of the screen: the top, or with stick bottom the bottom, while its place is still below. Its place is kept, so nothing jumps. The page hears pin, with pinned true or false. |
 | `hug` | boolean |  | no |  |
 | `bare` | boolean |  | no | Nothing is drawn behind what the bar holds, so the page shows round it. Only with hug, and only for filled buttons: each brings its own surface, so it stays readable over anything that scrolls under it. |
 | `edge` | any | `line`, `none` | no | Whether a rule divides the bar from the page. The default is line. |
@@ -325,6 +331,7 @@ A bar that stays fixed to the top or the bottom of the page while the rest scrol
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `pinpast` cannot go with `fixed`. Fixed is held from the start, and pinpast only once its place is passed.
 - `at` needs `hug`. A bar across the whole edge has no place along it.
 - `offset` needs `hug`. A bar across the whole edge sits on that edge. Only a bar that hugs stands off it.
 - `washedge` needs `wash`. The edge matches the wash, so it does nothing without one.
@@ -337,6 +344,12 @@ A bar that stays fixed to the top or the bottom of the page while the rest scrol
 **Slots:** `body`
 
 **Children:** `free`: the page may do anything to the children
+
+**Events**
+
+| Name | Carries |
+|---|---|
+| `pin` | `pinned`: boolean |
 
 ### brand-section
 
@@ -379,13 +392,15 @@ Shows that something is loading.
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
-| `size` | any | `tiny`, `small`, `regular`, `large`, `huge` | no |  |
+| `fill` | string | `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no | The data colour it is drawn in. |
+| `size` | any | `tiny`, `small`, `small-5`, `small-75`, `regular`, `regular-5`, `large`, `huge` | no |  |
 | `look` | any | `ring`, `dots`, `bars`, `square` | no | A turning ring, the default, three dots or three bars that take turns, or four dots in a square that turns. They stand still for a person who asked for less motion. |
 | `thickness` | any | `hairline`, `thin`, `regular`, `thick`, `heavy` | no |  |
 | `track` | any | `pale`, `none` | no | What a ring turns over: a pale whole ring, the default, or nothing, so three quarters of a ring turn. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `fill` cannot go with `tone`. A ring has one colour.
 - `thickness` cannot go with `look: dots` or `look: bars` or `look: square`. Only a ring is a line with a thickness.
 - `track` cannot go with `look: dots` or `look: bars` or `look: square`. Only a ring turns over a track.
 
@@ -397,7 +412,7 @@ Shows that something is loading.
 
 ### button
 
-Starts an action when pressed. A search button with a key hint is a card with maxwidth holding a row of an icon, this button with cover, and a key, the card in a row with grow first when it is in a bar. A grey second button, or one filled in any colour but the action colour, is emphasis secondary with the brand's --button-secondary-surface, whose edge must be seen at 3 to 1, or emphasis quiet with --button-quiet-surface, which has no edge. A bell with a number is icon with iconframe, badgecount and badgelabel: the count sits over the corner of the icon. With an image in its picture slot the picture is the whole button, named by its label.
+Starts an action when pressed. A search button with a key hint is a card with maxwidth holding a row of an icon, this button with cover, and a key, the card in a row with grow first when it is in a bar. A grey second button, or one filled in any colour but the action colour, is emphasis secondary with the brand's --button-secondary-surface, whose edge must be seen at 3 to 1, or emphasis quiet with --button-quiet-surface, which has no edge. A bell with a number is icon with iconframe, badgecount and badgelabel: the count sits over the corner of the icon. With an image or a colour-area chip or an avatar in its picture slot the picture is the whole button, named by its label, such as the last circle of a group of avatars that opens the rest.
 
 - **Level:** atom
 - **Web element:** `<ir-button>`, exported as `IrButton`
@@ -411,6 +426,7 @@ Starts an action when pressed. A search button with a key hint is a card with ma
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
+| `chips` | list of string |  | no | Words drawn as chips inside the button, such as the choices picked from a list of several. The label is then read and not drawn, so give it the same words. With none, the label shows. |
 | `leastwidth` | any | `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl`, `full` | no |  |
 | `waiting` | boolean |  | no | Puts it into the waiting state from outside, as while a file is being made or another part saves: a spinner, its width kept, and presses do nothing. A press that runs an action of its own waits by itself, with no setting. |
 | `name` | string |  | no | What its value is sent under. With submits, the pair is sent when this button sends the form. Without, the value is sent with the form the button sits in, such as the choice picked from the list it opens. |
@@ -421,7 +437,7 @@ Starts an action when pressed. A search button with a key hint is a card with ma
 | `cover` | boolean |  | no | Lets a press anywhere on the card it sits in press it, as a link's cover does, such as a row of a list of chats with an avatar, two lines and a time. It also makes an avatar or a picture a button: put both in a card, the button after the picture in a row, not under it with overlap. The card's other controls are still pressed on their own. Draw it with emphasis text. |
 | `density` | any | `compact`, `regular`, `roomy` | no |  |
 | `emphasis` | any | `primary`, `secondary`, `quiet`, `danger`, `success`, `warning`, `text` | no |  |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `wash` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim`, `solid`, `info`, `pale`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8`, `faint`, `success-solid`, `warning-solid`, `danger-solid`, `info-solid`, `secondary-solid` | no |  |
 | `outline` | any | `none`, `faint`, `strong`, `tone` | no |  |
 | `weight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
@@ -435,25 +451,27 @@ Starts an action when pressed. A search button with a key hint is a card with ma
 | `done` | boolean |  | no | Marks a step or task that is done: the brand's check symbol takes the place of an icon, and donelabel is said after the words. In a list with the steps look the check stands in place of the step's number. |
 | `iconalone` | boolean |  | no | With true and an icon, only the icon shows. The label stays as the name a screen reader says, so it is still required, and a button that opens something draws no arrow. Use it for a trigger, such as a popover's or a menu's, that shows only its icon. For a button on its own, give it an iconframe. |
 | `iconframe` | any | `square`, `padded` | no | Shows only the icon, in a frame of its own; the label stays as the name a screen reader says, and with no label nothing is drawn. square is at least the tap size each way with the second space step all round, as a close button is; with the text emphasis it is the bare symbol, with no fill and no edge, and under a pointer a wash of its own colour as strong as the brand's --symbol-hover-wash. padded is the tap height with room to the sides, as an icon button in a toolbar is, and less room at the compact density. Disabled, its reason is not drawn beside it: it is heard with the button, and shown in a box on focus, under a resting pointer or on a touch press. |
-| `round` | any | `none`, `control`, `card`, `round` | no |  |
+| `round` | any | `none`, `small`, `medium`, `control`, `card`, `round` | no |  |
 | `move` | any | `up`, `down` | no | Draws the product's own symbol for moving an item one place up or down a list, from the brand's set, so a block that moves items types no icon name. The reorder behaviour listens for it. Give icon or move, not both. |
 | `look` | any | `outlined`, `filled`, `underlined` | no | With fieldheight, the button that opens a field's list is drawn as a text field with that look is: a line all round, the brand's filled field surface with a line under it, or a line under it alone. |
 | `fieldheight` | boolean |  | no | Draws the button at the brand's field height instead of its button height, so a button drawn as a field, such as the trigger of a select, stands at the height of the text fields beside it. Not for the text emphasis. |
-| `iconsize` | any | `tiny`, `small`, `regular`, `large`, `huge` | no |  |
+| `iconsize` | any | `tiny`, `small`, `small-5`, `small-75`, `regular`, `regular-5`, `large`, `huge` | no |  |
 | `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `cardhover` | any | `none`, `nudge` | no | What the button's icon does when the card it sits in is hovered or something in it has focus. With nudge the icon slides a little toward the reading end, by the brand's nudge, and the words stay still. The move does not run for a person who asked for less motion. The default is none. |
-| `reach` | any | `tap`, `words` | no | How tall a text button is. Tap keeps the tap height. Words makes it only as tall as its words, which may be under 24px: WCAG 2.2 allows that only when a 24px circle round it touches no other target (2.5.8), and the WCAG gate measures that on every page. Only for the text emphasis, with no density and no tap. Tap is the default. |
+| `reach` | any | `tap`, `words` | no | How tall a text button is. Tap keeps the tap height. Words makes it only as tall as its words, and where its line is under 24px, unseen room above and below keeps other targets out of reach, as WCAG 2.2 asks (2.5.8). Only for the text emphasis, with no density and no tap. Tap is the default. |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason: beside it, or for a button drawn as its icon alone, such as a pager's end arrow, in a box shown on focus, under a pointer or on a touch press. Not for a save under way: while the action a press runs is running, the button waits by itself. For a pager's arrows on the first and last page, use the pagination recipe with keepends, which needs no reason. |
 | `dashed` | boolean |  | no | Draws a second button's edge dashed, in its edge colour, such as a button that adds another item. Only for the secondary emphasis. |
 | `padded` | boolean |  | no | Gives a text button the room round its words that the brand's buttons have, so a button drawn as a link lines up with the buttons beside it. Only for the text emphasis. |
+| `inheritink` | boolean |  | no | Gives a text button, or its icon alone, the colour of the words round it in place of the brand's own, such as on a filled bar or an area washed in a colour. It has no box; under a pointer its words are underlined, and an icon alone is edged. Only for the text emphasis. |
 | `badgecount` | number |  | no | A count shown in a badge after the words, such as how many columns are hidden. Give badgelabel with it: the button is heard as its words, the count and those words, such as "Columns, 2 hidden". With 0 nothing is shown. With iconframe it sits over the corner of the icon and covers a quarter of it at most. It looks as a badge does; badgetone gives the count alone a step of the washes, such as danger for a red count, so a status badge keeps the brand's look. |
 | `badgetone` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim`, `solid`, `info`, `pale`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8`, `faint`, `success-solid`, `warning-solid`, `danger-solid`, `info-solid`, `secondary-solid` | no |  |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `controlsize` | any | `small`, `large` | no |  |
 | `controls` | string |  | no | The part this button works on, as @handle.name, such as the field a show-password button reveals. A screen reader can tell which it is. Not needed beside disclose, which says it. |
 | `expands` | boolean |  | no | Marks a button that opens a box beside it, such as the panel of a popover. It is only as wide as its words, with a small arrow after them that turns over while the box is open. With maxwidth it is that wide, such as a search button of a set width in a bar, and the brand sets the width of each step. |
-| `arrow` | any | `show`, `none` | no | Whether a button that opens a box beside it draws the small arrow after its words. Show is the default. With none the button is as wide as its words only, and a screen reader still hears that it opens something and whether it is open. |
+| `arrow` | any | `show`, `none`, `still` | no | Whether a button that opens a box beside it draws the small arrow after its words. Show is the default. It turns over while the box is open; with still it does not, such as an arrow that points to the side a submenu opens. With none the button is as wide as its words only, and a screen reader still hears that it opens something and whether it is open. |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
+| `boxwidth` | string | `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl`, `full` | no | How wide it is, as a step of the extent scale. |
 | `shadow` | any | `none`, `low`, `raised`, `floating`, `top` | no |  |
 | `nowrap` | boolean |  | no | Keeps the label on one line and keeps the button its own width, so a button beside a block that grows is not squeezed until its words break. Without it the words wrap when the room is short. |
 | `align` | any | `center`, `start` | no | Where the words sit across the button. Center is the default. Start sets them at the start, as the row of a list does. |
@@ -465,13 +483,21 @@ Starts an action when pressed. A search button with a key hint is a card with ma
 | `arrowicon` | string (icon) |  | no | The icon drawn as the arrow of a button that opens a box, by name from the brand's icon set, in place of the brand's down symbol. Only with expands. Use it where a library draws its own arrow, such as a filled triangle. |
 | `waitingplace` | any | `over`, `beside` | no | Where the spinner stands while the button waits. Over, the default, takes the place of the words. Beside keeps the words and puts the spinner after them. |
 | `current` | boolean |  | no | Says this button is the current or chosen one, to a screen reader too (aria-current), and marks it with currentmark, a bar unless told. |
-| `currentmark` | any | `bar`, `line`, `fill` | no | How the current one (aria-current) is marked: bar, a bar down its start edge; line, a line under it; fill, a fill and heavier words. Each takes the colours of a navigation's current item. |
+| `currentmark` | any | `bar`, `line`, `fill`, `solid` | no | How the current one (aria-current) is marked: bar, a bar down its start edge; line, a line under it; fill, a fill and heavier words; solid, the action colour filled behind the words. Each takes the colours of a navigation's current item. |
 | `fullwidth` | boolean |  | no | Makes the button as wide as its place, such as a row of a list whose fill runs right across. |
 | `motion` | any | `none`, `swap`, `burger` | no | With burger, the icon is drawn as three lines that turn into a cross while the button says what it opens is open, or that it is pressed, such as the button of a menu. With swap, the icon turns in when it changes, such as menu lines that become a cross. Still for a person who asked for less motion. |
+| `showlabel` | boolean |  | no | With a picture, such as a swatch, the label is drawn beside it in one button. |
+| `ownlook` | boolean |  | no | Keeps the brand's own button colours on a washed, dark or picture ground, such as a black button on a red card, where the button would otherwise take the ground's words and fill. It draws no ring of the ground's words round itself. The check refuses it where its words cannot be read there (IR528). |
 | `variant` | any | `mui.text`, `mui.outlined`, `mui.contained` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `boxwidth` cannot go with `maxwidth`. Both say how wide it is.
+- `inheritink` needs `emphasis: text`. Only a button with no box can take the colour round it. A filled button has a fill and words of its own.
+- `inheritink` cannot go with `tone`. Both set the colour of the words.
+- `inheritink` cannot go with `icontone`. Both set the colour of the icon.
+- `inheritink` cannot go with `wash`. A wash is a fill with words of its own.
+- `inheritink` cannot go with `ownlook`. Both say whose colour the words take: the words round them, or the brand's own button.
 - `resets` cannot go with `submits`. One sends the form and the other empties it.
 - `description` cannot go with `iconalone`. A button drawn as its icon alone, or named by a field, has no second line.
 - `description` cannot go with `iconframe`. A button drawn as its icon alone, or named by a field, has no second line.
@@ -508,8 +534,6 @@ Starts an action when pressed. A search button with a key hint is a card with ma
 - `reach: words` needs `emphasis: text`. Only a text button may be that short.
 - `reach: words` cannot go with `density`. Both set how tall the button is.
 - `reach: words` cannot go with `tap`. Both set how large the target is.
-- `paddinginline` needs `emphasis: text`. Other buttons take their room from the brand. Only a button drawn as words alone has none, so a step gives it some.
-- `paddingblock` needs `emphasis: text`. Other buttons take their room from the brand. Only a button drawn as words alone has none, so a step gives it some.
 - `done` needs `donelabel`. The check is only a picture, so a done button needs the words a screen reader says for it.
 - `donelabel` needs `done`. The words are said only for a done button.
 - `done` cannot go with `icon`. A done button draws the check as its icon.
@@ -569,7 +593,7 @@ A framed surface that holds other blocks, named as a group when it has a label. 
 | `emphasis` | any | `normal`, `picked`, `plain`, `dashed`, `overlay`, `menu`, `tip`, `bare`, `raised` | no | How the card is framed. Normal is the brand's card. Picked marks the one chosen. Plain and dashed sit on the page's surface. Overlay is the overlay's edge and surface, as wide as the brand's --popover-width and no wider than its --overlay-width-max, for a panel that opens over the page. Menu is the same edge and surface for a menu's list: as wide as its longest row, never under the brand's --menu-width-min. Tip is a tooltip's note: the brand's --tip-surface, with --tip-text as the colour of the words inside, little room round them, and no edge. A tip wraps at the brand's --tip-width-max. Bare has no frame, surface or room of its own, for a card that only names what it holds, such as rows that are loading. Raised is the raised surface with no edge, shadow or corners, such as a bar across the top of a page. With padding 0 a card clips what it holds to its corners, except a bare one with no shadow and no react. The default is normal. |
 | `picked` | boolean |  | no | Marks the card as the one the person chose. |
 | `react` | any | `none`, `lift`, `ring` | no | How the card answers a pointer and the keyboard. With lift, hovered or with focus inside it, its edge and shadow change and it rises, and pressed it settles, all from the brand's card hover settings. It does not move for a person who asked for less motion. Use it on a card that holds a link set to cover, so the whole card is one press target. With ring, the focus ring is drawn round the card while something in it has focus. The default is none. |
-| `tone` | any | `none`, `info`, `success`, `warning`, `danger` | no | Makes the card a message in the page: a thin edge, and a wider one down its start side in the tone's colour, a brand setting, in place of its emphasis. Put something in it that says the tone too, such as an icon with the same tone and the tone in words, so it never rests on colour alone. The default is none. |
+| `tone` | any | `none`, `info`, `success`, `warning`, `danger`, `action` | no | Makes the card a message in the page: a thin edge, and a wider one down its start side in the tone's colour, a brand setting, in place of its emphasis. Put something in it that says the tone too, such as an icon with the same tone and the tone in words, so it never rests on colour alone. With action the edge is in the action colour, for a quote or a card set apart rather than a message. The default is none. |
 | `labelledby` | string |  | no | A part inside the card that names it, as @handle.name, such as its headline. The card is then a named group, which a screen reader finds as one thing. |
 | `kind` | any | `article`, `status`, `alert`, `log` | no | What a screen reader takes the card as, named as a card is, by label or labelledby. Article: one record in a list a person can step through. Status: a named area that says how something stands, such as one holding placeholder rows, with a label such as "Loading books"; it needs a name. Alert: a message said at once as it arrives, for what cannot wait. Log: a named run of entries with new ones added at the end, such as the messages of a chat, said as they arrive; it needs a name. Left out, a named card is a group. |
 | `gap` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
@@ -580,8 +604,9 @@ A framed surface that holds other blocks, named as a group when it has a label. 
 | `paddingend` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
 | `shadow` | any | `none`, `low`, `raised`, `floating`, `top`, or one per screen such as `"5 lg:6"` | no |  |
-| `round` | any | `none`, `control`, `card`, `round`, or one per screen such as `"5 lg:6"` | no |  |
+| `round` | any | `none`, `small`, `medium`, `control`, `card`, `round`, or one per screen such as `"5 lg:6"` | no |  |
 | `fill` | any | `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `joinedabove` | boolean |  | no | Leaves out the top edge and squares the top corners, because what is above draws that line, such as a panel under a row of tabs that has its own rule. |
 | `toneedge` | any | `start`, `around`, `dashed` | no | Where a card with a tone draws the tone's colour: a wide edge down its start side, a thin edge all round, such as a file that failed, or that edge dashed, such as a place to drop into. The default is start. Words or an icon inside still say the tone. |
 | `motion` | any | `none`, `beam` | no | With beam, a light goes twice round the card's edge as it is first drawn, then stops. Not for a person who asked for less motion. The default is none. |
 | `variant` | any | `shadcn.panel` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
@@ -667,7 +692,7 @@ One yes or no. With tone its ticked box is filled in that colour.
 | `tap` | any | `compact`, `roomy` | no |  |
 | `controlsize` | any | `small`, `large` | no |  |
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `weight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 | `leading` | any | `tight`, `snug`, `normal`, `loose` | no |  |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
@@ -676,19 +701,25 @@ One yes or no. With tone its ticked box is filled in that colour.
 | `controlplace` | any | `start`, `end`, `top`, `bottom` | no | Where the box sits: before the words, at the end of the line, above them or below them. On a card, saying it draws the box there. The default is start. |
 | `icon` | string (icon) |  | no | An icon before the words of the label, by name from the brand's icon set, such as a phone beside "Text message". It is hidden from a screen reader, which reads the words. |
 | `labelunseen` | boolean |  | no | The label is read aloud and not drawn, so only the box shows, as the box that picks a row of a data grid. It still names the box for a screen reader, and the box keeps its tap size. |
-| `look` | any | `none`, `card`, `chip` | no | With card the whole card presses the box: what is in content sits above the label, the box is not drawn unless controlplace says where it goes, and a ticked card has a thicker edge and heavier words. With chip it is a round chip, filled and ticked when chosen. The default is none. |
+| `look` | any | `none`, `card`, `chip`, `swatch` | no | With card the whole card presses the box: what is in content sits above the label, the box is not drawn unless controlplace says where it goes, and a ticked card has a thicker edge and heavier words. With chip it is a round chip, filled and ticked when chosen. With swatch only what is in content shows, such as a colour-area chip, or with nothing there a disc in its tone, and a ticked one has a ring and a tick; its label is read and not drawn. The default is none. |
 | `padding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `chosenfill` | boolean |  | no | With look card, the chosen card is filled in the brand's chosen surface, with its words in the chosen words colour, on top of the thicker edge. |
 | `markicon` | string (icon) |  | no | A symbol drawn in place of the box, by name from the brand's icon set: empty while off and its filled form, the name with -filled, while on, so the set must hold both. |
-| `iconsize` | any | `tiny`, `small`, `regular`, `large`, `huge` | no |  |
+| `iconsize` | any | `tiny`, `small`, `small-5`, `small-75`, `regular`, `regular-5`, `large`, `huge` | no |  |
 | `mixedmark` | any | `dash`, `square` | no | How the in-between state looks: a filled box with a dash, which is the default, or a clear box with a small square in the action colour, drawn from the brand's settings. |
 | `byenter` | any | `sends`, `nothing` | no | What Enter does on it in a form. Sends is the browser's own way and the default. With nothing, Enter is ignored, and Space still ticks it. |
 | `wordstone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `chosentone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `chosenlook` | any | `fill`, `outline` | no | With look chip and a chosentone, how a chosen chip is drawn: filled in the tone, the default, or outlined, its edge and words in the tone and no fill. |
+| `chosenwash` | string | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim`, `solid`, `info`, `pale`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8`, `faint`, `success-solid`, `warning-solid`, `danger-solid`, `info-solid`, `secondary-solid` | no | The fill it takes while chosen. |
 | `variant` | any | `shadcn.labelled` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `chosenlook` needs `chosentone`. It says how the tone is drawn.
+- `chosenlook` needs `look: chip`. Only a chip is outlined.
+- `chosenwash` needs `look: chip`. It fills a chosen chip.
+- `chosenwash` cannot go with `chosentone`. Both fill the chosen chip.
 - `description` cannot go with `labelunseen`. Words that are not drawn have no second line.
 - `controlsize` cannot go with `tap`. Both set how large the control is.
 - `controlsize` cannot go with `size`. Both set the size of the words.
@@ -707,6 +738,10 @@ One yes or no. With tone its ticked box is filled in that colour.
 | `description` | plain | no | A second line under the words, such as what a plan holds. It is read after the name, as the control's description. |
 | `label` | plain | yes | Names the checkbox. Pressing the words ticks it too. |
 | `reason` | plain | no | Why the control is disabled. Shown beside it and read out with it. |
+
+**Slots:** `content`
+
+**Children:** `stable`: the block takes its children once, so give it a fixed set (one wrapper child whose own contents change freely)
 
 **Events**
 
@@ -738,10 +773,10 @@ Shows a piece of code or a file's contents exactly as written, coloured by its l
 | `removed` | string |  | no | Lines that were taken out, drawn with a minus sign and a bar. Line numbers from 1, with commas and ranges, such as "2,4-6". |
 | `was` | string |  | no | The code as it was. The two are compared, and the lines taken out and put in are drawn, with the words that differ underlined. |
 | `look` | any | `framed`, `bare` | no | Framed, the default, has a surface, an edge and room. Bare has none, and words at body size. |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `padding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
-| `round` | any | `none`, `control`, `card`, `round` | no |  |
+| `round` | any | `none`, `small`, `medium`, `control`, `card`, `round` | no |  |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
@@ -766,7 +801,7 @@ Shows a piece of code or a file's contents exactly as written, coloured by its l
 
 ### colour-area
 
-One way of picking part of a colour: a square of shades, a ring of hues, a strip for one channel such as opacity, or a chip that shows a colour. The arrow keys move it and one press sets it, so nothing needs a drag. It sends nothing with a form. The colour-panel recipe joins several with a typed field and ready swatches. For the browser's own control use colour-field.
+One way of picking part of a colour: a square of shades, a ring of hues, a strip for one channel such as opacity, or a chip that shows a colour. The arrow keys move it and one press sets it, so nothing needs a drag. With name, xname or yname it is sent with a form. The colour-panel recipe joins several with a typed field and ready swatches. For the browser's own control use colour-field.
 
 - **Level:** atom
 - **Web element:** `<ir-colour-area>`, exported as `IrColourArea`
@@ -786,7 +821,18 @@ One way of picking part of a colour: a square of shades, a ring of hues, a strip
 | `format` | any | `hex`, `hexa`, `rgb`, `rgba`, `hsl`, `hsla`, `hsb`, `hsba` | no | How the value is written. A form ending in a holds the opacity. The default is hex. |
 | `disabled` | boolean |  | no | It cannot be used and sends nothing. It stays in the Tab order and says why, in its reason. |
 | `readonly` | boolean |  | no | It cannot be changed. It is drawn as usual and sent with its form. |
+| `name` | string |  | no | The name the whole colour is sent under with a form, written as format says. Left out, it is not sent. |
+| `xname` | string |  | no | The name the number across is sent under: the saturation of a square, 0 to 100, or the channel of a strip or a ring. |
+| `yname` | string |  | no | The name the brightness of a square is sent under, 0 to 100. |
+| `showvalue` | boolean |  | no | On a strip or a ring, writes the channel's number with its unit beside it, such as 200° or 100%, in the page's way of writing numbers. |
+| `upright` | boolean |  | no | The strip stands upright, with more upwards, at the brand's --slider-length. |
 | `shape` | any | `square`, `ring`, `strip`, `chip` | no | A square of saturation across and brightness up, the default, a ring of hues, a strip for one channel, or a chip that only shows the colour. |
+| `stops` | list of { at: number, colour: string } |  | no | On a chip, two or more colours it shows as one gradient, each with how far along it is from 0 to 100, as gradient-field raises them. They are drawn left to right, and take the place of value on the chip. |
+| `controlsize` | string | `small`, `large` | no | The size of a chip, as a step of the control size scale. |
+| `boxwidth` | string | `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl`, `full` | no | How wide it is, as a step of the extent scale. |
+| `ratio` | string | `square`, `wide`, `classic`, `tall`, `portrait` | no | The shape of the square, as its width to its height. |
+| `valueplace` | any | `below`, `beside` | no | Where the number of showvalue stands: under the strip or the ring, the default, or at its side. |
+| `round` | string | `none`, `small`, `medium`, `control`, `card`, `round` | no | How round the corners are. |
 | `channel` | any | `hue`, `saturation`, `brightness`, `lightness`, `red`, `green`, `blue`, `alpha` | no | What a strip picks. Left out, hue. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
@@ -794,6 +840,16 @@ One way of picking part of a colour: a square of shades, a ring of hues, a strip
 - `channel` needs `shape: strip`. Only a strip picks one channel.
 - `reason` needs `disabled`. A reason is said only for a disabled control.
 - `badwords` needs `shape: chip`. Only the chip says it.
+- `controlsize` needs `shape: chip`. It sizes the chip.
+- `stops` needs `shape: chip`. Only a chip shows a gradient.
+- `round` needs `shape: chip`. It rounds the chip.
+- `shape: ring` or `shape: strip` or `shape: chip` cannot go with `yname`. Only a square has a second number.
+- `yname` cannot go with `channel`. Only a square has a second number.
+- `shape: chip` cannot go with `xname`. A chip has no number of its own. Give it name to send its colour.
+- `showvalue` needs `shape: strip` or `shape: ring`. Only a strip and a ring are one number.
+- `ratio` cannot go with `shape: ring` or `shape: strip` or `shape: chip`. Only the square has a shape to choose.
+- `valueplace` needs `showvalue`. It places the number.
+- `upright` needs `shape: strip`. Only a strip stands one way or the other.
 
 **Words**
 
@@ -873,13 +929,14 @@ Lays blocks out in columns: equal ones, a set number at each of Tailwind's break
 | `split` | any | `sm`, `md`, `lg`, `xl`, `2xl` | no | With proportions, the screen size from which the two columns sit side by side, one of Tailwind's breakpoints. Below it they are one column. The default is md. |
 | `frame` | any | `narrow`, `regular`, `wide`, `wider` | no |  |
 | `stick` | any | `none`, `first`, `last` | no | With proportions, the column that stays in view while the other scrolls past it, below any sticky bar at the top. Only while the columns sit side by side. The default is none. |
+| `list` | boolean |  | no | With true a screen reader hears it as a list, each block one of its items, such as a wall of pictures. Give it blocks that have no role of their own, such as pictures, cards or stacks. |
 | `gap` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `gapinline` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `gapblock` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `padding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `paddinginline` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `paddingblock` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
-| `spans` | string |  | no | How many of twelve columns each block takes, one for each in order, starting again after the last, such as "8 4 4 8". "2+6" is six columns after two empty ones. One block may change by screen size, its parts joined by commas, such as "12,md:8 12,md:4". The blocks keep their written order. The gap, padding and frame settings work with it. |
+| `spans` | string |  | no | How many of twelve columns each block takes, one for each in order, starting again after the last, such as "8 4 4 8". "2+6" is six columns after two empty ones. One block may change by screen size, its parts joined by commas, such as "12,md:8 12,md:4". The blocks keep their written order. In place of a number a block may be auto, as wide as what it holds, or grow, which takes the room the others leave, such as "3 auto grow"; the blocks then stand in wrapping lines. The gap, padding and frame settings work with it. |
 | `rowspans` | string |  | no | With spans, how many rows each block takes, one for each in order, starting again after the last, such as "2 1 1" for a quilt of pictures. Not with an offset in spans. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
@@ -942,7 +999,7 @@ A tree of any depth drawn from nested data or a data value, as rows or as column
 
 - **Level:** atom
 - **Web element:** `<ir-data-tree>`, exported as `IrDataTree`
-- **Other names:** `tree-select`, `cascader`, `column-browser`, `rich-tree-view`, `json-viewer`, `tree-grid`, `nested-data`, `miller-columns`
+- **Other names:** `tree-select`, `cascader`, `column-browser`, `rich-tree-view`, `tree-rename`, `json-viewer`, `tree-grid`, `nested-data`, `miller-columns`, `checkbox-tree`
 - **Drawn by:** web
 - **Can be dragged to:** move rows. Without dragging: `move`
 - **Control:** `<div>`, made once and kept
@@ -953,7 +1010,7 @@ A tree of any depth drawn from nested data or a data value, as rows or as column
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `items` | list of { label: string, value?: string, detail?: string, tone?: string, href?: string, disabled?: boolean, reason?: string, at?: string, more?: boolean, items?: list of map of any } |  | no | The rows, nested. Bind it to the page's content or an answer. |
-| `data` | map of any |  | no | A JSON object, shown as a tree of its keys and values. Text of JSON works too. |
+| `data` | map of any |  | no | A JSON object, shown as a tree of its keys and values. It may be bound to text of JSON too. |
 | `longrows` | boolean |  | no | Only the rows near what is seen are on the page, for a tree of thousands. Keys and typing still reach every row. Find in page finds only the rows on the page. Rows layout only. Give the tree a boxheight or let the page scroll. |
 | `layout` | any | `tree`, `columns` | no | Rows one under another, or a column for each level. Tree, unless said. |
 | `select` | any | `one`, `many` | no | Whether rows stay marked as chosen, and how many. |
@@ -961,8 +1018,11 @@ A tree of any depth drawn from nested data or a data value, as rows or as column
 | `tick` | boolean |  | no | Each row has a box to tick. A branch ticks all in it that can be ticked. |
 | `ticked` | list of string |  | no |  |
 | `open` | list of string |  | no |  |
-| `foldby` | any | `row`, `arrow` | no | What folds a branch. Row, unless said. With arrow a press on its words chooses it and folds nothing. |
+| `foldby` | any | `row`, `arrow` | no | What folds a branch. Row, unless said. With arrow a press on its words chooses it and folds nothing. With tick and select too, the words of any row choose it, its box ticks it and its arrow folds it; Enter chooses and Space ticks. |
 | `openon` | any | `press`, `hover` | no | With hover a pointer over a branch opens it too. A press and the arrows always do. |
+| `choosebranch` | boolean |  | no | A press or Enter on a branch chooses it as well as opening it, so any level can be the answer. With tick a branch is ticked by its box. |
+| `depth` | integer |  | no | How many levels are shown, so in columns how many columns. A row at the last level has nothing to open. Left out, all of them. |
+| `rename` | boolean |  | no | A row's words can be changed in place: The button under the tree renames the row last pressed, and so do F2 and a double press. Enter keeps the words, Escape leaves them. It raises rename. |
 | `endrows` | list of string |  | no |  |
 | `move` | boolean |  | no | Rows can be moved to another place or parent: by Alt with the arrows, by dragging, or by pressing the grip and then where it goes. |
 | `lines` | boolean |  | no | Guide lines with an elbow to each row. |
@@ -977,26 +1037,49 @@ A tree of any depth drawn from nested data or a data value, as rows or as column
 | `readonly` | boolean |  | no | Rows can be opened and read, and nothing changed. |
 | `disabled` | boolean |  | no | It cannot be used. It stays in the Tab order and says why, in its reason. |
 | `density` | any | `compact`, `regular`, `roomy` | no |  |
+| `tracking` | string | `tight`, `normal`, `wide`, `wider` | no | The room between the letters, as a step of the tracking scale. |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
 | `fullwidth` | boolean |  | no |  |
 | `boxheight` | any | `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl`, `full` | no |  |
+| `arrow` | any | `show`, `none` | no | Whether a branch has an arrow before it. Show is the default. With none no arrow is drawn. Its two symbols, branchicon and openicon, say whether it is open, so both are needed. |
+| `endplace` | any | `end`, `words` | no | Where the block at a row's end stands: at the far end, the default, or right after the row's words. |
 | `labelunseen` | boolean |  | no | The label is read and not shown. |
+| `iconsize` | string | `tiny`, `small`, `small-5`, `small-75`, `regular`, `regular-5`, `large`, `huge` | no | How large the symbol is, as a step of the icon scale. |
 | `branchicon` | string (icon) |  | no |  |
 | `openicon` | string (icon) |  | no |  |
+| `expandicon` | string (icon) |  | no | The arrow of a branch while it is folded, by name from the brand's icon set. |
+| `collapseicon` | string (icon) |  | no | The arrow of a branch while it is open, by name from the brand's icon set. |
 | `leaficon` | string (icon) |  | no |  |
 | `aftericon` | string (icon) |  | no |  |
 | `arrowicon` | string (icon) |  | no |  |
 | `look` | any | `outlined`, `filled`, `underlined`, `bare` | no | The field's own look, in place of the brand's, as a select takes it. |
+| `size` | string | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no | The size of the words of the rows. |
+| `labelsize` | string | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no | The size of the tree's own label. |
+| `indent` | string | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no | How wide the step in for each level is, beside the row's own gap. |
+| `tap` | string | `compact`, `roomy` | no | The least height of a row, never under 24px. Left out, the brand's row height. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `arrow: none` needs `branchicon`. A closed branch must still look like one.
+- `arrow: none` needs `openicon`. An open branch must look open.
+- `arrow: none` cannot go with `foldby`. There is no arrow to fold by.
+- `endplace` needs `endrows`. It places the block at a row's end.
 - `endrows` cannot go with `drop`. In a field the keys stay on the field, so a control in a row could not be reached.
 - `data` cannot go with `items`. The rows come from one of the two.
-- `tick` cannot go with `select`. A row is ticked or selected, not both.
+- `tick` cannot go with `select`, unless `foldby: arrow`. A press on a row does one thing. With foldby arrow the words choose, the box ticks and the arrow folds, so a tree on the page may have both.
 - `selected` needs `select`. Selected values are kept only where rows can be selected.
 - `ticked` needs `tick`. Ticked values are kept only where rows can be ticked.
 - `move` needs `hint`. A person must be told what the keys do.
 - `move` needs `moved`. A move is said aloud.
+- `rename` needs `renamelabel`. The box the new words are typed in needs a name.
+- `rename` needs `renamebutton`. A phone has no F2, so a button starts it.
+- `renamebutton` needs `rename`. Only a tree that renames has the button.
+- `rename` needs `hint`. A person must be told what the keys do.
+- `rename` cannot go with `drop`. A field chooses; it does not rename.
+- `rename` cannot go with `data`. The keys of an object are not a person's words.
+- `removelabel` needs `drop`. Only a field shows tags.
+- `removelabel` needs `removed`. A tag taken away is said aloud.
+- `choosebranch` cannot go with `tick`. A branch is ticked by its box.
 - `move` cannot go with `drop`. A field chooses; it does not rearrange.
 - `search` needs `drop`. The box to type in is the field. A tree on the page takes find.
 - `search` needs `none`. A search that finds nothing must say so.
@@ -1015,8 +1098,12 @@ A tree of any depth drawn from nested data or a data value, as rows or as column
 | `label` | plain | yes | What the tree or its field is called, such as "Files". Required. |
 | `placeholder` | plain | no | Shown in the field while nothing is chosen. |
 | `clear` | plain | no | Names a button that empties the field, such as "Clear". |
-| `hint` | plain | no | What a screen reader says after a row that can be moved, such as "Alt and the arrows move it." Needed with move. |
+| `hint` | plain | no | What a screen reader says after a row that can be moved or renamed, such as "Alt and the arrows move it. F2 renames it." Needed with move and with rename. |
 | `moved` | plain | no | Said after a row's words when it has moved, such as "moved". Needed with move. |
+| `renamelabel` | plain | no | Names the box a row's new words are typed in, such as "Name". Needed with rename. |
+| `renamebutton` | plain | no | The words of the button under the tree that renames the row last pressed, such as "Rename". Needed with rename. |
+| `removelabel` | plain | no | What the button of a tag in the field says before the tag's words, such as "Remove". Given, each ticked or chosen row is a tag that can be taken away there. |
+| `removed` | plain | no | Said when a tag is taken away, before its words, such as "Removed". Needed with removelabel. |
 | `loading` | plain | no | Shown in a branch while its rows are on their way. |
 | `none` | plain | no | Shown when there are no rows to show, such as "Nothing matches". |
 | `outside` | plain | no | Why a row outside first and last cannot be used. |
@@ -1030,8 +1117,9 @@ A tree of any depth drawn from nested data or a data value, as rows or as column
 
 | Name | Carries |
 |---|---|
-| `select` | `value`: string, `values`: list of string |
-| `tick` | `value`: string, `values`: list of string, `picked`: list of { key: string, label: string } |
+| `select` | `value`: string, `values`: list of string, `path`: list of string, `paths`: list of list of string |
+| `tick` | `value`: string, `values`: list of string, `picked`: list of { key: string, label: string }, `path`: list of string, `paths`: list of list of string |
+| `rename` | `value`: string, `label`: string, `items`: list of map of any |
 | `open` | `value`: string, `open`: boolean |
 | `move` | `value`: string, `parent`: string, `place`: number, `items`: list of map of any |
 
@@ -1051,7 +1139,8 @@ A field for one date. It is the first choice for a date in a form: the browser's
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `labelplace` | any | `above`, `inside`, `raised`, `within` | no | Where the field's own label sits. Above is the default. Inside draws it as a floating label in the field's box, which lifts onto the border while the field has focus or something in it. Raised keeps it on the border. It needs the label words. Within is inside with the label lifted over the typed words, in the box and not on its border, as a filled or underlined field wants it. |
+| `labeltone` | string | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no | The colour of the field's own label. |
+| `labelplace` | any | `above`, `beside`, `inside`, `raised`, `within` | no | Where the field's own label sits. Above is the default. Beside puts it at the field's side, as wide as the brand's --field-label-width so the fields of a form line up, and above it by itself where there is no room for both. Inside draws it as a floating label in the field's box, which lifts onto the border while the field has focus or something in it. Raised keeps it on the border. It needs the label words. Within is inside with the label lifted over the typed words, in the box and not on its border, as a filled or underlined field wants it. |
 | `field` | string |  | yes | The name of the field on the page. A field-label, field-hint or field-error with the same "for" is tied to it. |
 | `name` | string |  | yes | The name the value is sent under. |
 | `value` | string |  | no | A date such as 2026-12-07. |
@@ -1060,18 +1149,20 @@ A field for one date. It is the first choice for a date in a form: the browser's
 | `required` | boolean |  | no | The field must be filled in before the form is sent. |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `fieldpadding` | string | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no | The room at the two sides inside the field, as a step of the space scale. |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
 | `fullwidth` | boolean |  | no | The field takes its whole maxwidth step in a row too, such as a 250px filter beside a button. Without it a field in a row is only as wide as what it holds, and maxwidth is only the most it may be. It still gets narrower where the row does. |
 | `look` | any | `outlined`, `filled`, `underlined` | no | This field's own look, in place of the brand's. Outlined has a line all round, filled has the brand's --field-filled-surface and a line under it, underlined has only the line under it. |
 | `paddingblock` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
 | `endlook` | any | `ruled`, `column` | no | What stands at the ends of the box is parted from what is typed by a line, as words joined before a field are. Column also stacks what is at the end with lines between, such as two step buttons. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `labeltone` needs `label`. It colours the field's own label, so there must be one.
 - `labelplace` needs `label`. There must be words to place.
 - `fullwidth` needs `maxwidth`. It says the field takes its whole step, so with no step there is nothing to take. A field with no step already fills a stack.
-- `description` cannot go with `labelplace: inside` or `labelplace: raised` or `labelplace: within`. A label in the box is placed from the top of the field, where the description would stand.
+- `description` cannot go with `labelplace: beside` or `labelplace: inside` or `labelplace: raised` or `labelplace: within`. The description stands between the label and the field, which a label in the box or beside it leaves no room for. Use a field-hint.
 
 **Words**
 
@@ -1108,7 +1199,7 @@ A date or time, written the way the page's language writes it, with the month in
 |---|---|---|---|---|
 | `value` | string |  | yes | The moment in the standard form, such as 2026-12-07 or 2026-12-07T09:30:00Z. |
 | `show` | any | `date`, `time`, `both`, `month` | no | What is written: the date, the time or both, or the month and its year, as over a calendar. The default is date. |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `weight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
@@ -1134,8 +1225,8 @@ The days of one month, or two, to pick one day, a week, a first and a last, or s
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `month` | string (changing) |  | yes | The month shown, such as 2026-12. Bind it to a value that the buttons beside the grid change, since the grid has none. Empty, it shows the month of the picked day, or of today. |
-| `pick` | any | `one`, `range`, `several`, `week` | no | What a person picks: one day, the default, a first and a last day, several separate days, or a whole week in one press. |
-| `days` | list of string |  | no | The days picked with pick: several, such as ["2026-12-07", "2026-12-09"]. |
+| `pick` | any | `one`, `range`, `several`, `week`, `weeks`, `weekrange` | no | What a person picks: one day, the default, a first and a last day, several separate days, a whole week in one press, several whole weeks (weeks), or a first and a last week (weekrange). With weeks, days holds the first day of each. With weekrange, start and end are the first day of the first week and the last day of the last. |
+| `days` | list of string |  | no | The days picked with pick: several, such as ["2026-12-07", "2026-12-09"]. With pick: weeks, a day of each week picked. |
 | `start` | string |  | no | The day picked, or the first day of a range, such as 2026-12-07. |
 | `end` | string |  | no | The last day of a range, such as 2026-12-14. |
 | `min` | string |  | no | The first day that can be picked. The days before it cannot be reached. |
@@ -1145,38 +1236,55 @@ The days of one month, or two, to pick one day, a week, a first and a last, or s
 | `weekdaynames` | any | `short`, `narrow`, `two` | no | How the days of the week head the columns: short, the default, one letter, or two letters where the language's script can be cut so. A screen reader hears the whole name. |
 | `outside` | boolean |  | no | The empty places show the days of the months either side, drawn quieter. They can be picked, and the grid moves to their month. |
 | `weekends` | boolean |  | no | The days of the weekend, as the page's language and region have it, take the brand's --day-weekend-surface. |
+| `headweight` | string | `regular`, `medium`, `semibold`, `bold`, `heavy` | no | How heavy the names of the weekdays are. |
+| `headtone` | string | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no | The colour of the names of the weekdays. The default is the muted colour. |
+| `weekrows` | any | `six`, `month` | no | How many weeks are drawn. Six, the default, whatever the month, so what stands under the grid does not move as the month changes. Month draws only the weeks that hold a day of the month, four to six of them. |
 | `weeknumbers` | boolean |  | no | A first column gives each week's ISO 8601 number. |
 | `months` | any | `1`, `2` | no | How many months are shown side by side, 1 by default. They stack where there is no room. |
 | `disabled` | boolean |  | no | No day can be picked. The grid stays in the Tab order and says why, in its reason. |
 | `readonly` | boolean |  | no | The days picked are shown and read, and cannot be changed. The keys still move. |
+| `perrow` | any | `2`, `3`, `4`, `5` | no | How many months, quarters, years or decades stand in a row. Left out, three months, four quarters, five years or two decades. |
 | `unit` | any | `day`, `month`, `quarter`, `year`, `decade` | no | What a cell is and what is picked, day by default. A month is written 2026-12, a quarter 2026-Q4, a year 2026 and a decade by its first year, such as 2020. |
 | `view` | string |  | no | A level above unit, shown to move about by: a press goes down a level, picks nothing and raises view. One of day, month, quarter, year and decade. Bind it to a value the heading button sets, from the view event. Empty or equal to unit, the grid picks. |
 | `notes` | list of { date: string, label: string } |  | no | Words drawn in a day under its number, and read out with it. Two for one day are both written. |
 | `promptunseen` | boolean |  | no | The words under a range that say what to do next are read out and not drawn. |
 | `fullwidth` | boolean |  | no | The grid takes the whole width it is given, and its cells share it. |
+| `readypick` | string |  | no | A ready pick, such as 2026-12 or, for a range, 2026-12-07/2026-12-13. Each time it is given anew it is picked and shown. Bind it to a value a button such as This month sets, and empty that value on change, so the same button picks again. The page gives only what can be picked. |
+| `unpick` | boolean |  | no | A second press on the picked day, week or period takes the pick away, and change is raised with an empty start. |
+| `contentdates` | list of string |  | no | The day of each block in the slot content, in the same order, such as ["2026-12-07", "2026-12-09"]. A day may be named more than once, and holds each of its blocks. |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `size` | string | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no | The size of the days' numbers, and of the months, quarters and years where those are picked. |
+| `headsize` | string | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no | The size of the names of the weekdays. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
-- `end` needs `pick: range` or `pick: week`. Only a range or a week has a last day.
+- `end` needs `pick: range` or `pick: week` or `pick: weekrange`. Only a range or a week has a last day.
 - `pick: week` cannot go with `unit: month` or `unit: quarter` or `unit: year` or `unit: decade`. Only days make a week.
+- `pick: weeks` cannot go with `unit: month` or `unit: quarter` or `unit: year` or `unit: decade`. Only days make a week.
+- `pick: weekrange` cannot go with `unit: month` or `unit: quarter` or `unit: year` or `unit: decade`. Only days make a week.
+- `unpick` cannot go with `pick: range` or `pick: weekrange` or `pick: several` or `pick: weeks`. A range starts again on a press, and several are already let go by one.
+- `perrow` needs `unit: month` or `unit: quarter` or `unit: year` or `unit: decade`. A week of days has seven.
+- `contentdates` cannot go with `unit: month` or `unit: quarter` or `unit: year` or `unit: decade`. Blocks are put in days.
 - `outside` cannot go with `unit: month` or `unit: quarter` or `unit: year` or `unit: decade`. Only days have months either side.
 - `weekends` cannot go with `unit: month` or `unit: quarter` or `unit: year` or `unit: decade`. Only days have a weekend.
 - `weeknumbers` cannot go with `unit: month` or `unit: quarter` or `unit: year` or `unit: decade`. Only days are in numbered weeks.
 - `weekdaynames` cannot go with `unit: month` or `unit: quarter` or `unit: year` or `unit: decade`. Only days have weekday heads.
 - `months` cannot go with `unit: month` or `unit: quarter` or `unit: year` or `unit: decade`. Only days are laid out by month.
 - `notes` cannot go with `unit: month` or `unit: quarter` or `unit: year` or `unit: decade`. Notes are written in days.
-- `promptunseen` needs `pick: range`. Only a range has words under it.
-- `days` needs `pick: several`. Only several days are a list.
-- `start` cannot go with `pick: several`. Several days are given in days.
+- `promptunseen` needs `pick: range` or `pick: weekrange`. Only a range has words under it.
+- `days` needs `pick: several` or `pick: weeks`. Only several days or weeks are a list.
+- `start` cannot go with `pick: several` or `pick: weeks`. Several days or weeks are given in days.
 - `weeknumbers` needs `weekheading`. The column of week numbers must be named for a screen reader.
 - `pick: range` needs `startprompt`. A person must be told that the first press is one end of the range.
+- `pick: weekrange` needs `startprompt`. A person must be told that the first press is one end of the range.
 - `pick: range` needs `endprompt`. A person must be told that the first day was taken and the other is wanted.
+- `pick: weekrange` needs `endprompt`. A person must be told that the first day was taken and the other is wanted.
 
 **Words**
 
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
+| `error` | plain | no | Why what is picked is wrong, such as "Choose a day after today". While it has words they are shown under the grid, read out, and the grid is marked invalid. Give none when the pick is right. |
 | `firstquarter` | plain | no | What the first quarter's cell says, such as "Q1". Left out, its months are written. |
 | `secondquarter` | plain | no | The same for the second quarter. |
 | `thirdquarter` | plain | no | The same for the third quarter. |
@@ -1185,6 +1293,10 @@ The days of one month, or two, to pick one day, a week, a first and a last, or s
 | `reason` | plain | no | Why the grid is disabled. Shown under it and read out with it. |
 | `startprompt` | plain | no | What to do first in a range, such as "Pick the first day". Shown under the days. Needed with pick: range. |
 | `endprompt` | plain | no | What to do next in a range, such as "Pick the last day". Shown under the days and read out after the first press. Needed with pick: range. |
+
+**Slots:** `content`
+
+**Children:** `free`: the page may do anything to the children
 
 **Events**
 
@@ -1196,7 +1308,7 @@ The days of one month, or two, to pick one day, a week, a first and a last, or s
 
 ### dial
 
-A value picked round a circle: an angle, or an hour or minute on a clock face. The arrow keys, Home, End, Page Up and Page Down move it, a press on the face sets it, and the thumb can be dragged round. Use slider for a value on a straight line, colour-area with shape ring for a hue, and time-field for a time in a form, which a phone shows its own picker for.
+A value picked round a circle: an angle, or an hour or minute on a clock face. The arrow keys, Home, End, Page Up and Page Down move it, a press on the face sets it, and the thumb can be dragged round. change is raised as the value moves, and done once a press or drag on the face is let go, or Enter or Space is pressed on a clock face, so a page can move from hours to minutes there and not at the first arrow key. Use slider for a value on a straight line, colour-area with shape ring for a hue, and time-field for a time in a form, which a phone shows its own picker for.
 
 - **Level:** atom
 - **Web element:** `<ir-dial>`, exported as `IrDial`
@@ -1224,18 +1336,21 @@ A value picked round a circle: an angle, or an hour or minute on a clock face. T
 | `showvalue` | boolean |  | no | Writes the value in the middle of a ring, in the page's way of writing numbers. |
 | `disabled` | boolean |  | no | The dial cannot be moved. It stays in the Tab order and says why, in its reason. |
 | `readonly` | boolean |  | no | The value is shown and read, and cannot be changed. |
+| `marks` | list of { value: number, label?: string } |  | no | On a ring, words or numbers written inside it at their own values. A screen reader hears a mark's words after the number. |
 | `width` | any | `icon`, `avatar`, `thumb`, `card`, `full` | no |  |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
 - `every` needs `look: clock`. Only a clock face has numbers round it.
 - `showvalue` cannot go with `look: clock`. The hand of a clock crosses the middle.
+- `marks` cannot go with `look: clock`. A clock face writes its own numbers.
 
 **Words**
 
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
 | `label` | plain | yes | What a screen reader says for the dial, such as "Hour" or "Angle". |
+| `valuewords` | plain | no | The value with its unit or its words, with {value} where the number goes, such as "{value} degrees". It is said by a screen reader, and written in the middle with showvalue. |
 | `reason` | plain | no | Why the control is disabled. Shown beside it and read out with it. |
 
 **Events**
@@ -1243,6 +1358,7 @@ A value picked round a circle: an angle, or an hour or minute on a clock face. T
 | Name | Carries |
 |---|---|
 | `change` | `value`: number |
+| `done` | `value`: number |
 
 ### disclosure
 
@@ -1265,13 +1381,20 @@ Words that open to show more. The browser's own details and summary, so it works
 | `disabled` | boolean |  | no | It cannot be opened or closed. It stays in the Tab order and says why, in its reason. |
 | `rank` | any | `2`, `3`, `4` | no | Puts the words in a heading of this rank, so a person moving by headings finds each part. It is then a button that says whether it is open, as the accordion pattern does. Choose the rank that fits the page's outline. |
 | `arrowplace` | any | `start`, `end` | no | Which side of the words the arrow is on. The default is the end. |
-| `look` | any | `plain`, `filled`, `nested` | no | Filled fills the open part with the brand's --disclosure-filled-surface. Nested draws the open words in --disclosure-nested-tone and what opens on --disclosure-nested-surface, as a section of a side menu does. The default is plain. |
+| `look` | any | `plain`, `filled`, `nested`, `filled-summary` | no | Filled fills the open part with the brand's --disclosure-filled-surface. Nested draws the open words in --disclosure-nested-tone and what opens on --disclosure-nested-surface, as a section of a side menu does. Filled-summary fills the summary alone while open, in --disclosure-filled-surface, and leaves what opens as it is. The default is plain. |
+| `arrowturn` | any | `flip`, `side`, `none` | no | How this one's arrow turns, in place of the brand's turns: flip points down while closed and up while open, side points to the reading end while closed and down while open, and none does not turn. |
+| `expandicon` | string (icon) |  | no | An icon in place of the arrow while it is closed, by name from the brand's icon set, such as add. Give collapseicon with it. Neither turns. |
+| `collapseicon` | string (icon) |  | no | The icon in place of the arrow while it is open, such as remove. |
+| `arrowgap` | string | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no | The room between the words and the arrow, as a step of the space scale. |
 | `region` | boolean |  | no | With true what opens is a region named by the button, so a screen reader can move to it. It needs a rank. Use it for a few parts, since many regions make moving by them slow. |
 | `keepopen` | boolean |  | no | With true a press does not close it while it is open, as in a group where one part is always open. Its button says it is unavailable and reads the reason. Another of its group still takes its place. It needs a rank and a reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `expandicon` needs `collapseicon`. One icon says closed and the other open, so a person sees which it is.
+- `collapseicon` needs `expandicon`. One icon says closed and the other open, so a person sees which it is.
+- `arrowturn` cannot go with `expandicon`. The two icons take the place of the arrow, and do not turn.
 - `region` needs `rank`. Only a part with a heading is a button that can name a region.
 - `keepopen` needs `rank`. Only a button can say it is unavailable while it stays in place.
 - `keepopen` needs `reason`. A control that cannot be pressed says why.
@@ -1374,7 +1497,7 @@ Another site's content in a frame, such as a map or a video player. Its address 
 |---|---|---|---|---|
 | `src` | string (address) |  | yes | The address framed: https: on a host in frameHosts in inregister.json. |
 | `ratio` | any | `square`, `wide`, `classic`, `tall`, `portrait` | no |  |
-| `round` | any | `none`, `control`, `card`, `round` | no |  |
+| `round` | any | `none`, `small`, `medium`, `control`, `card`, `round` | no |  |
 | `boxwidth` | any | `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl`, `full` | no |  |
 | `boxheight` | any | `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl`, `full` | no |  |
 | `runs` | boolean |  | no | Its scripts run, with its own site's storage. Most maps and players need this. |
@@ -1409,7 +1532,7 @@ Says what is wrong with a field. It is read out with the field, and marks the fi
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `for` | string (field) |  | yes | The "field" setting of the field this belongs to. |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `iconunseen` | boolean |  | no | No symbol before the words. The words must then say what is wrong, since they are the sign beside the colour. |
 | `atsend` | boolean |  | no | Says nothing until the form is sent and the browser finds the field wrong, then shows these words, or the browser's own when there are none, in place of the browser's bubble. The first field that is wrong takes focus. For errors under their fields with no list above them. |
 
@@ -1434,7 +1557,7 @@ A set of fields that belong together, with a title.
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `labelsize` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `labelsize` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `labelweight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 | `labeltone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `field` | string |  | no | The name of the set on the page. A field-hint or field-error with the same "for" is the whole set's, and an error marks every field in it as not valid. |
@@ -1479,7 +1602,8 @@ A line of help under a field. It is read out with the field.
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `for` | string (field) |  | yes | The "field" setting of the field this belongs to. |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `tone` | string | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no | The colour of the hint's words. |
 
 **Words**
 
@@ -1505,10 +1629,11 @@ Names a field. Read aloud by screen readers.
 |---|---|---|---|---|
 | `for` | string (field) |  | yes | The "field" setting of the field this belongs to. |
 | `required` | boolean |  | no | The field it names must be filled in, so the brand's required mark is drawn after the words (--required-mark). Set it with required on the field: the field is what a screen reader hears it from. |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `weight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `leading` | string | `tight`, `snug`, `normal`, `loose` | no | How far apart the lines of words are. |
 | `align` | any | `start`, `center`, `end` | no |  |
 | `unseen` | boolean |  | no | The words are read aloud by a screen reader and not drawn, for a control that a person knows by its look, such as an icon or a slider with nothing beside it. The words are still required. |
 | `markplace` | any | `start`, `end` | no | Where the required mark stands: after the words, the default, or before them. |
@@ -1539,6 +1664,7 @@ A picture or chart with its caption.
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
 | `caption` | plain | yes | The caption. |
+| `captiontail` | plain | no | Words in a heavier weight after the caption, such as the name in "Photo by" and a name. |
 | `captionlead` | plain | no | Words in a heavier weight before the caption, such as who made the picture. |
 
 **Slots:** `body`
@@ -1571,8 +1697,9 @@ Choose a file to send. It uses the browser's own file control. With drawn set to
 | `disabled` | boolean |  | no | No file can be chosen. It stays in the Tab order and says why, in its reason. |
 | `drawn` | any | `field`, `plain`, `button`, `box`, `area` | no | How it is drawn. Field, the default, is the browser's own file control. Plain is the same with its button drawn as plain words. Button draws a button with the button words in its place. Box draws a text field with the placeholder words until a file is chosen. Area draws a large dashed area with the button words and the hint, and a press anywhere in it opens the chooser. It still is the file control in each, so a press, Enter and Space open the chooser. |
 | `emphasis` | any | `primary`, `secondary`, `quiet`, `danger`, `success`, `warning`, `text` | no |  |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `icon` | string (icon) |  | no | An icon before the words, by name from the brand's icon set. It is hidden from a screen reader. Only with drawn set to button, box or area. |
+| `iconsize` | string | `tiny`, `small`, `small-5`, `small-75`, `regular`, `regular-5`, `large`, `huge` | no | How large the symbol is, as a step of the icon scale. |
 | `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `iconalone` | boolean |  | no | With an icon, only the icon shows, such as a paperclip to attach a file. The button words stay required: they are the control's name. |
 | `tap` | any | `compact`, `roomy` | no |  |
@@ -1580,6 +1707,7 @@ Choose a file to send. It uses the browser's own file control. With drawn set to
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `iconsize` needs `icon`. It sizes the symbol.
 - `drawn: button` needs `button`. A button with no words says nothing, to the eye or to a screen reader.
 - `drawn: area` needs `button`. An area with no words says nothing, to the eye or to a screen reader.
 - `drawn: box` needs `placeholder`. A box with no words looks like an empty field, and has no words for its name.
@@ -1708,7 +1836,7 @@ The colour stops of a gradient on one track that shows it. Each stop is moved wi
 
 ### heading
 
-A heading. Rank 1 is the page's own title, and a page has exactly one. The other ranks are for sections. The rank is where it sits in the outline; size, leading and the other looks are how it is drawn, so any rank can wear any step. With an icon, the icon is drawn before its words, in the same tone, and hidden from a screen reader. A pressable heading holds its words in a button.
+A heading. Rank 1 is the page's own title, and a page has exactly one. The other ranks are for sections. The rank is where it sits in the outline; size, leading and the other looks are how it is drawn, so any rank can wear any step. With an icon, the icon is drawn before its words, in the same tone, and hidden from a screen reader. A pressable heading holds its words in a button. A heading whose words are a link holds a link or an outside-link in its link slot and no text: it is heard as one heading holding one link, in the heading's own type, and with cover on that link a press anywhere on the card follows it.
 
 - **Level:** atom
 - **Web element:** `<ir-heading>`, exported as `IrHeading`
@@ -1722,7 +1850,7 @@ A heading. Rank 1 is the page's own title, and a page has exactly one. The other
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `rank` | any | `1`, `2`, `3`, `4`, `5`, `6` | no |  |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
 | `weight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
@@ -1746,7 +1874,11 @@ A heading. Rank 1 is the page's own title, and a page has exactly one. The other
 
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
-| `text` | plain | yes | The words of the heading. |
+| `text` | plain | no | The words of the heading. Left out only where the link slot holds a link, whose label is then the heading's words. |
+
+**Slots:** `link`
+
+**Children:** `stable`: the block takes its children once, so give it a fixed set (one wrapper child whose own contents change freely)
 
 **Events**
 
@@ -1769,7 +1901,10 @@ Marks words as found or important. With find or terms it draws a whole text and 
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `washes` | list of any |  | no | A colour of its own for each of terms, in the same order. A term with none takes wash. |
+| `noaccents` | boolean |  | no | Finds a word whether it is written with its accents or without, so cafe finds the word with an accent too. |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `leading` | string | `tight`, `snug`, `normal`, `loose` | no | How far apart the lines of words are. |
 | `wash` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim`, `solid`, `info`, `pale`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8`, `faint`, `success-solid`, `warning-solid`, `danger-solid`, `info-solid`, `secondary-solid` | no |  |
 | `find` | string |  | no | A phrase to find in the text, without regard to capitals. The whole text is drawn and each place it stands is marked. |
 | `terms` | list of string |  | no | Words or phrases to find in the text and mark, as find does for one. |
@@ -1799,13 +1934,13 @@ A small symbol, drawn in one colour. For a symbol in several colours, such as a 
 | `washedge` | boolean |  | no | With wash, draws a thin edge in the colour that matches it (--wash-<step>-edge), or in the line colour for a wash with none. |
 | `name` | string (icon) |  | no |  |
 | `tone` | any | `none`, `info`, `success`, `warning`, `danger` | no | Draws the symbol in the colour of a message's tone, a brand setting. With no name it draws the tone's own symbol, so a tone never rests on colour alone. Left out, or none, the symbol is in the colour of the words around it, and a name is needed (IR173). |
-| `iconsize` | any | `tiny`, `small`, `regular`, `large`, `huge` | no |  |
+| `iconsize` | any | `tiny`, `small`, `small-5`, `small-75`, `regular`, `regular-5`, `large`, `huge` | no |  |
 | `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `framed` | boolean |  | no | Draws the symbol in a soft square or circle, in the brand's avatar shape. For a symbol that leads a message, a figure or an empty page. wash fills it with a tint or, with solid, one flat fill of the action colour (action follows the brand's action wash, which may run to a second colour), fill with a full data colour, and the frame's size is the brand's --icon-frame-size. |
 | `wash` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim`, `solid`, `info`, `pale`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8`, `faint`, `success-solid`, `warning-solid`, `danger-solid`, `info-solid`, `secondary-solid` | no |  |
 | `fill` | any | `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `cardhover` | any | `none`, `nudge`, `action` | no | What the icon does when the card it sits in is hovered or something in it has focus. With nudge it slides a little toward the reading end, by the brand's nudge, as an arrow does. With action it takes the action colour. The move does not run for a person who asked for less motion. The default is none. |
-| `round` | any | `none`, `control`, `card`, `round` | no |  |
+| `round` | any | `none`, `small`, `medium`, `control`, `card`, `round` | no |  |
 | `thickness` | any | `hairline`, `thin`, `regular`, `thick`, `heavy` | no |  |
 | `turn` | any | `none`, `quarter`, `half`, `three-quarters` | no | Draws the symbol turned by that much. The default is none. |
 | `motion` | any | `none`, `spin`, `pulse`, `swap` | no | What the symbol does: turns, or grows and shrinks, while work goes on, or with swap turns in when its name changes. Still for a person who asked for less motion. The default is none. |
@@ -1850,11 +1985,12 @@ A registered picture or logo, drawn by its name, or a picture whose address and 
 | `fit` | any | `cover`, `contain` | no |  |
 | `stretch` | boolean |  | no | With true the picture is as tall as what is beside it or over it, and gives no height of its own: the picture side of a card beside its words, or the back of a layer whose words set the height. It is cut or fitted by fit. Where nothing else gives a height, such as on a narrow screen where the parts stack, give boxheight as its least height. |
 | `faded` | boolean |  | no | With true the picture is drawn half seen, such as a file still being sent. Say the same in words beside it, since a faded look alone is not heard. |
-| `turn` | any | `none`, `quarter`, `half`, `three-quarters` | no | Draws the picture turned a quarter to the right, half way round or three quarters round, such as by a button in a full view. The room it keeps does not turn, so a quarter turn needs a ratio, with a square one and fit contain for a picture that stays whole. |
+| `turn` | any | `none`, `quarter`, `half`, `three-quarters` | no | Draws the picture turned a quarter to the right, half way round or three quarters round, such as by a button in a full view. The room it keeps does not turn, so a quarter turn needs a ratio: the turned picture stays inside that shape, with fit contain for a picture that stays whole. |
 | `flip` | any | `across`, `down`, `both` | no | Mirrors what is drawn, side to side, top to bottom or both. |
 | `ratio` | any | `square`, `wide`, `classic`, `tall`, `portrait` | no |  |
-| `round` | any | `none`, `control`, `card`, `round` | no |  |
+| `round` | any | `none`, `small`, `medium`, `control`, `card`, `round` | no |  |
 | `width` | any | `icon`, `avatar`, `thumb`, `card`, `full` | no |  |
+| `iconsize` | string | `tiny`, `small`, `small-5`, `small-75`, `regular`, `regular-5`, `large`, `huge` | no | Draws the picture as a square at a step of the icon scale, such as a small flag. |
 | `maxheight` | any | `short`, `regular`, `tall` | no |  |
 | `place` | any | `center`, `top`, `bottom`, `start`, `end`, `top-start`, `top-end`, `bottom-start`, `bottom-end` | no | Where the picture sits in its box. A picture with a ratio, a width or a height cap is placed inside its frame, such as top for a screenshot cut from the top. A picture that keeps its own shape moves to the start, middle or end of its line, such as end for a logo in a corner. Start and end follow the reading direction. |
 | `ring` | any | `none`, `thin`, `thick` | no |  |
@@ -1871,6 +2007,12 @@ A registered picture or logo, drawn by its name, or a picture whose address and 
 - `stretch` cannot go with `maxheight`. A stretched picture takes its height from what is beside it, so a cap of its own would fight it.
 - `stretch` cannot go with `fitscreen`. One fills its line and the other fits the screen, so only one of them can.
 - `turn: quarter` or `turn: three-quarters` needs `ratio`. A quarter turn swaps the picture's sides, so it needs a shape that holds it.
+- `iconsize` cannot go with `width`. It draws a square at a size of the icon scale, so it takes no other size.
+- `iconsize` cannot go with `boxwidth`. It draws a square at a size of the icon scale, so it takes no other size.
+- `iconsize` cannot go with `boxheight`. It draws a square at a size of the icon scale, so it takes no other size.
+- `iconsize` cannot go with `ratio`. It draws a square at a size of the icon scale, so it takes no other size.
+- `iconsize` cannot go with `stretch`. It draws a square at a size of the icon scale, so it takes no other size.
+- `iconsize` cannot go with `fitscreen`. It draws a square at a size of the icon scale, so it takes no other size.
 - `boxwidth` cannot go with `width`. Both say how wide the picture is, so only one of them can.
 - `boxheight` cannot go with `maxheight`. Both say how tall the picture is, so only one of them can.
 - `boxheight` cannot go with `ratio`. A ratio gives the picture its height from its width, so a height of its own would fight it.
@@ -1899,7 +2041,7 @@ A word or two of code inside a sentence.
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `weight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `wash` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim`, `solid`, `info`, `pale`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8`, `faint`, `success-solid`, `warning-solid`, `danger-solid`, `info-solid`, `secondary-solid` | no |  |
 
 **Words**
@@ -1923,13 +2065,13 @@ A keyboard key, such as Enter.
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
 | `weight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `wash` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim`, `solid`, `info`, `pale`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8`, `faint`, `success-solid`, `warning-solid`, `danger-solid`, `info-solid`, `secondary-solid` | no |  |
 | `washedge` | boolean |  | no | With wash, draws a thin edge in the colour that matches it (--wash-<step>-edge), or in the line colour for a wash with none. |
-| `round` | any | `none`, `control`, `card`, `round` | no |  |
+| `round` | any | `none`, `small`, `medium`, `control`, `card`, `round` | no |  |
 | `edge` | any | `line`, `none` | no | Whether the key has its raised edge. None, for a flat chip, needs a wash. Line is the default. |
 | `icon` | string (icon) |  | no | A symbol drawn before the words, by name from the brand's icon set. |
 | `iconalone` | boolean |  | no | With true and an icon, only the symbol shows. The words are what a screen reader says. |
@@ -1953,7 +2095,7 @@ Draws blocks on top of each other in one place, such as a Sale badge on the corn
 
 - **Level:** atom
 - **Web element:** `<ir-layer>`, exported as `IrLayer`
-- **Other names:** `zstack`, `picture-fills-layer`, `full-screen-picture`, `stack-on-top`, `stack-over`, `badge-on-photo`, `sale-badge`, `corner-badge`, `status-dot-on-avatar`, `caption-bar`, `full-width-caption`, `button-on-cover`, `scrim`, `overlay-on-image`, `text-over-image`, `hero-image`
+- **Other names:** `zstack`, `picture-fills-layer`, `full-screen-picture`, `stack-on-top`, `stack-over`, `badge-on-photo`, `sale-badge`, `corner-badge`, `status-dot-on-avatar`, `caption-bar`, `full-width-caption`, `button-on-cover`, `scrim`, `overlay-on-image`, `text-over-image`, `hero-image`, `loading-overlay`, `fullscreen-loader`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
 - **Defined in:** `definition/atoms/layer.json`
@@ -2015,7 +2157,7 @@ Goes to another page.
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `to` | string (route) |  | yes | The route of the page to go to. |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `weight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
@@ -2030,16 +2172,16 @@ Goes to another page.
 | `iconplace` | any | `start`, `end`, `top` | no | Which side of the label the icon is drawn on, or above it with top, as in a bar of icons with their names. Start is the default. An arrow at the end turns round in a language read right to left. |
 | `iconalone` | boolean |  | no | With true and an icon, only the icon shows, such as in a narrow side bar. The label stays as the name a screen reader says, so it is still required. |
 | `currenticon` | string (icon) |  | no | The icon drawn in place of icon while the link is the current one (aria-current), by name from the brand's icon set, such as the filled form of the same symbol. Give it with icon. |
-| `iconsize` | any | `tiny`, `small`, `regular`, `large`, `huge` | no |  |
+| `iconsize` | any | `tiny`, `small`, `small-5`, `small-75`, `regular`, `regular-5`, `large`, `huge` | no |  |
 | `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `badgecount` | number |  | no | A count shown in a badge at the end of the link, or right after its words as badgeplace says, such as unread messages beside an item of a side navigation. Give badgelabel with it: the link is heard as its words, the count and those words, such as "Inbox 3 unread". With 0 nothing is shown. |
 | `badgeplace` | any | `end`, `words`, `start` | no | Where the count sits: at the end of the line, as in a side navigation, right after the words, or before them. The default is end. |
 | `badgetone` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim`, `solid`, `info`, `pale`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8`, `faint`, `success-solid`, `warning-solid`, `danger-solid`, `info-solid`, `secondary-solid` | no |  |
 | `tap` | any | `compact`, `roomy` | no |  |
-| `reach` | any | `tap`, `words` | no | How tall the link is. Tap keeps the tap height. Words makes it only as tall as its words, such as a name in a long table whose rows should not grow. That may be under 24px: WCAG 2.2 allows it only when a 24px circle round it touches no other target (2.5.8), and the WCAG gate measures that on every page. Tap is the default. |
+| `reach` | any | `tap`, `words` | no | How tall the link is. Tap keeps the tap height. Words makes it only as tall as its words, such as a name in a long table whose rows should not grow. Where its line is under 24px, unseen room above and below keeps other targets out of reach, as WCAG 2.2 asks (2.5.8). Tap is the default. |
 | `disabled` | boolean |  | no | The link cannot be followed. It is still said as a link, stays in the Tab order and says why, in its reason. |
-| `underline` | any | `line`, `hover`, `none` | no | Whether a line stands under the words: always (line, the default), only under a pointer and the keyboard (hover), or never (none). Hover and none need a bold or heavy weight, so the link is still marked by more than colour (WCAG 1.4.1). |
-| `currentmark` | any | `bar`, `line`, `fill` | no | How the current one (aria-current) is marked: bar, a bar down its start edge; line, a line under it; fill, a fill and heavier words. Each takes the colours of a navigation's current item. |
+| `underline` | any | `line`, `hover`, `none` | no | Whether a line stands under the words: always (line, the default), only under a pointer and the keyboard (hover), or never (none). A link that stands alone, such as a card's title or a link of a navigation, may drop its line. Among words on one line, such as beside a text in a row, it keeps it unless its weight is bold or heavy (WCAG 1.4.1, IR197). |
+| `currentmark` | any | `bar`, `line`, `fill`, `solid`, `underline`, `beside` | no | How the current one (aria-current) is marked: bar, a bar down its start edge; line, a line under it, at the foot of the link; underline, a line under the words themselves; beside, a bar before the link, outside it; fill, a fill and heavier words; solid, the action colour filled behind the words. The brand's --current-mark-width says how thick a line or bar is, and --current-mark-offset how far underline and beside stand from the words. Each takes the colours of a navigation's current item. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
@@ -2055,7 +2197,6 @@ Goes to another page.
 - `badgetone` needs `badgecount`. It colours a count, so there must be one.
 - `reach: words` cannot go with `tap`. Both set how large the target is.
 - `opens: new` needs `newwindowlabel`. A person who cannot see a new window open must be told first, so a link that opens one always has its words.
-- `underline: hover` or `underline: none` needs `weight: bold` or `weight: heavy`. With no line at rest, a link must still be marked by more than colour, so its words are drawn bold or heavier (WCAG 1.4.1).
 
 **Words**
 
@@ -2091,31 +2232,41 @@ A list of items: bulleted, numbered, bare, or inline, where the items run on in 
 |---|---|---|---|---|
 | `controlsize` | any | `small`, `large` | no |  |
 | `kind` | any | `bullets`, `numbered`, `bare`, `inline`, `inline-numbered` | no | How the items are drawn: one under another with a bullet, with a number or with nothing, or inline, in one line that wraps, with the separator between them. With inline-numbered the items run on in one line that wraps, each with its number before it. The default is bullets. |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `leading` | any | `tight`, `snug`, `normal`, `loose`, or one per screen such as `"5 lg:6"` | no |  |
 | `markertone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `separatortone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
+| `weight` | string | `regular`, `medium`, `semibold`, `bold`, `heavy` | no | How heavy the words are. |
 | `look` | any | `none`, `trail`, `pages`, `steps` | no | A look for the blocks placed in it, from a closed list (0055). With trail it is the way back up from a page: the items run on in one line, small and muted, the page being shown darker, with the brand's next symbol between two items, or the words of separator when the use gives them, which a screen reader skips. With pages it is links to the pages of a long list: square ghost links in one line that wraps, the page being shown with an edge in the text colour and semibold, a first link that is not a number with the brand's back symbol before its words and a last one with the next symbol after them. With steps it is the steps of a task, and every item is a button: one line that wraps with a short line between two steps, each button saying its number in a ring before its words, the ring of the current step filled, and a button told it is done showing the check in place of its number. Every value is a brand setting. The default is none. |
 | `edges` | any | `words`, `icon-only`, `icon-only-narrow` | no | With the pages look, what a link to the page before or after shows. With icon-only only its symbol is seen, and with icon-only-narrow only below the small screen size. Its words are still required and a screen reader still reads them, so the link keeps its name. Words is the default. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `labelledby` | string |  | no | A part that names the list, as @handle.name, such as the heading over a group of links. A screen reader says that name with the list. |
 | `gap` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
+| `itempadding` | string | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no | The room above and below each part, as a step of the space scale. |
 | `marker` | any | `disc`, `circle`, `square` | no | The shape of a bullet. The default is disc. |
 | `start` | number |  | no | With kind numbered, the number of the first item. |
 | `reversed` | boolean |  | no | With kind numbered, the numbers count down, from start or else from the number of items. The items keep their order. |
 | `markersize` | any | `small`, `regular`, `large` | no | With look steps, how large the ring round each number is. The default is small, the badge's height. |
+| `stepmarker` | any | `number`, `dot` | no | With look steps, what stands before each step's words: its number in a ring, the default, or a small dot, filled for the current step. A done step still shows the check. |
 | `labelplace` | any | `beside`, `below` | no | With look steps, where each step's words sit. The default is beside its number. |
 | `fullwidth` | boolean |  | no | With look steps, the list takes the whole width and the lines between the steps fill the room. |
 | `chosentone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `thickness` | any | `hairline`, `thin`, `regular`, `thick`, `heavy` | no |  |
 | `overflow` | any | `wrap`, `scroll` | no | With look steps, what happens when the steps do not fit on one line. Wrap, the default, puts them on a second line. Scroll keeps them on one line that scrolls sideways. |
+| `round` | string | `none`, `small`, `medium`, `control`, `card`, `round` | no | How round the page links and buttons are, with the pages look. |
+| `pageframe` | boolean |  | no | With the pages look, every page link or button has an edge in the line colour, such as a row of outlined pages. The brand's --pages-edge is drawn where it sets one. The current page keeps its own edge. |
 | `equal` | boolean |  | no | With look steps, the steps share the width of the list, and the line between two takes what their words leave. |
 | `columns` | any | `2`, `3`, `4`, `5`, `6` | no | With kind bare, the items stand in a grid this many across, such as a grid of pictures. A screen reader still hears one list and how many items it has. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
-- `chosentone` needs `look: steps`. It fills the current step's ring, and only steps have one.
+- `itempadding` needs `look: pages` or `look: trail`. It is the room above and below each part those looks draw.
+- `stepmarker` needs `look: steps`. Only steps have a marker before their words.
+- `stepmarker` cannot go with `markersize`. A dot has one size.
+- `round` needs `look: pages`. It rounds the page links and buttons, and only the pages look draws them.
+- `pageframe` needs `look: pages`. It edges the page links and buttons, and only the pages look draws them.
+- `chosentone` needs `look: steps` or `look: pages`. It fills the ring of the current step, or the current page, and only steps and pages have one.
 - `chosentone` cannot go with `chosentone: disabled`. The disabled grey is not held readable under the number on the current step.
 - `thickness` needs `look: steps`. It is the weight of the line between two steps, and only steps have one.
 - `overflow` needs `look: steps`. Only steps are kept on one line or wrapped by it.
@@ -2161,6 +2312,7 @@ Lays out blocks of different heights in columns, each column packed close with n
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `columns` | string (columns) |  | yes | How many columns, written the Tailwind way. Follows the screen ("1 md:2 xl:3"), the nearest container ("1 @md:2"), or a container named in the page or a composite ("1 @3xl/page:2"). |
+| `list` | boolean |  | no | With true a screen reader hears it as a list, each block one of its items, such as a wall of pictures. Give it blocks that have no role of their own, such as pictures, cards or stacks. |
 | `gap` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `fill` | any | `shortest`, `in-turn`, `down` | no | Where the next block goes: in the column that ends highest, or in the next column along. Down fills the first column, then the next, so the order reads down each column. |
 | `padding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
@@ -2200,7 +2352,7 @@ A reading within a known range, such as storage used.
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `value` | number |  | yes |  |
+| `value` | number |  | no |  |
 | `min` | number |  | no |  |
 | `max` | number |  | no |  |
 | `low` | number |  | no | Below this the reading counts as low. |
@@ -2211,20 +2363,21 @@ A reading within a known range, such as storage used.
 | `width` | any | `icon`, `avatar`, `thumb`, `card`, `full` | no |  |
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `thickness` | any | `hairline`, `thin`, `regular`, `thick`, `heavy` | no |  |
-| `round` | any | `none`, `control`, `card`, `round` | no |  |
+| `round` | any | `none`, `small`, `medium`, `control`, `card`, `round` | no |  |
 | `track` | any | `line`, `pale`, `none` | no | What is under the value. The brand's line colour, the default, a pale share of the value's own colour, or, on a ring or an arc, nothing. |
 | `finish` | any | `flat`, `stripes`, `gloss` | no | How a bar's fill is drawn. Flat, the default, diagonal stripes, or a still gloss. A meter is a reading, so nothing on it moves. |
 | `upright` | boolean |  | no | The bar stands upright and fills from the bottom. It is as tall as the boxheight step, or the thumbnail's width. |
 | `boxheight` | any | `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl`, `full` | no |  |
 | `sections` | list of { value: number, fill?: any, ring?: number, name?: string } |  | no | Parts of a ring or an arc, each in its own colour, on up to four rings, one inside another. The value, when there is one, is a mark across the outer ring. Say in words beside it which colour is which, such as a list, since a colour alone says nothing. |
 | `sweep` | any | `half`, `wide`, `three-quarters` | no | How far round an arc goes, the same each side of the top: a half circle, the default, 220 degrees or 270. |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `weight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 | `numbertone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `wordsplace` | any | `foot`, `middle` | no | Where the words sit in an arc: at its foot, the default, or in its middle. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `label` needs `value` or `sections`. A meter shows a reading, or the parts of one.
 - `width` needs `look: ring` or `look: arc`. A straight bar takes the room it is given. Only a ring or an arc has a width of its own.
 - `words` needs `look: ring` or `look: arc`. Only a ring or an arc has a middle to put words in.
 - `tone` cannot go with `fill`. Both colour the value. Pick one.
@@ -2279,7 +2432,8 @@ A field for a number. An iPhone zooms the page in when a person enters a field w
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `labelplace` | any | `above`, `inside`, `raised`, `within` | no | Where the field's own label sits. Above is the default. Inside draws it as a floating label in the field's box, which lifts onto the border while the field has focus or something in it. Raised keeps it on the border. It needs the label words. Within is inside with the label lifted over the typed words, in the box and not on its border, as a filled or underlined field wants it. |
+| `labeltone` | string | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no | The colour of the field's own label. |
+| `labelplace` | any | `above`, `beside`, `inside`, `raised`, `within` | no | Where the field's own label sits. Above is the default. Beside puts it at the field's side, as wide as the brand's --field-label-width so the fields of a form line up, and above it by itself where there is no room for both. Inside draws it as a floating label in the field's box, which lifts onto the border while the field has focus or something in it. Raised keeps it on the border. It needs the label words. Within is inside with the label lifted over the typed words, in the box and not on its border, as a filled or underlined field wants it. |
 | `field` | string |  | yes | The name of the field on the page. A field-label, field-hint or field-error with the same "for" is tied to it. |
 | `name` | string |  | yes | The name the value is sent under. |
 | `value` | number |  | no |  |
@@ -2290,8 +2444,9 @@ A field for a number. An iPhone zooms the page in when a person enters a field w
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `fieldpadding` | string | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no | The room at the two sides inside the field, as a step of the space scale. |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
 | `fullwidth` | boolean |  | no | The field takes its whole maxwidth step in a row too, such as a 250px filter beside a button. Without it a field in a row is only as wide as what it holds, and maxwidth is only the most it may be. It still gets narrower where the row does. |
 | `look` | any | `outlined`, `filled`, `underlined` | no | This field's own look, in place of the brand's. Outlined has a line all round, filled has the brand's --field-filled-surface and a line under it, underlined has only the line under it. |
 | `paddingblock` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
@@ -2299,9 +2454,10 @@ A field for a number. An iPhone zooms the page in when a person enters a field w
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `labeltone` needs `label`. It colours the field's own label, so there must be one.
 - `labelplace` needs `label`. There must be words to place.
 - `fullwidth` needs `maxwidth`. It says the field takes its whole step, so with no step there is nothing to take. A field with no step already fills a stack.
-- `description` cannot go with `labelplace: inside` or `labelplace: raised` or `labelplace: within`. A label in the box is placed from the top of the field, where the description would stand.
+- `description` cannot go with `labelplace: beside` or `labelplace: inside` or `labelplace: raised` or `labelplace: within`. The description stands between the label and the field, which a label in the box or beside it leaves no room for. Use a field-hint.
 
 **Words**
 
@@ -2324,7 +2480,7 @@ A field for a number. An iPhone zooms the page in when a person enters a field w
 
 ### option
 
-One choice inside a select, a list of suggestions, a listbox or a combobox. In a select or a list of suggestions it is not shown: the block that holds it draws the choice. In a listbox or a combobox it is a row: the words typed so far are drawn heavier, and a chosen one has a tick. A row may hold an icon and a second line. A disabled one is still reached and read, cannot be chosen, and says why in the row. A title over a group of them is a text placed first in an option-group: it is not counted as a choice.
+One choice inside a select, a list of suggestions, a listbox or a combobox. In a select or a list of suggestions it is not shown: the block that holds it draws the choice. In a listbox or a combobox it is a row: the words typed so far are drawn heavier, and a chosen one has a tick. A row may hold an icon and a second line. With blocks in content, a row a site draws itself, such as a picture beside two lines: they are only looked at, and the label and description are still what a screen reader says, what is typed is matched against and what a field is given, so say in them what the row shows. Nothing in content can be pressed. A disabled one is still reached and read, cannot be chosen, and says why in the row. A title over a group of them is a text placed first in an option-group: it is not counted as a choice.
 
 - **Level:** atom
 - **Web element:** `<ir-option>`, exported as `IrOption`
@@ -2343,7 +2499,9 @@ One choice inside a select, a list of suggestions, a listbox or a combobox. In a
 | `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `hintlook` | any | `words`, `key` | no | How the hint is drawn. Words is quiet words, and key is a keyboard key. The default is words. |
 | `ruled` | boolean |  | no | A hairline is drawn above this row when another row comes before it, in a list with the options look. Give it to every row for rules between them. |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `tracking` | string | `tight`, `normal`, `wide`, `wider` | no | The room between the letters, as a step of the tracking scale. |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `weight` | string | `regular`, `medium`, `semibold`, `bold`, `heavy` | no | How heavy the words are. |
 | `disabled` | boolean |  | no | The choice cannot be picked. It is still reached with the arrow keys and read, and says why in its reason. In a select, the browser's list shows the reason after the words. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
@@ -2360,6 +2518,10 @@ One choice inside a select, a list of suggestions, a listbox or a combobox. In a
 | `description` | plain | no | A second, quieter line under the words. |
 | `hint` | plain | no | Short words or a key at the far end of the row, such as a command's shortcut. A browser's own list does not draw it. |
 | `reason` | plain | no | Why the choice cannot be picked. Needed with disabled. |
+
+**Slots:** `content`
+
+**Children:** `stable`: the block takes its children once, so give it a fixed set (one wrapper child whose own contents change freely)
 
 ### option-group
 
@@ -2378,6 +2540,7 @@ A named group of options, such as buttons or ticks, that a listbox, a menu or a 
 |---|---|---|---|---|
 | `direction` | any | `column`, `row` | no | Whether the options stand one under another (column) or side by side, wrapping when there is no room (row). The default is column. |
 | `gap` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
+| `ruleabove` | boolean |  | no | A line over the group, in the brand's rule width and line colour, with a little room under it. It parts one group from the one before, so leave it off the first. |
 
 **Words**
 
@@ -2412,25 +2575,30 @@ Goes to an address on another site, or to one this site serves that has no page 
 | `gap` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `align` | any | `center`, `start` | no | Where words that wrap sit. Start sets them at the start, with the icon beside their first line. Center is the default and draws the link as it always was. |
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `outline` | string | `none`, `faint`, `strong`, `tone` | no | The edge drawn round it. |
+| `ownlook` | boolean |  | no | Keeps the brand's own button colours on a washed, dark or picture ground, such as a black button on a red card, where the button would otherwise take the ground's words and fill. It draws no ring of the ground's words round itself. The check refuses it where its words cannot be read there (IR528). With the button look. |
 | `download` | boolean |  | no | Asks the browser to save the file rather than show it. Browsers only do this for files on the same site. |
 | `newwindowmark` | any | `show`, `none` | no | Whether a link that opens a new window draws the brand's new window symbol after its words. A screen reader hears the newwindowlabel words either way. With none, a person who can see is not told, so say it in the words or around the link where that matters. The default is show. |
 | `opens` | any | `here`, `new` | no | Where the link opens. Here, the default, is this window. New is a new window or tab: the link carries rel noopener noreferrer, a screen reader hears the newwindowlabel words after its name, and a block that shows icons draws the brand's new window symbol after its words. It needs newwindowlabel. |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `weight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
+| `tracking` | string | `tight`, `normal`, `wide`, `wider` | no | The room between the letters, as a step of the tracking scale. |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
 | `case` | any | `none`, `upper`, `lower`, `title` | no | How the letters are drawn. The words stay as written for a screen reader. |
-| `underline` | any | `line`, `hover`, `none` | no | Whether the link look has a line under its words: always (line, the default), only under a pointer and the keyboard (hover), or never (none). Hover and none need a bold or heavy weight, so the link is still marked by more than colour (WCAG 1.4.1). The button look has no line. |
+| `underline` | any | `line`, `hover`, `none` | no | Whether a line stands under the words: always (line, the default), only under a pointer and the keyboard (hover), or never (none). A link that stands alone, such as a card's title or a link of a navigation, may drop its line. Among words on one line, such as beside a text in a row, it keeps it unless its weight is bold or heavy (WCAG 1.4.1, IR197). The button look has no line. |
 | `icon` | string (icon) |  | no | An icon drawn beside the label, by name from the brand's icon set. It is hidden from a screen reader, which reads the label. |
 | `iconplace` | any | `start`, `end` | no | Which side of the label the icon is drawn on. Start is the default. An arrow at the end turns round in a language read right to left. |
-| `iconsize` | any | `tiny`, `small`, `regular`, `large`, `huge` | no |  |
+| `iconsize` | any | `tiny`, `small`, `small-5`, `small-75`, `regular`, `regular-5`, `large`, `huge` | no |  |
 | `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `show` | any | `words`, `icon-only` | no | With icon-only only the icon is seen. The words are still required, and a screen reader still reads them, so the link keeps its name. The link stays the brand's tap size. Words is the default. |
 | `iconframe` | any | `square`, `padded` | no | With the button look, shows only the icon, in the frame a button's iconframe draws; the label stays as the name a screen reader says. square is at least the tap size each way, so it is a circle where its corners are round. padded is the tap height with room to the sides. Use it for a button that is a shape round an icon, such as a round one in a corner. For an icon with no frame of its own, use show icon-only. |
-| `round` | any | `none`, `control`, `card`, `round` | no |  |
+| `round` | any | `none`, `small`, `medium`, `control`, `card`, `round` | no |  |
 | `cover` | boolean |  | no | The link covers the card it sits in, so a press anywhere on the card follows it. Other controls in the card can still be pressed on their own. Give a card one link set to cover at most. |
 | `cardhover` | any | `none`, `nudge`, `action` | no | What the link does when the card it sits in is hovered or something in it has focus. With nudge it slides a little toward the reading end, by the brand's nudge. With action its words take the action colour. The move does not run for a person who asked for less motion. The default is none. |
+| `current` | boolean |  | no | This link is where the person is, such as a page this site serves that has no page in the definition. It is said as the current page (aria-current) and marked as currentmark says. |
+| `currentmark` | any | `bar`, `line`, `fill`, `solid`, `underline`, `beside` | no | How the current link is marked, as on link. Line is the default where current is true. |
 | `leading` | any | `tight`, `snug`, `normal`, `loose`, or one per screen such as `"5 lg:6"` | no |  |
-| `reach` | any | `tap`, `words` | no | How tall the link is. Tap keeps the tap height. Words makes it only as tall as its words, such as a name in a long table whose rows should not grow. That may be under 24px: WCAG 2.2 allows it only when a 24px circle round it touches no other target (2.5.8), and the WCAG gate measures that on every page. Tap is the default. |
+| `reach` | any | `tap`, `words` | no | How tall the link is. Tap keeps the tap height. Words makes it only as tall as its words, such as a name in a long table whose rows should not grow. Where its line is under 24px, unseen room above and below keeps other targets out of reach, as WCAG 2.2 asks (2.5.8). Tap is the default. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `disabled` | boolean |  | no | The link cannot be followed. It is still said as a link, stays in the Tab order and says why, in its reason. |
 
@@ -2441,8 +2609,6 @@ Goes to an address on another site, or to one this site serves that has no page 
 - `density` needs `look: button`. Density is how tall a control is drawn, so only the button look takes it.
 - `density` cannot go with `tap`. Both set the least height of the same control, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall it is drawn.
 - `gap` needs `icon` or `opens`. It is the room between the words and the symbol after them, so it needs one.
-- `tone` cannot go with `look: button`. A button takes its colours from its emphasis.
-- `tone` cannot go with `underline: none`. A toned link keeps its line, so colour alone never marks it (WCAG 1.4.1).
 - `show: icon-only` needs `icon`. With the words hidden and no icon, nothing would be seen.
 - `cardhover: action` cannot go with `look: button`. The action colour would paint over the button's own colours.
 - `iconframe` needs `icon`. It frames an icon, so it needs one.
@@ -2452,7 +2618,6 @@ Goes to an address on another site, or to one this site serves that has no page 
 - `round` needs `look: button`. It shapes a button's corners.
 - `newwindowmark` needs `opens`. Only a link that opens a new window has the mark.
 - `opens: new` needs `newwindowlabel`. A person who cannot see a new window open must be told first, so a link that opens one always has its words.
-- `underline: hover` or `underline: none` needs `weight: bold` or `weight: heavy`. With no line under it, a link must still be marked by more than colour, so its words are drawn bold or heavier (WCAG 1.4.1).
 - `underline: hover` or `underline: none` cannot go with `look: button`. The button look has no line to take off.
 - `reach: words` cannot go with `tap`. Both set how large the target is.
 - `reach: words` cannot go with `look: button`. A button look keeps its height. Use density to change it.
@@ -2460,6 +2625,10 @@ Goes to an address on another site, or to one this site serves that has no page 
 - `iconsize` needs `icon`. It sizes an icon, so it needs one.
 - `icontone` needs `icon`. It colours an icon, so it needs one.
 - `icontone` cannot go with `emphasis: primary` or `emphasis: danger`. A tone is held on the page's surfaces, not on a fill.
+- `look: button` cannot go with `tone`, unless `emphasis`. A button takes a tone only with an emphasis that holds it, as on button: secondary, quiet or text.
+- `tone` cannot go with `emphasis: primary` or `emphasis: danger` or `emphasis: success` or `emphasis: warning`. A tone is held readable on the page's surfaces, not on a fill, so a filled button keeps its own words.
+- `outline` needs `look: button`. Only a button has an edge.
+- `ownlook` needs `look: button`. Only a button has colours of its own to keep.
 
 **Words**
 
@@ -2487,11 +2656,11 @@ Goes to an address on another site, or to one this site serves that has no page 
 
 ### overlay
 
-The browser's own modal window, drawn once and kept, with three parts for what it holds: a top, a body and a footer. It does only what the browser does: while open, the page behind it is out of reach, unless modal is false, and Escape closes it. It holds no open state of its own: the overlay stack does. Give it a handle, and it registers into the stack by that handle; the page opens it with { "open": "<handle>" }, and it asks the stack to close itself when the browser closes it, when it is dismissed, or on { "close": "<handle>" }. A second overlay opens on top of it only when marked stacking, such as a confirm. It has no title or close button of its own: put them in its top, and name it with a label, or with labelledby pointing at the handle of a heading inside it, and describe it with describedby pointing at the words that say more. It may be an alert window, for a question that must be answered, and may put first focus in its body, in its footer or on itself. When it holds more than fits, either the whole window scrolls with its top and footer stuck to its edges, or only its body scrolls, as a region the keyboard reaches; a fade at the end of what scrolls shows there is more, until it is scrolled to the end. A top or footer with nothing in it takes no room. Each part takes the padding step all round, and less where two parts meet. It may send every set of tabs inside back to its first tab each time it opens. It may stand against one side of the screen, come in by a named motion, and be drawn on a step of the surface scale. Its width is a step of the panel scale, its height a step of the panel height scale, its words a step of the size scale, its padding a step of the space scale, its corners a step of the radius scale, its edge one of a few named edges, and the page behind it may be blurred by a step of the blur scale. It moves in and out with the brand's motion, and stays still for a person who asked for less. A site's code opens and closes it by the same handle: overlayStack().open('<handle>') and .close('<handle>').
+The browser's own modal window, drawn once and kept, with three parts for what it holds: a top, a body and a footer. It does only what the browser does: while open, the page behind it is out of reach, unless modal is false, and Escape closes it. It holds no open state of its own: the overlay stack does. Give it a handle, and it registers into the stack by that handle; the page opens it with { "open": "<handle>" }, and it asks the stack to close itself when the browser closes it, when it is dismissed, or on { "close": "<handle>" }. A second overlay opens on top of it only when marked stacking, such as a confirm. It has no title or close button of its own: put them in its top, or a close button in its corner slot, which stands in the top corner of the screen at the reading end, outside the window, on the scrim so it is always readable, still inside the window for the keyboard, and name it with a label, or with labelledby pointing at the handle of a heading inside it, and describe it with describedby pointing at the words that say more. It may be an alert window, for a question that must be answered, and may put first focus in its body, in its footer or on itself. When it holds more than fits, either the whole window scrolls with its top and footer stuck to its edges, or only its body scrolls, as a region the keyboard reaches; a fade at the end of what scrolls shows there is more, until it is scrolled to the end. A top or footer with nothing in it takes no room. Each part takes the padding step all round, and less where two parts meet. It may send every set of tabs inside back to its first tab each time it opens. It may stand against one side of the screen, come in by a named motion, and be drawn on a step of the surface scale. Its width is a step of the panel scale, its height a step of the panel height scale, its words a step of the size scale, its padding a step of the space scale, its corners a step of the radius scale, its edge one of a few named edges, and the page behind it may be blurred by a step of the blur scale. It moves in and out with the brand's motion, and stays still for a person who asked for less. A site's code opens and closes it by the same handle: overlayStack().open('<handle>') and .close('<handle>').
 
 - **Level:** atom
 - **Web element:** `<ir-overlay>`, exported as `IrOverlay`
-- **Other names:** `modal-surface`, `top-layer`, `dialog-element`, `overlay-stack`
+- **Other names:** `modal-surface`, `top-layer`, `dialog-element`, `overlay-stack`, `non-modal-window`, `sheet-pushes-page-back`
 - **Drawn by:** web
 - **Control:** `<dialog>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
@@ -2501,25 +2670,30 @@ The browser's own modal window, drawn once and kept, with three parts for what i
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `place` | any | `center`, `top` | no | Where a window with no side stands: the middle of the screen, or near its top, the brand's panel margin below the edge, at its own width. The default is center. |
+| `place` | any | `center`, `top`, `top-start`, `top-end`, `start`, `end`, `bottom-start`, `bottom`, `bottom-end`, `beside` | no | Where a window with no side stands: the middle of the screen, or near its top, the brand's panel margin below the edge, at its own width. An edge or a corner, such as bottom-end, stands it there, the panel margin off each edge it names, start and end following the reading direction. Beside stands beside what opened it, such as a pressed event, and in the middle where there is no room. The default is center. |
 | `float` | boolean |  | no | With true an overlay on a side stands off the edge by the brand's panel margin, with every corner rounded. |
-| `backdrop` | any | `dim`, `solid`, `none`, `scrim` | no | What covers the page behind it. Dim is the brand's backdrop, solid its backdrop colour with nothing through it, none leaves the page as it is, and scrim covers it with the brand's scrim wash, whose words read on it whatever is behind. The page is out of reach unless modal is false. The default is dim. |
+| `backdrop` | any | `dim`, `solid`, `none`, `scrim`, `faint`, `deep` | no | What covers the page behind it. Dim is the brand's backdrop, solid its backdrop colour with nothing through it, none leaves the page as it is, and scrim covers it with the brand's scrim wash, whose words read on it whatever is behind. Faint and deep are the dimming at the strength of --dialog-backdrop-cover-faint or --dialog-backdrop-cover-deep, such as a deeper one behind a search window. The page is out of reach unless modal is false. The default is dim. |
 | `modal` | boolean |  | no | With false the page behind stays usable: a person reaches it with a pointer, the keyboard and a screen reader, it scrolls, and another window may open. Escape anywhere closes the window, so what it covers can always be seen, and it takes focus back only when it still holds it. Give backdrop none. The default is true. |
 | `bare` | boolean |  | no | With true it has no surface, edge or shadow of its own, so only what it holds shows, such as a spinner or a picture with its tools. It needs the scrim backdrop, and what it holds takes the scrim's words colour. |
 | `giveway` | boolean |  | no | With true it moves aside while another window is open over it: a side by the brand's --drawer-push, and a centred one by drawing back a little. |
+| `drawback` | boolean |  | no | With true, a window on a side that gives way also draws back a little, smaller, as a sheet under another sheet does. A centred one draws back without it. |
 | `open` | boolean |  | no | Whether it is shown. The overlay stack sets it, and a page never does (IR147). Changing it to true opens it as the browser's modal window, and changing it to false closes it. |
 | `width` | any | `small`, `regular`, `large`, `half`, `full` | no |  |
 | `height` | any | `fit`, `half`, `tall`, `full` | no |  |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `padding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
-| `round` | any | `none`, `control`, `card`, `round` | no |  |
+| `round` | any | `none`, `small`, `medium`, `control`, `card`, `round` | no |  |
 | `shadow` | any | `none`, `low`, `raised`, `floating`, `top` | no |  |
 | `edge` | any | `card`, `line`, `strong`, `none` | no | The edge round it. Card is the brand's card edge and shadow. Line is a thin edge in the brand's line colour. Strong is the card's edge in the brand's strong line colour, with the card's shadow. None draws no edge. The default is card. |
+| `edgeside` | any | `all`, `page` | no | Where the edge of an overlay on a side is drawn. All is every side. Page is only the side that faces the page, across from the one it stands on, as a drawer that touches the edge of the screen often has. The default is all. |
 | `backdropblur` | any | `none`, `soft`, `strong` | no |  |
+| `toppaddingend` | string | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no | The room below the window's top, as a step of the space scale. |
+| `toppaddinginlineend` | string | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no | The room at the end of the lines of the window's top, as a step of the space scale. |
 | `labelledby` | string |  | no | The id of the heading inside that names it, by that heading's handle: "@handle.title". Give this or a label (IR149). |
 | `describedby` | string |  | no | The id of the words inside that describe it, by their handle: "@handle.description". A screen reader says them after its name. Words that are not drawn leave it undescribed. |
 | `alert` | boolean |  | no | With true it is an alert window (role alertdialog): a question the person must answer before going on, such as whether to delete something. A screen reader says so as it opens. |
 | `firstfocus` | any | `start`, `body`, `footer`, `window` | no | Where focus goes as it opens. Start is the first thing in it, the browser's own way. Body and footer are the first thing to press in that part, such as the first field, or the answer a person is most likely to give. Window is the window itself, so a screen reader starts at its title. The default is start. |
+| `selectfirst` | boolean |  | no | With true, when focus goes to a field as it opens, the words already in the field are picked out, so typing takes their place, such as the name in a rename window. The default is false: the words are kept and typing adds to them. |
 | `hug` | boolean |  | no | With true it is as wide as what it holds, such as a picture shown full size, and never wider or taller than the screen less the brand's fifth space on each side. |
 | `footerbar` | boolean |  | no | With true the footer is a bar of its own: the brand's --footer-surface under a thin line, with the room all round it, as a row of answers at the foot of a window. Without it the footer has the surface of the window. |
 | `stacking` | boolean |  | no | Whether it may open on top of another open overlay, such as a confirm on top of an edit dialog. Left out, the overlay stack refuses it while another is open. |
@@ -2533,6 +2707,14 @@ The browser's own modal window, drawn once and kept, with three parts for what i
 
 - `place` cannot go with `side`. A side already says where it stands.
 - `width: full` cannot go with `place`. An overlay at the full width fills the screen, so it has no place to move to.
+- `drawback` needs `giveway`. It draws back as it gives way, so it must give way.
+- `drawback` needs `side`. A centred window draws back as it gives way already.
+- `selectfirst` cannot go with `firstfocus: window`. Focus on the window itself is in no field.
+- `edgeside` needs `side`. Only an overlay on a side has one side that faces the page.
+- `edgeside: page` cannot go with `float`. One that floats shows the page all round it.
+- `edgeside: page` cannot go with `bare`. A bare window has no edge.
+- `edgeside: page` cannot go with `edge: none`. With no edge there is none to place.
+- `edgeside: page` cannot go with `width: full`. An overlay at the full width fills the screen, so no side of it faces the page.
 - `float` needs `side`. Only an overlay on a side stands against an edge to float off.
 - `width: full` cannot go with `float`. An overlay at the full width fills the screen edge to edge.
 - `backdrop: none` cannot go with `edge: none`. With nothing behind it dimmed, a window with no edge cannot be told from the page.
@@ -2541,7 +2723,7 @@ The browser's own modal window, drawn once and kept, with three parts for what i
 - `motion` needs `side`. Motion says how an overlay on a side comes in from its edge. A centred overlay comes in with the brand's own dialog motion.
 - `side` cannot go with `hug`. An overlay on a side fills that side of the screen, so it cannot also be as wide as what it holds.
 - `side: end` or `side: start` cannot go with `height: half` or `height: tall` or `height: full`. An overlay at the start or the end fills the height. Only fit, as tall as what is in it, changes that.
-- `width: full` cannot go with `height`. An overlay at the full width already fills the whole screen, so a height step has nothing to set.
+- `width: full` cannot go with `height`, unless `height: fit` with `side: start` or `side: end` or `side: top` or `side: bottom`. An overlay at the full width already fills the whole screen, so a height step has nothing to set. Only fit on a side does: it is as tall as what is in it.
 - `modal: false` needs `backdrop: none`. A window that leaves the page usable covers nothing behind it, so it has no backdrop.
 - `modal: false` cannot go with `alert`. An alert window must be answered before going on, so it cannot leave the page usable.
 - `modal: false` cannot go with `width: full`. A window over the whole screen leaves nothing of the page to use.
@@ -2557,7 +2739,7 @@ The browser's own modal window, drawn once and kept, with three parts for what i
 |---|---|---|---|
 | `label` | plain | no | The name a screen reader gives the overlay. Leave it out only when labelledby points at a heading inside it. |
 
-**Slots:** `top`, `body`, `footer`
+**Slots:** `top`, `body`, `footer`, `corner`
 
 **Children:** `stable`: the block takes its children once, so give it a fixed set (one wrapper child whose own contents change freely)
 
@@ -2585,7 +2767,7 @@ A shape that stands in for content still loading.
 | `boxwidth` | any | `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl`, `full` | no |  |
 | `boxheight` | any | `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl`, `full` | no |  |
 | `shape` | any | `line`, `block`, `circle`, `row`, `cover` | no | The shape: a line of words, a block, a circle, a row as tall as the brand's placeholder height, so a page does not move when its rows arrive, or cover, as large as what it lies over in a layer. The default is line. |
-| `round` | any | `none`, `control`, `card`, `round` | no |  |
+| `round` | any | `none`, `small`, `medium`, `control`, `card`, `round` | no |  |
 | `wash` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim`, `solid`, `info`, `pale`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8`, `faint`, `success-solid`, `warning-solid`, `danger-solid`, `info-solid`, `secondary-solid` | no |  |
 | `motion` | any | `pulse`, `sweep`, `still` | no | How it shows that something is coming: it fades in and out, the default, a shine sweeps over it, or it stands still. It always stands still for a person who asked for less motion. |
 
@@ -2601,7 +2783,7 @@ A chart: figures drawn as bars, lines, areas and points on one or two axes, as t
 
 - **Level:** atom
 - **Web element:** `<ir-plot>`, exported as `IrPlot`
-- **Other names:** `chart`, `graph`, `bar-chart`, `line-chart`, `area-chart`, `scatter-chart`, `bubble-chart`, `pie-chart`, `donut-chart`, `sparkline`, `heatmap`, `candlestick-chart`, `range-bar`, `bullet-chart`, `reference-line`, `radar-chart`, `treemap`, `heat-map`, `radial-bar-chart`, `funnel-chart`, `pyramid-chart`, `waffle-chart`, `map`, `geo-chart`, `sankey-chart`, `matrix-chart`, `sunburst-chart`
+- **Other names:** `chart`, `graph`, `bar-chart`, `line-chart`, `area-chart`, `scatter-chart`, `bubble-chart`, `pie-chart`, `donut-chart`, `sparkline`, `heatmap`, `candlestick-chart`, `range-bar`, `bullet-chart`, `reference-line`, `radar-chart`, `treemap`, `heat-map`, `radial-bar-chart`, `funnel-chart`, `pyramid-chart`, `waffle-chart`, `map`, `geo-chart`, `sankey-chart`, `matrix-chart`, `sunburst-chart`, `bar-list`
 - **Drawn by:** web
 - **Can be dragged to:** move along the rows of a zoomed plot. Without dragging: `zoom`
 - **Control:** `<div>`, made once and kept
@@ -2611,10 +2793,10 @@ A chart: figures drawn as bars, lines, areas and points on one or two axes, as t
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `rows` | list of map of any |  | yes | The figures, one object for each place along the plot, such as a month. Bind it to the page's content or an answer. |
 | `x` | string |  | no | The field in each row that names it, such as month. |
-| `series` | list of { value: string, kind?: any, fill?: any, stack?: string, axis?: any, from?: string, size?: string, curve?: any, dots?: boolean, gradient?: boolean, dash?: any, thin?: boolean, fall?: any } |  | yes | What is drawn, at most eight. The words for series 1 are nameone, and so on. |
+| `series` | list of { value: string, kind?: any, fill?: any, stack?: string, axis?: any, from?: string, size?: string, curve?: any, dots?: boolean, gradient?: boolean, dash?: any, thin?: boolean, fall?: any, fallfill?: any, narrow?: boolean } |  | yes | What is drawn, at most eight. The words for series 1 are nameone, and so on. |
 | `lines` | list of { at: number, axis?: any, tone?: any, dash?: any, strong?: boolean, place?: any } |  | no | Reference lines, at most four, such as a target. The words for the first are lineone. |
 | `look` | any | `axes`, `pie`, `donut`, `cells`, `radar`, `radial`, `funnel`, `pyramid`, `tree`, `waffle`, `map`, `flows`, `sunburst` | no | Marks on axes, the default. A pie or a donut shows each row's share of the first series. Cells are a grid with a line for each series. Radar draws a polygon for each series round a centre, and radial bars round a centre, or rings with across. A funnel, a pyramid, a tree of tiles and a waffle of a hundred squares show the rows of the first series. A map fills each row's shape by its figure. Flows draw a band from each row's source to its target. A sunburst draws a ring for each level of nested rows. |
 | `across` | boolean |  | no | The rows run down the plot and the figures across it, for long names. |
@@ -2632,7 +2814,9 @@ A chart: figures drawn as bars, lines, areas and points on one or two axes, as t
 | `scale` | any | `even`, `log` | no | How the start axis is divided. A log axis goes by tens and holds only figures above nought. |
 | `endscale` | any | `even`, `log` | no | How the end axis is divided. |
 | `barwidth` | any | `thin`, `regular`, `wide` | no | How much of a row's room its bars take. |
-| `round` | any | `none`, `control`, `card`, `round` | no |  |
+| `barfill` | any | `solid`, `soft` | no | With soft, plain bars that lie across are a light tint with a line round them. Each row's name is written where it starts and its figure where it ends, as in a list. |
+| `rowheight` | string | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no | How tall each row of a plot drawn in rows is, as a step of the space scale. |
+| `round` | any | `none`, `small`, `medium`, `control`, `card`, `round` | no |  |
 | `grid` | any | `value`, `rows`, `both`, `none` | no | The lines behind the marks: at the figures, the default, at the rows, both or none. |
 | `axes` | any | `both`, `x`, `y`, `none` | no | Which axes are written: along the bottom, up the side, both or neither. |
 | `turnlabels` | boolean |  | no | Turns the labels along the bottom on their side. |
@@ -2643,22 +2827,29 @@ A chart: figures drawn as bars, lines, areas and points on one or two axes, as t
 | `shown` | list of string |  | no | The value fields of the series to draw, such as the ones a person chose. Left out, all of them. Each keeps its name, colour and pattern. |
 | `keyplace` | any | `below`, `above` | no | Where the key stands. Below, unless said. |
 | `keyalign` | any | `start`, `center`, `end` | no | Which side the key stands to. |
-| `nokey` | boolean |  | no | Leaves out the key of a grid of cells, whose lines are named beside them. |
+| `nokey` | boolean |  | no | Leaves out the key of a grid of cells, whose lines are named beside them, or of a plot on axes with one series. With more series there the key stays. |
 | `note` | any | `line`, `list` | no | The note says a row in one line, or with a line for each series. |
 | `follow` | boolean |  | no | The note also follows the pointer within a row: up and down, or along when the plot lies across. |
 | `zoom` | boolean |  | no | A person can narrow and move what is shown, by the buttons in the slots, the keys, a pinch or a drag. |
-| `cellsize` | any | `fit`, `small`, `regular`, `large` | no | How large a cell is. Fit, the default, fills the room. |
+| `cellsize` | any | `fit`, `small`, `regular`, `large` | no | How large a cell is. Fit, the default, fills the room. With a set size and no minheight, the plot is only as tall as its grid. |
 | `cellgap` | any | `none`, `small`, `regular` | no | The room between cells. |
-| `shade` | any | `size`, `tint` | no | A larger figure is a larger and fuller cell, or, with tint, a fuller cell of the same size with its figure written in it. |
+| `shade` | any | `size`, `tint`, `bands` | no | A larger figure is a larger and fuller cell. With tint, a fuller cell of the same size with its figure written in it. With bands, a cell of the same size with the pattern and strength of its band, which the key says. Every line of the grid then takes the first series' colour. |
 | `shape` | string |  | no | The field in each row that holds its GeoJSON geometry or feature, for a map. |
 | `projection` | any | `flat`, `mercator` | no | How a map lays the round earth flat. |
 | `source` | string |  | no | The field in each row that names where its flow starts. |
 | `target` | string |  | no | The field in each row that names where its flow ends. |
+| `tracking` | string | `tight`, `normal`, `wide`, `wider` | no | The room between the letters, as a step of the tracking scale. |
+| `iconsize` | string | `tiny`, `small`, `small-5`, `small-75`, `regular`, `regular-5`, `large`, `huge` | no | How large each mark in the key is. The default is the size of the key's words. |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
 | `within` | string |  | no | The field in each row that holds the rows under it, for a sunburst. A row stands for their sum, or for its own figure when that is more. |
+| `axisline` | boolean |  | no | A line up the side and along the bottom, with a tick at each figure and each label. |
+| `griddash` | boolean |  | no | The lines behind the marks are dashed. |
+| `flush` | boolean |  | no | The first and the last row stand on the ends of the axis, as a line over time does. A plot with bars keeps a place for each row. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `barfill` cannot go with `look: pie` or `look: donut` or `look: cells` or `look: radar` or `look: radial` or `look: funnel` or `look: pyramid` or `look: tree` or `look: waffle` or `look: map` or `look: flows` or `look: sunburst`. It is about axes, and this look has none.
+- `rowheight` cannot go with `look: pie` or `look: donut` or `look: cells` or `look: radar` or `look: radial` or `look: funnel` or `look: pyramid` or `look: tree` or `look: waffle` or `look: map` or `look: flows` or `look: sunburst`. It is about axes, and this look has none.
 - `lines` cannot go with `look: pie` or `look: donut` or `look: cells` or `look: radar` or `look: radial` or `look: funnel` or `look: pyramid` or `look: tree` or `look: waffle` or `look: map` or `look: flows` or `look: sunburst`. It is about axes, and this look has none.
 - `endkind` cannot go with `look: pie` or `look: donut` or `look: cells` or `look: radar` or `look: radial` or `look: funnel` or `look: pyramid` or `look: tree` or `look: waffle` or `look: map` or `look: flows` or `look: sunburst`. It is about axes, and this look has none.
 - `xmin` cannot go with `look: pie` or `look: donut` or `look: cells` or `look: radar` or `look: radial` or `look: funnel` or `look: pyramid` or `look: tree` or `look: waffle` or `look: map` or `look: flows` or `look: sunburst`. It is about axes, and this look has none.
@@ -2678,7 +2869,11 @@ A chart: figures drawn as bars, lines, areas and points on one or two axes, as t
 - `zoom` cannot go with `bare`. A bare plot has no room for buttons or a note of what is shown.
 - `xmin` needs `xkind: number`. Only a number axis has ends to set.
 - `xmax` needs `xkind: number`. Only a number axis has ends to set.
-- `nokey` needs `look: cells`. Only a grid has cells.
+- `nokey` cannot go with `look: pie` or `look: donut` or `look: radar` or `look: radial` or `look: funnel` or `look: pyramid` or `look: tree` or `look: waffle` or `look: map` or `look: flows` or `look: sunburst`. Only a grid and a plot on axes can do without their key.
+- `barfill: soft` needs `across`. Only bars that lie across are read as a list.
+- `barfill: soft` needs `valueplace: inside`. A light bar is read by the words written in it.
+- `rowheight` needs `across`. Only a plot that lies across has rows one under the other.
+- `rowheight` cannot go with `minheight`. Each says how tall the plot is.
 - `cellsize` needs `look: cells`. Only a grid has cells.
 - `cellgap` needs `look: cells`. Only a grid has cells.
 - `shade` needs `look: cells`. Only a grid has cells.
@@ -2699,6 +2894,9 @@ A chart: figures drawn as bars, lines, areas and points on one or two axes, as t
 - `middle` needs `look: donut`. Only a donut has a hole to put words in.
 - `currency` needs `kind: money`. A currency is only written for money.
 - `endcurrency` needs `endkind: money`. A currency is only written for money.
+- `axisline` cannot go with `look: pie` or `look: donut` or `look: cells` or `look: radar` or `look: radial` or `look: funnel` or `look: pyramid` or `look: tree` or `look: waffle` or `look: map` or `look: flows` or `look: sunburst`. It is about axes, and this look has none.
+- `griddash` cannot go with `look: pie` or `look: donut` or `look: cells` or `look: radar` or `look: radial` or `look: funnel` or `look: pyramid` or `look: tree` or `look: waffle` or `look: map` or `look: flows` or `look: sunburst`. It is about axes, and this look has none.
+- `flush` cannot go with `look: pie` or `look: donut` or `look: cells` or `look: radar` or `look: radial` or `look: funnel` or `look: pyramid` or `look: tree` or `look: waffle` or `look: map` or `look: flows` or `look: sunburst`. It is about axes, and this look has none.
 
 **Words**
 
@@ -2741,6 +2939,7 @@ How far along a task is, as a bar, a ring or an arc. How thick its line is comes
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
+| `shownames` | boolean |  | no | On a bar with sections, writes each part's name inside it. A name too long for its part is cut, and a screen reader still hears it whole. |
 | `value` | number |  | no | How far it has got. Leave it out when that is not known. |
 | `max` | number |  | no | The value that means finished. |
 | `fill` | any | `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
@@ -2748,14 +2947,14 @@ How far along a task is, as a bar, a ring or an arc. How thick its line is comes
 | `width` | any | `icon`, `avatar`, `thumb`, `card`, `full` | no |  |
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `thickness` | any | `hairline`, `thin`, `regular`, `thick`, `heavy` | no |  |
-| `round` | any | `none`, `control`, `card`, `round` | no |  |
-| `track` | any | `line`, `pale`, `none` | no | What is under the value. The brand's line colour, the default, a pale share of the value's own colour, or, on a ring or an arc, nothing. |
+| `round` | any | `none`, `small`, `medium`, `control`, `card`, `round` | no |  |
+| `track` | any | `line`, `pale`, `none` | no | What is under the value. The brand's line colour, the default, a pale share of the value's own colour, or nothing. |
 | `finish` | any | `flat`, `stripes`, `flowing`, `gloss`, `shine` | no | How a bar's fill is drawn. Flat, the default, diagonal stripes, stripes that move, a still gloss, or a shine that sweeps along it. Nothing moves for a person who asked for less motion, or once the bar is full. |
 | `upright` | boolean |  | no | The bar stands upright and fills from the bottom. It is as tall as the boxheight step, or the thumbnail's width. |
 | `boxheight` | any | `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl`, `full` | no |  |
-| `sections` | list of { value: number, fill?: any, ring?: number, name?: string } |  | no | Parts of a ring or an arc, each in its own colour, on up to four rings, one inside another. The value, when there is one, is a mark across the outer ring. Say in words beside it which colour is which, such as a list, since a colour alone says nothing. |
+| `sections` | list of { value: number, fill?: any, ring?: number, name?: string } |  | no | Parts of a ring, an arc or a bar, each in its own colour. A ring and an arc take up to four rings, one inside another, and the value, when there is one, is a mark across the outer ring. A bar draws its parts in a row. Say in words beside it which colour is which, such as a list, since a colour alone says nothing. |
 | `sweep` | any | `half`, `wide`, `three-quarters` | no | How far round an arc goes, the same each side of the top: a half circle, the default, 220 degrees or 270. |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `weight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 | `numbertone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `wordsplace` | any | `foot`, `middle` | no | Where the words sit in an arc: at its foot, the default, or in its middle. |
@@ -2775,7 +2974,7 @@ How far along a task is, as a bar, a ring or an arc. How thick its line is comes
 
 ### qr-code
 
-A QR code drawn from a value, such as an address for a phone to open. Put a link to the same address beside it, for a person who cannot scan it. Its dark and light are the brand settings --qr-ink and --qr-paper.
+A QR code drawn from a value, such as an address for a phone to open. Put a link to the same address beside it, for a person who cannot scan it. Its dark and light are the brand settings --qr-ink and --qr-paper, or a tone for each. For a picture in its middle, use the marked-code recipe.
 
 - **Level:** atom
 - **Web element:** `<ir-qr-code>`, exported as `IrQrCode`
@@ -2790,6 +2989,9 @@ A QR code drawn from a value, such as an address for a phone to open. Put a link
 |---|---|---|---|---|
 | `value` | string |  | yes | What the code holds, such as an address. Up to about 2,300 bytes. |
 | `boxwidth` | any | `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl`, `full` | no |  |
+| `correction` | any | `low`, `medium`, `quarter`, `high` | no | How much of the code may be covered or lost and still read: about 7, 15, 25 or 30 in 100. Medium is the default. A picture in the middle needs high. |
+| `tone` | string | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no | The colour of the squares. The check holds it readable on the ground. |
+| `ground` | string | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no | The colour behind the squares. |
 | `faded` | boolean |  | no | Drawn faint and passed over by a screen reader, to stand behind words that say the code is loading, used or out of date. |
 
 **Words**
@@ -2813,7 +3015,7 @@ A quotation, with its source.
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `edge` | any | `action`, `line`, `none` | no | The rule down the start side. Action, the default, is in the action colour. Line is in the brand's quiet line colour. None takes it off, such as in a panel that marks the quotation itself. |
 | `weight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
@@ -2854,7 +3056,7 @@ One choice out of a few. Radios with the same name work as a set. With look card
 | `tap` | any | `compact`, `roomy` | no |  |
 | `controlsize` | any | `small`, `large` | no |  |
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `weight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 | `leading` | any | `tight`, `snug`, `normal`, `loose` | no |  |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
@@ -2867,21 +3069,32 @@ One choice out of a few. Radios with the same name work as a set. With look card
 | `labelunseen` | boolean |  | no | The label is read aloud and not drawn. It still names the radio, and the radio keeps its tap size. |
 | `chosenfill` | boolean |  | no | With look card, the chosen card is filled in the brand's chosen surface, with its words in the chosen words colour, on top of the thicker edge. |
 | `markicon` | string (icon) |  | no | A symbol drawn in place of the box, by name from the brand's icon set: empty while off and its filled form, the name with -filled, while on, so the set must hold both. |
-| `iconsize` | any | `tiny`, `small`, `regular`, `large`, `huge` | no |  |
+| `iconsize` | any | `tiny`, `small`, `small-5`, `small-75`, `regular`, `regular-5`, `large`, `huge` | no |  |
 | `upto` | boolean |  | no | With markicon, in a set side by side in one row: every symbol up to the chosen one is filled, as a star rating is, and under a mouse every symbol up to the one pointed at. Each is still one radio of the set, with its own words. |
+| `clears` | boolean |  | no | With upto, a press or Space on the chosen symbol lets it go, so a rating can go back to none. change then says an empty value. Left out, as in any set of radios, one that is chosen stays chosen until another is. |
+| `emptytone` | string | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no | The colour of the ring of a radio that is not chosen. |
 | `markpart` | any | `first`, `second` | no | With markicon, draws only that half of the symbol, so two radios side by side with no gap make one symbol with half steps. Each half is at least 24px wide. |
 | `wordstone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `chosentone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `chosenlook` | any | `fill`, `outline` | no | With look chip and a chosentone, how a chosen chip is drawn: filled in the tone, the default, or outlined, its edge and words in the tone and no fill. |
+| `chosenwash` | string | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim`, `solid`, `info`, `pale`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8`, `faint`, `success-solid`, `warning-solid`, `danger-solid`, `info-solid`, `secondary-solid` | no | The fill it takes while chosen. |
 | `variant` | any | `shadcn.labelled` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `chosenlook` needs `chosentone`. It says how the tone is drawn.
+- `chosenlook` needs `look: chip`. Only a chip is outlined.
+- `chosenwash` needs `look: chip`. It fills a chosen chip.
+- `chosenwash` cannot go with `chosentone`. Both fill the chosen chip.
 - `controlsize` cannot go with `tap`. Both set how large the control is.
 - `controlsize` cannot go with `size`. Both set the size of the words.
 - `look: card` cannot go with `drawn`. A card draws its own dot or none, so there is no box to draw.
 - `padding` needs `look: card`. The padding is the room inside a card, and only a radio drawn as a card has one.
 - `chosenfill` needs `look: card`. It fills the chosen card.
 - `upto` needs `markicon`. It fills symbols.
+- `clears` needs `upto`. None is a value of a rating. In any other set a choice is let go by choosing another.
+- `clears` cannot go with `required`. A rating that must be given cannot be taken back.
+- `emptytone` needs `markicon`. It colours the empty symbol, as tone does the filled one.
 - `markpart` needs `markicon`. It draws half of a symbol.
 - `iconsize` needs `markicon`. It sizes the symbol in place of the box.
 - `markicon` cannot go with `drawn`. The symbol stands where the box would.
@@ -2924,7 +3137,7 @@ Keeps a fixed shape, such as 16 by 9.
 |---|---|---|---|---|
 | `ratio` | any | `square`, `wide`, `classic`, `tall`, `portrait` | no |  |
 | `cap` | any | `none`, `screen` | no |  |
-| `round` | any | `none`, `control`, `card`, `round` | no |  |
+| `round` | any | `none`, `small`, `medium`, `control`, `card`, `round` | no |  |
 
 **Slots:** `body`
 
@@ -2932,7 +3145,7 @@ Keeps a fixed shape, such as 16 by 9.
 
 ### region
 
-A named part of a page: header, navigation, main, side, footer, search, or a section of its own, such as a panel of filters. With look bar, its links are a header's, the current one with a line under it in the action colour. With look side, its links are rows of a side navigation, the current one with a fill, its words and a mark down its start side, each a brand setting (--nav-current-surface, -text, -mark; in a dark side bar --inverse-nav-current-surface and -mark). A link with no tone takes --side-link-text at rest, and --inverse-side-link-text in a dark side bar. The room inside a row is --side-item-room, and between its icon and words --side-item-gap. A side bar or a drawer of links uses it. paddingstart is room above what is inside and paddingend room below it; the sides are paddinginline.
+A named part of a page: header, navigation, main, side, footer, search, or a section of its own, such as a panel of filters. With look bar, its links are a header's, the current one with a line under it in the action colour. With look side, its links are rows of a side navigation, the current one with a fill, its words and a mark down its start side, each a brand setting (--nav-current-surface, -text, -mark; in a dark side bar --inverse-nav-current-surface and -mark). A link with no tone takes --side-link-text at rest, and --inverse-side-link-text in a dark side bar. The room inside a row is --side-item-room at its sides and --side-item-room-block above and below, and between its icon and words --side-item-gap. A side bar or a drawer of links uses it. paddingstart is room above what is inside and paddingend room below it; the sides are paddinginline.
 
 - **Level:** atom
 - **Web element:** `<ir-region>`, exported as `IrRegion`
@@ -2985,15 +3198,15 @@ Paragraphs, headings, lists, quotations, code, rules, tables and pictures, with 
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `leading` | any | `tight`, `snug`, `normal`, `loose`, or one per screen such as `"5 lg:6"` | no |  |
-| `iconsize` | any | `tiny`, `small`, `regular`, `large`, `huge` | no |  |
+| `iconsize` | any | `tiny`, `small`, `small-5`, `small-75`, `regular`, `regular-5`, `large`, `huge` | no |  |
 | `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
-| `value` | list of { parts?: list of object, heading?: any, item?: any, depth?: any, image?: string, quote?: boolean, code?: string, language?: any, rule?: boolean, table?: object, leftOut?: string } |  | yes | The blocks. A block with only parts is a paragraph. `heading` (2 to 6) makes it a heading. `item` makes it an item of a bulleted or numbered list, and `depth` (1 to 3) puts it in a list inside the item before. A part with a `link` may take `opens`: `new` opens it in a new window, and needs the `newwindowlabel` words. `image` names a registered image. `leftOut` says, in plain words, what the source had that rich-text does not draw. A part may also be underline, strike (needs the strucklabel words), code, key or mark (with a wash step), and take a tone step. `quote` makes a paragraph of a quotation, `code` holds lines of code with their `language`, `rule` is a line, and `table` has a `caption`, a `head` and `rows` of cells, each a list of parts. |
+| `value` | list of { parts?: list of object, heading?: any, item?: any, depth?: any, image?: string, quote?: boolean, align?: any, code?: string, language?: any, rule?: boolean, table?: object, leftOut?: string } |  | yes | The blocks. A block with only parts is a paragraph. `heading` (2 to 6) makes it a heading. `item` makes it an item of a bulleted or numbered list, and `depth` (1 to 3) puts it in a list inside the item before. A part with a `link` may take `opens`: `new` opens it in a new window, and needs the `newwindowlabel` words. `image` names a registered image. `leftOut` says, in plain words, what the source had that rich-text does not draw. A part may also be underline, strike (needs the strucklabel words), code, key, sub, sup or mark (with a wash step), and take a tone step. A block with `align` is set to `center`, `end` or `justify`. `quote` makes a paragraph of a quotation, `code` holds lines of code with their `language`, `rule` is a line, and `table` has a `caption`, a `head` and `rows` of cells, each a list of parts. |
 | `picturebacking` | any | `page`, `raised`, `overlay`, `inverse` | no |  |
 | `picturepadding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
-| `pictureround` | any | `none`, `control`, `card`, `round` | no |  |
+| `pictureround` | any | `none`, `small`, `medium`, `control`, `card`, `round` | no |  |
 | `pictureedge` | boolean |  | no | Draws the brand's thin rule round each picture, so a picture reads as a panel of its own. Off when left out. |
 
 **Words**
@@ -3023,8 +3236,8 @@ A box for formatted text: paragraphs, headings, lists, quotations and code, with
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `value` | list of { parts?: list of object, heading?: any, item?: any, depth?: any, image?: string, quote?: boolean, code?: string, language?: any, rule?: boolean, table?: object, leftOut?: string } |  | no | The document, in the shape rich-text takes. The page sets it from change. |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `value` | list of { parts?: list of object, heading?: any, item?: any, depth?: any, image?: string, quote?: boolean, align?: any, code?: string, language?: any, rule?: boolean, table?: object, leftOut?: string } |  | no | The document, in the shape rich-text takes. The page sets it from change. |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `readonly` | boolean |  | no | The words are read and selected, not changed. |
 | `disabled` | boolean |  | no | The box cannot be used. It stays in the Tab order and says why, in its reason. |
 | `required` | boolean |  | no | Says to a screen reader that something must be written. |
@@ -3048,7 +3261,7 @@ A box for formatted text: paragraphs, headings, lists, quotations and code, with
 
 | Name | Carries |
 |---|---|
-| `change` | `value`: list of { parts?: list of object, heading?: any, item?: any, depth?: any, image?: string, picture?: object, quote?: boolean, code?: string, language?: any, rule?: boolean, table?: object, leftOut?: string } |
+| `change` | `value`: list of { parts?: list of object, heading?: any, item?: any, depth?: any, image?: string, picture?: object, quote?: boolean, align?: any, code?: string, language?: any, rule?: boolean, table?: object, leftOut?: string } |
 
 **Not a copy of**
 
@@ -3076,15 +3289,22 @@ Places blocks side by side when there is room, and stacks them when there is not
 | `upright` | boolean |  | no | With a tabs look or segments, the items stand one under another, the chosen one marked at its start side, and a screen reader is told the set is vertical. With look joined, what is in the row is joined in a column, such as square buttons fixed to a corner of the screen. With tabs, the up and down arrows then move between them. |
 | `equal` | boolean |  | no | Gives every item the same width, whatever its words, such as tabs, segments or steps that share a row. |
 | `raised` | boolean |  | no | With look segments, the segments sit on a muted track and the chosen one is raised off it. |
+| `direction` | any | `along`, `down`, or one per screen such as `"down lg:along"` | no | Which way the items run: along the line, or down it, one under another. It may change by screen size, such as "down md:along". The written order is kept, so it is read and tabbed through as it is seen. Left out, along. |
 | `spread` | any | `start`, `center`, `end`, `apart`, `around`, `evenly`, or one per screen such as `"center lg:start"` | no | Where the items sit along the row and how the room left over is shared: at the start, in the centre or at the end, or spread apart (the first and last at the edges), around (equal room round each item) or evenly (equal room between each item and the edges). The default is start. It fights grow, because a growing item takes the room spread would share out. |
 | `align` | any | `start`, `center`, `end`, `baseline`, `stretch`, or one per screen such as `"center lg:start"` | no | How the items line up across the row: by their tops, their middles, their bottoms, the first line of their words, or stretched to the tallest. Left out, a row with grow set to first lines up by the bottoms (a field beside its button) and any other row by the middles. |
 | `grow` | any | `none`, `first`, `second`, `third`, `last`, `ends`, `all` | no | Which one item takes the room the others leave, such as a field beside its button (first) or a divider after a title (second or last). With ends the first and the last item share it, so a few words sit between two dividers, as "or continue with" does; give that row narrow keep. With all, every item keeps its own width and takes an equal share of the room left over, such as buttons that fill a row without being made equal. The default is none. |
 | `narrow` | any | `stack`, `wrap`, `keep` | no | What the row does when it is narrow. With stack every item takes a full line. With wrap items keep their own width and share lines. With keep they stay on one line however narrow, and the growing item shrinks to fit, so a text with truncate in it is cut on that line, as the words beside a message's symbol do. Left out, a row with grow set to first stacks and any other row wraps. |
 | `push` | any | `none`, `last-end` | no | With last-end the last item sits at the end of the line it is on, such as a close button after a few words. No empty block is needed to push it, so nothing takes a line of its own when the row wraps. The default is none. |
+| `shown` | any | `always`, `hover` | no | With hover it is unseen until a mouse is over what holds it, or focus is in it, such as the actions in the corner of a block of code. It is still read and still in the tab order, and where there is no pointer to hover with it is always seen. Left out, always. |
 | `gap` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
+| `itempadding` | string | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no | The room above and below each part, as a step of the space scale. |
 | `overlap` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `fit` | boolean |  | no | Makes the row as wide as what it holds, for a group inside another row, such as a bar's actions. It is then no size container, so nothing inside it measures it. Left out, the row takes the width its parent gives it and is a size container, except in a box as wide as what it holds, such as a card in a row or a bar, or a box in a centred stack, where it is not one, so its words are not squeezed. |
-| `look` | any | `none`, `brand`, `segments`, `tabs`, `pills`, `track`, `cards`, `outline`, `bar`, `joined` | no | A look for the blocks placed in it, from a closed list (0055). With brand it holds a site's name and mark: the words in the heading face, semibold, and a link in it not underlined. With segments it holds radios drawn as joined segments, one line as wide as what it holds, the picked one with a thick inside edge and heavier words so it does not rest on colour; a button placed in it is joined as a toggle button is, anything else is not shown, and the row's own layout settings do nothing. With tabs, pills, cards or outline it is the row of a set of tabs (with select-one): its buttons are quiet tabs, muted until hovered, and the chosen one is darker and semibold, so it never rests on colour; tabs sits them on a thin rule and marks the chosen one with a bar in the action colour, pills fills the chosen one with the highlight surface; track sits all the tabs in one muted rounded track and lifts the chosen one onto the surface; cards stands each tab as a card on a thin rule, the chosen one edged on three sides and open below; outline gives each tab an edge of its own, the chosen one thicker and in the action colour. With bar it is a bar of menus side by side, as an editor's File and Edit, held in one edge in the line colour, the button of each menu drawn at the bar's own height, room and corners. With a tabs look, overflow, numbers, tabpadding, numbergap and numbertone shape the row, and its other layout settings do nothing. With joined, what is in it is one line with no room between, the edges shared and the corners square where two meet, such as a field and its button, words before a field, or a group of buttons; the outer corners are each part's own. Every value is a brand setting. The default is none. |
+| `look` | any | `none`, `brand`, `segments`, `tabs`, `pills`, `track`, `cards`, `outline`, `bar`, `joined`, `field`, `steps` | no | A look for the blocks placed in it, from a closed list (0055). With brand it holds a site's name and mark: the words in the heading face, semibold, and a link in it not underlined. With segments it holds radios drawn as joined segments, one line as wide as what it holds, the picked one with a thick inside edge and heavier words so it does not rest on colour; a button placed in it is joined as a toggle button is, anything else is not shown, and the row's own layout settings do nothing. With tabs, pills, cards or outline it is the row of a set of tabs (with select-one): its buttons are quiet tabs, muted until hovered, and the chosen one is darker and semibold, so it never rests on colour; tabs sits them on a thin rule and marks the chosen one with a bar in the action colour, pills fills the chosen one with the highlight surface; track sits all the tabs in one muted rounded track and lifts the chosen one onto the surface; cards stands each tab as a card on a thin rule, the chosen one edged on three sides and open below; outline gives each tab an edge of its own, the chosen one thicker and in the action colour. With steps its buttons are drawn as the steps of a task, a number in a ring over each one's words and a line to the next, the chosen one's ring filled and a done one's a check, so tabs that may be switched off until reached keep that picture. With bar it is a bar of menus side by side, as an editor's File and Edit, held in one edge in the line colour, the button of each menu drawn at the bar's own height, room and corners. With a tabs look, overflow, numbers, tabpadding, numbergap and numbertone shape the row, and its other layout settings do nothing. With joined, what is in it is one line with no room between, the edges shared and the corners square where two meet, such as a field and its button, words before a field, or a group of buttons; the outer corners are each part's own. Every value is a brand setting. With field it is one field's box: a field's edge and surface round its parts, such as a button that opens a list beside a clear button and a busy mark. The first part takes the room, the buttons inside have no edge of their own, and the edge turns to the danger colour while a part inside is not valid. The default is none. |
+| `tabweight` | string | `regular`, `medium`, `semibold`, `bold`, `heavy` | no | How heavy the words of a tab are. |
+| `chosenweight` | string | `regular`, `medium`, `semibold`, `bold`, `heavy` | no | How heavy the words of the chosen tab are. |
+| `barthickness` | string | `hairline`, `thin`, `regular`, `thick`, `heavy` | no | How thick the bar under the chosen tab is. |
+| `railthickness` | string | `none`, `hairline`, `thin`, `regular`, `thick`, `heavy` | no | How thick the rule the tabs sit on is. None draws no rule. |
 | `overflow` | any | `wrap`, `scroll` | no | With a tabs look, what the row does when its tabs do not fit on one line, as on a phone. Wrap puts them on a second line. Scroll keeps them on one line that scrolls sideways, and select-one brings the chosen tab into view. The default is wrap. |
 | `numbers` | boolean |  | no | With a tabs look, each tab shows its place, 01, 02, 03, before its words, in the muted colour or the numbertone step. The number is part of the tab's name, so a screen reader says what is shown. |
 | `tabpadding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
@@ -3108,6 +3328,11 @@ Places blocks side by side when there is room, and stacks them when there is not
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `itempadding` needs `look: segments` or `look: tabs` or `look: pills` or `look: track` or `look: cards`. It is the room above and below each part those looks draw.
+- `tabweight` needs `look: tabs` or `look: pills` or `look: track` or `look: cards` or `look: outline`. Only a row of tabs has tabs to weigh.
+- `chosenweight` needs `look: tabs` or `look: pills` or `look: track` or `look: cards` or `look: outline`. Only a row of tabs has a chosen tab.
+- `barthickness` needs `look: tabs`. Only an underlined row of tabs has a bar under the chosen one.
+- `railthickness` needs `look: tabs`. Only an underlined row of tabs has a rail under it.
 - `upright` needs `look: joined` or `look: segments` or `look: tabs` or `look: pills` or `look: track` or `look: cards` or `look: outline`. Only a set of tabs or segments has a direction of its own. A list of anything else is a stack.
 - `raised` needs `look: segments`. Only segments sit on a track to be raised from. A row of tabs has the track look.
 - `equal` cannot go with `grow`. Both say how the room is shared.
@@ -3126,7 +3351,7 @@ Places blocks side by side when there is room, and stacks them when there is not
 - `tabpadding` needs `look: tabs` or `look: pills` or `look: track` or `look: cards` or `look: outline`. The tab padding is the room to each side of a tab's words, and only a row of tabs holds tabs.
 - `numbertone` needs `numbers: true`. The number tone colours the numbers before the tabs' words, and only numbered tabs show numbers.
 - `numbergap` needs `numbers: true`. The number gap is the room after each tab's number, and only numbered tabs show numbers.
-- `dividers` cannot go with `look: brand` or `look: segments` or `look: tabs` or `look: pills` or `look: track` or `look: cards` or `look: outline` or `look: bar`. Those looks draw their own edges between items.
+- `dividers` cannot go with `look: brand` or `look: segments` or `look: tabs` or `look: pills` or `look: track` or `look: cards` or `look: outline` or `look: bar` or `look: steps`. Those looks draw their own edges between items.
 - `dividers` cannot go with `overlap`. Overlapping items have nothing between them.
 - `dividers` cannot go with `equal`. A line between equal items would take a share of the room.
 - `dividers` cannot go with `grow: second` or `grow: third`. The lines are children of the row too, so the second and third would not be the items meant.
@@ -3136,7 +3361,7 @@ Places blocks side by side when there is room, and stacks them when there is not
 - `markerfill: surface` needs `raised`. On the page's surface only a raised segment stands off its track.
 - `bartone` needs `look: tabs`. It colours the bar of the chosen tab.
 - `barside` needs `look: tabs`. It moves the bar of the chosen tab.
-- `chosentone` needs `look: segments`. It colours the chosen segment.
+- `chosentone` needs `look: segments` or `look: tabs`. It colours the chosen segment, or the chosen tab of an underlined row.
 
 **Words**
 
@@ -3150,11 +3375,11 @@ Places blocks side by side when there is room, and stacks them when there is not
 
 ### schedule
 
-Events on a grid of time, by their start and end, over one to seven days or over several resources on one day, or with view as a timeline, a span of days or a month. Events that overlap stand side by side. The grid is one stop of the Tab key, the arrows go from event to event, and End goes to a free time. With edit, an event is moved and made longer or shorter by dragging, by Alt with the arrows or by the buttons in its slots, and empty time makes a new one. For one month of days to pick from, use the calendar recipe. view timeline puts a row for each resource, or each day, with the hours across; view days puts a row for each resource with the days across, span of them, and each event a bar as long as it runs; view month puts a week in each row. In those the arrows are turned: left and right go along time, up and down between rows. An event with allday stands in a row over the time grid, and end names its last day. An event that lists others in after has a line from each in a timeline or days view, and moves when they are moved.
+Events on a grid of time, by their start and end, over one to seven days or over several resources on one day, or with view as a timeline, a span of days or a month. Events that overlap stand side by side. The grid is one stop of the Tab key, the arrows go from event to event, and End goes to a free time. With edit, an event is moved and made longer or shorter by dragging, by Alt with the arrows or by the buttons in its slots, and empty time makes a new one. For one month of days to pick from, use the calendar recipe. view timeline puts a row for each resource, or each day, with the hours across; view days puts a row for each resource with the days across, span of them, and each event a bar as long as it runs; view month puts a week in each row. In those the arrows are turned: left and right go along time, up and down between rows. An event with allday stands in a row over the time grid, and end names its last day. An event that lists others in after has a line from each in a timeline or days view, and moves when they are moved. A resource may stand under another by parent, and in a timeline or days view the resources are then a tree that opens and closes. A timeline takes days with resources, each day with its hours. In a month, firstday starts the weeks and daypress makes each day's number a thing to press. weekends tints the days of the weekend.
 
 - **Level:** atom
 - **Web element:** `<ir-schedule>`, exported as `IrSchedule`
-- **Other names:** `scheduler`, `event-calendar`, `day-view`, `week-view`, `resource-view`, `time-grid`, `agenda`, `gantt`, `all-day-row`, `current-time-line`, `resource-timeline`
+- **Other names:** `scheduler`, `event-calendar`, `day-view`, `week-view`, `resource-view`, `time-grid`, `agenda`, `gantt`, `all-day-row`, `current-time-line`, `resource-timeline`, `resource-tree`, `weekends`, `staff-planner`, `room-planner`, `shift-planner`
 - **Drawn by:** web
 - **Can be dragged to:** move, lengthen and make events. Without dragging: `edit`
 - **Control:** `<div>`, made once and kept
@@ -3167,9 +3392,12 @@ Events on a grid of time, by their start and end, over one to seven days or over
 | `events` | list of { id?: string, title?: string, start: string, end?: string, fill?: any, resource?: string, allday?: boolean, after?: list of string } |  | yes | The events. Bind it to the page's content or an answer. |
 | `start` | string |  | no | The first day shown, such as 2026-06-01, or the day of the resources. Left out, today. Bind it to a value the page's buttons change. |
 | `days` | any | `1`, `2`, `3`, `4`, `5`, `6`, `7` | no | How many days stand side by side. One, unless said. |
-| `resources` | list of { id: string, name?: string } |  | no | Rooms, people or other things, a column for each on the day start. |
+| `resources` | list of { id: string, name?: string, parent?: string, closed?: boolean } |  | no | Rooms, people or other things, a column for each on the day start. |
 | `from` | number |  | no | The first hour shown, 0 to 23. 8, unless said. |
 | `to` | number |  | no | The hour the grid ends at, 1 to 24. 18, unless said. |
+| `firstday` | any | `monday`, `tuesday`, `wednesday`, `thursday`, `friday`, `saturday`, `sunday` | no | The day the weeks of a month start on. Left out, the page's language and region decide. |
+| `weekends` | boolean |  | no | The days of the weekend, as the page's language and region have it, take the brand's --day-weekend-surface. |
+| `daypress` | boolean |  | no | In a month, each day's number is a thing to press and an item of the grid, which raises day with its date, such as to show that day. |
 | `step` | any | `quarter`, `half`, `hour` | no | The step a drag, a key or a button moves by. Half an hour, unless said. |
 | `tint` | boolean |  | no | Events are drawn as a pale tint of their data colour, with its own words and an edge in that colour, in place of the full colour. |
 | `edit` | boolean |  | no | Events can be moved, made longer or shorter and made. Without it they can only be opened. |
@@ -3177,18 +3405,41 @@ Events on a grid of time, by their start and end, over one to seven days or over
 | `span` | any | `week`, `fortnight`, `month` | no | How many days the days view shows: seven from start, the default, fourteen from start, or the whole month of start. |
 | `now` | boolean |  | no | A line at the present time, by the clock of the person's machine. |
 | `hourcycle` | any | `12`, `24` | no | A 12 hour clock with a part for before and after noon, or 24 hours. Left out, the page's region decides. |
-| `headlook` | any | `plain`, `number` | no | How the column heads of the time view are drawn. Number sets the day's number large under its weekday, filled in a circle on today. |
+| `headlook` | any | `plain`, `number`, `line` | no | How the column heads of the time view are drawn. Number sets the day's number large under its weekday, filled in a circle on today. Line sets the weekday and the number on one line, such as Mon 15. |
+| `weeknumbers` | boolean |  | no | The number of the week, counted from Monday as ISO 8601 does, at the corner of the time view. |
 | `boxheight` | any | `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl`, `full` | no |  |
-| `cut` | boolean |  | no | Each event's title and time are one line, cut where they do not fit. The whole of both is shown under the pointer and in focus, and a screen reader always has it. |
+| `cut` | boolean |  | no | Each event's title and time are one line each, cut where they do not fit. The whole of both is shown under the pointer and in focus, and a screen reader always has it. |
 | `hourheight` | any | `regular`, `large`, `xlarge` | no | How tall an hour is, and a row of a timeline. Large gives a one hour event room for its two lines. |
+| `columngap` | string | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no | The room between the columns of the time view. Step 0 joins them, with one line between two. |
+| `headsize` | string | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no | The size of the words that head the columns of the time view and of a month. |
+| `headweight` | string | `regular`, `medium`, `semibold`, `bold`, `heavy` | no | How heavy the words that head the columns of the time view and of a month are. |
+| `eventsize` | string | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no | The size of the words of an event. |
+| `eventweight` | string | `regular`, `medium`, `semibold`, `bold`, `heavy` | no | How heavy an event's title is. |
+| `eventround` | string | `none`, `small`, `medium`, `control`, `card`, `round` | no | How round the corners of an event are. |
+| `eventpadding` | string | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no | The room inside an event. |
+| `notime` | boolean |  | no | Events show their title only. A screen reader still hears the time. |
+| `headtone` | string | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no | The colour of the words that head the columns of the time view and of a month. |
+| `headrule` | boolean |  | no | A line under the names of the days of a month. |
+| `weekrows` | any | `six`, `month` | no | How many weeks a month draws. Month, the default, draws the weeks that hold a day of the month. Six draws six, so what stands under it does not move as the month changes. |
+| `dayalign` | any | `start`, `center`, `end` | no | Where a day's number stands in its cell of a month. Center, unless said. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
-- `resources` cannot go with `days`. A column is a day or a resource, never both.
+- `resources` cannot go with `days`, unless `view: timeline`. Only a timeline has room for each resource over several days.
+- `firstday` needs `view: month`. Only a month is drawn in weeks.
+- `daypress` needs `view: month`. Only a month numbers its days in the grid.
 - `edit` needs `hint`. A person must be told what the keys do.
 - `boxheight` needs `view: month`. Only the weeks of a month share a height. An hour takes its height from size.
 - `span` needs `view: days`. Only the days view has a span of days.
 - `headlook` cannot go with `view: timeline` or `view: days` or `view: month`. Only the time view has column heads.
+- `weeknumbers` cannot go with `view: timeline` or `view: days` or `view: month`. Only the time view has a corner for it.
+- `columngap` cannot go with `view: timeline` or `view: days` or `view: month`. Only the time view has columns side by side.
+- `headsize` cannot go with `view: timeline` or `view: days`. Only the time view and a month have these column heads.
+- `headweight` cannot go with `view: timeline` or `view: days`. Only the time view and a month have these column heads.
+- `headtone` cannot go with `view: timeline` or `view: days`. Only the time view and a month have these column heads.
+- `headrule` needs `view: month`. Only a month has weeks, day numbers and a row of day names.
+- `weekrows` needs `view: month`. Only a month has weeks, day numbers and a row of day names.
+- `dayalign` needs `view: month`. Only a month has weeks, day numbers and a row of day names.
 
 **Words**
 
@@ -3196,6 +3447,8 @@ Events on a grid of time, by their start and end, over one to seven days or over
 |---|---|---|---|
 | `label` | plain | yes | What the schedule shows, such as "Room bookings". It names the grid. Required. |
 | `hint` | plain | no | What a screen reader says after an event or a free time that can be changed, such as "Alt and arrows move it. Alt, Shift and up or down change its end. End goes to a free time." Needed with edit. |
+| `allday` | plain | no | What the row of whole days is called, such as "All day". It is drawn at the start of the row. |
+| `resourcehead` | plain | no | Heads the column of resource names in a timeline or days view, such as "Team". |
 | `follows` | plain | no | What a screen reader says before the names of the events one follows, such as "Follows". Give it where events have after. |
 
 **Slots:** `earlier`, `later`, `back`, `forward`, `shorter`, `longer`
@@ -3209,10 +3462,11 @@ Events on a grid of time, by their start and end, over one to seven days or over
 | `move` | `id`: string, `start`: string, `end`: string, `resource`: string |
 | `make` | `start`: string, `end`: string, `resource`: string |
 | `open` | `id`: string |
+| `day` | `date`: string |
 
 ### scroll-box
 
-An area that scrolls inside itself. With follow it starts at its end and stays there as rows are added, unless the person has scrolled up, as a chat or a log does. It may fade its words out above its end, in the colour of the surface it sits on, until it is scrolled to the end. With look bare it has no frame and no padding. How tall it may grow is --scroll-max, set in brands/shared.css or in every brand; it may follow the height of the screen, such as min(60dvh, 32rem). A group of rows in a card that would squeeze on a phone goes in one with look bare, height all and a contentwidth: it scrolls sideways, by touch or with the arrow keys once it has focus, and the page does not.
+An area that scrolls inside itself. With follow it starts at its end and stays there as rows are added, unless the person has scrolled up, as a chat or a log does. It may fade its words out above its end, in the colour of the surface it sits on, until it is scrolled to the end. With fade, a box that scrolls sideways also fades at each side that has more, while it does not hold the focus. With look bare it has no frame and no padding. How tall it may grow is --scroll-max, set in brands/shared.css or in every brand; it may follow the height of the screen, such as min(60dvh, 32rem). A group of rows in a card that would squeeze on a phone goes in one with look bare, height all and a contentwidth: it scrolls sideways, by touch or with the arrow keys once it has focus, and the page does not.
 
 - **Level:** atom
 - **Web element:** `<ir-scroll-box>`, exported as `IrScrollBox`
@@ -3233,12 +3487,14 @@ An area that scrolls inside itself. With follow it starts at its end and stays t
 | `fade` | any | `page`, `raised`, `overlay`, `inverse` | no |  |
 | `fadestart` | boolean |  | no | With fade, the words also fade below the start of the box, until it is scrolled back to the start. |
 | `scrollbar` | any | `thin`, `auto`, `hover` | no | The browser's own scroll bar. Thin, the default. Auto is the browser's usual width. Hover is thin and seen only under a pointer or with focus inside; the box still scrolls by keyboard and touch. |
+| `scrollbarstays` | any | `short`, `long` | no | How long a scroll bar shown on hover stays after the pointer or focus has gone: the brand's --scrollbar-stay-short or --scrollbar-stay-long. Left out, it goes at once. |
 | `tabstop` | any | `always`, `needed` | no | Whether the box is a Tab stop. Always, the default. Needed: only while what it holds overflows it and nothing in it can be reached with the keyboard, such as a box of options or links. |
 | `follow` | boolean |  | no | Starts scrolled to its end and stays there as rows are added or words grow, unless the person has scrolled up; scrolling back to the end follows again. For a chat or a log. To have new rows read out too, add the live-region behaviour. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
 - `fadestart` needs `fade`. It fades to the same surface, so the surface must be named.
+- `scrollbarstays` needs `scrollbar: hover`. Only a scroll bar shown on hover goes away again.
 - `boxheight` cannot go with `height: rest` or `height: all`. Rest and all take the box's height from what is round it or in it, so a height of its own would fight it.
 
 **Words**
@@ -3272,11 +3528,12 @@ A date, a time, or both, typed part by part in the brand's own look, with one ed
 | `value` | string |  | no | A date such as 2026-12-07, a time such as 09:30, or both as 2026-12-07T09:30. |
 | `holds` | any | `date`, `time`, `date-time` | no | What is typed: a date, the default, a time, or a date with a time. |
 | `range` | boolean |  | no | A start and an end in one edge. |
-| `end` | string |  | no | The end of a range, written as value is. |
+| `endvalue` | string |  | no | The end of a range, written as value is. The slot "end" is the part after the box. |
 | `endname` | string |  | no | The name the end of a range is sent under. |
 | `order` | any | `dmy`, `mdy`, `ymd` | no | The order of a date's parts. Left out, as the page's language and region write it. |
 | `separator` | any | `slash`, `dot`, `hyphen`, `space` | no | The mark between the parts of a date. Left out, as the page's language and region write it. |
 | `hourcycle` | any | `12`, `24` | no | A 12 hour clock with a part for before and after noon, or 24 hours. Left out, the page's region decides. |
+| `leadingzero` | any | `keep`, `drop` | no | Whether a month, a day or an hour under ten has a zero before it. Drop writes 6, not 06. Minutes and seconds always keep theirs, and the value that is sent does not change. Keep is the default. |
 | `seconds` | boolean |  | no | The time has a part for seconds. |
 | `step` | any | `1`, `5`, `10`, `15`, `30` | no | How far Up and Down move the minutes. Any minute can still be typed. |
 | `min` | string |  | no | The least value, written as value is. |
@@ -3285,11 +3542,13 @@ A date, a time, or both, typed part by part in the brand's own look, with one ed
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `readonly` | boolean |  | no | The value is shown and read, and cannot be changed. |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `tracking` | string | `tight`, `normal`, `wide`, `wider` | no | The room between the letters, as a step of the tracking scale. |
+| `labeltone` | string | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no | The colour of the field's own label. |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
 | `fullwidth` | boolean |  | no | The field takes its whole maxwidth step in a row too, such as a 250px filter beside a button. Without it a field in a row is only as wide as what it holds, and maxwidth is only the most it may be. It still gets narrower where the row does. |
 | `look` | any | `outlined`, `filled`, `underlined` | no | This field's own look, in place of the brand's. Outlined has a line all round, filled has the brand's --field-filled-surface and a line under it, underlined has only the line under it. |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
-| `labelplace` | any | `above`, `inside`, `raised`, `within` | no | Where the field's own label sits. Above is the default. Inside rests it in the box while nothing is filled in, and lifts it onto the border with focus or a filled part. Raised keeps it on the border. Within lifts it inside the box, over the parts. It needs the label words. |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
+| `labelplace` | any | `above`, `beside`, `inside`, `raised`, `within` | no | Where the field's own label sits. Above is the default. Beside puts it at the field's side, as wide as the brand's --field-label-width so the fields of a form line up, and above it by itself where there is no room for both. Inside rests it in the box while nothing is filled in, and lifts it onto the border with focus or a filled part. Raised keeps it on the border. Within lifts it inside the box, over the parts. It needs the label words. |
 | `endlook` | any | `ruled`, `column` | no | What stands at the ends of the box is parted from what is typed by a line, as words joined before a field are. Column also stacks what is at the end with lines between, such as two step buttons. |
 | `endsnamed` | boolean |  | no | Each end of a range shows its startlabel or endlabel before its parts. |
 | `divider` | any | `dash`, `arrow` | no | The mark between the two ends of a range. A dash is the default. |
@@ -3297,7 +3556,7 @@ A date, a time, or both, typed part by part in the brand's own look, with one ed
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
 - `fullwidth` needs `maxwidth`. It says the field takes its whole step, so with no step there is nothing to take. A field with no step already fills a stack.
-- `end` needs `range`. Only a range has an end.
+- `endvalue` needs `range`. Only a range has an end.
 - `endname` needs `range`. Only a range has an end.
 - `range` needs `startlabel`. A screen reader must hear which end a part is in.
 - `range` needs `endlabel`. A screen reader must hear which end a part is in.
@@ -3307,6 +3566,7 @@ A date, a time, or both, typed part by part in the brand's own look, with one ed
 - `hourcycle` needs `holds: time` or `holds: date-time`. Only a time has a clock.
 - `step` needs `holds: time` or `holds: date-time`. It moves the minutes of a time.
 - `labelplace` needs `label`. There must be words to place.
+- `labeltone` needs `label`. It is the colour of the field's own label.
 - `endsnamed` needs `range`. Only a range has two ends.
 - `divider` needs `range`. Only a range has two ends.
 
@@ -3320,6 +3580,7 @@ A date, a time, or both, typed part by part in the brand's own look, with one ed
 | `hourplaceholder` | plain | no | Shown in an empty hour part, such as "hh". Left out, dashes. |
 | `minuteplaceholder` | plain | no | Shown in an empty minute part, such as "mm". Left out, dashes. |
 | `secondplaceholder` | plain | no | Shown in an empty second part, such as "ss". Left out, dashes. |
+| `periodplaceholder` | plain | no | Shown in an empty part for before or after noon, such as "am". Left out, dashes. |
 | `emptylabel` | plain | yes | What a screen reader says for a part with nothing in it, such as "Empty". |
 | `startlabel` | plain | no | The name of the first end of a range, such as "Start". Needed with range. |
 | `endlabel` | plain | no | The name of the last end of a range, such as "End". Needed with range. |
@@ -3352,6 +3613,7 @@ Pick one from a list. To start with nothing chosen and no words, give value "" a
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
+| `labeltone` | string | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no | The colour of the field's own label. |
 | `field` | string |  | yes | The name of the field on the page. A field-label, field-hint or field-error with the same "for" is tied to it. |
 | `name` | string |  | yes | The name the value is sent under. |
 | `value` | string |  | no | The value of the option picked to start with. With "", or any value no option has, and no placeholder, nothing is chosen and no words show, while the field-label still names it for a screen reader. Do not write a blank placeholder. |
@@ -3360,34 +3622,39 @@ Pick one from a list. To start with nothing chosen and no words, give value "" a
 | `rows` | number |  | no | With multiple, how many choices show at once. |
 | `required` | boolean |  | no | The field must be filled in before the form is sent. |
 | `density` | any | `compact`, `regular`, `roomy` | no |  |
+| `paddingblock` | string | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no | The room above and below inside it, as a step of the space scale. |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `fieldpadding` | string | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no | The room at the two sides inside the field, as a step of the space scale. |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
+| `boxwidth` | string | `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl`, `full` | no | How wide it is, as a step of the extent scale. |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
 | `fullwidth` | boolean |  | no | The field takes its whole maxwidth step in a row too, such as a 250px filter beside a button. Without it a field in a row is only as wide as what it holds, and maxwidth is only the most it may be. It still gets narrower where the row does. |
 | `look` | any | `outlined`, `filled`, `underlined`, `bare` | no | This field's own look, in place of the brand's. Outlined has a line all round, filled has the brand's --field-filled-surface and a line under it, underlined has only the line under it. Bare has no edge and no fill at rest, for a composer inside a panel or a small list of choices in a line of words. The edge comes back under a pointer, in use and for an error. |
 | `arrowicon` | string (icon) |  | no | The icon drawn as the arrow at the end, by name from the brand's icon set, such as a filled triangle, in place of the brand's down symbol. |
-| `iconsize` | any | `tiny`, `small`, `regular`, `large`, `huge` | no |  |
+| `iconsize` | any | `tiny`, `small`, `small-5`, `small-75`, `regular`, `regular-5`, `large`, `huge` | no |  |
 | `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
-| `labelplace` | any | `above`, `inside`, `raised`, `within` | no | Where the select's own label sits. Above is the default. Inside draws it in the select's box, resting while the placeholder is picked and lifting onto the border once there is a choice. Raised keeps it on the border. It is then the select's name, so use no field-label for it. Within is inside with the label lifted over the typed words, in the box and not on its border, as a filled or underlined field wants it. |
+| `labelplace` | any | `above`, `beside`, `inside`, `raised`, `within` | no | Where the select's own label sits. Above is the default. Beside puts it at the field's side, as wide as the brand's --field-label-width so the fields of a form line up, and above it by itself where there is no room for both. Inside draws it in the select's box, resting while the placeholder is picked and lifting onto the border once there is a choice. Raised keeps it on the border. It is then the select's name, so use no field-label for it. Within is inside with the label lifted over the typed words, in the box and not on its border, as a filled or underlined field wants it. |
 | `controlsize` | any | `small`, `large` | no |  |
 | `endlook` | any | `ruled`, `column` | no | What stands at the ends of the box is parted from what is typed by a line, as words joined before a field are. Column also stacks what is at the end with lines between, such as two step buttons. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `boxwidth` cannot go with `maxwidth`. Both say how wide it is.
+- `labeltone` needs `label`. It colours the field's own label, so there must be one.
 - `chosen` needs `multiple`. One choice is given as value.
 - `rows` needs `multiple`. A list that drops down shows as many as fit.
 - `multiple` cannot go with `value`. Several choices are given as chosen.
 - `multiple` cannot go with `placeholder`. A standing list shows its choices, with nothing to stand in their place.
-- `multiple` cannot go with `labelplace`. A label inside would lie over the choices.
+- `multiple` cannot go with `labelplace: inside` or `labelplace: raised` or `labelplace: within`. A label inside would lie over the choices.
 - `multiple` cannot go with `arrowicon`. A standing list has no arrow.
 - `fullwidth` needs `maxwidth`. It says the field takes its whole step, so with no step there is nothing to take. A field with no step already fills a stack.
-- `labelplace` needs `label`. There must be words to place inside.
+- `labelplace` needs `label`. There must be words to place.
 - `density` cannot go with `tap`. Both set the least height of the same control, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall the control is drawn.
 - `controlsize` cannot go with `tap`. A control size sets the height and the words together.
 - `controlsize` cannot go with `density`. A control size sets the height and the words together.
 - `controlsize` cannot go with `size`. A control size sets the height and the words together.
-- `description` cannot go with `labelplace: inside` or `labelplace: raised` or `labelplace: within`. A label in the box is placed from the top of the field, where the description would stand.
+- `description` cannot go with `labelplace: beside` or `labelplace: inside` or `labelplace: raised` or `labelplace: within`. The description stands between the label and the field, which a label in the box or beside it leaves no room for. Use a field-hint.
 
 **Words**
 
@@ -3451,7 +3718,7 @@ A value picked along a line.
 |---|---|---|---|---|
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `controlsize` | any | `small`, `large` | no |  |
-| `bigstep` | number |  | no | How far Page Up, Page Down and an arrow with Shift move. Left out, the browser moves a tenth of the line for the page keys. |
+| `bigstep` | number |  | no | How far Page Up, Page Down and an arrow with Shift move. Left out, the browser moves a tenth of the line for the page keys, and an arrow with Shift moves ten steps. |
 | `upright` | boolean |  | no | The line stands upright, with more upwards, at the brand's --slider-length. |
 | `marks` | list of { value: number, label?: string } |  | no | Ticks drawn at their own values, each with its number or its words. On a mark with words, a screen reader hears them after the number. |
 | `showvalue` | boolean |  | no | Writes the value over the thumb, in the page's way of writing numbers. It is always shown, not only under a pointer. |
@@ -3528,7 +3795,9 @@ Places blocks one under another. With surface it is drawn on a surface of its ow
 | `pin` | any | `bottom-end`, `bottom`, `bottom-start`, `end`, `start`, `top-end`, `top`, `top-start` | no | Where notices stand: a corner of the screen or the middle of an edge. Start and end follow the reading direction. Only with look notices. The default is bottom-end. |
 | `offset` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `washedge` | boolean |  | no | With wash, draws a thin edge in the colour that matches it (--wash-<step>-edge), or in the line colour for a wash with none. |
+| `shown` | any | `always`, `hover` | no | With hover it is unseen until a mouse is over what holds it, or focus is in it, such as the actions in the corner of a block of code. It is still read and still in the tab order, and where there is no pointer to hover with it is always seen. Left out, always. |
 | `gap` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
+| `itempadding` | string | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no | The room above and below each part, as a step of the space scale. |
 | `push` | any | `none`, `last-down` | no |  |
 | `align` | any | `start`, `center`, `end`, `fit`, or one per screen such as `"center lg:start"` | no | Where each block sits across the stack. Start, the default, gives each block the whole width. Center and end draw each at its own width there, its words with it. Fit draws each at its own width at the start. |
 | `look` | any | `none`, `quiet`, `side`, `rail`, `menu`, `menu-ticks`, `options`, `notices`, `sections`, `label-resting`, `label-raised`, `tree`, `breakout` | no | A look for the blocks placed in it, from a closed list (0055). With quiet, the words in it are in the muted colour, at normal line height, as the longer words of a message are. With side, it is a strip down the side of a page as wide as the brand's sidebar width, with a line down its end edge, however it is nested, so a side bar needs no spacer to hold its width; while a part placed in it is hidden it is only as wide as what still shows, and has no line. Rail is the same, but keeps the line while a part is hidden, and is also only as wide as what it holds while every link in it has iconalone. For a narrow bar of icons write look rail and, on each link, icon and iconalone true; to fold one by state, bind the look and each iconalone to the same value. A rail whose links show words is the sidebar width. The page being shown is filled and marked in a rail as in the open side bar, an icon alone too. Every value is a brand setting. With menu, each button in it is drawn as a row of a list, as a menu's items are: full width, words at the start, a soft fill when hovered or focused, and the stack scrolls when the list is long. With menu-ticks it is the menu look with the ticks of its checkboxes and radios drawn bare: no box, only the mark when ticked. With options, it is a list of choices that opens over the page, as a combobox's does: the overlay's edge and surface, scrolling when long, and each option placed in it a full-width row, filled when hovered or when it is the active choice. With notices, it holds short notes such as a toast's, fixed in the bottom corner at the reading end of the screen, above the page and its bars, the newest last, each as wide as the brand's overlay width and never wider than the screen less room on each side; it takes no presses of its own, so the page under it stays reachable. With sections, it is a run of the sections of a page: the room between them is the brand's section gap, and the room after a heading placed in it is the brand's section heading gap, so pages keep one rhythm and need no spacers. It takes no gap of its own. With label-resting and label-raised, the first thing in it is a name drawn on the box of the control after it, as a text field's label inside is: resting where the control's words would be, which are then not drawn, or raised onto its edge. Choose between the two by whether the control has a value. With tree, the items of a tree are drawn: a selected one filled with heavier words, and one that can be ticked with a box before its words. With breakout, placed straight in a container that says breakout, it takes the container's whole width. The default is none. |
@@ -3537,16 +3806,20 @@ Places blocks one under another. With surface it is drawn on a surface of its ow
 | `padding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `paddinginline` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `paddingblock` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
+| `paddinginlinestart` | string | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no | The room at the start of the lines only, as a step of the space scale. |
+| `paddinginlineend` | string | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no | The room at the end of the lines only, as a step of the space scale. |
 | `paddingstart` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `paddingend` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `wash` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim`, `solid`, `info`, `pale`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8`, `faint`, `success-solid`, `warning-solid`, `danger-solid`, `info-solid`, `secondary-solid` | no |  |
 | `fill` | any | `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `washwords` | boolean |  | no | With wash, words and everything else inside take the wash's words colour (--wash-warning-text for warning, and so on), as they do in a stack filled with the action wash, and what has a surface of its own, such as a field, a card or a main button, takes the fill and the words. A tone written inside is not drawn. Without it they keep the page's colours. The action, solid and scrim washes always do this. |
 | `scrim` | any | `light` | no | With wash scrim, the light scrim in place of the dark one, by the brand's --wash-scrim-light settings. Its words are dark. |
+| `scrimstrength` | any | `soft`, `strong` | no | With wash scrim, how much this one scrim lays over its picture: soft is the brand's --wash-scrim-soft-strength and strong its --wash-scrim-strong-strength. Left out, --wash-scrim-strength. The words keep their contrast over any picture at every step. |
+| `joinedabove` | boolean |  | no | With washedge, leaves out the top edge and squares the top corners, because what is above draws that line, such as a panel under a row of tabs that has its own rule. |
 | `scrimfade` | any | `up`, `down` | no | With wash scrim, the scrim runs to its solid colour toward the top or the bottom. |
 | `backdropblur` | any | `none`, `soft`, `strong` | no |  |
 | `surface` | any | `page`, `raised`, `overlay`, `inverse` | no |  |
-| `round` | any | `none`, `control`, `card`, `round`, or one per screen such as `"5 lg:6"` | no |  |
+| `round` | any | `none`, `small`, `medium`, `control`, `card`, `round`, or one per screen such as `"5 lg:6"` | no |  |
 | `shadow` | any | `none`, `low`, `raised`, `floating`, `top`, or one per screen such as `"5 lg:6"` | no |  |
 | `spread` | any | `start`, `center`, `end`, `apart`, `around`, `evenly`, or one per screen such as `"center lg:start"` | no | Where the blocks sit down the stack and how the room left over is shared, when the stack is taller than what it holds, such as with boxheight or height screen. |
 | `dividers` | any | `solid`, `dashed`, `dotted` | no | Draws a line between every two blocks. A screen reader skips the lines. |
@@ -3559,7 +3832,11 @@ Places blocks one under another. With surface it is drawn on a surface of its ow
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `itempadding` needs `look: menu` or `look: menu-ticks` or `look: options`. It is the room above and below each part those looks draw.
 - `scrim` needs `wash: scrim`. It picks which scrim, so the stack must be one.
+- `scrimstrength` needs `wash: scrim`. It is the strength of the scrim, so the stack must be one.
+- `scrimstrength` cannot go with `scrim`. The light scrim has one strength of its own.
+- `joinedabove` needs `washedge`. It leaves out the top of the wash's edge, so there must be one.
 - `scrimfade` needs `wash: scrim`. It runs the scrim to solid, so the stack must be one.
 - `backdropblur` needs `wash`. A blur shows only through a fill that is see-through.
 - `boxwidth` cannot go with `look: rail` or `look: notices`. A rail narrows to its symbols and notices keep to the screen, so a width of its own would fight them.
@@ -3598,13 +3875,14 @@ A small mark for online, away or offline. The marks differ in shape, never in co
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
+| `decorative` | boolean |  | no | The words beside the mark already say what it means, so a screen reader passes over it. The label still says what it stands for. |
 | `state` | any | `online`, `away`, `offline` | yes |  |
 | `fill` | any | `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
-| `iconsize` | any | `tiny`, `small`, `regular`, `large`, `huge` | no |  |
+| `iconsize` | any | `tiny`, `small`, `small-5`, `small-75`, `regular`, `regular-5`, `large`, `huge` | no |  |
 | `ring` | any | `none`, `thin`, `thick` | no |  |
 | `motion` | any | `none`, `pulse` | no | With pulse, a ring spreads from the mark while something is going on. Still for a person who asked for less motion. |
-| `round` | any | `none`, `control`, `card`, `round` | no |  |
+| `round` | any | `none`, `small`, `medium`, `control`, `card`, `round` | no |  |
 | `width` | any | `icon`, `avatar`, `thumb`, `card`, `full` | no |  |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
@@ -3662,7 +3940,7 @@ Something that is on or off, and takes effect at once. Space and Enter both flip
 | `checked` | boolean |  | no | Whether it starts on. |
 | `field` | string |  | no | The name of the field on the page. A field-label, field-hint or field-error with the same "for" is tied to it. |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `weight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 | `leading` | any | `tight`, `snug`, `normal`, `loose` | no |  |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
@@ -3710,7 +3988,7 @@ Facts in rows and columns. It has a caption and a header for every column. It sc
 
 - **Level:** atom
 - **Web element:** `<ir-table>`, exported as `IrTable`
-- **Other names:** `table-density`, `compact-table`, `cell-padding`, `select-all-rows`, `data-table`, `grid-table`, `sticky-column`, `frozen-column`, `pinned-column`, `fixed-column-width`, `truncated-cell`, `ellipsis-cell`, `checkbox-column`, `table-head-size`, `table-min-width`, `wide-table-on-a-phone`
+- **Other names:** `table-density`, `compact-table`, `cell-padding`, `select-all-rows`, `data-table`, `grid-table`, `sticky-column`, `frozen-column`, `pinned-column`, `fixed-column-width`, `button-fills-its-cell`, `events-that-fill-their-cell`, `every-name-a-row-header`, `truncated-cell`, `ellipsis-cell`, `checkbox-column`, `table-head-size`, `table-min-width`, `wide-table-on-a-phone`
 - **Drawn by:** web
 - **Control:** `<table>`, made once and kept
 - **Defined in:** `definition/atoms/table.json`
@@ -3745,6 +4023,8 @@ Facts in rows and columns. It has a caption and a header for every column. It sc
 | `stickyheads` | boolean |  | no | Keeps the column heads in view while the rows scroll. While the table fits its room they stop at the top of the page, below a sticky bar. While it is wider than its room, the table scrolls both ways in its own box, no taller than the screen, and the heads stop at the top of that box. |
 | `headlook` | any | `plain`, `muted` | no | How the column heads are drawn. Plain, the default, is the head weight in the text colour. Muted draws them small, muted and in the regular weight, and text or rich text in a head takes that look, so bold words and links still show. |
 | `headfit` | boolean |  | no | A checkbox with labelunseen in a column head, such as the box that picks every row, takes no more height than a line of words, so the head is as tall as one of words. The box keeps its tap size, which reaches into the room above and below. |
+| `rowheadercolumns` | string |  | no | The columns whose cells are each row's headers, counted from 1 and written with spaces, such as "1 3", for a bordered list of names and values with two names in a row. Give it in place of rowheader and rowheadercolumn. |
+| `columncount` | number |  | no | The number of columns of a table with no column heads at all, such as a list of names and values whose names are its row headers. No head is drawn or read. Give no headers, and say which columns head the rows with rowheadercolumns. With headers given, this says nothing. |
 | `rowheader` | boolean |  | no | Makes the first cell of every row its header, so a screen reader names the row. For a column other than the first, give rowheadercolumn, the column's number, in its place; the check refuses both. |
 | `look` | any | `plain`, `grid` | no | How the table is drawn. Plain is the default. Grid draws a data grid: a frame with the corners of a control, a header and rows of the brand's grid heights, the room at the sides of a cell the brand's grid room, a thin mark at the end of each header cell, and a rule under every row. |
 | `minheight` | any | `short`, `regular`, `tall` | no |  |
@@ -3772,6 +4052,15 @@ Facts in rows and columns. It has a caption and a header for every column. It sc
 - `treecolumn` needs `levels`. Only a tree has a column that stands in.
 - `levels` cannot go with `detail`. A detail row would not close with the row it is under.
 - `levels` cannot go with `spans`. A cell that runs down would cross rows that close.
+- `rowheadercolumns` cannot go with `rowheader`. Both say which columns head each row, so give one.
+- `rowheadercolumns` cannot go with `rowheadercolumn`. Both say which columns head each row, so give one.
+- `columncount` needs `rowheadercolumns`. With no column heads, the row headers are all that names a cell, so say which columns they are.
+- `columncount` cannot go with `stickyheads`. There is no head to keep in view.
+- `columncount` cannot go with `stickycolumns`. The columns that stay are measured by their heads.
+- `columncount` cannot go with `sortcolumn`. A sorted column is said on its head.
+- `columncount` cannot go with `groupkeys`. A group is over column heads.
+- `columncount` cannot go with `groupspans`. A group is over column heads.
+- `columncount` cannot go with `look: grid`. The grid look is built round its head.
 - `groupkeys` cannot go with `groupspans`. Both say the row of groups, so give one.
 - `groupkeys` cannot go with `stickyheads`. Two rows of heads would stop at the same place and cover each other.
 - `groupkeys` cannot go with `stickycolumns`. The row of groups does not travel with a column that stays.
@@ -3822,10 +4111,10 @@ A label. Without anything inside it is a plain filled chip. With a fill it takes
 | `washedge` | boolean |  | no | With wash, draws a thin edge in the colour that matches it (--wash-<step>-edge), or in the line colour for a wash with none. |
 | `fill` | any | `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
 | `weight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
-| `round` | any | `none`, `control`, `card`, `round` | no |  |
+| `round` | any | `none`, `small`, `medium`, `control`, `card`, `round` | no |  |
 | `edge` | any | `line`, `none` | no | Whether a filled tag has an edge. None takes it off, and is allowed only with a fill: a data fill is held at 3:1 against the page, so the fill still marks the tag. Line is the default. |
 | `paddinginline` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `paddingblock` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
@@ -3861,7 +4150,7 @@ Pairs of a name and its value.
 
 - **Level:** atom
 - **Web element:** `<ir-term-list>`, exported as `IrTermList`
-- **Other names:** `description-list`, `definition-list`
+- **Other names:** `description-list`, `definition-list`, `name-value-pairs`, `lines-between-items`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
 - **Defined in:** `definition/atoms/term-list.json`
@@ -3870,7 +4159,7 @@ Pairs of a name and its value.
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `nameplace` | any | `beside`, `above`, `inline` | no | Where each name sits. Beside is the default: a column of names on a wide block, and the value under its name on a narrow one. Above puts each name over its value at every width, as for a card on a narrow screen. It is still a list of names and values to a screen reader. Inline keeps each name beside its value however narrow the block is. |
+| `nameplace` | any | `beside`, `above`, `inline`, `fit` | no | Where each name sits. Beside is the default: a column of names on a wide block, and the value under its name on a narrow one. Above puts each name over its value at every width, as for a card on a narrow screen. It is still a list of names and values to a screen reader. Inline keeps each name beside its value however narrow the block is, in a column of names. Fit puts each value straight after its name, each name only as wide as its own words, at every width. |
 | `emphasis` | any | `names`, `values` | no | Which leads. Names, the default, are heavier and in the ink colour. With values the names are muted and regular and the values are in the ink colour. |
 | `gap` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 
@@ -3894,7 +4183,7 @@ A line or paragraph of text.
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `motion` | any | `none`, `shimmer` | no | With shimmer, a brighter band crosses the words while something runs, both shades readable. Still for a person who asked for less motion. The default is none. |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
 | `weight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
@@ -3907,7 +4196,7 @@ A line or paragraph of text.
 | `numbers` | any | `tabular`, `proportional` | no |  |
 | `struck` | boolean |  | no | Draws the words struck through, for words that no longer hold, such as an old price. Give strucklabel with it: a screen reader hears those words first. |
 | `measure` | any | `narrow`, `regular`, `wide`, `none` | no |  |
-| `unseen` | boolean |  | no | The words are read aloud by a screen reader and not drawn, for a control that a person knows by its look, such as an icon or a slider with nothing beside it. The words are still required. |
+| `unseen` | boolean |  | no | The words are read aloud by a screen reader and not drawn, and are no paragraph, for a control that a person knows by its look, such as an icon or a slider with nothing beside it. The words are still required. |
 | `keeplines` | boolean |  | no | With clamp, keeps room for that many lines when the words fill fewer, so titles or summaries in a row of cards line up. |
 | `reserve` | boolean |  | no | Keeps one line of the text's own line height when its words are empty, such as a change a card has not got, so a row of cards stays even. While it is empty it is hidden from a screen reader. Use it in place of a word of only spaces, which the check refuses (IR218). |
 | `wrap` | any | `wrap`, `balance`, `pretty` | no | How the lines break. Balance makes them about as long as each other, pretty avoids a last line of one word, and wrap fills each line before the next. |
@@ -3946,8 +4235,9 @@ Several lines of typed input. It grows with what is typed. An iPhone zooms the p
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
+| `labeltone` | string | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no | The colour of the field's own label. |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
-| `labelplace` | any | `above`, `inside`, `raised`, `within` | no | Where the field's own label sits. Above is the default. Inside draws it as a floating label in the field's box, which lifts onto the border while the field has focus or something in it. Raised keeps it on the border. It needs the label words. Within is inside with the label lifted over the typed words, in the box and not on its border, as a filled or underlined field wants it. |
+| `labelplace` | any | `above`, `beside`, `inside`, `raised`, `within` | no | Where the field's own label sits. Above is the default. Beside puts it at the field's side, as wide as the brand's --field-label-width so the fields of a form line up, and above it by itself where there is no room for both. Inside draws it as a floating label in the field's box, which lifts onto the border while the field has focus or something in it. Raised keeps it on the border. It needs the label words. Within is inside with the label lifted over the typed words, in the box and not on its border, as a filled or underlined field wants it. |
 | `field` | string |  | yes | The name of the field on the page. A field-label, field-hint or field-error with the same "for" is tied to it. |
 | `name` | string |  | yes | The name the value is sent under. |
 | `value` | string |  | no |  |
@@ -3962,21 +4252,25 @@ Several lines of typed input. It grows with what is typed. An iPhone zooms the p
 | `required` | boolean |  | no | The field must be filled in before the form is sent. |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `fieldpadding` | string | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no | The room at the two sides inside the field, as a step of the space scale. |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
 | `fullwidth` | boolean |  | no | The field takes its whole maxwidth step in a row too, such as a 250px filter beside a button. Without it a field in a row is only as wide as what it holds, and maxwidth is only the most it may be. It still gets narrower where the row does. |
 | `look` | any | `outlined`, `filled`, `underlined`, `bare` | no | This field's own look, in place of the brand's. Outlined has a line all round, filled has the brand's --field-filled-surface and a line under it, underlined has only the line under it. Bare has no edge and no fill while it is empty, and a line under it once it has words, for a composer inside a panel or a small list of choices in a line of words. The edge comes back under a pointer, in use and for an error. It needs a placeholder, so an empty field can still be seen. |
 | `signs` | string |  | no | Words that start with one of these characters are underlined as they are typed, such as "@#" for names and tags. The field stays plain text. Pair it with the mentions behaviour. |
+| `signlook` | any | `tokens` | no | With tokens, each word that starts with one of the signs is filled and is one piece: once it has been left, Backspace and Delete take all of it, the arrows pass over it whole, and a press on it selects it. The word being typed is still deleted a letter at a time. |
 | `slotplace` | any | `beside`, `around` | no | Where start and end stand in the frame. Beside, the default, is at the two sides of what is typed. Around puts start over it and end under it, such as a count of characters or a row of buttons. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `labeltone` needs `label`. It colours the field's own label, so there must be one.
 - `minlength` needs `invalid`. A rule needs words that say it.
 - `format` needs `invalid`. A rule needs words that say it.
+- `signlook` needs `signs`. The signs say which words are pieces.
 - `labelplace` needs `label`. There must be words to place.
 - `fullwidth` needs `maxwidth`. It says the field takes its whole step, so with no step there is nothing to take. A field with no step already fills a stack.
 - `look: bare` needs `placeholder`. A field with no edge is found by the words in it, so an empty one needs words that show (WCAG 1.4.11).
-- `description` cannot go with `labelplace: inside` or `labelplace: raised` or `labelplace: within`. A label in the box is placed from the top of the field, where the description would stand.
+- `description` cannot go with `labelplace: beside` or `labelplace: inside` or `labelplace: raised` or `labelplace: within`. The description stands between the label and the field, which a label in the box or beside it leaves no room for. Use a field-hint.
 
 **Words**
 
@@ -4014,8 +4308,9 @@ One line of typed input, such as a name or a search box. It is drawn filled, or 
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
+| `labeltone` | string | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no | The colour of the field's own label. |
 | `controlsize` | any | `small`, `large` | no |  |
-| `round` | any | `none`, `control`, `card`, `round` | no |  |
+| `round` | any | `none`, `small`, `medium`, `control`, `card`, `round` | no |  |
 | `name` | string |  | yes |  |
 | `value` | string |  | no | What the field holds to start with. What a person types is kept until the page gives a new value. |
 | `kind` | any | `text`, `email`, `search`, `tel`, `url`, `password` | no |  |
@@ -4034,12 +4329,13 @@ One line of typed input, such as a name or a search box. It is drawn filled, or 
 | `invalidtone` | any | `danger` | no | What is typed in a field that is not valid is drawn in the brand's danger colour too, such as the dots of a password. The field-error still says what is wrong. |
 | `wraps` | boolean |  | no | What stands in the start slot, such as tags or a row of them, shares lines with the typing and wraps inside the field. The field grows as they do. |
 | `restore` | boolean |  | no | An unfinished masked value goes back to the last finished one as the person leaves, and the invalid words are read out. |
-| `decimals` | number |  | no | With format thousands, how many decimals a number has. No more are typed, and they are filled in as the person leaves. |
-| `step` | number |  | no | With format thousands, the Up and Down keys move the number by this much, and it says it is a spin button. |
+| `decimals` | number |  | no | With a number format, how many decimals a number has. No more are typed, and they are filled in as the person leaves. |
+| `step` | number |  | no | With a number format, the Up and Down keys move the number by this much, and it says it is a spin button. |
 | `min` | number |  | no | The least the keys step to. |
 | `max` | number |  | no | The most the keys step to. |
-| `mask` | string |  | no | The shape of what is typed, such as "(###) ###-####" or "AA ## ##": # is a digit, A a letter, * either, and anything else is a mark the field puts in as a person types. What does not fit is left out, a paste lands in place, and the value sent is what was typed, with no marks. An unfinished one is refused with the invalid words. Say the shape in a field-hint or a placeholder. |
-| `format` | any | `thousands`, `date` | no | A named way of writing what is typed. Thousands groups a number as the page's language does, such as 1,234,567.5, and sends it plain, as 1234567.5. For money, put the currency symbol as a text in start. Date reads a day typed as words, in the order or the month names of the page's language with a four digit year, writes it as that language's medium date on leaving, or as dateshows says, and sends it as 2027-01-31. It needs the invalid words. |
+| `mask` | string |  | no | The shape of what is typed, such as "(###) ###-####" or "AA ## ##": # is a digit, A a letter, * either, and anything else is a mark the field puts in as a person types, as is #, A or * between apostrophes, so "'#'******" with maskletters abcdef is a hex colour. What does not fit is left out, a paste lands in place, and the value sent is what was typed, with no marks. An unfinished one is refused with the invalid words. Say the shape in a field-hint or a placeholder. |
+| `format` | any | `thousands`, `money`, `percent`, `date` | no | A named way of writing what is typed. Thousands groups a number as the page's language does, such as 1,234,567.5, and sends it plain, as 1234567.5. Money writes it in the currency, with the sign where the language puts it and the currency's decimals, and percent writes the percent sign the same way; both send the number alone, so 45 percent is sent as 45. Date reads a day typed as words, in the order or the month names of the page's language with a four digit year, writes it as that language's medium date on leaving, or as dateshows says, and sends it as 2027-01-31. It needs the invalid words. |
+| `currency` | string |  | no | With format money, the three letter code of the currency, such as NZD or EUR. |
 | `dateshows` | any | `date`, `numeric` | no | How a day is written once the field is left, as the date formatter names it: date with the month in letters, or numeric, such as 31/01/2027. Left out, the language's medium date. The value sent stays 2027-01-31. |
 | `datedisplay` | any | `short`, `long` | no | The month's name with dateshows date: short, the default, or long. |
 | `suggestions` | string |  | no | The "name" setting of a suggestions block whose choices the field offers as you type. |
@@ -4050,26 +4346,28 @@ One line of typed input, such as a name or a search box. It is drawn filled, or 
 | `readonly` | boolean |  | no | The words can be read, selected and copied, and not changed. Use it for a value a person may not edit, such as a key to copy. Disabled is for a control that cannot be used at all. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
+| `fieldpadding` | string | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no | The room at the two sides inside the field, as a step of the space scale. |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
 | `fullwidth` | boolean |  | no | The field takes its whole maxwidth step in a row too, such as a 250px filter beside a button. Without it a field in a row is only as wide as what it holds, and maxwidth is only the most it may be. It still gets narrower where the row does. |
 | `look` | any | `outlined`, `filled`, `underlined`, `bare` | no | This field's own look, in place of the brand's. Outlined has a line all round, filled has the brand's --field-filled-surface and a line under it, underlined has only the line under it. Bare has no edge and no fill while it is empty, and a line under it once it has words, for a composer inside a panel or a small list of choices in a line of words. The edge comes back under a pointer, in use and for an error. It needs a placeholder, so an empty field can still be seen. |
 | `labelunseen` | boolean |  | no | The label is read aloud and not drawn, so only the field shows, such as the two ends of a range under one title. The label is still required, and still names the field. A placeholder shows what goes in it. Where a field-label for its field stands on the page, that names it and this label stands down, so the name is said once. Use that for a label beside the field, in a tone, or above a line of help. |
 | `paddingblock` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
-| `labelsize` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `labelsize` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `labelweight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 | `labelleading` | any | `tight`, `snug`, `normal`, `loose` | no |  |
 | `gap` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
-| `labelplace` | any | `above`, `inside`, `raised`, `within` | no | Where the label sits. Above is the default. Inside draws it as a floating label in the field's own box, which lifts onto the border while the field has focus or words, so the field is as tall as the brand draws it and the label is still a real label tied to it. Raised is inside with the label kept on the border, over an empty field too, so its placeholder shows. Within is inside with the label lifted over the typed words, in the box and not on its border, as a filled or underlined field wants it. |
+| `labelplace` | any | `above`, `beside`, `inside`, `raised`, `within` | no | Where the label sits. Above is the default. Beside puts it at the field's side, as wide as the brand's --field-label-width so the fields of a form line up, and above it by itself where there is no room for both. Inside draws it as a floating label in the field's own box, which lifts onto the border while the field has focus or words, so the field is as tall as the brand draws it and the label is still a real label tied to it. Raised is inside with the label kept on the border, over an empty field too, so its placeholder shows. Within is inside with the label lifted over the typed words, in the box and not on its border, as a filled or underlined field wants it. |
 | `endlook` | any | `ruled`, `column` | no | What stands at the ends of the box is parted from what is typed by a line, as words joined before a field are. Column also stacks what is at the end with lines between, such as two step buttons. |
 | `characters` | any | `2`, `3`, `4`, `5`, `6`, `8`, `10`, `12`, `16`, `20` | no | The field is as wide as this many characters, for a value of a known length such as a year or one part of a code. |
-| `iconsize` | any | `tiny`, `small`, `regular`, `large`, `huge` | no |  |
+| `iconsize` | any | `tiny`, `small`, `small-5`, `small-75`, `regular`, `regular-5`, `large`, `huge` | no |  |
 | `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `variant` | any | `shadcn.tight` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `labeltone` cannot go with `labelunseen`. A label that is not drawn has no colour.
 - `controlsize` cannot go with `tap`. A control size sets the height and the words together.
 - `controlsize` cannot go with `density`. A control size sets the height and the words together.
 - `controlsize` cannot go with `size`. A control size sets the height and the words together.
@@ -4111,23 +4409,26 @@ One line of typed input, such as a name or a search box. It is drawn filled, or 
 - `digits` needs `invalid`. A rule needs words that say it.
 - `letters` needs `invalid`. A rule needs words that say it.
 - `digits` cannot go with `kind: email` or `kind: url`. An address is not digits alone.
-- `labelunseen` cannot go with `labelplace: inside` or `labelplace: raised`. A floating label is a drawn label, so one that is not drawn has no place to sit.
+- `labelunseen` cannot go with `labelplace: beside` or `labelplace: inside` or `labelplace: raised`. A label that is not drawn has no place to sit.
 - `maskletters` needs `mask`. Letters are limited in the places of a mask.
 - `restore` needs `mask`. Only a mask says when a value is unfinished.
 - `restore` needs `invalid`. A value put back is said, in your words, so nothing changes unheard.
-- `decimals` needs `format: thousands`. Only a number has decimals.
-- `step` needs `format: thousands`. Only a number steps.
+- `decimals` needs `format: thousands` or `format: money` or `format: percent`. Only a number has decimals.
+- `step` needs `format: thousands` or `format: money` or `format: percent`. Only a number steps.
+- `format: money` needs `currency`. Money is in a currency.
+- `currency` needs `format: money`. Only money has a currency.
 - `min` needs `step`. The ends hold what the Up and Down keys reach.
 - `max` needs `step`. The ends hold what the Up and Down keys reach.
 - `labelunseen` cannot go with `labelsize`. A label that is not drawn has no size.
 - `labelunseen` cannot go with `labelweight`. A label that is not drawn has no weight.
 - `labelunseen` cannot go with `labelleading`. A label that is not drawn has no line height.
 - `density` cannot go with `tap`. Both set the least height of the same control, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall the control is drawn.
-- `description` cannot go with `labelplace: inside` or `labelplace: raised` or `labelplace: within`. A label in the box is placed from the top of the field, where the description would stand.
+- `description` cannot go with `labelplace: beside` or `labelplace: inside` or `labelplace: raised` or `labelplace: within`. The description stands between the label and the field, which a label in the box or beside it leaves no room for. Use a field-hint.
 - `characters` cannot go with `fullwidth`. Each says how wide the field is.
 - `characters` cannot go with `maxwidth`. Each says how wide the field is.
 - `characters` cannot go with `boxes`. The boxes say how wide the field is.
 - `characters` cannot go with `expands`. A field that opens a list is laid out in the width of its row.
+- `expands` cannot go with `labelplace: beside`. A field that opens a list lays its arrow over its words, in a grid with the label above.
 - `description` cannot go with `expands`. A field that opens a list has no row for the line.
 - `iconsize` needs `expands`. It sizes the arrow, so it needs one.
 - `icontone` needs `expands`. It colours the arrow, so it needs one.
@@ -4168,7 +4469,7 @@ A field for a time. It uses the browser's own time control. An iPhone zooms the 
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `labelplace` | any | `above`, `inside`, `raised`, `within` | no | Where the field's own label sits. Above is the default. Inside draws it as a floating label in the field's box, which lifts onto the border while the field has focus or something in it. Raised keeps it on the border. It needs the label words. Within is inside with the label lifted over the typed words, in the box and not on its border, as a filled or underlined field wants it. |
+| `labelplace` | any | `above`, `beside`, `inside`, `raised`, `within` | no | Where the field's own label sits. Above is the default. Beside puts it at the field's side, as wide as the brand's --field-label-width so the fields of a form line up, and above it by itself where there is no room for both. Inside draws it as a floating label in the field's box, which lifts onto the border while the field has focus or something in it. Raised keeps it on the border. It needs the label words. Within is inside with the label lifted over the typed words, in the box and not on its border, as a filled or underlined field wants it. |
 | `field` | string |  | yes | The name of the field on the page. A field-label, field-hint or field-error with the same "for" is tied to it. |
 | `name` | string |  | yes | The name the value is sent under. |
 | `value` | string |  | no | A time such as 09:30. |
@@ -4177,18 +4478,19 @@ A field for a time. It uses the browser's own time control. An iPhone zooms the 
 | `required` | boolean |  | no | The field must be filled in before the form is sent. |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `fieldpadding` | string | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no | The room at the two sides inside the field, as a step of the space scale. |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
 | `fullwidth` | boolean |  | no | The field takes its whole maxwidth step in a row too, such as a 250px filter beside a button. Without it a field in a row is only as wide as what it holds, and maxwidth is only the most it may be. It still gets narrower where the row does. |
 | `look` | any | `outlined`, `filled`, `underlined` | no | This field's own look, in place of the brand's. Outlined has a line all round, filled has the brand's --field-filled-surface and a line under it, underlined has only the line under it. |
 | `paddingblock` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
 | `endlook` | any | `ruled`, `column` | no | What stands at the ends of the box is parted from what is typed by a line, as words joined before a field are. Column also stacks what is at the end with lines between, such as two step buttons. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
 - `labelplace` needs `label`. There must be words to place.
 - `fullwidth` needs `maxwidth`. It says the field takes its whole step, so with no step there is nothing to take. A field with no step already fills a stack.
-- `description` cannot go with `labelplace: inside` or `labelplace: raised` or `labelplace: within`. A label in the box is placed from the top of the field, where the description would stand.
+- `description` cannot go with `labelplace: beside` or `labelplace: inside` or `labelplace: raised` or `labelplace: within`. The description stands between the label and the field, which a label in the box or beside it leaves no room for. Use a field-hint.
 
 **Words**
 
@@ -4227,10 +4529,11 @@ A button that stays pressed or not pressed. It is also a star, favourite or book
 | `pressed` | boolean |  | no | Whether it starts pressed. |
 | `mark` | any | `tick`, `none`, `filled` | no | Whether a pressed button shows a tick before its words. Tick is the default, so the state never rests on colour. Filled draws the filled form of icon in place of it while pressed, such as a filled star, with no tick: the icon set must have it as the name with -filled. With filled, wash and outline none hold pressed or not; with wash clear the filled symbol takes pressedtone, or the brand's --chosen-line or --pick-line. A star, amber when pressed with nothing behind it: icon star, mark filled, wash clear, outline none, icontone muted, pressedtone data-3, iconsize small, tap compact, iconalone. A thumbs-down, on a soft square when pressed: icon thumbs-down, mark filled, wash clear, outline none, icontone muted, pressedwash muted, iconsize tiny, tap compact, iconalone. Use none where the pressed state shows another way that is not colour alone, such as the heavier edge a segmented row draws round the pressed segment. |
 | `icon` | string (icon) |  | no | A symbol drawn before the label, by name from the brand's icon set. It is hidden from a screen reader, which reads the label. |
-| `iconsize` | any | `tiny`, `small`, `regular`, `large`, `huge` | no |  |
+| `iconsize` | any | `tiny`, `small`, `small-5`, `small-75`, `regular`, `regular-5`, `large`, `huge` | no |  |
 | `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `pressedtone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `pressedwash` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim`, `solid`, `info`, `pale`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8`, `faint`, `success-solid`, `warning-solid`, `danger-solid`, `info-solid`, `secondary-solid` | no |  |
+| `chosentone` | string | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no | The colour it is filled with while pressed. |
 | `density` | any | `compact`, `regular`, `roomy` | no |  |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason: beside it, or with iconalone in a box shown on focus, under a pointer or on a touch press. Not for a save under way: while the action a press runs is running, the button waits by itself. |
 | `tap` | any | `compact`, `roomy` | no |  |
@@ -4239,8 +4542,9 @@ A button that stays pressed or not pressed. It is also a star, favourite or book
 | `weight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 | `outline` | any | `none`, `faint`, `strong`, `tone` | no |  |
 | `iconalone` | boolean |  | no | With true and an icon, given by name or placed in it, only the icon shows. The label stays as the name a screen reader says, so it is still required. At the compact density, or with a tap step, the button is then a square of that height with no room round the icon, for a mark in a long list: never under 24px in any brand. |
-| `round` | any | `none`, `control`, `card`, `round` | no |  |
+| `round` | any | `none`, `small`, `medium`, `control`, `card`, `round` | no |  |
 | `paddinginline` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
+| `paddingblock` | string | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no | The room above and below inside it, as a step of the space scale. |
 | `withform` | boolean |  | no | Goes back to how it started when the form round it is sent or reset, and says it changed, so a shown password hides again. |
 | `restwash` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim`, `solid`, `info`, `pale`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8`, `faint`, `success-solid`, `warning-solid`, `danger-solid`, `info-solid`, `secondary-solid` | no |  |
 | `pressededge` | any | `none`, `faint`, `strong`, `tone` | no |  |
@@ -4262,6 +4566,10 @@ A button that stays pressed or not pressed. It is also a star, favourite or book
 - `density` cannot go with `tap`. Both set the least height of the same control, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall the control is drawn.
 - `mark: none` cannot go with `pressededge`. With no mark, the heavy pressed edge is what says pressed.
 - `restwash` cannot go with `wash`. One fills both states and the other the resting one.
+- `mark: none` cannot go with `chosentone`. With no mark, a pressed fill would be all that changes, so the states would differ by colour alone (WCAG 1.4.1). In a row of segments, give the row chosentone instead.
+- `mark: filled` cannot go with `chosentone`. It fills the pressed button. A filled symbol takes pressedtone.
+- `chosentone` cannot go with `pressedwash`. Both fill the pressed button.
+- `chosentone` cannot go with `pressedtone`. The fill takes the tone, and what is on it the surface colour.
 
 **Words**
 
@@ -4303,7 +4611,7 @@ A video, with captions.
 | `cap` | any | `none`, `screen` | no |  |
 | `fit` | any | `cover`, `contain` | no |  |
 | `ratio` | any | `square`, `wide`, `classic`, `tall`, `portrait` | no |  |
-| `round` | any | `none`, `control`, `card`, `round` | no |  |
+| `round` | any | `none`, `small`, `medium`, `control`, `card`, `round` | no |  |
 
 **Words**
 
@@ -4323,10 +4631,22 @@ Words tilted and repeated over all the room it is given, behind what they mark. 
 - **Control:** the block itself, made once and kept
 - **Defined in:** `definition/atoms/watermark.json`
 
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `angle` | any | `rising`, `steep`, `level`, `falling` | no | How the mark leans. Rising, the default, is a gentle slope up. |
+| `spacing` | any | `close`, `normal`, `wide` | no | How much room is left round each mark. |
+| `size` | string | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no | The size of the words of the mark. |
+| `weight` | string | `regular`, `medium`, `semibold`, `bold`, `heavy` | no | How heavy the words of the mark are. |
+| `face` | string | `body`, `heading`, `code`, `display` | no | The typeface of the words of the mark. |
+| `picture` | string (image) |  | no | A registered picture drawn above the words in each mark, faint, such as a logo. |
+
 **Words**
 
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
+| `more` | plain | no | A second line under the words, such as a name or a date. |
 | `words` | plain | yes | The mark, such as "Draft". Keep it short. |
 
 ### wordmark

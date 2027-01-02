@@ -211,12 +211,13 @@ export class IrSlider extends IrInputField {
       // Read only: the keys that would move it are taken, and a drag is put back before anything else hears of it.
       input.addEventListener('keydown', event => {
         if (this.flag('readonly') && /^(Arrow|Page|Home|End)/.test(event.key)) return void event.preventDefault();
-        // The larger step of Page Up and Page Down, in place of the browser's tenth of the track.
-        const big = this.count('bigstep');
-        if (big === undefined || big <= 0) return;
-        // With Shift an arrow takes the larger step too. Which arrow is more follows the way the line runs.
+        // The larger step of Page Up and Page Down, in place of the browser's tenth of the track. With Shift an arrow takes the
+        // larger step too, which is ten steps where `bigstep` says none. Which arrow is more follows the way the line runs.
         const paged = event.key === 'PageUp' || event.key === 'PageDown';
         if (!paged && !(event.shiftKey && event.key.startsWith('Arrow'))) return;
+        const given = this.count('bigstep');
+        const big = given !== undefined && given > 0 ? given : paged ? 0 : 10 * (Number(input.step) || 1);
+        if (big === 0) return;
         const backwards = input.matches(':dir(rtl)') || input.style.direction === 'rtl';
         const more = event.key === 'PageUp' || event.key === 'ArrowUp' || event.key === (backwards && !this.flag('upright') ? 'ArrowLeft' : 'ArrowRight');
         event.preventDefault();

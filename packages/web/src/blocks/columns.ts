@@ -1,6 +1,7 @@
 import { SizeWatch, gridColumnClasses, readColumns } from '../responsive.ts';
 import { IrBlock, reflect } from './base.ts';
-import { areas, CELLS, readSpans } from './spans.ts';
+import { listed } from './listed.ts';
+import { areas, CELLS, fills, flexes, FLEXES, readSpans } from './spans.ts';
 
 const MINS = ['regular', 'wide', 'full'] as const;
 
@@ -11,7 +12,7 @@ const MIN_CLASSES: Readonly<Record<(typeof MINS)[number], string>> = {
 };
 
 /** As many columns as fit, each at least the step's width, and never wider than the room. */
-const LEAST = 'ir:grid-cols-[repeat(auto-fill,minmax(min(var(--ir-least-column),100%),1fr))]';
+const LEAST = 'ir:ir-least-columns';
 
 /** The splits of one of seven, the fifths, quarters, thirds and halves, the splits of a twelve column grid, and a side column of a set width at either end. */
 const PROPORTIONS = ['1:1', '1:2', '1:3', '1:4', '2:1', '3:1', '4:1', '3:9', '4:8', '5:7', '6:6', '7:5', '8:4', '9:3', '3:4', '4:3', 'side:rest', 'rest:side'] as const;
@@ -99,7 +100,7 @@ const STICK_CLASSES: Readonly<Record<Split, Readonly<Record<(typeof STICKS)[numb
 export class IrColumns extends IrBlock {
   // It follows the page while it is on it, and lets go when it leaves, so it draws again each time it goes on (issue 184).
   protected override readonly drawsOnConnect = true;
-  static readonly observedAttributes = ['min', 'columns', 'proportions', 'sidewidth', 'split', 'stick', 'frame', 'gap', 'gapinline', 'gapblock', 'padding', 'paddinginline', 'paddingblock', 'leastcolumn', 'spans', 'rowspans'] as const;
+  static readonly observedAttributes = ['min', 'columns', 'proportions', 'sidewidth', 'split', 'stick', 'frame', 'gap', 'gapinline', 'gapblock', 'padding', 'paddinginline', 'paddingblock', 'leastcolumn', 'spans', 'rowspans', 'list'] as const;
 
   declare min: string;
   declare columns: string;
@@ -114,6 +115,7 @@ export class IrColumns extends IrBlock {
   #following = false;
 
   disconnectedCallback(): void {
+    this.#gaps?.disconnect();
     this.#size.stop();
   }
 
@@ -125,8 +127,20 @@ export class IrColumns extends IrBlock {
     const pattern = readSpans(this.getAttribute('spans') ?? '');
     if (pattern === undefined && !this.#celled) return;
     const items = [...this.children].filter((child): child is HTMLElement => child instanceof HTMLElement);
+    const lines = pattern !== undefined && fills(pattern) ? flexes(pattern, items.length) : undefined;
+    items.forEach((item, index) => {
+      FLEXES.forEach(([flex, before], size) => {
+        const made = lines?.[index]?.[size];
+        if (made === undefined) {
+          if (item.style.getPropertyValue(flex) !== '') for (const name of [flex, before]) item.style.removeProperty(name);
+          return;
+        }
+        if (item.style.getPropertyValue(flex) !== made[0]) item.style.setProperty(flex, made[0]);
+        if (item.style.getPropertyValue(before) !== made[1]) item.style.setProperty(before, made[1]);
+      });
+    });
     const rows = (this.getAttribute('rowspans') ?? '').split(/\s+/).map(Number).map(one => (Number.isInteger(one) && one >= 1 && one <= 12 ? one : 1));
-    const cells = pattern === undefined ? [] : areas(pattern, rows, items.length);
+    const cells = pattern === undefined || lines !== undefined ? [] : areas(pattern, rows, items.length);
     items.forEach((item, index) => {
       CELLS.forEach((name, size) => {
         const area = cells[index]?.[size];
@@ -137,6 +151,21 @@ export class IrColumns extends IrBlock {
     this.#celled = pattern !== undefined;
   }
 
+  #gaps: ResizeObserver | undefined;
+
+  /** The line's gap, which a number of twelfths among `auto` and `grow` items is worked out with. It may change with the screen. */
+  #gap(): void {
+    const set = (): void => {
+      const gap = getComputedStyle(this).columnGap;
+      const px = gap.endsWith('px') ? gap : '0px';
+      if (this.style.getPropertyValue('--ir-span-gap') !== px) this.style.setProperty('--ir-span-gap', px);
+    };
+    queueMicrotask(set);
+    if (typeof ResizeObserver !== 'function') return;
+    this.#gaps ??= new ResizeObserver(() => requestAnimationFrame(set));
+    this.#gaps.observe(this);
+  }
+
   /** The frame step's classes: no wider than the step, centred in the room it is given. Nothing when no step is named. */
   #frame(): string {
     const step = this.scaleStep('frame', '');
@@ -144,6 +173,8 @@ export class IrColumns extends IrBlock {
   }
 
   protected override update(): void {
+    if (this.hasAttribute('list')) this.watchChildren(() => this.update());
+    listed(this, this.flag('list'));
     const proportions = PROPORTIONS.find(one => one === this.getAttribute('proportions'));
     // In a bar it takes the line, as a row does: rows inside measure nothing of their own, so it would have no width to give them.
     const own = `${this.space(['gap']) || 'ir:gap-ir-4'} ${this.space(['gapinline', 'gapblock'])} ir:*:min-w-0 ir:[ir-bar>&]:w-full`;
@@ -156,8 +187,14 @@ export class IrColumns extends IrBlock {
       this.#following = false;
       this.style.gridTemplateColumns = '';
       this.style.removeProperty('--ir-split');
-      this.watchChildren(() => this.#cells());
-      this.paint(`ir:grid ir:min-w-0 ir:ir-cells ${own} ${around}`);
+      this.watchChildren(() => {
+        this.#cells();
+        listed(this, this.flag('list'));
+      });
+      const pattern = readSpans(spans);
+      const lines = pattern !== undefined && fills(pattern);
+      this.paint(`${lines ? 'ir:flex ir:flex-wrap ir:ir-fills' : 'ir:grid ir:ir-cells'} ir:min-w-0 ${own} ${around}`);
+      if (lines) this.#gap();
       return;
     }
     if (proportions !== undefined) {

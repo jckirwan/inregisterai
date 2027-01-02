@@ -31,7 +31,7 @@ describe('a dialog: height, blur and the look of its title (#130)', () => {
     expect([...(plain?.classes ?? [])].sort()).toEqual([
       'ir:[--ir-shadow:var(--dialog-shadow)]',
       'ir:ir-frame-card', 'ir:ir-motion-backdrop', 'ir:ir-motion-dialog', 'ir:overflow-auto', 'ir:bg-ir-overlay', 'ir:p-0', 'ir:font-ir-body', 'ir:text-ir-ink', 'ir:backdrop:bg-ir-backdrop',
-      'ir:m-auto', 'ir:max-h-[calc(100dvh-var(--panel-margin)*2)]', 'ir:w-[calc(100%-var(--panel-margin)*2)]', 'ir:max-w-[var(--ir-panel,var(--panel-regular))]', 'ir:rounded-ir-card', 'ir:text-ir-size-body',
+      'ir:m-auto', 'ir:max-h-[calc(100dvh-var(--panel-margin)*2)]', 'ir:w-[calc(100%-var(--panel-margin)*2)]', 'ir:max-w-[var(--ir-panel,var(--panel-regular))]', 'ir:rounded-[var(--overlay-radius,var(--radius-card))]', 'ir:text-ir-size-body',
     ].sort());
     expect(plain?.heading).toEqual([null, null, null, null]);
   });
@@ -92,7 +92,7 @@ describe('a drawer on a surface of its own (#130)', () => {
 describe('a scroll box that fades above its end (#130)', () => {
   test('the fade is in the colour of the surface named, and left out nothing is added', () => {
     const boxes = seen['scrollBoxes'] as unknown as { fade: Classes; plain: Classes; plainEnd: boolean };
-    has(boxes.fade, 'ir-fade-raised', 'ir:after:sticky', 'ir:after:from-(--ir-fade)', 'ir:data-ir-end:after:invisible');
+    has(boxes.fade, 'ir-fade-raised', 'ir:ir-fade-end');
     expect(boxes.plain).toEqual(['ir:block', 'ir:max-h-ir-scroll', 'ir:min-w-0', 'ir:overflow-auto', 'ir:[scrollbar-color:var(--color-muted)_transparent]', 'ir:[scrollbar-width:thin]', 'ir:ir-focus', 'ir:ir-frame-rule', 'ir:rounded-ir-card', 'ir:p-ir-3']);
     expect(boxes.plainEnd).toBe(false);
   });

@@ -13,7 +13,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { BlockCard } from '../../packages/definition/src/index.ts';
 import type { WebDefinition } from '../../packages/web/src/definition.ts';
-import { ID, WORDS, mixesOf, probeOf, screenMixesOf, withShapes } from './mixes.ts';
+import { ID, WORDS, mixesOf, probeOf, sampleWords, screenMixesOf, withShapes } from './mixes.ts';
 
 const ROOT = join(import.meta.dir, '..', '..');
 const WEB = join(ROOT, 'packages', 'web', 'src');
@@ -99,7 +99,7 @@ export function classNeeds(definition: WebDefinition, render: Draw, renderPage: 
     const values = new Map<string, unknown[]>();
     for (const { props } of singles) for (const [key, value] of Object.entries(props)) values.set(key, [...(values.get(key) ?? []), value]);
     const settings = [...values];
-    const text = Object.fromEntries(Object.keys(card.text ?? {}).map(key => [key, `${WORDS} ${key}`]));
+    const text = sampleWords(card);
     const required = Object.fromEntries(settings.filter(([key]) => card.props?.required?.includes(key) === true).map(([key, own]) => [key, own[0]]));
     // Left out is a value too, except for what an atom cannot be drawn without.
     const must = new Set([...(card.props?.required ?? []), ...Object.entries(card.text ?? {}).flatMap(([key, shape]) => ((shape as { required?: boolean }).required === true ? [key] : []))]);

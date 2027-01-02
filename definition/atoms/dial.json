@@ -2,7 +2,7 @@
   "name": "dial",
   "level": "atom",
   "kind": "coded",
-  "purpose": "A value picked round a circle: an angle, or an hour or minute on a clock face. The arrow keys, Home, End, Page Up and Page Down move it, a press on the face sets it, and the thumb can be dragged round. Use slider for a value on a straight line, colour-area with shape ring for a hue, and time-field for a time in a form, which a phone shows its own picker for.",
+  "purpose": "A value picked round a circle: an angle, or an hour or minute on a clock face. The arrow keys, Home, End, Page Up and Page Down move it, a press on the face sets it, and the thumb can be dragged round. change is raised as the value moves, and done once a press or drag on the face is let go, or Enter or Space is pressed on a clock face, so a page can move from hours to minutes there and not at the first arrow key. Use slider for a value on a straight line, colour-area with shape ring for a hue, and time-field for a time in a form, which a phone shows its own picker for.",
   "aliases": ["angle-slider", "clock-face", "time-clock", "circular-slider", "knob"],
   "targets": { "web": "../../packages/web/src/blocks/dial.ts" },
   "control": "input",
@@ -41,18 +41,40 @@
       "description": "The dial cannot be moved. It stays in the Tab order and says why, in its reason."
     },
     "readonly?": { "type": "boolean", "description": "The value is shown and read, and cannot be changed." },
+    "marks?": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "value": { "type": "number", "description": "Where on the ring it stands." },
+          "label": {
+            "type": "string",
+            "description": "Words at the mark, from content, such as North. Left out, the number is written."
+          }
+        },
+        "required": ["value"]
+      },
+      "description": "On a ring, words or numbers written inside it at their own values. A screen reader hears a mark's words after the number."
+    },
     "width?": "scale:media"
   },
   "together": [
     { "if": "every", "needs": { "look": "clock" }, "why": "Only a clock face has numbers round it." },
-    { "if": "showvalue", "refuses": { "look": "clock" }, "why": "The hand of a clock crosses the middle." }
+    { "if": "showvalue", "refuses": { "look": "clock" }, "why": "The hand of a clock crosses the middle." },
+    { "if": "marks", "refuses": { "look": "clock" }, "why": "A clock face writes its own numbers." }
   ],
-  "events": { "change": { "value": "number" } },
+  "events": { "change": { "value": "number" }, "done": { "value": "number" } },
   "text": {
     "label": {
       "shape": "plain",
       "required": true,
       "purpose": "What a screen reader says for the dial, such as \"Hour\" or \"Angle\"."
+    },
+    "valuewords": {
+      "shape": "plain",
+      "blanks": ["value"],
+      "required": false,
+      "purpose": "The value with its unit or its words, with {value} where the number goes, such as \"{value} degrees\". It is said by a screen reader, and written in the middle with showvalue."
     },
     "reason": {
       "shape": "plain",

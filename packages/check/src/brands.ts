@@ -13,8 +13,9 @@ import { tickFloors, tickUses } from './tick-floors.ts';
 import { fieldLookFloors, fieldZoom } from './field-look-floors.ts';
 import { floorNotAsked, looksNotAsked } from './asked-floors.ts';
 import { faintAsked, fillFloors } from './fill-floors.ts';
-import { rowFloors, toggleHoverFloors } from './row-floors.ts';
+import { chosenRowFloors, rowFloors, toggleHoverFloors } from './row-floors.ts';
 import { checkButtonFills } from './button-floors.ts';
+import { clearEdgeFill, clearEdgeFloors, edgesOverFill } from './clear-edge-floors.ts';
 import { pressFloors } from './press-floors.ts';
 import { worstOverAnything } from './behind.ts';
 import { raisedFloor } from './contrast.ts';
@@ -53,6 +54,7 @@ import { WASH_DIRECTIONS, washPoints } from './wash-gradient.ts';
  * IR535 (warning) a field's own size is under 16px on a phone, where an iPhone zooms in (0117); it is raised in field-look-floors.ts
  * IR528 a button that keeps its own fill has words that cannot be read on it (#350); it is raised in button-floors.ts
  * IR533 (warning) a tone in a filled stack, which is not drawn there (0090); it is raised in button-floors.ts
+ * IR560 a tree's chosen row would differ by its fill alone: a weight under 600 with no mark (0313)
  */
 export function checkBrands(definition: Definition): Problem[] {
   const out = problemList();
@@ -98,6 +100,7 @@ export function checkBrands(definition: Definition): Problem[] {
     checkPaper(id, tokens, definition, drawn, out);
     checkTimes(id, tokens, out);
     checkFocusRing(id, tokens, definition.sharedTokens, out);
+    checkTreeMark(id, tokens, definition.sharedTokens, out);
   }
   out.push(...checkButtonFills(definition), ...fieldZoom(definition));
   return out;
@@ -143,17 +146,26 @@ function brandFloors(definition: Definition, tokens: Tokens, read: ReturnType<ty
   const onRows = { ...tokens, ...rows.tints };
   const onHover = { ...tokens, ...hover.tints };
   const press = pressFloors(definition, tokens);
+  const clear = clearEdgeFloors(definition, tokens);
   const at = (on: Tokens, floors: readonly Floor[], tinted = false): BrandFloor[] => floors.map(floor => ({ tokens: on, floor: raisedFloor(definition, floor), tinted }));
+  // An edge over its fill is measured in the colour it is seen in.
+  const edges = edgesOverFill(definition, tokens);
+  const overFill = (floor: Floor): boolean => ownValue(edges, floor.text) !== undefined;
   const floors = [
-    ...at(tokens, [...asked.filter(floor => !mixedTint(definition, tokens, floor)), ...washEdgeFloors(definition, tokens), ...fillFloors(definition, tokens, faint), ...fields, ...menus]),
+    ...at({ ...tokens, ...edges }, asked.filter(overFill)),
+    ...at(tokens, [...asked.filter(floor => !overFill(floor) && !mixedTint(definition, tokens, floor)), ...washEdgeFloors(definition, tokens), ...fillFloors(definition, tokens, faint), ...chosenRowFloors(tokens), ...fields, ...menus]),
     ...at(tokens, asked.filter(floor => mixedTint(definition, tokens, floor)), true),
     // A surface the brand does not have is already told by its own floor, so only what the line adds is read here.
     ...at(tokens, lineFloors(definition, tokens).filter(floor => resolveToken(floor.on, tokens, shared) !== undefined)),
     ...at(tokens, navFloors(definition, tokens)),
     ...at(tokens, dayFloors(tokens, shared)),
+    ...at(tokens, treeFloors(tokens, shared)),
+    ...at(tokens, todayFloors(tokens, shared)),
+    ...at(tokens, dialFloors(tokens, shared)),
     ...at(onRows, rows.floors, true),
     ...at(onHover, hover.floors, true),
     ...at({ ...tokens, ...press.tints }, press.floors, true),
+    ...at({ ...tokens, ...clear.tints }, clear.floors, true),
     ...at(onRows, tickFloors(ticks, tokens, shared, rowLooks), true),
   ];
   return { floors, hover };
@@ -587,6 +599,43 @@ function checkReasonPlace(id: string, tokens: Tokens, out: Problem[]): void {
 }
 
 /** IR532: the mark on a required field takes only its three words. A brand names the mark, it never types one. */
+/** The bar down a tree's chosen row, held where a brand sets it (0313). */
+function treeFloors(tokens: Tokens, shared: Tokens): readonly Floor[] {
+  if ((resolveToken('--tree-selected-mark', tokens, shared) ?? 'initial') === 'initial') return [];
+  return [{ text: '--tree-selected-mark', on: '--color-surface', min: 3, kind: 'non-text', why: 'The bar down a chosen row of a tree must be visible on the page.' }];
+}
+
+/** What stands on a clock face, held where a brand fills it. */
+function dialFloors(tokens: Tokens, shared: Tokens): readonly Floor[] {
+  if ((resolveToken('--dial-surface', tokens, shared) ?? 'initial') === 'initial') return [];
+  return [
+    { text: '--color-text', on: '--dial-surface', min: 4.5, kind: 'text', why: 'The numbers of a clock face must be readable on its fill.' },
+    { text: '--color-action', on: '--dial-surface', min: 3, kind: 'non-text', why: 'The hand of a clock face must be seen on its fill.' },
+  ];
+}
+
+/** Today's circle in a schedule, held where a brand colours it. */
+function todayFloors(tokens: Tokens, shared: Tokens): readonly Floor[] {
+  const set = (name: string): boolean => (resolveToken(name, tokens, shared) ?? 'initial') !== 'initial';
+  if (!set('--schedule-today-surface') && !set('--schedule-today-text')) return [];
+  const surface = set('--schedule-today-surface') ? '--schedule-today-surface' : '--color-text';
+  return [
+    { text: set('--schedule-today-text') ? '--schedule-today-text' : '--color-surface', on: surface, min: 4.5, kind: 'text', why: "Today's number must be readable in its circle." },
+    { text: surface, on: '--color-surface', min: 3, kind: 'non-text', why: "The circle round today's number must be seen on the page." },
+  ];
+}
+
+/** A chosen row that is not heavier needs a mark, or only its fill, which may be very pale, would say it is chosen. */
+function checkTreeMark(id: string, tokens: Tokens, shared: Tokens, out: Problem[]): void {
+  const set = (name: string): string | undefined => {
+    const found = resolveToken(name, tokens, shared);
+    return found === 'initial' ? undefined : found;
+  };
+  const weight = set('--tree-selected-weight');
+  if (weight === undefined || !(Number.parseFloat(weight) < 600) || set('--tree-selected-mark') !== undefined) return;
+  out.push(error('IR560', `In brand "${id}", "--tree-selected-weight" is ${weight}, under 600, so a chosen row of a tree would differ by its fill alone.`, `brands/${id}.css: --tree-selected-weight`, 'Set "--tree-selected-mark" to a colour, such as var(--color-action), or use a weight of 600 or more.'));
+}
+
 function checkRequiredMark(id: string, tokens: Tokens, out: Problem[]): void {
   const value = Object.hasOwn(tokens, '--required-mark') ? tokens['--required-mark'] : undefined;
   if (value === undefined || REQUIRED_MARKS.includes(value.trim())) return;
@@ -672,7 +721,7 @@ function drawnFloor(floor: Floor, tokens: Tokens, shared: Tokens): Floor | undef
     setting !== undefined && steps < 4 && resolveToken(setting, tokens, shared) === 'initial' ? name(ownValue(floor.unset, setting), steps + 1) : setting;
   const text = name(floor.text);
   const on = name(floor.on);
-  return text === undefined || on === undefined ? undefined : { ...floor, text, on };
+  return text === undefined || on === undefined ? undefined : { ...floor, text: clearEdgeFill({ ...floor, text }, tokens, shared) ?? text, on };
 }
 
 function checkFloor(id: string, tokens: Tokens, shared: Tokens, asked: Floor, out: Problem[]): void {

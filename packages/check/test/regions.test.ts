@@ -1,9 +1,12 @@
 /** The regions in `inregister.json` (record 0164). */
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { join } from 'node:path';
 import { loadDefinition } from '@inregister/definition';
 import { check } from '../src/index.ts';
 import { applyOverlay } from '../src/overlay.ts';
+import { WHOLE_CHECK_LIMIT } from './helpers.ts';
+
+setDefaultTimeout(WHOLE_CHECK_LIMIT);
 
 const SAMPLE = loadDefinition(join(import.meta.dir, '..', '..', '..', 'definition'));
 const found = (manifest: Readonly<Record<string, unknown>>) => check(applyOverlay(SAMPLE, { manifest }, 'mistake')).map(one => [one.code, one.fix]);

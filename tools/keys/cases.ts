@@ -147,6 +147,8 @@ export const CASES: readonly Case[] = [
       const said: string[] = [];
       const shows = async (step: string, want: string): Promise<void> => {
         await settle(page);
+        // A slide let go of moves the rest of the way, and the one it leaves is hidden once it is there.
+        await page.evaluate(() => Promise.allSettled(document.getAnimations().map(one => one.finished)));
         const got = (await page.locator('h3:visible').allTextContents()).join();
         if (got !== want) said.push(`${step}: shows ${got}, wanted ${want}`);
       };
@@ -1305,7 +1307,7 @@ export const CASES: readonly Case[] = [
       // What a brand sets for this panel: 32px fields, 14px words, 12px small words and a narrow step of 13rem (208px).
       await page.evaluate(() => {
         const brand = document.querySelector('[data-brand]') as HTMLElement;
-        for (const [name, value] of Object.entries({ '--field-height': '32px', '--field-border-width': '1px', '--text-body': '14px', '--text-small': '12px', '--max-width-narrow': '13rem', '--max-width-short': '11rem', '--max-width-tiny': '6rem' })) brand.style.setProperty(name, value);
+        for (const [name, value] of Object.entries({ '--field-height': '32px', '--field-border-width': '1px', '--text-body': '0.875rem', '--text-small': '0.75rem', '--max-width-narrow': '13rem', '--max-width-short': '11rem', '--max-width-tiny': '6rem' })) brand.style.setProperty(name, value);
       });
       await settle(page);
       const seen = await page.evaluate(() => {

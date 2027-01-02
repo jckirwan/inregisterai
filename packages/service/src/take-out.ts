@@ -130,7 +130,7 @@ export function withoutTaken(candidate: Definition, taken: Taken): Definition {
   };
 }
 
-const namesSetting = (floor: Floor, setting: string): boolean => floor.text === setting || floor.on === setting || Object.values(floor.unset ?? {}).includes(setting);
+const namesSetting = (floor: Floor, setting: string): boolean => floor.text === setting || floor.on === setting || floor.clear === setting || Object.values(floor.unset ?? {}).includes(setting);
 
 /** Calls `found` for each place in `value` that the schema says is of the kind `wanted` asks about. */
 function eachOf(schema: Schema | undefined, value: unknown, wanted: (schema: Schema) => boolean, found: (value: unknown) => void): void {

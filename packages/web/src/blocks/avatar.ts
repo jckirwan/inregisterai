@@ -1,7 +1,7 @@
 import { inline } from './inline.ts';
 import { IrBlock, reflect } from './base.ts';
 import { drawIcon } from './icons.ts';
-import { fileAddress } from './pictures.ts';
+import { fileAddress, registeredPictures } from './pictures.ts';
 
 /** The first letter of the first and of the last word of a name, as a person writes their initials. */
 export function initialsOf(name: string, language: string): string {
@@ -19,15 +19,21 @@ function letters(word: string, language: string): string[] {
 const FRAME = 'ir:shrink-0';
 
 /**
- * `ir-avatar`: a person's picture, or their initials. Props: `src`, `fill`, `round`, `width`, `size`, `weight`, `outline`, `ring`, `icon`, `fromname`, `late`. Text slots: `name` (required), `initials`.
+ * The brand's own size, or with a `size` step and `--avatar-fit` so many times that step's letters, so the circle follows the step
+ * (0328). Unset, `--ir-avatar-fit` is invalid and the fallback stands.
+ */
+const FITTED = 'ir:[--ir-avatar-fit:calc(var(--avatar-fit)*1em)] ir:size-[var(--ir-avatar-fit,var(--avatar-size))]';
+
+/**
+ * `ir-avatar`: a person's picture, or their initials. Props: `src`, `fill`, `round`, `width`, `size`, `weight`, `outline`, `ring`, `icon`, `fromname`, `late`, `image`, a registered picture. Text slots: `name` (required), `initials`.
  *
  * The name is what a screen reader says. With no name nothing is drawn. With no picture, or a picture that
  * does not load or whose address may not be drawn (0031), the initials are shown, and they stand there while it loads, unless `late`
- * holds them back. With `fromname` they are taken from the name. With no initials, `icon` or a person symbol is shown. It raises
- * `load` and `error` for a picture.
+ * holds them back. With `image` a registered picture is drawn in it, so the person is named once. With `fromname` they are taken from the name. With no initials, `icon` or a person symbol is shown. It raises
+ * `loading`, `load` and `error` for a picture at an address.
  */
 export class IrAvatar extends IrBlock {
-  static readonly observedAttributes = ['name', 'initials', 'src', 'fill', 'round', 'width', 'size', 'weight', 'outline', 'boxwidth', 'icon', 'fromname', 'late', 'ring'] as const;
+  static readonly observedAttributes = ['name', 'initials', 'src', 'fill', 'round', 'width', 'size', 'weight', 'outline', 'boxwidth', 'icon', 'fromname', 'late', 'ring', 'image'] as const;
 
   declare name: string;
   declare initials: string;
@@ -42,14 +48,18 @@ export class IrAvatar extends IrBlock {
   declare fromname: string;
   declare late: string;
   declare ring: string;
+  declare image: string;
+
+  /** The address whose loading was last said. */
+  #asked = '';
 
   /** The wait before the stand-in of a late avatar, let go when the picture comes or the block is drawn again. */
   #wait: ReturnType<typeof setTimeout> | undefined;
 
-  /** The size and corner of the picture: the brand's avatar, unless a step of `width` or `round` is given. */
+  /** The size and corner of the picture: the brand's avatar, or one fitted to its `size` step, unless a step of `width`, `boxwidth` or `round` says. */
   #frame(): string {
     const own = this.space(['boxwidth']);
-    return `${FRAME} ${own !== '' ? `ir:aspect-square ${own}` : this.hasAttribute('width') ? `ir:aspect-square ${this.looks(['width'])}` : 'ir:size-ir-avatar'} ${this.hasAttribute('round') ? this.looks(['round']) : 'ir:rounded-ir-avatar'}`;
+    return `${FRAME} ${own !== '' ? `ir:aspect-square ${own}` : this.hasAttribute('width') ? `ir:aspect-square ${this.looks(['width'])}` : this.hasAttribute('size') ? `${FITTED} ${this.looks(['size'])}` : 'ir:size-ir-avatar'} ${this.hasAttribute('round') ? this.looks(['round']) : 'ir:rounded-ir-avatar'}`;
   }
 
   /** The one element that is the avatar to a screen reader, made once and kept (0053). A picture or the initials go inside it. */
@@ -98,6 +108,16 @@ export class IrAvatar extends IrBlock {
     const src = fileAddress('avatar', 'src', this.getAttribute('src'), 'picture');
     if (src === '') {
       this.#standIn(box);
+      const named = this.getAttribute('image') ?? '';
+      const drawn = named === '' ? undefined : registeredPictures(named, this.language(), `${this.#frame()} ir:object-cover`);
+      if (drawn === undefined || !('pictures' in drawn)) return;
+      // The box carries the person's name, so the registered picture's own words are left out.
+      for (const one of drawn.pictures) {
+        one.alt = '';
+        this.#size(one);
+      }
+      box.className = `${this.#frame()} ir:inline-flex ir:overflow-hidden ${this.hasAttribute('ring') ? `${this.looks(['ring'])} ir:ir-halo` : ''}`.trim();
+      box.replaceChildren(...drawn.pictures);
       return;
     }
     // The box carries the name, so the picture inside it says nothing of its own.
@@ -122,6 +142,11 @@ export class IrAvatar extends IrBlock {
       this.raise('error', {});
     });
     picture.src = src;
+    // Said once for each address, after the page has had its chance to listen.
+    if (this.#asked !== src) {
+      this.#asked = src;
+      if (!picture.complete) queueMicrotask(() => this.raise('loading', {}));
+    }
     // Until it comes, the initials stand under it, so the circle is never empty.
     const waiting = (): void => {
       this.#standIn(box);
@@ -138,10 +163,15 @@ export class IrAvatar extends IrBlock {
       box.className = shown;
       picture.className = drawn;
       box.replaceChildren(picture);
-      const wait = Number.parseFloat(getComputedStyle(this).getPropertyValue('--motion-wait')) || 150;
-      this.#wait = setTimeout(() => {
-        if (picture.parentElement === box && !picture.complete) waiting();
-      }, wait);
+      const arm = (): void => {
+        const wait = Number.parseFloat(getComputedStyle(this).getPropertyValue('--motion-wait')) || 150;
+        this.#wait = setTimeout(() => {
+          if (picture.parentElement === box && !picture.complete) waiting();
+        }, wait);
+      };
+      // Drawn before it is on the page, it has no brand to read yet, so the wait is read a turn later.
+      if (this.isConnected) arm();
+      else this.#wait = setTimeout(arm, 0);
     } else waiting();
   }
 

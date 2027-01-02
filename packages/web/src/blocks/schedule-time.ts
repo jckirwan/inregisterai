@@ -50,3 +50,54 @@ export function lanesOf(spans: readonly Span[]): readonly { readonly lane: numbe
   close();
   return out;
 }
+
+/** One resource as a row shows it: how far in it stands, whether others are under it, and whether they are shown. */
+export interface ResourceRow {
+  readonly id: string;
+  readonly name: string;
+  readonly depth: number;
+  readonly branch: boolean;
+  readonly open: boolean;
+}
+
+/**
+ * The resources as a tree, as the rows that show: each under the one its `parent` names, in the order given, with nothing
+ * under one that is closed. One whose parent is not in the list stands at the top, and so does one of a ring of parents, so
+ * none is ever lost. `folded` says what a person opened or closed, over what the resource says with `closed`.
+ */
+export function treeRows(resources: readonly Readonly<Record<string, unknown>>[], folded: ReadonlyMap<string, boolean>): readonly ResourceRow[] {
+  const byId = new Map(resources.map(one => [one['id'] as string, one]));
+  const under = new Map<string, Readonly<Record<string, unknown>>[]>();
+  const top: Readonly<Record<string, unknown>>[] = [];
+  for (const one of resources) {
+    const parent = one['parent'];
+    if (typeof parent !== 'string' || parent === one['id'] || !byId.has(parent)) {
+      top.push(one);
+      continue;
+    }
+    const list = under.get(parent);
+    if (list === undefined) under.set(parent, [one]);
+    else list.push(one);
+  }
+  const rows: ResourceRow[] = [];
+  const seen = new Set<string>();
+  // With a list of its own, since data says how deep the tree goes.
+  const walk = (from: Readonly<Record<string, unknown>>): void => {
+    const next: [Readonly<Record<string, unknown>>, number, boolean][] = [[from, 0, true]];
+    for (let at = next.pop(); at !== undefined; at = next.pop()) {
+      const [one, depth, shown] = at;
+      const id = one['id'] as string;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const children = under.get(id) ?? [];
+      const open = !(folded.get(id) ?? one['closed'] === true);
+      if (shown) rows.push({ id, name: typeof one['name'] === 'string' ? one['name'] : id, depth, branch: children.length > 0, open });
+      // The last goes in first, so they come out in the order given.
+      for (let index = children.length - 1; index >= 0; index -= 1) next.push([children[index]!, depth + 1, shown && open]);
+    }
+  };
+  for (const one of top) walk(one);
+  // A ring of parents has no top: each is said once, at the top.
+  for (const one of resources) walk(one);
+  return rows;
+}

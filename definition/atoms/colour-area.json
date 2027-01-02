@@ -2,7 +2,7 @@
   "name": "colour-area",
   "level": "atom",
   "kind": "coded",
-  "purpose": "One way of picking part of a colour: a square of shades, a ring of hues, a strip for one channel such as opacity, or a chip that shows a colour. The arrow keys move it and one press sets it, so nothing needs a drag. It sends nothing with a form. The colour-panel recipe joins several with a typed field and ready swatches. For the browser's own control use colour-field.",
+  "purpose": "One way of picking part of a colour: a square of shades, a ring of hues, a strip for one channel such as opacity, or a chip that shows a colour. The arrow keys move it and one press sets it, so nothing needs a drag. With name, xname or yname it is sent with a form. The colour-panel recipe joins several with a typed field and ready swatches. For the browser's own control use colour-field.",
   "aliases": [
     "color-area",
     "colour-square",
@@ -38,10 +38,56 @@
       "type": "boolean",
       "description": "It cannot be changed. It is drawn as usual and sent with its form."
     },
+    "name?": {
+      "type": "string",
+      "description": "The name the whole colour is sent under with a form, written as format says. Left out, it is not sent."
+    },
+    "xname?": {
+      "type": "string",
+      "description": "The name the number across is sent under: the saturation of a square, 0 to 100, or the channel of a strip or a ring."
+    },
+    "yname?": { "type": "string", "description": "The name the brightness of a square is sent under, 0 to 100." },
+    "showvalue?": {
+      "type": "boolean",
+      "description": "On a strip or a ring, writes the channel's number with its unit beside it, such as 200° or 100%, in the page's way of writing numbers."
+    },
+    "upright?": {
+      "type": "boolean",
+      "description": "The strip stands upright, with more upwards, at the brand's --slider-length."
+    },
     "shape?": {
       "enum": ["square", "ring", "strip", "chip"],
       "description": "A square of saturation across and brightness up, the default, a ring of hues, a strip for one channel, or a chip that only shows the colour."
     },
+    "stops?": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": { "at": { "type": "number" }, "colour": { "type": "string" } },
+        "required": ["at", "colour"]
+      },
+      "description": "On a chip, two or more colours it shows as one gradient, each with how far along it is from 0 to 100, as gradient-field raises them. They are drawn left to right, and take the place of value on the chip."
+    },
+    "controlsize?": {
+      "type": "string",
+      "scale": "controlsize",
+      "description": "The size of a chip, as a step of the control size scale."
+    },
+    "boxwidth?": {
+      "type": "string",
+      "scale": "extent",
+      "description": "How wide it is, as a step of the extent scale."
+    },
+    "ratio?": {
+      "type": "string",
+      "scale": "ratio",
+      "description": "The shape of the square, as its width to its height."
+    },
+    "valueplace?": {
+      "enum": ["below", "beside"],
+      "description": "Where the number of showvalue stands: under the strip or the ring, the default, or at its side."
+    },
+    "round?": { "type": "string", "scale": "radius", "description": "How round the corners are." },
     "channel?": {
       "enum": ["hue", "saturation", "brightness", "lightness", "red", "green", "blue", "alpha"],
       "description": "What a strip picks. Left out, hue."
@@ -72,6 +118,24 @@
   "together": [
     { "if": "channel", "needs": { "shape": "strip" }, "why": "Only a strip picks one channel." },
     { "if": "reason", "needs": "disabled", "why": "A reason is said only for a disabled control." },
-    { "if": "badwords", "needs": { "shape": "chip" }, "why": "Only the chip says it." }
+    { "if": "badwords", "needs": { "shape": "chip" }, "why": "Only the chip says it." },
+    { "if": "controlsize", "needs": { "shape": "chip" }, "why": "It sizes the chip." },
+    { "if": "stops", "needs": { "shape": "chip" }, "why": "Only a chip shows a gradient." },
+    { "if": "round", "needs": { "shape": "chip" }, "why": "It rounds the chip." },
+    { "if": { "shape": ["ring", "strip", "chip"] }, "refuses": "yname", "why": "Only a square has a second number." },
+    { "if": "yname", "refuses": "channel", "why": "Only a square has a second number." },
+    {
+      "if": { "shape": "chip" },
+      "refuses": "xname",
+      "why": "A chip has no number of its own. Give it name to send its colour."
+    },
+    { "if": "showvalue", "needs": { "shape": ["strip", "ring"] }, "why": "Only a strip and a ring are one number." },
+    {
+      "if": "ratio",
+      "refuses": { "shape": ["ring", "strip", "chip"] },
+      "why": "Only the square has a shape to choose."
+    },
+    { "if": "valueplace", "needs": "showvalue", "why": "It places the number." },
+    { "if": "upright", "needs": { "shape": "strip" }, "why": "Only a strip stands one way or the other." }
   ]
 }

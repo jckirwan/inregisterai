@@ -186,7 +186,7 @@ The draft is built on the product's release, so `find` and `get` on it see the r
 | `blocks/` | Empty. The shared library's exports (`--library`, or the config's package entries and the folders its `shared.importSources` name: a relative path, an alias from the tsconfig, or `@/` and `~/` for `src/`) are matched with `find` against the release's shared list, or `--against` a definition. A match uses the shared block. Everything else goes on the to-do list, because a card that points at a React component can never pass the check |
 | `compositions/` | One composition for each file where the scan found an overlay, key handling or local state done by hand, never a new coded block. A hand-built overlay becomes an `overlay` with the handles `window` and `title` and the `dismiss` and `trap-focus` behaviours. State held by hand becomes a value under `local`. Behaviours the scan saw with no overlay to hold them, and values formatted in code (the content layer's formatters are not built yet), go on the to-do list as `behaviour` and `format` items |
 | `contract/calls.json` | RTK Query endpoints, calls on axios and ofetch instances and `@wordpress/api-fetch`, and calls the scan found written by hand: each with its method, its path and what fills the blanks in the path. See [How a site reaches its backend](#how-a-site-reaches-its-backend). When the scan kept no address for a call, it is read again from the call's line in the source; a call that cannot be read with certainty goes on the to-do list with the reason |
-| `TODO.md`, `todo.json` (`swap` items) | With `--recipes recipes`, the shadcn/ui and MUI components the site imports (`@/components/ui/*`, any alias, and `@mui/material`) are matched to the recipe that stands in for each, from the `matches` in every `recipe.json`, and listed as `swap` items, most uses first. A use no recipe covers is listed too. Nothing is rewritten, and no number from either library is read: a site's own theme is its own |
+| `TODO.md`, `todo.json` (`swap` items) | With `--recipes recipes`, the library components the site uses are matched to the recipe that stands in for each, from the `matches` in every `recipe.json`, and listed as `swap` items, most uses first: shadcn/ui (`@/components/ui/*`, any alias), `@mui/material`, and any package a recipe names ([recipes](recipes.md#a-match)). An element in a `.blade.php`, `.html`, `.vue` or `.svelte` file is listed when a recipe names its tag. A use no recipe covers is listed too. Nothing is rewritten, and no number from a library is read: a site's own theme is its own |
 | `brands/draft.css` (MUI theme) | The values a site gives `createTheme` or `extendTheme` (`palette` colours, `typography.fontFamily` and `fontSize`, `shape.borderRadius`) are read from its own source into brand settings, in a section that says where each came from. Only literals the site wrote are read: a variable or a call is skipped, a dark theme is left out, and MUI's defaults are never filled in. A setting the token files already give stays. A value under a floor (words under 4.5 to 1 on the page or a raised surface, an edge under 3 to 1, body text under 14px) is raised to the nearest value that passes, and the draft and the command name each one |
 | `TODO.md`, `todo.json` | The check's refusals on the draft, and each library component with no shared block yet (code `component`, with the block it looks like), each hand-written call that could not be drafted (code `call`), and each way the site reaches its backend (code `api`), most findings first. Each item points at real findings, and an `api` item at places in the source |
 
@@ -241,9 +241,9 @@ bun packages/migrate/src/cli.ts swap <project>          # a dry run
 bun packages/migrate/src/cli.ts swap <project> --write
 ```
 
-A use of a shadcn/ui or MUI component becomes the recipe's atom when every prop on it maps. The mapping is data: the `swap` rule of a match in `recipes/*/recipe.json` (see [recipes](recipes.md#the-swap-rule)), so a new recipe adds one with no change in code.
+A use of a library component becomes the recipe's atom when every prop on it maps. The mapping is data: the `swap` rule of a match in `recipes/*/recipe.json` (see [recipes](recipes.md#the-swap-rule)), so a new recipe adds one with no change in code. Recipes for another library, such as your own, are given with `--recipes <folder>`, and `migrate recipes <folder>` says which of them the tool would ignore, and why.
 
-Today these have a rule:
+In this repository these have a rule:
 
 - shadcn/ui: `Accordion`, `Avatar`, `Badge`, `Button`, `Card`, `Checkbox`, `Input`, `Label`, `Progress`, `Separator`, `Switch`, `Textarea`, `Toggle`.
 - MUI: `Accordion`, `Avatar`, `Button`, `Card`, `Checkbox`, `Divider`, `LinearProgress`, `Stack`, `Switch`, `TextField`, `Typography`.
@@ -255,6 +255,17 @@ MUI's `Stack` becomes `ir-stack`, or `ir-row` when `direction="row"`: `alignItem
 A use with a class (`className`, `cn()`), `sx`, `style`, a spread, or a value the recipe does not name is left alone, and the command says why. So is one whose swap would change what it does:
 
 - Its parent hands it props of its own: `asChild`, a `Slot`, shadcn's `FormControl`, a trigger or close wrapper, a prop that takes an element, or a MUI `Tooltip`, button group or transition.
+- A MUI radio group, button group, toggle group or form control stands around it at any depth, and it is a component that listens to that.
+- In a library other than shadcn/ui and MUI, a component stands around it at any depth, the library's or the site's own, unless that one is swapped too or the recipe's rule for it keeps its children (`keep`). Such a library is also held to the stricter of the two rules below for what is inside: a class, or a bare element with a look of its own, keeps the component.
+- In a library other than shadcn/ui and MUI, it comes from a path the recipe does not name, such as `@acme/ui/icons`. It is on the to-do list with the recipe's name.
+- Its name there is something of the file's own, such as a parameter or a variable of that name.
+- In a library other than shadcn/ui and MUI, it is handed on out of sight: it is an argument of a call such as `cloneElement`, the value of a variable, or drawn by a function that is no component, such as a `cell` of a table's columns. A list drawn with `map` and a `render` call are fine.
+- Its file has a syntax error, is longer than a million characters, or is nested too deep to read. Then nothing in the file is swapped.
+
+One thing is not seen. A component of the site's own may draw a library's control, and stand inside a group or a form item in another place or file. The swap reads one file at a time, so it does not know of the group. Look at such components by hand, or name the group in the recipe's rule with `group`: then a control with no group around it in its own file stays, and the command says so.
+
+More that stays:
+
 - A shadcn `Separator` that does not say `decorative={false}`: it is decoration, and `ir-divider` is announced.
 - A MUI `Divider` whose file does not show it stands in no list, since in a list or menu it is a list item.
 - MUI `Typography` takes the colour around it and `ir-text` does not. It moves when its `color` maps, or when everything around it in the file is a plain element with no class or colour.
@@ -263,7 +274,7 @@ A use with a class (`className`, `cn()`), `sx`, `style`, a spread, or a value th
 - Anything on a site that draws on a server: one with Next.js, Gatsby, Astro, Remix, React Router's framework, TanStack Start or Vike, or one that calls `hydrateRoot` or draws to a string or a stream itself.
 - A click handler moves to the atom's `onpress` only as an arrow that takes nothing, such as `onClick={() => close()}`, and only on a site with React 19. Any handler that may read the event stays.
 
-A shadcn `Button` with no `type` sends the form it is in, so its `ir-button` says `submits`. Those stay as findings for the scan. A word typed into a child is written as a JSON string, never raw, and a library import nothing else uses is taken out.
+A shadcn `Button` with no `type` sends the form it is in, so its `ir-button` says `submits`. Those stay as findings for the scan. A word typed into a child is written as a JSON string, never raw, and a library import nothing else uses is taken out. A template is never rewritten.
 
 With `--recipes`, `draft` also lists each `useState` that holds an open or selected value beside a library component as a `state` item, with a drafted key (the file's name and the value's name). The key is for a person to confirm and register as UI-only state; nothing is written to the site.
 

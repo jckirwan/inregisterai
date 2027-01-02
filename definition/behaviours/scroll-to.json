@@ -1,13 +1,12 @@
 {
   "name": "scroll-to",
   "kind": "behaviour",
-  "purpose": "Brings one part, or one item of a list, into view when the page names another: a saved place when first drawn, a new turn near the top, or a message a person asked to go to. A box that scrolls is all that moves; any other atom moves the page. Focus stays where it is. With keeps, what is being read stays put when items are added above it.",
+  "purpose": "Brings one part, or one item of a list, into view when the page names another: a saved place when first drawn, a new turn near the top, or a message a person asked to go to. A box that scrolls is all that moves; any other atom moves the page. Focus stays where it is. With keeps, what is being read stays put when items are added above it. With peek, a new turn stands near the top with the end of the one above showing.",
   "aliases": [
     "scroll-into-view",
     "jump-to-message",
     "scroll-anchoring",
-    "restore-scroll"
-  ],
+    "restore-scroll", "load-older-messages", "keep-scroll-position"],
   "targets": {
     "web": "../../packages/web/src/behaviours/scroll-to.ts"
   },
@@ -32,6 +31,10 @@
     "keeps": {
       "type": "boolean",
       "description": "Keeps what is in view still when items are added above it."
+    },
+    "peek": {
+      "type": "number",
+      "description": "With place start, a step of the space scale left showing above what is brought there, so the end of the turn before it shows. A short last turn gets room under it to reach the start."
     }
   },
   "items": true,

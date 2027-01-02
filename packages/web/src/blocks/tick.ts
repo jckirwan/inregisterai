@@ -144,7 +144,25 @@ export abstract class IrTick extends IrBlock {
       input.addEventListener('click', event => {
         if (this.flag('readonly') || this.flag('waiting')) event.preventDefault();
       });
+      let changed = false;
+      input.addEventListener('click', event => {
+        // The browser says nothing of a press on the radio that is on, and by now it is on either way: what comes after the press tells.
+        changed = false;
+        if (!this.flag('clears') || event.defaultPrevented) return;
+        setTimeout(() => {
+          if (changed || !input.checked || !this.flag('clears')) return;
+          this.show(false);
+          this.raise('change', { value: '' });
+        });
+      });
+      input.addEventListener('keydown', event => {
+        // A browser may make no press of Space on a radio that is already on.
+        if (event.key !== ' ' || event.repeat || event.defaultPrevented || !input.checked || !this.flag('clears')) return;
+        event.preventDefault();
+        input.click();
+      });
       input.addEventListener('change', event => {
+        changed = true;
         // The browser's own change event carries no value. Stop it here and raise the declared one.
         event.stopPropagation();
         this.chosen(input);
@@ -258,7 +276,10 @@ export abstract class IrTick extends IrBlock {
     if (worded !== '') this.#words.classList.add(`ir-tone-${worded}`);
     // The chosen fill in a tone, on a chip or a filled card: the surface colour is its words', which every tone holds against.
     const chosen = this.scaleStep('chosentone', '');
-    if (chosen !== '' && label !== undefined) label.className = `${label.className} ir-ticktone-${chosen} ir:ir-chosen-toned`;
+    const outlined = pick === 'chip' && this.choice('chosenlook', ['fill', 'outline'] as const, 'fill') === 'outline';
+    if (chosen !== '' && label !== undefined) label.className = `${label.className} ir-ticktone-${chosen} ${outlined ? 'ir:ir-chip-outlined' : 'ir:ir-chosen-toned'}`;
+    const washed = this.scaleStep('chosenwash', '');
+    if (washed !== '' && label !== undefined) label.className = `${label.className} ir-chosenwash-${washed}`;
   }
 
   /** The symbol that stands for the box (`markicon`), empty while off and filled while on: a change of shape, not of colour alone. */
@@ -269,7 +290,8 @@ export abstract class IrTick extends IrBlock {
     const half = this.getAttribute('markpart') ?? '';
     const size = this.scaleStep('iconsize', '');
     const tone = this.flag('disabled') ? '' : this.scaleStep('tone', '');
-    const made = `${name} ${half} ${size} ${tone}`;
+    const empty = this.flag('disabled') ? '' : this.scaleStep('emptytone', '');
+    const made = `${name} ${half} ${size} ${tone} ${empty}`.trimEnd();
     if (name === '') return void old?.remove();
     if (old?.dataset['irBoxicon'] === made) return;
     old?.remove();
@@ -281,7 +303,7 @@ export abstract class IrTick extends IrBlock {
     for (const [state, icon] of [['off', name], ['on', `${name}-filled`]] as const) {
       const one = drawIcon(icon);
       one.setAttribute('data-ir-when-mark', state);
-      stepIcon(one, size, state === 'on' ? tone : '');
+      stepIcon(one, size, state === 'on' ? tone : empty);
       box.append(one);
     }
     input.after(box);
@@ -316,10 +338,11 @@ export abstract class IrTick extends IrBlock {
       this.#track = undefined;
       return;
     }
-    let track = this.#track ?? input.closest<HTMLElement>('[data-ir-track]') ?? undefined;
+    let track = this.#track ?? input.closest<HTMLElement>('[data-ir-switchtrack]') ?? undefined;
     if (track === undefined) {
       track = document.createElement('span');
-      track.dataset['irTrack'] = '';
+      // Its own name: a slider's strip and a gradient's track are styled by `data-ir-track`.
+      track.dataset['irSwitchtrack'] = '';
       input.before(track);
       track.append(input);
     }

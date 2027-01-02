@@ -15,7 +15,8 @@ export const behaviour: Behaviour = {
       if (!(event.target instanceof HTMLInputElement) || event.target.type !== 'radio') return;
       // Only the arrows of the group's own direction move; the others do nothing.
       const off = orientation === 'horizontal' ? ['ArrowUp', 'ArrowDown'] : orientation === 'vertical' ? ['ArrowLeft', 'ArrowRight'] : [];
-      if (off.includes(event.key) || (holdEnter && event.key === 'Enter')) event.preventDefault();
+      if (off.includes(event.key)) event.preventDefault();
+      if (holdEnter && event.key === 'Enter') event.preventDefault();
     };
     element.addEventListener('keydown', onKey);
     return {

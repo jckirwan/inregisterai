@@ -1,6 +1,6 @@
 # 0165. The whole list of behaviours, and where each one lives
 
-**Status:** Accepted, 2026-12-30, #489. Built for the web. Row 54 is changed by [0210](0210-text-code-marks-and-an-editor.md). Row 42 is changed by [0185](0185-resize-panes-and-table-columns.md). Row 86 is changed by [0179](0179-a-fuller-calendar-and-a-field-of-parts.md). Widened by [0176](0176-what-menus-toolbars-and-floating-panels-take.md) and [0177](0177-an-overlay-may-open-by-itself.md). Rows 51 and 52 are changed by [0171](0171-a-field-may-shape-what-is-typed.md). Changed in part by [0193](0193-text-areas-codes-and-helpers-in-fields.md) and by [0199](0199-what-opens-floats-and-stays-on-the-screen.md) and by [0209](0209-slides-pictures-frames-and-files.md) and by [0194](0194-tags-in-a-field-mentions-speech-and-fuller-file-fields.md) and by [0201](0201-motion-focus-timing-and-showing-parts.md) and by [0200](0200-windows-that-leave-the-page-usable.md) and by [0208](0208-rows-parts-joined-and-scrolling-to-a-place.md) and by [0197](0197-lists-say-more-and-take-more-keys.md) and by [0210](0210-text-code-marks-and-an-editor.md).
+**Status:** Accepted, 2026-12-30, #489. Built for the web. Row 54 is changed by [0210](0210-text-code-marks-and-an-editor.md). Row 42 is changed by [0185](0185-resize-panes-and-table-columns.md). Row 86 is changed by [0179](0179-a-fuller-calendar-and-a-field-of-parts.md). Widened by [0176](0176-what-menus-toolbars-and-floating-panels-take.md) and [0177](0177-an-overlay-may-open-by-itself.md). Rows 51 and 52 are changed by [0171](0171-a-field-may-shape-what-is-typed.md). Changed in part by [0193](0193-text-areas-codes-and-helpers-in-fields.md) and by [0199](0199-what-opens-floats-and-stays-on-the-screen.md) and by [0209](0209-slides-pictures-frames-and-files.md) and by [0194](0194-tags-in-a-field-mentions-speech-and-fuller-file-fields.md) and by [0201](0201-motion-focus-timing-and-showing-parts.md) and by [0200](0200-windows-that-leave-the-page-usable.md) and by [0208](0208-rows-parts-joined-and-scrolling-to-a-place.md) and by [0197](0197-lists-say-more-and-take-more-keys.md) and by [0210](0210-text-code-marks-and-an-editor.md). Row 36 is changed by [0255](0255-a-tree-renames-tags-and-takes-branches.md).
 **Waits for:** the maintainer's yes to the list, and to the 11 rows left out, above all rows 51 and 85, which the first notes meant to build.
 **Box:** Components: behaviours and the behaviour registry. Completes [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md)
 
@@ -12,7 +12,7 @@
 
 - **The list is here, whole.** Each row has one outcome:
   - **Built before** (33): a behaviour, or the page drawer, did it before this record.
-  - **Built here** (37): it was missing, and is built with this record.
+  - **Built here** (40): it was missing, and is built with this record.
   - **Done elsewhere** (21): an atom, the browser, the page drawer or state does it, so a behaviour would be a second way.
   - **Left out** (11): not built on purpose, with the reason and what to use.
 - **No behaviour is code without a user.** Each one built here comes with a recipe that uses it.
@@ -126,6 +126,9 @@
 | 100 | Slide one mark to the chosen item | Built here | Behaviour `slide-mark`, in the recipe `sliding-toggles` ([0201](0201-motion-focus-timing-and-showing-parts.md)) |
 | 101 | Make panels look like one that moves | Built here | Behaviour `share-box`, in the recipe `shared-panels` ([0201](0201-motion-focus-timing-and-showing-parts.md)) |
 | 102 | Turn a part toward the pointer | Built here | Behaviour `tilt`, in the recipe `tilt-card` ([0201](0201-motion-focus-timing-and-showing-parts.md)) |
+| 103 | Type a colour, or one channel of it, and step it with the arrows | Built here | Behaviour `colour-entry`, in the recipe `colour-fields` ([0237](0237-a-typed-colour-is-a-field-with-a-behaviour.md)) |
+| 104 | Pick a colour from anywhere on the screen | Built here | Behaviour `pick-screen-colour`, in the recipe `screen-colour` ([0237](0237-a-typed-colour-is-a-field-with-a-behaviour.md)) |
+| 105 | Tick every box of a part of the page at once | Built here | Behaviour `tick-all`, in the recipe `all-ticks` ([0238](0238-one-box-may-stand-for-the-boxes-of-a-part.md)) |
 
 ## Behaviours beyond the list
 
@@ -141,6 +144,7 @@ These came with a composition that needed them. Most say what a part is, for a s
 | Behaviour `scroll-to-top` | A button goes back to the top of the page |
 | Behaviour `within-count` | A page past the end of a list goes back to the last one |
 | Behaviour `watch-value` | A composition sets its own value from one the page hands it, or once it wakes in the browser |
+| Behaviour `print-when-asked` | Prints one part when a number goes up, for a print button in another composition ([0265](0265-a-rule-across-two-inputs-and-printing-asked-from-elsewhere.md)) |
 | Behaviour `colour-scheme` | The page is held to light or dark by a choice kept on the device |
 | Behaviour `reading-direction` | One part is read left to right or right to left |
 | Behaviour `focus-place` | Focus can rest on a part, and keys can move it there |
@@ -161,6 +165,7 @@ These came with a composition that needed them. Most say what a part is, for a s
 | Behaviour `grid-list` | Rows with their own controls are one stop for Tab, and a row says whether it is selected ([0197](0197-lists-say-more-and-take-more-keys.md)) |
 | Behaviour `unfold-cut` | A button unfolds cut words or content, and is drawn only when something is cut ([0210](0210-text-code-marks-and-an-editor.md)) |
 | Behaviour `tell-pointed` | A note for the choice pointed at or in focus, in the recipe `noted-stars` ([0214](0214-fields-and-choices-second-round.md)) |
+| Behaviour `double-press` | A double press on a part presses one of its buttons, such as a cell's Edit ([0320](0320-a-double-press-is-a-second-way-to-press-a-button.md)) |
 
 ## Consequences
 

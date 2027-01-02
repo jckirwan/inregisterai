@@ -10,6 +10,7 @@
     "option": "A select reads the choices from the option atoms but draws them as native <option> elements, since a browser draws the list of a native select from those."
   },
   "props": {
+    "labeltone?": { "type": "string", "scale": "tone", "description": "The colour of the field's own label." },
     "field": {
       "type": "string",
       "description": "The name of the field on the page. A field-label, field-hint or field-error with the same \"for\" is tied to it."
@@ -31,12 +32,27 @@
     "rows?": { "type": "number", "description": "With multiple, how many choices show at once." },
     "required?": { "type": "boolean", "description": "The field must be filled in before the form is sent." },
     "density?": "scale:density",
+    "paddingblock?": {
+      "type": "string",
+      "scale": "space",
+      "description": "The room above and below inside it, as a step of the space scale."
+    },
     "disabled?": {
       "type": "boolean",
       "description": "The control cannot be used. It stays in the Tab order and says why, in its reason."
     },
     "tap?": "scale:tap",
+    "fieldpadding?": {
+      "type": "string",
+      "scale": "space",
+      "description": "The room at the two sides inside the field, as a step of the space scale."
+    },
     "maxwidth?": "scale:maxwidth",
+    "boxwidth?": {
+      "type": "string",
+      "scale": "extent",
+      "description": "How wide it is, as a step of the extent scale."
+    },
     "size?": "scale:size per screen",
     "fullwidth?": {
       "type": "boolean",
@@ -54,8 +70,8 @@
     "iconsize?": "scale:icon",
     "icontone?": "scale:tone",
     "labelplace?": {
-      "enum": ["above", "inside", "raised", "within"],
-      "description": "Where the select's own label sits. Above is the default. Inside draws it in the select's box, resting while the placeholder is picked and lifting onto the border once there is a choice. Raised keeps it on the border. It is then the select's name, so use no field-label for it. Within is inside with the label lifted over the typed words, in the box and not on its border, as a filled or underlined field wants it."
+      "enum": ["above", "beside", "inside", "raised", "within"],
+      "description": "Where the select's own label sits. Above is the default. Beside puts it at the field's side, as wide as the brand's --field-label-width so the fields of a form line up, and above it by itself where there is no room for both. Inside draws it in the select's box, resting while the placeholder is picked and lifting onto the border once there is a choice. Raised keeps it on the border. It is then the select's name, so use no field-label for it. Within is inside with the label lifted over the typed words, in the box and not on its border, as a filled or underlined field wants it."
     },
     "controlsize?": "scale:controlsize",
     "endlook?": {
@@ -64,6 +80,8 @@
     }
   },
   "together": [
+    { "if": "boxwidth", "refuses": "maxwidth", "why": "Both say how wide it is." },
+    { "if": "labeltone", "needs": "label", "why": "It colours the field's own label, so there must be one." },
     { "if": "chosen", "needs": "multiple", "why": "One choice is given as value." },
     { "if": "rows", "needs": "multiple", "why": "A list that drops down shows as many as fit." },
     { "if": "multiple", "refuses": "value", "why": "Several choices are given as chosen." },
@@ -72,14 +90,18 @@
       "refuses": "placeholder",
       "why": "A standing list shows its choices, with nothing to stand in their place."
     },
-    { "if": "multiple", "refuses": "labelplace", "why": "A label inside would lie over the choices." },
+    {
+      "if": "multiple",
+      "refuses": { "labelplace": ["inside", "raised", "within"] },
+      "why": "A label inside would lie over the choices."
+    },
     { "if": "multiple", "refuses": "arrowicon", "why": "A standing list has no arrow." },
     {
       "if": "fullwidth",
       "needs": "maxwidth",
       "why": "It says the field takes its whole step, so with no step there is nothing to take. A field with no step already fills a stack."
     },
-    { "if": "labelplace", "needs": "label", "why": "There must be words to place inside." },
+    { "if": "labelplace", "needs": "label", "why": "There must be words to place." },
     {
       "if": "density",
       "refuses": "tap",
@@ -90,8 +112,8 @@
     { "if": "controlsize", "refuses": "size", "why": "A control size sets the height and the words together." },
     {
       "if": "description",
-      "refuses": { "labelplace": ["inside", "raised", "within"] },
-      "why": "A label in the box is placed from the top of the field, where the description would stand."
+      "refuses": { "labelplace": ["beside", "inside", "raised", "within"] },
+      "why": "The description stands between the label and the field, which a label in the box or beside it leaves no room for. Use a field-hint."
     }
   ],
   "slots": ["options", "start", "end"],

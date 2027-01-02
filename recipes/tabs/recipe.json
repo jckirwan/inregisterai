@@ -9,14 +9,16 @@
       "props": {
         "defaultValue": "left out: the tabs keep their own choice, starting at the first (gap: cannot start on another tab without owning selected)",
         "value": "selected",
-        "TabsTrigger value + text": "tabs: [{key, label}] from content",
-        "TabsList look": "look: pill",
-        "orientation=vertical": "gap",
-        "className w-[400px]": "gap: no width",
-        "TabsTrigger look": "tabpadding: 2; the brand's --tab-height, --tab-weight and --tab-weight-selected"
+        "orientation=vertical": "gap"
       },
       "events": {
         "onValueChange": "on change -> @event.key"
+      },
+      "other": {
+        "TabsTrigger value + text": "tabs: [{key, label}] from content",
+        "TabsList look": "look: pill",
+        "className w-[400px]": "gap: no width",
+        "TabsTrigger look": "tabpadding: 2; the brand's --tab-height, --tab-weight and --tab-weight-selected"
       },
       "parity": {
         "visual": 5.91,
@@ -37,19 +39,21 @@
       "page": "mui-tabs",
       "props": {
         "value": "selected",
-        "Tab label": "tabs[].label from content",
-        "indicator underline": "look: underline",
-        "uppercase labels": "case: upper",
         "variant=scrollable": "overflow: scroll",
         "centered": "gap",
-        "Tab look": "case: upper, tracking: wide, size: small, tabpadding: 4; the brand's --tab-height and --tab-selected-text"
+        "Tab.label": "tabs[].label from content"
       },
       "events": {
         "onChange": "on change"
       },
+      "other": {
+        "indicator underline": "look: underline",
+        "uppercase labels": "case: upper",
+        "Tab look": "case: upper, tracking: wide, size: small, tabpadding: 4; the brand's --tab-height and --tab-selected-text"
+      },
       "parity": {
         "visual": 73.86,
-        "behaviourDiffs": 2
+        "behaviourDiffs": 1
       },
       "screenshots": {
         "reference": "shots/mui-tabs-reference.webp",
@@ -62,7 +66,7 @@
   ],
   "parity": {
     "visual": 73.86,
-    "behaviourDiffs": 2
+    "behaviourDiffs": 1
   },
   "notes": "Measured by bun run parity with the two libraries' default light themes. Visual is the worst ink difference at 1280 wide, in percent (lower is closer). Behaviour diffs are the most keyboard and ARIA differences after each key of one walk."
 }

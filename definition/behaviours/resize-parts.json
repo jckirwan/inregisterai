@@ -49,6 +49,10 @@
       "type": "number",
       "description": "The size Enter asks for, such as the size the part started at. Give a button beside it that sets the same."
     },
+    "onrelease": {
+      "type": "boolean",
+      "description": "A drag moves only the button, and the parts take the size when it is let go. Keys still size at once."
+    },
     "ofgroup": {
       "type": "boolean",
       "description": "With down, the size is a share of the height of what holds the parts, which must have a height of its own, not of the window's."

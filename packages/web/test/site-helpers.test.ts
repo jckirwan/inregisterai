@@ -254,6 +254,13 @@ test('the most links one page window gives is what the table says', () => {
   expect(Math.floor(most / 1000)).toBe(measured({ one: bind('steps.none', 'page-window', { to: bind('args.to') }) }, 'args.to'));
 });
 
+test('the part "all" of a page window, or a part from a value, is measured as its most links', () => {
+  for (const part of ['all', bind('args.part')]) {
+    expect(measured({ one: bind('steps.none', 'page-window', { to: bind('args.to'), part: part as never }) }, 'args.to')).toBe(500);
+  }
+  expect(runHelper('page-window', 1, { count: 10_000, part: 'all', to: '/p?page=' })).toHaveLength(500);
+});
+
 /** How often one step may hold an input: it is given over and over until the measure refuses, and says how many that made. */
 function measured(steps: Record<string, Bind>, what: string): number {
   for (let copies = 1; copies <= HELPER_LIMITS.holds + 1; copies += 1) {

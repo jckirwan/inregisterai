@@ -92,12 +92,17 @@ import { behaviour as marquee } from './marquee.ts';
 import { behaviour as mentions } from './mentions.ts';
 import { behaviour as movePanel } from './move-panel.ts';
 import { behaviour as printPart } from './print-part.ts';
+import { behaviour as printWhenAsked } from './print-when-asked.ts';
 import { behaviour as reveal } from './reveal.ts';
 import { behaviour as saveFile } from './save-file.ts';
 import { behaviour as scrollStrip } from './scroll-strip.ts';
 import { behaviour as unfoldCut } from './unfold-cut.ts';
+import { behaviour as colourEntry } from './colour-entry.ts';
+import { behaviour as pickScreenColour } from './pick-screen-colour.ts';
+import { behaviour as tickAll } from './tick-all.ts';
+import { behaviour as doublePress } from './double-press.ts';
 
-export const BASE_BEHAVIOURS: readonly Behaviour[] = [activeDescendant, anchorPosition, copyText, countLeft, dialogRole, disclose, dismiss, dropFiles, editKeys, filter, focusRestore, foldOverflow, foldWhenNarrow, fullScreen, gatherErrors, gridCells, holdPage, holdPlace, holdTogether, holdUnsaved, hoverTip, joinForm, keepApart, keepAwake, listFiles, liveRegion, liveValue, markBusy, markCurrent, markInView, menuRole, menubarRole, moveBetween, oneTrack, openAtLast, openContext, panZoom, pickOne, pickOption, pressOne, removeItem, reorder, resizeParts, rovingFocus, scrollToTop, selectOne, sendWhenFull, shareLink, shortcut, showAdded, skipOffscreen, slides, swipeDismiss, tagEntry, tickRange, timeLeft, timedDismiss, trapFocus, treeKeys, typeAhead, unpickFile, withinCount, openByItself, toolbarRole, checkOnLeave, fieldHelper, sendOnEnter, holdFocus, revertAfter, advanceValue, tellArrival, slideMark, shareBox, tilt, scrollTo, watchInView, watchWidth, colourScheme, focusPlace, readingDirection, watchValue, tellPointed, dictate, formatText, gridList, marquee, mentions, movePanel, printPart, reveal, saveFile, scrollStrip, unfoldCut];
+export const BASE_BEHAVIOURS: readonly Behaviour[] = [activeDescendant, anchorPosition, copyText, countLeft, dialogRole, disclose, dismiss, dropFiles, editKeys, filter, focusRestore, foldOverflow, foldWhenNarrow, fullScreen, gatherErrors, gridCells, holdPage, holdPlace, holdTogether, holdUnsaved, hoverTip, joinForm, keepApart, keepAwake, listFiles, liveRegion, liveValue, markBusy, markCurrent, markInView, menuRole, menubarRole, moveBetween, oneTrack, openAtLast, openContext, panZoom, pickOne, pickOption, pressOne, removeItem, reorder, resizeParts, rovingFocus, scrollToTop, selectOne, sendWhenFull, shareLink, shortcut, showAdded, skipOffscreen, slides, swipeDismiss, tagEntry, tickRange, timeLeft, timedDismiss, trapFocus, treeKeys, typeAhead, unpickFile, withinCount, openByItself, toolbarRole, checkOnLeave, fieldHelper, sendOnEnter, holdFocus, revertAfter, advanceValue, tellArrival, slideMark, shareBox, tilt, scrollTo, watchInView, watchWidth, colourScheme, focusPlace, readingDirection, watchValue, tellPointed, dictate, formatText, gridList, marquee, mentions, movePanel, printPart, printWhenAsked, reveal, saveFile, scrollStrip, unfoldCut, colourEntry, pickScreenColour, tickAll, doublePress];
 
 /** Registers the base. Safe to call more than once. */
 export function registerBaseBehaviours(): void {

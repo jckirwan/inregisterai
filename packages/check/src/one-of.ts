@@ -1,4 +1,4 @@
-import { childLists, isBind } from '@inregister/definition';
+import { ownValue, childLists, isBind } from '@inregister/definition';
 import type { BehaviourUse, CompositionNode, Definition } from '@inregister/definition';
 import { error, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -13,8 +13,9 @@ import type { Card } from './walk.ts';
  * IR172 `fold-when-narrow` folds `within` a container, but no node around it in the same card is marked `container`
  * IR173 an `icon` is given neither a `name` nor a `tone`, so nothing says which symbol it draws
  * IR225 a `badge` shows one letter and has no `spokenlabel`, so nothing says what the letter means (#368)
+ * IR198 a `heading` has neither words nor a link, or a link beside its own words (0273)
  * IR223 an `outside-link` has no `label` and holds no picture with alt text, so nothing names the link (issue 268)
- * IR219 an `outside-link`'s or a `button`'s picture slot holds something other than one `image`, or a link's picture beside `show: icon-only`
+ * IR219 an `outside-link`'s picture slot holds something other than one `image`, a `button`'s other than one `image` or `avatar`, or a link's picture beside `show: icon-only`
  * IR222 a `button` with an `iconframe`, or an `icon-button`, is given neither an `icon` nor a `move`, so nothing says which symbol it shows
  */
 export function checkOneOf(definition: Definition): Problem[] {
@@ -35,7 +36,7 @@ function shownIn(definition: Definition, card: Card, label: unknown, language: s
   if (typeof label !== 'object' || label === null) return undefined;
   const { $word, $bind } = label as { readonly $word?: unknown; readonly $bind?: unknown };
   if (typeof $word === 'string') {
-    const word = definition.words[language]?.[$word];
+    const word = ownValue(definition.words[language], $word);
     return typeof word === 'string' ? word : undefined;
   }
   if (typeof $bind !== 'string' || !$bind.startsWith('content.') || !('content' in card)) return undefined;
@@ -63,6 +64,7 @@ function walk(definition: Definition, card: Card, nodes: readonly CompositionNod
     if (node.use === 'announce') announce(card, node, where, out);
     if (node.use === 'badge') lettered(definition, card, node, where, out);
     if (node.use === 'outside-link') pictureLink(definition, card, node, where, out);
+    if (node.use === 'heading') headingWords(card, node, where, out);
     if (node.use === 'button') buttonPicture(card, node, where, out);
     if (node.use === 'linked-image' && typeof node.props?.['name'] === 'string' && !named(definition, node.props['name'])) {
       out.push(error('IR223', `A "linked-image" in "${card.name}" shows "${node.props['name']}", which has no alt text, so nothing names the link.`, `${where}.props.name`, `Give the image "${node.props['name']}" alt text in its asset card, or show a picture that has some. A decorative picture is never a link.`));
@@ -109,8 +111,11 @@ function hasAlt(definition: Definition, image: CompositionNode): boolean {
   return given(name);
 }
 
+/** What a node's slots and children hold. What `otherwise` lists is drawn in the node's place, so it is in none of them. */
+const inside = (node: CompositionNode): readonly CompositionNode[] => childLists(node).flatMap(([name, children]) => (name === 'otherwise' ? [] : children));
+
 function pictureLink(definition: Definition, card: Card, node: CompositionNode, where: string, out: Problem[]): void {
-  const held = childLists(node).flatMap(([, children]) => children);
+  const held = inside(node);
   const image = held.length === 1 && held[0]?.use === 'image' ? held[0] : undefined;
   if (held.length > 0 && image === undefined) {
     out.push(error('IR219', `An "outside-link" in "${card.name}" holds ${held.length === 1 ? `a "${held[0]?.use ?? 'node'}"` : `${held.length} nodes`} in its picture slot, which takes one "image".`, where, held[0]?.use === 'icon' ? 'For an icon as the whole link, write "icon" and "show": "icon-only" on the outside-link, and take the picture out.' : 'Put one "image" in the outside-link, the picture that is the link. Words go in its label.'));
@@ -131,10 +136,22 @@ function pictureLink(definition: Definition, card: Card, node: CompositionNode, 
   }
 }
 
+/** IR198: a heading says its own words, or holds the one link that is its words (0273). */
+function headingWords(card: Card, node: CompositionNode, where: string, out: Problem[]): void {
+  const held = inside(node);
+  const own = given(node.text?.['text']);
+  const link = held.length === 1 && (held[0]?.use === 'link' || held[0]?.use === 'outside-link');
+  if (held.length === 0 ? own : link && !own && !given(node.props?.['pressable']) && !given(node.props?.['icon'])) return;
+  const message = held.length === 0 ? `A "heading" in "${card.name}" has no "text" and holds no link, so it says nothing.` : `A "heading" in "${card.name}" takes one "link" or "outside-link" in its link slot, as its words, with no "text", "icon" or "pressable" beside it.`;
+  out.push(error('IR198', message, where, 'Give the heading "text", or put one link in its link slot and leave "text", "icon" and "pressable" off: the link has its own label and icon.'));
+}
+
 function buttonPicture(card: Card, node: CompositionNode, where: string, out: Problem[]): void {
-  const held = childLists(node).flatMap(([, children]) => children);
-  if (held.length === 0 || (held.length === 1 && held[0]?.use === 'image')) return;
-  out.push(error('IR219', `A "button" in "${card.name}" holds ${held.length === 1 ? `a "${held[0]?.use ?? 'node'}"` : `${held.length} nodes`} in its picture slot, which takes one "image".`, where, 'Put one "image" in the button, the picture that is the button. Words go in its label.'));
+  const held = inside(node);
+  // A colour chip only shows, so it may be the picture of a button, as the swatch that opens a colour picker is.
+  const chip = held[0]?.use === 'colour-area' && held[0].props?.['shape'] === 'chip' && held[0].text?.['badwords'] === undefined;
+  if (held.length === 0 || (held.length === 1 && (held[0]?.use === 'image' || held[0]?.use === 'avatar' || chip))) return;
+  out.push(error('IR219', `A "button" in "${card.name}" holds ${held.length === 1 ? `a "${held[0]?.use ?? 'node'}"` : `${held.length} nodes`} in its picture slot, which takes one "image", "avatar" or "colour-area" chip.`, where, 'Put one "image" or "avatar" in the button, the picture that is the button, or a "colour-area" with "shape": "chip" and no "badwords". Words go in its label.'));
 }
 
 function announce(card: Card, node: CompositionNode, where: string, out: Problem[]): void {

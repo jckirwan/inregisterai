@@ -1,12 +1,12 @@
 {
   "name": "scroll-strip",
   "kind": "behaviour",
-  "purpose": "Makes a scroll box a strip that scrolls sideways, as a row of pictures or cards does. A press on previous or next scrolls by most of a view or by one block, and each is hidden at its end. With snap it rests at the start of a block, with drag a mouse may drag it as a finger does, and with fade a side fades while there is more that way. Put a row of blocks in the box, or the blocks themselves. Where what scrolls is another part, such as a row of tabs or a scroll box, name it as box: previous and next then scroll it, and nothing else about it changes.",
+  "purpose": "Makes a scroll box a strip that scrolls sideways, as a row of pictures or cards does. A press on previous or next scrolls by most of a view or by one block, and each is hidden at its end. With snap it rests at the start of a block, with drag a mouse may drag it as a finger does, and with fade a side fades while there is more that way. Put a row of blocks in the box, or the blocks themselves. Where what scrolls is another part, such as a row of tabs or a scroll box, name it as box: previous, next, snap, drag and fade then work it. A row named there that wraps is laid in one line, so there is something to scroll.",
   "aliases": ["scroller", "scroll-buttons", "scroll-arrows", "tab-scroll", "snap-scroll", "drag-to-scroll"],
   "targets": { "web": "../../packages/web/src/behaviours/scroll-strip.ts" },
   "items": true,
   "reads": {
-    "box": { "type": "handle", "description": "The part that scrolls, or one that holds it, as @handle.name. Left out, the atom itself is the strip. Snap, drag and fade are for a strip." },
+    "box": { "type": "handle", "description": "The part that scrolls, or one that holds it, as @handle.name. Left out, the atom itself is the strip." },
     "previous": { "type": "handle", "press": true, "description": "The button back, as @handle.name. Hidden at the start." },
     "next": { "type": "handle", "press": true, "description": "The button on, as @handle.name. Hidden at the end." },
     "by": { "type": "string", "enum": ["view", "item"], "description": "How far a press goes: most of a view, or one block. Left out, view." },

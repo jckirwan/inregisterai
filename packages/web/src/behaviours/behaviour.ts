@@ -38,6 +38,8 @@ export interface BehaviourContext {
   controlOf(element: HTMLElement): HTMLElement;
   /** The atom's items, in page order, for a behaviour whose card says `items`. */
   items(): readonly Item[];
+  /** The element a list gave this key, at any depth inside the atom, such as one in a `columns` inside a box. */
+  keyed?(key: string): HTMLElement | undefined;
   /** The cells of the atom's control when it is a table, row by row, the header row first (#229). None for any other control. */
   cells(): readonly (readonly HTMLTableCellElement[])[];
   /**
@@ -68,6 +70,8 @@ export interface Attached {
   itemsChanged?(change: ItemsChange): void;
   /** Called before `detach` when the atom left the page while the page stays, so what was owed to a person is still done. */
   leaving?(): void;
+  /** Called before any behaviour's `leaving`, by one that holds the rest of the page out of reach, so focus can go back there. */
+  release?(): void;
   detach(): void;
 }
 
@@ -96,6 +100,21 @@ export function behaviourNamed(name: string): Behaviour | undefined {
 /** Every registered behaviour, by name. */
 export function registeredBehaviours(): ReadonlyMap<string, Behaviour> {
   return registered;
+}
+
+const loaders = new Map<string, () => Promise<unknown>>();
+
+/**
+ * How to load a behaviour that is not registered yet (0225). A release's core holds none of the base's behaviours: a site's
+ * `web/blocks.js` imports the ones its pages use, and one a page first names later, as from a live definition, is loaded here.
+ */
+export function behaviourLoaders(all: Readonly<Record<string, () => Promise<unknown>>>): void {
+  for (const [name, load] of Object.entries(all)) loaders.set(name, load);
+}
+
+/** Loads a behaviour that is not registered yet, or `undefined` when nothing says how to. */
+export function loadBehaviour(name: string): Promise<unknown> | undefined {
+  return registered.has(name) ? undefined : loaders.get(name)?.();
 }
 
 const FOCUSABLE = 'button:not([disabled]), a[href], input:not([type=hidden]):not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
@@ -161,13 +180,13 @@ export function pageOf(box: HTMLElement, item: HTMLElement | undefined): number 
 }
 
 /**
- * Scrolls a list that scrolls so that a choice is in its middle. A list that does not scroll itself but stands in a scroll box,
+ * Scrolls a list that scrolls so that a choice is in its middle, or with `top` at its top. A list that does not scroll itself but stands in a scroll box,
  * such as a column of a time picker, scrolls that box. The page round it does not move.
  */
-export function bringIn(list: HTMLElement, item: HTMLElement): void {
+export function bringIn(list: HTMLElement, item: HTMLElement, top = false): void {
   const box = list.scrollHeight > list.clientHeight ? list : list.closest<HTMLElement>('ir-scroll-box');
   if (box === null || box.scrollHeight <= box.clientHeight) return;
-  box.scrollTop += item.getBoundingClientRect().top - box.getBoundingClientRect().top - (box.clientHeight - item.getBoundingClientRect().height) / 2;
+  box.scrollTop += item.getBoundingClientRect().top - box.getBoundingClientRect().top - (top ? 0 : (box.clientHeight - item.getBoundingClientRect().height) / 2);
 }
 
 /**
@@ -245,6 +264,11 @@ export function choicesOf(context: Pick<BehaviourContext, 'items' | 'controlOf'>
     if (isInlineMenu(item.element)) return inlineChoices(context, item.element, item.key, hidden);
     if (item.element.localName !== 'ir-option-group') {
       if (isChoice(item.control)) return [item];
+      // A disclosure's choice is its header, whether it is drawn as a summary or as a button in a heading.
+      if (item.element.localName === 'ir-disclosure') {
+        const header = item.element.querySelector<HTMLElement>(':scope > * > summary, :scope > * > * > button');
+        return header === null ? [] : [{ element: item.element, control: header, key: item.key }];
+      }
       // A button or link with a tooltip stands in a row drawn to fit it: the one control in that row is the choice (0199).
       if (item.element.localName !== 'ir-row' || !item.element.hasAttribute('fit')) return [];
       const [one, more] = [...item.element.querySelectorAll<HTMLElement>('ir-button, ir-link')];
@@ -258,3 +282,9 @@ export function choicesOf(context: Pick<BehaviourContext, 'items' | 'controlOf'>
     });
   });
 }
+
+/**
+ * The product's named waits of a resting pointer, in milliseconds. Any other name is the brand's `--tip-wait`. What may be moved onto
+ * never goes at once (WCAG 1.4.13), so no reader of how long it stays offers `none`.
+ */
+export const WAITS: Readonly<Record<string, number>> = { none: 0, short: 150, long: 800 };

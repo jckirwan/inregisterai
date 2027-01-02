@@ -29,6 +29,7 @@ import type { OverlayStack } from '../contract/overlays.ts';
 import { detachBehaviours, settleBehaviours } from './behave.ts';
 import type { ActionRequest, Drawing, Drew, Group } from './live.ts';
 import { earlyPresses, endEarly } from '../early-press.ts';
+import { helpersComing } from '../helpers.ts';
 import { focusedIn } from '../blocks/root.ts';
 import { localeOf } from '../format.ts';
 
@@ -371,6 +372,18 @@ function refresh(target: HTMLElement, held: Mounted): void {
   markWaiting(target, held.live.status);
   pruneOverlays(held.drawing);
   refocus();
+  walkOnceHelped(target, held.drawing);
+}
+
+/** Walks the page again once the helpers it asked for are here (0284): until then it drew nothing in the place of each. */
+function walkOnceHelped(target: HTMLElement, drawing: Drawing): void {
+  const coming = helpersComing();
+  if (coming === undefined || drawing.helpers === coming) return;
+  drawing.helpers = coming;
+  void coming.then(came => {
+    const current = mounted.get(target);
+    if (came && current?.drawing === drawing && drawing.gone !== true) refresh(target, current);
+  });
 }
 
 function walk(target: HTMLElement, held: Mounted): void {
@@ -747,6 +760,7 @@ export function drawNow(target: HTMLElement, options: RenderPageOptions, drew?: 
   }
 
   moved?.(() => mounted.get(target)?.page === page.name);
+  walkOnceHelped(target, held.drawing);
 
   let now = held;
   /** How many visitors had left when this handle was made, or last drew again: what it is told is about those since. */

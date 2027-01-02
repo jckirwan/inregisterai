@@ -4,6 +4,222 @@ What changed in each release of InRegisterAi: the definition format, the check, 
 
 The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.ts`. Before 1.0, a change that breaks a site raises the minor version.
 
+## 0.26.0 - 2027-01-02
+
+A release's core no longer holds every behaviour, so a page loads far less. The rest is what rebuilding other libraries' components showed was missing or broken in 0.25.0. Each new decision record, [0222](docs/decisions/0222-settings-are-refused-only-where-they-can-hold-together.md) to 0338, says what is left out, and why.
+
+### Added
+
+**Fields and choices**
+
+- `option-group` takes `ruleabove`, a line that parts it from the group before. `stack` takes `paddinginlinestart` and `paddinginlineend`, room at one side of its lines.
+- The icon scale has a step `regular-5` between `regular` and `large` (`--icon-size-regular-5`), half way between them unless the brand says another, such as 24px between 16px and 32px. So has every `iconsize`, and the `size` of `busy`.
+- `day-grid` takes `weekrows: month`, which draws only the weeks its month has. Six weeks stay the default.
+- Room above and below on one use, by a step of the space scale: `itempadding` on a row of tabs or segments, a list of pages or a trail and a stack of menu rows or options, and on the recipes `tabs`, `segmented`, `pagination`, `menu` and `listbox-select`; `paddingblock` on `toggle-button`. Each part is then as tall as its words and that room, and never under 24px.
+- The icon scale has two more steps between small and regular: `small-5` and `small-75`, half way and three quarters of the way unless a brand sets them.
+- A brand may ask for thinner letters in the browsers that draw them, `--letter-smoothing: antialiased`. Nothing is written for a brand that does not.
+- A brand may set how thick the line under a link is, `--link-line-width`: a length, `auto` or `from-font`. The default is the rule width, as before.
+- `field-hint` takes `tone`, `option` takes `weight`, `day-grid` takes `headweight` and `headtone` for the names of the weekdays, and `plot` takes `iconsize` for the marks of its key.
+- `segment-field`, `data-tree`, `option` and `plot` take `tracking`, and `data-tree` takes `iconsize` for the icons of its rows.
+- Every field takes `fieldpadding`, the room at the two sides of its words, such as 0 for an underlined one. `listbox-select` takes `paddinginline`.
+- `button`, `select` and `listbox-select` take `boxwidth`, a step of the extent scale, so one use has a width of its own and the list of a drawn select is as wide. `listbox-select` takes `listwidth: words`, a list as wide as its longest option.
+- Brand setting `--small-tracking`: the letter spacing of every word drawn small, as `--small-leading` is their line height.
+- `field-label` takes a `leading` step, as `text` does.
+- Fields take `labeltone`. `text-field` takes `format: money` with `currency` and `format: percent`, and `disclose` may sit on it, so the field opens its own dialog, such as a calendar for a typed date ([0234](docs/decisions/0234-a-text-field-may-open-its-own-dialog.md)).
+- `listbox-select` takes `look`, `chips`, `framed` and a slot `end`, `button` takes `chips`, `row` takes `look: field`, `combobox` takes slots `start` and `end`, and `option` a slot `content`. `text-area` takes `signlook: tokens` ([0235](docs/decisions/0235-a-drawn-list-and-typed-words-take-more-of-a-fields-shape.md)).
+- `join-form` raises `formsent` and `formreset`, and with no `form` only tells.
+- A colour typed as words or one channel at a time: behaviour `colour-entry`, recipe `colour-fields` ([0237](docs/decisions/0237-a-typed-colour-is-a-field-with-a-behaviour.md)). Behaviour `pick-screen-colour`, recipe `screen-colour`. A colour area can send its value with a form, show it and stand upright. A colour chip takes `stops` ([0283](docs/decisions/0283-a-colour-chip-shows-a-gradient.md)).
+- Behaviour `tick-all` and recipe `all-ticks`: one box for the boxes of a part ([0238](docs/decisions/0238-one-box-may-stand-for-the-boxes-of-a-part.md)). A checkbox card has a content slot, a checkbox takes `look: swatch`, and a toggle button takes `chosentone`. The combobox behaviour takes `picked` and raises `named`, and `search-select` takes `value` and `labelunseen`.
+- Three brand settings for an underlined field by state: `--field-underline-line`, `-focus` and `-open` ([0275](docs/decisions/0275-one-use-takes-more-named-looks.md)).
+- Constraint `not-below`: a number, day, time or moment no less than another input of the same action ([0265](docs/decisions/0265-a-rule-across-two-inputs-and-printing-asked-from-elsewhere.md)).
+- `highlight` takes a colour for each term (`washes`) and finds words with or without accents (`noaccents`). An avatar takes a registered `image` and raises `loading`. A dial writes `marks` round its ring. `progress` draws `sections` on a bar, with `shownames`.
+- The `time-left` behaviour counts down to a moment (`until`) or up from one (`since`).
+- The rich text editor has highlight, subscript, superscript, clear, rule and alignment ([0264](docs/decisions/0264-an-editor-sets-a-side-and-no-first-level-heading.md)).
+- `listbox-select` takes `lettertakes`, as do `pick-option` and `active-descendant`: a letter on the closed button picks its match, as a browser's own select does ([0286](docs/decisions/0286-panels-of-one-group-and-a-letter-that-picks.md)).
+- A field's own label may stand beside it: `labelplace: beside` on `text-field`, `text-area`, `select` and the number, date, time and segment fields. Labels are as wide as `--field-label-width`, so a form lines up, and stand above by themselves where there is no room.
+- A rating of radios with `upto` takes `clears`, so the chosen star can be let go, and `emptytone` for its empty stars. `noted-stars` takes both, with `tone` and `iconsize` ([0287](docs/decisions/0287-a-rating-may-go-back-to-none.md)).
+- The `colour-fields` recipe takes `value`, and it and `colour-panel` show a new value given later, so a picker and the number boxes beside it set each other.
+
+**Buttons, links and marks**
+
+- `ownlook` keeps the brand's own button colours on a washed, dark or picture ground. IR528 refuses it only where the words cannot be read ([0270](docs/decisions/0270-a-button-may-keep-its-own-look-on-a-ground.md)). `inheritink` does the other thing: a text button takes the colour of the words round it ([0258](docs/decisions/0258-a-button-may-take-the-colour-round-it-and-other-small-looks.md)).
+- A link that stands alone may have no underline at any weight and tone. Beside words on one line it keeps its line unless it is bold (IR197, [0272](docs/decisions/0272-a-link-that-stands-alone-may-have-no-underline.md)).
+- `outside-link` drawn as a button takes `tone` and `outline` ([0274](docs/decisions/0274-a-link-drawn-as-a-button-takes-a-tone-and-an-edge.md)). `heading` may hold the link that is its words (IR198, [0273](docs/decisions/0273-a-heading-may-hold-the-link-that-is-its-words.md)).
+- A current link may be marked by `underline`, `beside` or `solid`, with `--current-mark-width` and `--current-mark-offset` ([0271](docs/decisions/0271-the-current-link-may-be-marked-by-a-line-the-brand-places.md)).
+- A button's picture may be an avatar or a colour chip. Any button takes `paddinginline` and `paddingblock`.
+- The `radius` scale has the steps `small` and `medium`, for one use in a square brand ([0275](docs/decisions/0275-one-use-takes-more-named-looks.md)).
+- `drop-files` takes `kinds`: an item that is neither a file nor words, dropped or pasted, raises `item` with its kind and what it holds. `field` may be left out where no file is taken.
+
+**Lists, trees and steps**
+
+- `data-tree` takes `rename` with a button `renamebutton`, `removelabel`, `removed`, `choosebranch`, `depth`, `expandicon` and `collapseicon`, and its events carry the path ([0255](docs/decisions/0255-a-tree-renames-tags-and-takes-branches.md)). Recipes `choice-tags`, `transfer-list`, `transfer-tree` and `tree-link-branch`.
+- `term-list` takes `nameplace: fit`. A board takes `search`. A timeline takes `sides` and `reverse`. An accordion takes `arrowplace`.
+- Steps may be marked by dots, and a row may draw tabs as steps. The tabs recipe takes the looks cards and steps, `barside`, `tabweight`, `chosenweight`, `barthickness` and `railthickness`, and tabs that are disabled or done. Recipe `closable-tabs` ([0259](docs/decisions/0259-steps-take-dots-and-tabs-and-tabs-close-by-a-mark.md)).
+- Page buttons take `round`, `pageframe`, `chosentone`, `siblings` and `boundaries` ([0260](docs/decisions/0260-page-buttons-take-looks-per-use-and-a-tree-branch-may-be-a-link.md)). Recipes `pagination-every` and `pagination-every-button` show every page number.
+- A card can take a list that names its icons, checked where the list is written ([0231](docs/decisions/0231-a-list-a-card-takes-may-name-its-icons.md)).
+- `data-tree` takes `select` beside `tick` with `foldby: arrow`: a press on a row's words chooses it, its box ticks it and its arrow folds it.
+- `grid-list` takes `typeahead`: typing goes to the next row whose words start with the letters, as `grid-cells` has it for the rows of a table.
+
+**Tables, the schedule and dates**
+
+- Operation `pivot` and recipe `pivot-table` ([0252](docs/decisions/0252-records-added-up-in-a-pivot.md)). Recipe `column-table`. `table` takes `rowheadercolumns` and `columncount`, and a tree of rows can be sorted ([0253](docs/decisions/0253-tables-with-several-row-headers-no-heads-and-a-sorted-tree.md)).
+- In a grid, a menu or window over a cell keeps its keys. On a button that opens something the arrows move the grid, and Enter opens it ([0254](docs/decisions/0254-keys-in-a-grid-with-windows-over-its-cells.md)).
+- `schedule` takes resources as a tree, days together with resources, `firstday`, `weekends` and `daypress`. Recipe `event-editor` ([0246](docs/decisions/0246-items-of-a-schedule-and-a-window-beside-its-opener.md)).
+- The calendar and day grid pick several weeks, or a first and a last one, can be emptied, take ready picks and an error text, and days of a month can hold blocks. The calendar recipe takes `firstshown`, `titletone` and `titlerank` ([0249](docs/decisions/0249-calendars-take-weeks-unpick-ready-picks-and-days-that-hold-blocks.md)). Formatter `quarter`, helper `time-out`, and the dial raises `done` ([0250](docs/decisions/0250-a-clock-face-says-when-a-pick-is-done-and-a-column-knows-what-is-outside.md)).
+
+**Windows, bars and layout**
+
+- `overlay` takes places at the corners and edges, `beside`, `drawback`, `backdrop: faint` or `deep`, and a slot `corner` for a close button in the corner of the screen ([0240](docs/decisions/0240-a-window-that-leaves-the-page-usable-is-left-by-a-press-and-more.md), [0275](docs/decisions/0275-one-use-takes-more-named-looks.md)). `popover` takes `shown` and raises `openchange`. `dialog` and `floating-window` take `place`, and `popover` and `menu` take `panelwidth`. `dialog-role` takes `active`.
+- `bar` takes `pinpast` and raises `pin`. `shortcut` with `within` takes one key. `roving-focus` takes `from`, `toolbar-role` takes `first`, `focus-restore` takes `giveback`, and `scroll-to` takes `peek` ([0243](docs/decisions/0243-keys-focus-and-a-bar-that-holds-once-passed.md)).
+- `row` takes `direction` by screen, `columns` takes `auto` and `grow`, `columns` and `masonry` can be read as a list, and `row` and `stack` can show on hover ([0228](docs/decisions/0228-direction-and-shares-by-screen-lists-and-actions-shown-on-hover.md)). The sidebar opens as a sheet on a narrow screen ([0229](docs/decisions/0229-a-side-bar-opens-as-a-sheet-with-one-copy.md)). The sidebar recipe takes `side`, `surface` and `closelabel`. `disclose` unfolds sideways, and `page-contents` and `mark-in-view` take `line` ([0230](docs/decisions/0230-sideways-unfold-and-the-line-a-contents-list-reads-by.md)). Notices and toasts take `jumpkeys`, `cornerlabel` and `notelabel`, and a tooltip takes `keylabel`.
+- `disclosure` takes `expandicon`, `collapseicon`, `arrowturn`, `arrowgap` and `look: filled-summary`. `stack` takes `scrimstrength`, and `stack` and `card` take `joinedabove` ([0275](docs/decisions/0275-one-use-takes-more-named-looks.md)).
+- Behaviour `print-when-asked` ([0265](docs/decisions/0265-a-rule-across-two-inputs-and-printing-asked-from-elsewhere.md)).
+- `dismiss` takes `group`, as do the recipes `popover` and `nav-disclosure`: a panel stays open while focus is on another button of its group, so Shift with Tab goes back into it, and one panel of the group is open at a time ([0286](docs/decisions/0286-panels-of-one-group-and-a-letter-that-picks.md)).
+- `scroll-box` takes `scrollbarstays`: how long a scroll bar shown on hover stays after the pointer has gone, by the brand settings `--scrollbar-stay-short` and `--scrollbar-stay-long`.
+- `slide-mark` takes `marks: open`, so the line of a navigation goes to the open button and not to the current page's link.
+
+**Charts, pictures and words**
+
+- `plot` takes `shade: bands`, `barfill: soft`, `rowheight`, `narrow` and `mark` for a bullet chart, `nokey` and `fallfill: hatched` ([0261](docs/decisions/0261-a-plot-lists-marks-bands-and-hatches.md)).
+- QR codes take a tone, a ground and an error level. Watermarks take a second line, an angle and a picture. Recipes `marked-code` and `moment-clock`. Carousel slides follow a drag, the compare slider can sit on the pictures, and `zoom-picture` takes `turn` and `flip` ([0232](docs/decisions/0232-what-a-picture-or-mark-may-be-asked-for.md)).
+- A `duration` formatter written as a clock takes `keephour`: `0:02:03` under an hour, so a running time keeps its width.
+
+**The check and the guards**
+
+- Warning IR296: an embed that will show nothing because of `frameHosts`. IR317 says when a whole number is wanted. In the shorthand, `slot name` gives a slot that shares its name with a setting ([0251](docs/decisions/0251-a-slot-may-be-written-slot-name.md)).
+- Every setting of every atom is drawn with and without it, and a setting that changes nothing fails ([0224](docs/decisions/0224-every-setting-is-drawn-with-and-without.md)).
+- `bun run size` holds the download of the core, the stylesheet and a typical page.
+- A recipe may match a component of any library, by its package or by its tag in a template, and the migration tool uses it. `migrate recipes <folder>` says what it would ignore ([0285](docs/decisions/0285-what-a-library-is-comes-from-the-recipes.md)). In a `recipe.json`, a key of `props` or `events` is one prop, and `other` holds the rest.
+- A brand may give a chosen table row its own fill and words, with `--row-chosen-surface` and `--row-chosen-text`. A bar marks the row, and the check holds the words at 4.5 to 1.
+- A brand may set `--overlay-radius`, the corners of a dialog, a drawer or a sheet that face the page.
+- A brand may set `--required-mark-place: start`, which stands the required mark before the words of every field's label.
+- A brand may set `--avatar-fit`, and an avatar with a `size` step is then a circle that many times its letters wide.
+- `resize-parts` takes `onrelease`: a drag moves only the handle, and the parts take the size when it is let go.
+- `segment-field`: the setting `end`, the end of a range, is now `endvalue`, since the slot `end` has that name. The check says so. The `change` event still gives `end`.
+- A card's `tone` takes `action`. A button takes `showlabel`, which draws its words beside its picture, and `arrow: still`. A badge takes `iconplace: end`.
+- `unfold-cut` takes `inline`: while the words are cut, its button stands at the end of the last line, after the ellipsis.
+- `text` with `unseen` is no paragraph, so hidden words are only words.
+- `disclose` takes `picker`: a read-only field whose value is chosen in the part opens it, as a date nobody types does.
+- The `step-marker` recipe takes `equal`: a linear stepper whose lines share the width.
+- `tilt` takes `device`: the atom turns as the phone is turned, for decoration alone.
+- A behaviour `double-press` presses the button it reads when a person presses twice on the atom, such as a table cell that starts editing. The button stays the keyboard's and the single press's way.
+- `segment-field` takes `leadingzero: drop`, which writes a month, a day or an hour under ten with no zero before it.
+- A brand may set `--field-parts: inside`, so a button or a part of a date in a field's frame gives up the frame's edges and the frame keeps `--field-height`. Never under 24px.
+- The product's own sizes for words, room, controls, icons and marks are in rem, at the same size, so they follow the size a person sets in their browser.
+- The check refuses a size of words written in px (IR549) and gives the rem value to write. A brand with one must change it. `migrate` drafts them in rem.
+- One state of a control may take a tone: `--button-tone-hover`, `--tick-wrong-box-surface`, `chosenlook` and `chosenwash` on a chip, and `chosentone` on underlined tabs. The handle of a ring of hues shows its hue again.
+- A brand may set `--label-leading`, the line height of a field's own label, a number or `normal`.
+- `image` takes `iconsize`, a square at a step of the icon scale, such as a small flag or swatch.
+- `highlight` takes `leading`, as `text` does. A brand may set `--table-caption-gap`, the room between a table and its caption.
+- `overlay` takes `toppaddingend` and `toppaddinginlineend`, room below its top and at the end of its top's lines.
+- A brand may set `--field-text`, the colour of what is typed or chosen in a field, held to 4.5 to 1 on the field.
+- A brand may set `--segment-width`, the least width of a part of a date, never under 24px. `segment-field` takes `labeltone`, as the other fields do.
+- `segment-field` takes `periodplaceholder`, the words in an empty part for before or after noon.
+- The size scale has a step `tiny` under `small`, for every setting that takes a size. A brand sets it with `--text-tiny`, `--tiny-tracking` and `--tiny-leading`, never under 12px. Left out, it draws as small.
+- A brand may set `--disclosure-summary-height-open`, the height of a disclosure's summary while it is open.
+- `colour-area` takes `boxwidth`, `ratio` for its square and `valueplace: beside`. A brand may set `--colour-knob` and `--colour-strip-height`.
+- A brand may set `--choice-row: words`, so the row of a checkbox, a radio or a switch is as tall as its box and words. A press still counts within 24px of height.
+- `list` takes `weight`, how heavy the words of its rows are, its steps among them. Left out, each row keeps its own.
+- `plot` takes `axisline`, `griddash` and `flush`. A brand may set `--plot-room-start`, `--plot-room-end`, `--plot-room-top` and `--plot-room-bottom`, the room a plot keeps for its axes.
+- `schedule` takes `columngap`, `headsize`, `headweight`, `eventsize`, `eventweight`, `eventround`, `eventpadding` and `notime`. A brand may set `--schedule-row-height`, never under 24px.
+- A month of a `schedule` takes `weekrows`, `headtone`, `headrule` and `dayalign`, and `headsize` and `headweight`. A brand may set `--schedule-week-height` and `--schedule-head-height`.
+- `day-grid` takes `size` and `headsize`, and the `calendar` recipe `daysize`, `headsize`, `headweight` and `titleweight`. A brand may set `--day-gap-inline` and `--day-gap-block`.
+- `data-tree` takes `size`, `labelsize`, `indent` and `tap`. A brand may set `--tree-selected-weight` and `--tree-selected-mark`, a bar down the chosen row. A weight under 600 needs the bar (IR560).
+- `file-field` takes `iconsize`, and `busy` takes `fill`, a data colour.
+- The `date-range` recipe takes `months` and `panelwidth`. Two months stand side by side in a wide panel. In a `popover`, `panelwidth: wide` already does it.
+- With `fade`, a `scroll-box` that scrolls sideways fades at each side that has more.
+- `day-grid` takes `perrow`, such as years three to a row.
+- A `plot` series takes `fallfill: solid`: a solid fall beside a hollow rise.
+- `data-tree` takes `arrow: none` and `endplace`.
+- `option-list` and `pick-option` take `chosenat: top`, so a column of hours can open with the chosen one first.
+- A brand may set `--dial-size`, `--dial-thumb`, `--dial-dot`, `--dial-surface`, `--dial-line` and `--dial-chosen-weight` for a dial's clock face.
+- `schedule` takes `headlook: line` and `weeknumbers`, and a brand may set `--schedule-today-surface` and `--schedule-today-text`.
+
+### Changed
+
+- **The core holds less.** Each behaviour has its own file, and `generate` writes the ones your pages use ([0225](docs/decisions/0225-a-release-loads-a-behaviour-when-a-page-uses-it.md)).
+- A dialog or drawer with `modal: false` no longer holds Tab. It stays open at a press outside, unless `outside: true` ([0280](docs/decisions/0280-a-window-used-along-with-the-page-stays-open.md)).
+- A press made while a behaviour is still loading is held, and made once it has arrived ([0281](docs/decisions/0281-a-press-waits-for-a-behaviour-on-its-way.md)). `web/index.js`, for a site with no bundler, holds the behaviours a typical page uses ([0282](docs/decisions/0282-index-holds-the-behaviours-a-typical-page-uses.md)).
+- Helpers few pages use have files of their own, in `web/helpers/`, and `generate` writes the ones your pages use. The code that follows a registry is loaded when a site asks for it ([0284](docs/decisions/0284-the-first-load-holds-only-what-a-page-needs.md)). Run `generate` again after you update.
+- A `term-list` with a `gap` gives the value beside a name the same room as the name. It kept the small one, so the two did not line up.
+- A plot grid with a set cell size is only as tall as its grid.
+- The check refuses two settings only where they can really hold together ([0222](docs/decisions/0222-settings-are-refused-only-where-they-can-hold-together.md), [0247](docs/decisions/0247-fair-cases-the-check-no-longer-refuses.md)). A tone on a see-through button takes the area's colour there ([0223](docs/decisions/0223-a-tone-on-a-see-through-button-is-the-areas.md)).
+- A `registerFrom` block that takes a name your own block lists as another name is a warning (IR133), not an error.
+- The `select` event of the data grid carries the keys of the rows picked.
+- A text button inside a tag takes the tag's words colour. In a ticked tree with `foldby: arrow`, a press on a branch's words ticks it.
+
+### Fixed
+
+- A page a server drew keeps, as it wakes, the shape of a picture turned on its side and the least width of a card. Both were taken off.
+- A popover that starts open is not drawn in the corner of the screen before the page wakes. A calendar keeps the blocks of days it does not show, for when their month comes.
+- A saved page with a window's corner part is refused, as with anything else put over the page.
+- Settings that drew nothing: `text-area` `rows` and `maxrows`, `joined`, `boxgap` and `boxwidth` of a code in boxes, `invalidtone`, plot `shown` as a list, data-tree `boxheight`, list `thickness` with steps, disclosure `tap`, badge `dashed`, an avatar's `late` wait, and a month's `boxheight`.
+- Rules lost from `ir-atoms.css`: numbered code lines, fold corners, text wrap, the titled divider, the spotlight of `anchor-position`, and the schedule's line for now.
+- The plate that slides under raised segments has the chosen fill, so the chosen words can be read.
+- A box with a pale wash inside a filled area or an inverse panel gives the page's words, links, edges and controls back to what stands in it. Before, a link there was white on a pale grey. A framed icon, a key, a button and a toggle button with a pale wash keep their own tones there too.
+- IR528 reads a button in a pale box on that box, and not on the dark area round it. An emphasis or a tone chosen by a `match` is each step the match can give, and no other. A `bar` filled with a dark wash is an area too, so an unreadable button on one is now refused.
+- An icon named by a field with a fixed list is known through every list helper: `numbered`, `computed`, `grouped`, `grouped-levels`, `by-day`, `values` and the rows of `grid-rows`. Only the ones that keep the shape of a list passed before (IR806).
+- A field with two `field-error` blocks is marked and described by the one that has words, whichever comes first. Both had the same id, so an empty first one left the field with no error for a screen reader.
+- A card whose `slots` is not a list of names is refused with its place (IR184). It stopped the check.
+- An open disclosure with a fill (`filled`, `filled-summary`, `nested`) can be read in a filled area, on an inverse panel and in a picked card. Its words were white on a pale grey there. So can a chosen tree row in a brand that sets `--tree-selected-surface`, and a box with a pale wash in a picked card.
+- The chosen row of a `data-tree` takes `--tree-selected-surface`.
+- Two settings a use hands to a composition from one value of its own are no longer refused when they can never hold together (IR136), such as a `look` and a `tone` picked by the same `variant`.
+- A link with `reach: words` in a list with the trail look is as tall as its words.
+- `select` takes `paddingblock`, as `text-field` does. With the room it has of its own it could not be as low as a small `--field-height`.
+- `file-field` drawn `plain` is as tall as the brand's fields and its words are the body size. They were small, in the room of a button it does not draw.
+- A field's description, and the label of every kind of field, take `--small-leading`.
+- A filled button may have a fully clear edge (`--button-border-color: transparent`, and the same for each kind and state). Its fill is then held at 3 to 1 in the edge's place (IR505).
+- `disclose` takes `wait` and `linger`: how long a mouse rests before this part opens, and how long it stays once the mouse has left.
+- An `overlay` may pick out the words of the field it opens on: `selectfirst`.
+- An `overlay` on a side may have its edge only where it faces the page: `edgeside: "page"`.
+- Brand setting `--focus-ring-offset`: how far the focus ring stands from what it goes round, from 0px to 4px.
+- `outside-link` takes `tracking`, a step of letter spacing, as `link` does.
+- Brand setting `--side-item-room-block`: the room above and below the words of a link, a button or a group heading in a side navigation, so its rows can have a height of their own. Never under 24px.
+- Brand setting `--button-leading`: the line height of the words on a button, as a number, or `normal` to leave it to the typeface.
+- A button may hold its look under a pointer, or pressed, while the menu, popover or panel it opens is open: `--button-open-look`, and one for each kind, such as `--button-quiet-open-look`.
+- A brand may run a button's fill under its edge with `--button-fill-box: border-box`. It always stopped inside, so a clear edge showed a thin ring of the page.
+- A button with no fill of its own, in the `corner` of an `overlay`, is drawn in the scrim's words. It kept the words it has on the page, which could be black on black. The check now reads a button there as it does elsewhere on a scrim (IR528).
+- A side or a rail whose parts are all hidden or left out takes no room. It stayed a bare strip as wide as the side.
+- A label resting in a field with a `density` stands on the field's middle. In a compact field it was 6px low.
+- `--field-disabled-tint` reaches a file field drawn as a box or an area.
+- `migrate` reads a swap rule whose looks hold a step written as a number, or a step for each screen. Such a rule was ignored.
+- A link or a button with `reach: words` is at least 24px wide, and has room above and below where its line is shorter than 24px, so nothing comes within reach of its middle (WCAG 2.5.8). Between parts of a column, and in a table cell, only the room that is missing is added.
+- `--small-leading` reaches the label and the error of a `segment-field` and a `rich-text-editor`, and the label of a `file-field`.
+- A code in `boxes` that is off takes `--field-disabled-tint` in each box. It filled the room between the boxes, and left the boxes white.
+- What a waiting `layer` covers stays out of reach when a page a server drew wakes. It could be pressed and reached by the keyboard again.
+- A head in the body or the foot of a table keeps no id but its own when a saved page wakes.
+- A card's own setting may hold a value for each screen size, such as `"down md:along"`, and hand it to a setting that changes with the screen, such as `direction` on `row`. It was refused (IR105).
+- A card whose `slots` is not a list is told so (IR184) wherever another card places it. The check stopped with an error.
+- Radios drawn as cards in a `joined` row stand in one frame. Each kept its own round corners.
+- The current page button keeps its fill under a pointer, and a button with no fill on a bare overlay takes the scrim's words colour.
+- A page's handle reaches a window that is a composition of a composition, however many wrap it, and `resize-parts` and `move-panel` work on one.
+- A button with `when` and `otherwise` passes the check again, and the share-bar recipe no longer clashes with `copy-button`.
+- The data grid's `select` event said 0 rows were picked.
+- A rich text editor on a page drawn by `drawPage` can be typed in at once.
+- Names round a radial plot are no longer cut, and radial rings past half a turn draw as rings.
+- `active-descendant` with `escapekeeps`: Escape where no choice fits what was typed puts the list away as Tab does, so the chosen words can be put back. It did nothing.
+- A press on the words that name a button over an `active-descendant` list puts focus on the button, as it does where the list is `pick-option`.
+- A field with `tag-entry` whose tags stand in a `grid-list`, such as `choice-tags`: Backspace goes to the last tag, and the arrow past the last one goes back to the field.
+- A standing list of options in a popover, such as an `option-list` of hours in a `scroll-box`, opens with the chosen one in view.
+- A button no longer warns that it left out its `spokenlabel` while a page changes its words and its spoken name together.
+
+### Upgrading from 0.25.0
+
+- Run `generate` again. Without it a behaviour your page names is loaded when first needed, and a page that uses a helper for dates, groups, page lists or words shows nothing in its place for a moment ([0284](docs/decisions/0284-the-first-load-holds-only-what-a-page-needs.md)).
+- Draw saved HTML again. HTML saved by an older release has the older class names, so some looks are missing from it until then.
+- Write a brand's sizes of words in rem. One in px is refused (IR549), and the message gives the value to write: 16px is `1rem`. Room, edges and heights may stay in px.
+- On a `segment-field`, write `endvalue` where you wrote `end`.
+- Copy the `helpers.json` cards of the product's own helpers again if your definition keeps copies. An old copy is refused (IR319).
+- The size scale has a new step, `tiny`, under `small`. A size step of your own placed `before: small` is now over `tiny`. If its value is smaller, place it `before: tiny` (IR510).
+- A mistake in what you give `followRegistry` is now said in the console and not thrown.
+- A `match` answer that is not a step of its scale is now refused. It passed before and drew the default.
+- A link drawn as a button in a filled area is now read for contrast (IR528), so an unreadable one that passed before is refused.
+- A `gap` on an inline list now sets the room between its items. Before, it did nothing, so a list that names one will move.
+- `fold-when-narrow` raises `fold` once when first drawn narrow.
+- A link with no underline beside other words on one line is refused (IR197). Give it a line, or make it bold.
+- A brand with a dark side may get a new warning, IR547, for `--wash-danger-solid`, and still passes. Write that fill in the dark side.
+- A brand with a more contrast side that uses `scrimstrength: soft` sets `--wash-scrim-soft: var(--wash-scrim);` in that side, or the check refuses it (IR505).
+
 ## 0.25.0 - 2027-01-01
 
 Thirty decision records come with this release, [0192](docs/decisions/0192-fields-edges-labels-and-notes.md) to 0221. Each says what is left out, and why.

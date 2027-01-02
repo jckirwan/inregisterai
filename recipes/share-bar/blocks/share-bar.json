@@ -3,7 +3,7 @@
   "level": "block",
   "kind": "composition",
   "purpose": "A link a person can copy or share. It shows the address, a button that copies it, and a button that opens the device's own way to share. What came of it is shown and read out.",
-  "aliases": ["copy-link", "share-link-row", "copy-button"],
+  "aliases": ["copy-link", "share-link-row"],
   "props": {
     "name": { "type": "string", "description": "The name of the field that shows the address." },
     "to": { "type": "string", "description": "The whole address, starting https://." }

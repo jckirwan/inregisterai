@@ -1,0 +1,13 @@
+{
+  "name": "pick-screen-colour",
+  "kind": "behaviour",
+  "purpose": "A press on the button lets a person pick any colour on their screen with the browser's own eye dropper, and raises it as colour, written as #336699. A browser with no eye dropper shows no button, so keep a typed field or a colour area beside it.",
+  "aliases": ["eye-dropper", "eyedropper", "screen-colour-picker"],
+  "targets": { "web": "../../packages/web/src/behaviours/pick-screen-colour.ts" },
+  "attachesTo": ["button"],
+  "reads": {},
+  "raises": { "colour": { "value": "string" } },
+  "wcag": [
+    { "criterion": "2.1.1", "name": "Keyboard", "how": "It is a button, so Enter and Space open the picker, and Escape leaves it." }
+  ]
+}

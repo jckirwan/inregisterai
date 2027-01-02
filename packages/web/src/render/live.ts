@@ -37,6 +37,7 @@ import type { WebDefinition } from '../definition.ts';
 import { CONTAINER_ATTRIBUTE } from '../responsive.ts';
 import { adoptInstalled, stylesheetReady } from '../stylesheet.ts';
 import { livePaths, pathsIn, reads } from './bindings.ts';
+import { helpersIn, loadHelpers } from '../helpers.ts';
 import { behaving, host, itemKeys, notePart } from './behave.ts';
 import type { Behaving, Host } from './behave.ts';
 import { followPress, followSaid } from './put-back.ts';
@@ -93,6 +94,8 @@ export interface Drawing {
    * they ask for wait and are made as one (issue 445): `held` while they wait, `asked` once one has been asked for.
    */
   walks?: 'held' | 'asked' | undefined;
+  /** The helpers' code it waits for, to be walked again with (0284). */
+  helpers?: Promise<boolean> | undefined;
   /** Makes a walk that waits, now. */
   catchUp?: () => void;
   /** How many elements this drawing has made, in order. A server writes each one's place in the HTML (issue 184). */
@@ -555,6 +558,9 @@ function runSteps(steps: readonly OnRef[], scope: Scope, origin: Element, drawin
   const whole = (run?: Promise<boolean>): Promise<boolean> | undefined => (raised.length === 0 ? run : Promise.all(run === undefined ? raised : [...raised, run]).then(ends => ends.every(Boolean)));
   for (const [index, ref] of steps.entries()) {
     if (now?.(ref) === false) continue;
+    // A step is never taken with nothing in the place of a helper: it waits for the helper's code (0284).
+    const coming = loadHelpers(helpersIn(ref, drawing.language.helpers));
+    if (coming !== undefined) return whole(coming.then(() => drawing.gone !== true && (runSteps(steps.slice(index), scope, origin, drawing, later, now) ?? true)));
     if (!isAction(ref)) {
       const run = answerOwn(ref, scope, drawing.overlays);
       if (run !== undefined) raised.push(run);
@@ -674,7 +680,7 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
   const behave = (): void => {
     if (behaviours === undefined && (now.node.behaviours ?? []).length === 0) return;
     const state = (drawing.behaving ??= behaving());
-    behaviours ??= host(element, now.node, now.scope, { state, source: () => drawing.source, root: drawing.root, items: () => held, still: stillOn, language: () => drawing.language });
+    behaviours ??= host(element, now.node, now.scope, { state, source: () => drawing.source, root: drawing.root, items: () => held, still: stillOn, handed: () => JSON.stringify([...settings, ...words]), language: () => drawing.language });
     behaviours.sync(now.node, now.scope);
   };
   // One taken over is given everything before it draws again.
@@ -774,9 +780,11 @@ function composite(node: CompositionNode, scope: Scope, drawing: Drawing): Body 
     const place = `${outer.place ?? ''}${(outer.repeat ?? []).map(step => `[${step}]`).join('')}>${card().name}`;
     const handles = { registry: drawing.source.manifest.name, composition: card().name, place, depth: handleDepths(card().composition ?? []) };
     // Placed with a handle, a composition whose root is one overlay is that overlay to the page, on the stack by the page's handle.
-    const root = now.node.handle === undefined ? undefined : rootOverlay(card(), drawing.source.entries);
-    const id = root === undefined || now.node.handle === undefined ? undefined : handleIdIn(outer, now.node.handle);
-    const own = { local: frame, ...(outer.overlays === undefined ? {} : { overlays: outer.overlays }), ...(root === undefined || id === undefined ? {} : { stackAs: { handle: root, id } }) };
+    // The root of a composition that is its overlay is on the stack by the id the composition was given, however deep.
+    const given = outer.stackAs?.root === now.node ? outer.stackAs.id : undefined;
+    const root = given === undefined && now.node.handle === undefined ? undefined : rootOverlay(card(), drawing.source.entries);
+    const id = given ?? (root === undefined || now.node.handle === undefined ? undefined : handleIdIn(outer, now.node.handle));
+    const own = { local: frame, ...(outer.overlays === undefined ? {} : { overlays: outer.overlays }), ...(root === undefined || id === undefined ? {} : { stackAs: { root, handle: root.handle ?? '', id } }) };
     return { props, text, content: undefined, data: {}, state: undefined, vars: {}, slots, handles, place, repeat: [], reach: reachOf(now.node, now.scope), language: drawing.language, ...own };
   };
   // This copy's own values (0053). Setting one walks the page again; each piece touches only what now reads differently.

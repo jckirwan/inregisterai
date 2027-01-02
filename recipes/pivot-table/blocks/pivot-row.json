@@ -1,0 +1,30 @@
+{
+  "name": "pivot-row",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "The cells of one row of a pivot table: its name, as a button that opens and closes the rows under it where there are some, and one number for each column. The pivot table draws it.",
+  "props": {
+    "row": {
+      "type": "object",
+      "properties": {
+        "label": { "type": "string" },
+        "branch": { "type": "boolean" },
+        "cells": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": { "key": { "type": "string" }, "value": { "type": "number" } },
+            "required": ["key"]
+          }
+        }
+      },
+      "required": ["label", "branch", "cells"],
+      "description": "One row as the pivot helper gives it."
+    }
+  },
+  "composition": [
+    { "button": { "emphasis": "text", "case": "none", "label": "@props.row.label", "when": "@props.row.branch" } },
+    { "text": { "text": "@props.row.label", "when": { "@props.row.branch": "equals", "to": false } } },
+    { "text": { "text": "@cell.value", "each": "@props.row.cells as cell", "key": "@cell.key" } }
+  ]
+}

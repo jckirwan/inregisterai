@@ -235,6 +235,9 @@ export function checkCardFormats(card: Card, out: Problem[]): void {
     const at = `${card.file}: props.${name}`;
     if (!FORMATS.some(known => known === format)) {
       out.push(error('IR116', `The setting "${name}" of "${card.name}" has the format "${format}", which is not a format the check knows.`, at, `Use one of ${quoteList(FORMATS)}, or remove "format".`));
+    } else if (format === 'json') {
+      // An object that may also be bound to its JSON text, such as an answer that hands over words.
+      if (setting.type !== 'object') out.push(error('IR116', `The setting "${name}" of "${card.name}" has the format "json", but it is not an object.`, at, `Give "${name}" the type "object", or remove "format".`));
     } else if (setting.type !== 'string') {
       out.push(error('IR116', `The setting "${name}" of "${card.name}" has the format "${format}", but it is not a string.`, at, `Give "${name}" the type "string", or remove "format".`));
     }

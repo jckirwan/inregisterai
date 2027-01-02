@@ -8,7 +8,7 @@ There are three ways to add to the shared list, from the least to the most work:
 | A new control or drawing the product does not have | A **coded atom**: a card and a web element | Yes |
 | An atom from outside the product, like a company's own | A coded atom in your own folder, named in `registerFrom` | Yes |
 
-Always ask the list first: `bun run find <words>`. What you want may exist. The rules for every block are further down.
+Always ask the list first: `bun run find <words>`. What you want may exist, and [How do I](how-do-i.md) lists things that are there under another name. The rules for every block are further down.
 
 ## A composition or a page
 
@@ -108,10 +108,10 @@ Each folder is read like `atoms/`: every `.json` file in it is a card. The sampl
 | `remakes` | For an atom: the settings that choose which element its control is, such as a heading's `rank` or a region's `kind`. The browser cannot change an element's tag, so these make the control again. Put a behaviour on such an atom only where they do not change after the first draw |
 | `props` | Settings. In the shorthand: `{ "size?": "regular | small" }` |
 | `passes` | Retired ([0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)). A card that still writes it is refused (IR142). A part a page should reach is named with a `handle` in a composition, and a use sets `<handle>.<setting>`; the owner holds a setting fixed with a lock in `locks.json` |
-| `text` | Words. Each has `shape` (`plain` or `with-blanks`), `required`, `purpose` |
+| `text` | Words. Each has `shape` (`plain` or `with-blanks`), `required`, `purpose`, and `blanks` for the ones the atom fills itself, such as `value` in `"{value} degrees"`, so a shared word given there keeps them |
 | `slots` | Places other blocks can be put |
 | `events` | Events it raises, each with the shape of what it carries |
-| `together` | Settings that only make sense together, or that fight, on one use: a list of rules `{ "if", "needs", "refuses", "why" }`, such as `{ "if": "split", "needs": "proportions", "why": "..." }` or `{ "if": "density", "refuses": "tap", "why": "..." }`. A setting is named alone, with a value (`{ "kind": "inline" }`), or with a list of values. A word counts as a setting. `needs` may be a list of settings, any one of which is enough (`"needs": [{ "kind": "inline" }, { "look": "trail" }]`). The check refuses a use that breaks a rule, with the `why` in the message (IR136, [0039](decisions/0039-settings-that-go-together-and-a-button-size-of-words.md)) |
+| `together` | Settings that only make sense together, or that fight, on one use: a list of rules `{ "if", "needs", "refuses", "why" }`, such as `{ "if": "split", "needs": "proportions", "why": "..." }` or `{ "if": "density", "refuses": "tap", "why": "..." }`. A setting is named alone, with a value (`{ "kind": "inline" }`), or with a list of values. A word counts as a setting. `needs` may be a list of settings, any one of which is enough (`"needs": [{ "kind": "inline" }, { "look": "trail" }]`). A rule with `unless` says nothing where that setting is met (`{ "if": "resources", "refuses": "days", "unless": { "view": "timeline" } }`). The check refuses a use that breaks a rule, with the `why` in the message (IR136, [0039](decisions/0039-settings-that-go-together-and-a-button-size-of-words.md)) |
 | `print` | Whether the block is on paper when a use says nothing: `hidden` for a control, navigation or an overlay, `prints` for content. Left out, a coded block made only from blocks hidden in print is hidden too, and any other block prints. Every use of any block may still say `print: show`, `hide` or `only` (IR140, [0032](decisions/0032-print-looks-are-brand-settings.md)) |
 
 On a coded block, each setting and word is an attribute of its element, so each name is one lower-case word, such as `newwindowlabel`.
@@ -547,6 +547,51 @@ A shadow under the panel is `"shadow": "low"` on it, a step of the brand's shado
 
 Below the `lg` screen size the side bar is not shown, and the panel takes the whole width. Put a `drawer` with the same links in the panel for those screens.
 
+## A picker made from parts
+
+Look here before you write one. `search-select` is a button that opens a list with a search box over it. With `labelunseen` it stands in the `start` of a text field, such as a list of countries beside a phone number. With `value` its button says the words of that choice at once.
+
+For a header, a footer or a button of your own, write the panel from parts. A button with `disclose` opens a `card` with `anchor-position`, `dismiss` (the button in `besides`) and `focus-restore` (`into`). In it, the words above, a `stack` with `look: options`, and what comes below. The stack takes `pick-option` and `roving-focus`. `on choose` closes the panel. `on named` gives the words of the choice, also when only a value was given.
+
+```json
+{ "card": { "emphasis": "menu", "handle": "panel",
+    "behaviours": [{ "anchor-position": { "anchor": "@handle.trigger", "active": "@local.open" } }, { "dismiss": { "active": "@local.open", "besides": "@handle.trigger" } }, { "focus-restore": { "active": "@local.open", "into": true } }],
+    "on dismiss": { "set": { "local.open": false } },
+    "children": [
+      { "text": { "text": "@text.heading" } },
+      { "stack": { "look": "options", "gap": 0,
+        "behaviours": [{ "pick-option": { "value": "@local.chosen", "labelledby": "@handle.name" } }, { "roving-focus": { "orientation": "vertical" } }],
+        "on named": { "set": { "local.words": "@event.words" } },
+        "on choose": { "set": { "local.chosen": "@event.value", "local.open": false } },
+        "children": [{ "outlet": "options" }] } },
+      { "button": { "emphasis": "quiet", "label": "@text.manage" } }
+    ] } }
+```
+
+To search the list, put a `text-field` over it and use `filter` and `active-descendant` with `on take`, as `search-select` does. `active-descendant` takes the choice already made as `picked`, which leaves the search box empty.
+
+## Words with a count, such as "+12 more"
+
+A composition may name a shared word and fill its blanks from its own props or state. The word has a form for each number case, so every language counts its own way.
+
+```json
+{ "popover": { "label": { "#orders.more": { "count": { "@props.entries": "count" } } } } }
+```
+
+```json
+{ "orders.more": { "one": "+{count} more", "other": "+{count} more" } }
+```
+
+A composition cannot fill the blanks of one of its own `text` slots (IR201). Name the shared word where the count is.
+
+## The steps of a task
+
+The `step-marker` recipe is a stepper: a list of steps, the current one marked, each a button. With `equal` the steps share the width and the lines between them fill it. It is a `list` with `look: steps`, not a set of tabs. Use tabs only where each step has its own panel on the page.
+
+## A date that is picked and not typed
+
+A read-only `text-field` with `disclose` opens nothing, since read only means the value may not change. Where the part it opens is how the value is set, such as a calendar, give `disclose` `picker: true`. A press, the Down arrow, Enter and Space then open it.
+
 ## A large button beside normal ones
 
 A call to action that is taller than the other buttons is `"density": "roomy"` on that one `button` or `outside-link`. The brand says how tall it is, `--control-height-roomy` (56px unless it says), and no second brand or `brand-section` is needed. `size` sets its words and `paddinginline` its sides.
@@ -560,7 +605,7 @@ A call to action that is taller than the other buttons is `"density": "roomy"` o
 Pages turned by buttons are the `pagination-buttons` recipe, and links with addresses are `pagination-pages`. The brand sizes them for page buttons alone, so no second brand and no `brand-section` is needed: `--pages-size` (24px or more), `--pages-radius`, `--pages-icon-size` and `--pages-padding-inline`. The arrows take the same size as the numbers. With `"arrows": "icon-only"` a small `--pages-padding-inline`, such as space step 1, keeps them square.
 
 ```css
---pages-size: 26px;
+--pages-size: 1.625rem;
 --pages-radius: 999px;
 --pages-icon-size: 0.875rem;
 --pages-padding-inline: var(--space-1);

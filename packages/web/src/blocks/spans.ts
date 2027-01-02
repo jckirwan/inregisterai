@@ -4,16 +4,23 @@ import { BREAKPOINT_NAMES } from '@inregister/definition/responsive';
  * How many of twelve columns each item of `ir-columns` takes, in order, starting again after the last (0208). Each item is
  * written as `8`, or `2+6` for six columns after two empty ones, and may change by screen size, its parts joined by commas:
  * `12,md:8,lg:2+4`. The order of the items is never changed, so it is read and tabbed through as it is seen.
+ *
+ * In place of a number an item may be `auto`, as wide as what it holds, or `grow`, which shares the room the others leave (0228).
  */
 export interface Span {
   readonly offset: number;
+  /** Columns of twelve, or `AUTO` or `GROW`. */
   readonly span: number;
 }
+
+export const AUTO = 0;
+export const GROW = -1;
 
 const SIZES = ['', ...BREAKPOINT_NAMES] as const;
 
 /** One part, such as `6` or `2+6`. Nothing when it does not fit in twelve columns. */
 function part(text: string): Span | undefined {
+  if (text === 'auto' || text === 'grow') return { offset: 0, span: text === 'auto' ? AUTO : GROW };
   const found = /^(?:(\d{1,2})\+)?(\d{1,2})$/.exec(text);
   if (found === null) return undefined;
   const offset = Number(found[1] ?? 0);
@@ -64,6 +71,27 @@ export function areas(pattern: readonly (readonly Span[])[], rows: readonly numb
   });
   return out;
 }
+
+/** Whether any item is `auto` or `grow`, so the items stand in wrapping lines and not in twelve fixed columns. */
+export const fills = (pattern: readonly (readonly Span[])[]): boolean => pattern.some(item => item.some(one => one.span <= 0));
+
+/**
+ * The `flex` and the room before each of `count` items at each screen size, for a pattern that `fills`. `--ir-span-gap` is the
+ * gap of the line, so a number of twelfths is as wide as it is among twelve columns.
+ */
+export function flexes(pattern: readonly (readonly Span[])[], count: number): (readonly [string, string])[][] {
+  const share = (columns: number): string => `calc((100% + var(--ir-span-gap, 0px)) * ${columns} / 12 - var(--ir-span-gap, 0px))`;
+  return Array.from({ length: count }, (_, index) =>
+    SIZES.map((_size, size) => {
+      const { offset, span } = pattern[index % pattern.length]![size]!;
+      const flex = span === GROW ? '1 1 0%' : span === AUTO ? '0 1 auto' : `0 0 ${share(span)}`;
+      return [flex, offset === 0 ? '0px' : `calc((100% + var(--ir-span-gap, 0px)) * ${offset} / 12)`] as const;
+    }),
+  );
+}
+
+/** The variables each screen size reads for `flexes`, smallest first. */
+export const FLEXES: readonly (readonly [string, string])[] = SIZES.map(size => (size === '' ? ['--ir-flex', '--ir-before'] : [`--ir-flex-${size}`, `--ir-before-${size}`]) as [string, string]);
 
 /** The variable each screen size reads, smallest first. */
 export const CELLS: readonly string[] = SIZES.map(size => (size === '' ? '--ir-cell' : `--ir-cell-${size}`));

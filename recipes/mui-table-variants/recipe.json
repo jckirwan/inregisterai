@@ -8,7 +8,7 @@
       "parity": null,
       "reason": "No page compares it yet.",
       "props": {
-        "size=medium, small": "table variant: mui.medium, mui.small"
+        "size": "medium, small: table variant: mui.medium, mui.small"
       }
     }
   ],

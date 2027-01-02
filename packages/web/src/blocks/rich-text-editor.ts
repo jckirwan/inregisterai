@@ -53,6 +53,12 @@ export class IrRichTextEditor extends IrBlock {
     return this.#editing?.active() ?? [];
   }
 
+  override connectedCallback(): void {
+    super.connectedCallback();
+    // A page draws the block before it is on the page, and does not draw it again as it goes on (issue 184).
+    this.#load();
+  }
+
   disconnectedCallback(): void {
     this.#editing?.detach();
     this.#editing = undefined;

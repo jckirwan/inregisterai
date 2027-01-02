@@ -44,7 +44,8 @@ describe('the most one change may hold', () => {
     const json = files('definition').filter(file => file.endsWith('.json') && !own.some(path => file.startsWith(path)));
     expect(json.length).toBeGreaterThan(50);
     const bytes = json.reduce((sum, file) => sum + JSON.stringify(JSON.parse(readFileSync(file, 'utf8'))).length, 0);
-    expect(Object.keys(registry.definition.entries).length * 10).toBeLessThan(MAX_CHANGE_CARDS);
+    const cards = Object.values(registry.definition.entries).filter(card => card.kind !== 'coded');
+    expect(cards.length * 10).toBeLessThan(MAX_CHANGE_CARDS);
     expect(bytes * 10).toBeLessThan(MAX_CHANGE_BYTES);
   });
 

@@ -1,6 +1,6 @@
 import { isSafeAddress } from '../address.ts';
 import { CODE_CLASSES, held, isCodeLanguage, loadColour, type CodeLanguage } from '../code-colour-load.ts';
-import { markedWords, type Marks } from './rich-marks.ts';
+import { ALIGN_LOOKS, isAlign, markedWords, type Align, type Marks } from './rich-marks.ts';
 import { IrBlock } from './base.ts';
 import { stepIcon } from './icons.ts';
 import { markOpens, newWindowIcon, newWindowWords, opensNew } from './opens.ts';
@@ -68,6 +68,8 @@ export interface RichBlock {
   readonly code?: string;
   readonly language?: CodeLanguage;
   readonly rule?: boolean;
+  /** Set in the middle, at the far side, or to both sides. Left out, it starts where the reading does. */
+  readonly align?: Align;
   readonly table?: RichTable;
 }
 
@@ -105,7 +107,7 @@ function asRichText(value: unknown, warn: (message: string) => void): RichBlock[
 }
 
 /** The look of a link inside rich text: the same as the `link` atom's. */
-const LINK_LOOK = 'ir:ir-focus ir:underline ir:decoration-(length:--rule-width) ir:decoration-(color:--link-line-colour) ir:underline-offset-(--link-underline-offset)';
+const LINK_LOOK = 'ir:ir-focus ir:underline ir:decoration-(length:--link-line-width) ir:decoration-(color:--link-line-colour) ir:underline-offset-(--link-underline-offset)';
 
 /** The look of a list inside rich text: the same as the `list` atom's. */
 const LIST_LOOK = 'ir:flex ir:min-w-0 ir:flex-col ir:gap-ir-1 ir:ps-ir-5 ir:marker:text-ir-muted';
@@ -115,6 +117,12 @@ const LIST_LOOK = 'ir:flex ir:min-w-0 ir:flex-col ir:gap-ir-1 ir:ps-ir-5 ir:mark
 const HEADING_TYPE: Readonly<Record<RichHeading, string>> = { 2: 'ir:ir-type-heading-2', 3: 'ir:ir-type-heading-3', 4: 'ir:ir-type-heading-4', 5: 'ir:ir-type-heading-4', 6: 'ir:ir-type-heading-4' };
 
 const HEADING_SIZE: Readonly<Record<RichHeading, string>> = { 2: 'ir-size-heading', 3: 'ir-size-title', 4: 'ir-size-lede', 5: 'ir-size-body', 6: 'ir-size-body' };
+
+/** The element set where its block says, if it says. */
+function aligned<T extends HTMLElement>(element: T, block: RichBlock): T {
+  if (isAlign(block.align)) element.classList.add(ALIGN_LOOKS[block.align]);
+  return element;
+}
 
 /** A list being drawn, and the item last added to it, which a deeper list goes inside. */
 interface OpenList {
@@ -224,7 +232,7 @@ export class IrRichText extends IrBlock {
         }
         const paragraph = document.createElement('p');
         this.#parts(paragraph, block, warn);
-        quotation.append(paragraph);
+        quotation.append(aligned(paragraph, block));
         continue;
       }
       quotation = undefined;
@@ -321,12 +329,12 @@ export class IrRichText extends IrBlock {
         const heading = document.createElement(`h${level}`);
         heading.className = `${HEADING_TYPE[level]} ir:font-(weight:--heading-weight) ir:leading-tight ${this.#tone() === '' ? 'ir:text-ir-ink ' : ''}${HEADING_SIZE[level]}`;
         this.#parts(heading, block, warn);
-        return heading;
+        return aligned(heading, block);
       }
     }
     const paragraph = document.createElement('p');
     this.#parts(paragraph, block, warn);
-    return paragraph;
+    return aligned(paragraph, block);
   }
 
   /** A table, in a box that scrolls sideways and is reached from the keyboard, so it never widens the page. */
@@ -393,6 +401,7 @@ export class IrRichText extends IrBlock {
     }
     const item = document.createElement('li');
     this.#parts(item, block, warn);
+    aligned(item, block);
     open.element.append(item);
     open.last = item;
   }

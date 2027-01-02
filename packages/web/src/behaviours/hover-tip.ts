@@ -1,10 +1,7 @@
-import { partAt, setAttr, tabbable, text, truth, type Behaviour } from './behaviour.ts';
+import { WAITS, partAt, setAttr, tabbable, text, truth, type Behaviour } from './behaviour.ts';
 
 /** How long the tip waits before it shows under a resting pointer, when the brand does not say (`--tip-wait`). */
 const WAIT = 300;
-
-/** The product's named waits, in milliseconds. `normal` is the brand's `--tip-wait`. A note that may be moved onto never goes at once (WCAG 1.4.13). */
-const WAITS: Readonly<Record<string, number>> = { none: 0, short: 150, long: 800 };
 
 /** How long after a note goes that the next `warm` one still shows at once. */
 const WARM = 300;

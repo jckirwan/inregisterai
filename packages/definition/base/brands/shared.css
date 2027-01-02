@@ -4,10 +4,10 @@
 
 /* Sizes the atoms share. */
 --icon-line: 2px;
---avatar-size: 40px;
---dot-size: 10px;
---text-area-min: 96px;
---scroll-max: 240px;
+--avatar-size: 2.5rem;
+--dot-size: 0.625rem;
+--text-area-min: 6rem;
+--scroll-max: 15rem;
 
 /* Sizes the controls share. The tap size and the small and body type sizes are brand settings with floors (0029, 0030); these stay the same in every brand. */
 --group-label-height: 2rem;
@@ -31,9 +31,9 @@
 --ratio-portrait: 0.6667;
 
 /* Icon sizes past the shared one, for a busy ring or a symbol that leads an empty place. */
---icon-size-small: 16px;
---icon-size-large: 32px;
---icon-size-huge: 40px;
+--icon-size-small: 1rem;
+--icon-size-large: 2rem;
+--icon-size-huge: 2.5rem;
 
 /* No ring and no glow round a picture. */
 --ring-none: 0 0 0 0 transparent;

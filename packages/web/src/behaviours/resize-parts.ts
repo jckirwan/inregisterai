@@ -20,6 +20,8 @@ const numberOr = (value: unknown, other: number): number => (typeof value === 'n
  * stands in a column head of a table and sizes its column, out of 100 of the table's width; a size of 0 leaves the column as the
  * table draws it (0185).
  *
+ * With `onrelease`, a drag moves only the button, and the parts take the size once it is let go (0329). Keys size at once.
+ *
  * It keeps the button a separator a screen reader can move: its role, the size, its least and its most, and the part it sizes. In a
  * place too narrow for two parts beside each other they stand one under the other, each as wide as the row, and the part `controls`
  * points at, which holds this button and any others that resize, is hidden.
@@ -41,6 +43,7 @@ export const behaviour: Behaviour = {
     let narrow = false;
     let watched: Element | undefined;
     let group = false;
+    let onRelease = false;
     let collapsible = false;
     /** The sizes it rests at, smallest first, when the page names them. */
     let points: readonly number[] = [];
@@ -57,6 +60,11 @@ export const behaviour: Behaviour = {
       const table = part?.closest('table')?.clientWidth ?? 0;
       return table === 0 ? 50 : Math.round(((part?.offsetWidth ?? 0) / table) * 100);
     };
+    /**
+     * The size a key or a pointer starts from. Columns beside it with widths of their own may leave a column less room than it
+     * was given. It then starts from what is drawn, so the first step makes it narrower.
+     */
+    const standing = (): number => (!column ? size : size === 0 ? natural() : Math.min(size, natural()));
     const place = (value: number): void => {
       if (part === null) return;
       if (side !== null) {
@@ -74,10 +82,10 @@ export const behaviour: Behaviour = {
       }
       if (column) {
         const table = part.closest('table');
-        part.style.width = value === 0 ? '' : `${value}%`;
-        // A column with a width of its own is sized by its col, which comes before what its head asks.
+        // A column with a width of its own is sized by its col, which comes before what its head asks. Said as important,
+        // since a column's named step is.
         const col = table?.querySelector<HTMLElement>(`:scope > colgroup > col:nth-child(${[...(part.parentElement?.children ?? [])].indexOf(part) + 1})`);
-        if (col) col.style.width = part.style.width;
+        for (const one of col ? [part, col] : [part]) one.style.setProperty('width', value === 0 ? '' : `${value}%`, 'important');
         // Only fixed columns can be narrower than their longest word.
         if (table !== null && value !== 0) table.style.tableLayout = 'fixed';
         else if (table !== null && ![...(part.parentElement?.children ?? [])].some(head => (head as HTMLElement).style.width !== '')) table.style.tableLayout = '';
@@ -120,7 +128,7 @@ export const behaviour: Behaviour = {
       const low = upright() ? 'ArrowUp' : context.rightToLeft() ? 'ArrowRight' : 'ArrowLeft';
       const high = upright() ? 'ArrowDown' : context.rightToLeft() ? 'ArrowLeft' : 'ArrowRight';
       const [back, on] = backwards() ? [high, low] : [low, high];
-      const from = size === 0 && column ? natural() : size;
+      const from = standing();
       const step_ = (way: number): number => (points.length === 0 ? from + way * step : ((way > 0 ? points.find(one => one > from) : [...points].reverse().find(one => one < from)) ?? from));
       const enter = (): number | undefined => (reset !== undefined ? reset : !collapsible ? undefined : size === 0 ? before : 0);
       const to = event.key === back ? step_(-1) : event.key === on ? step_(1) : event.key === 'Home' ? least : event.key === 'End' ? most : event.key === 'Enter' ? enter() : undefined;
@@ -137,15 +145,25 @@ export const behaviour: Behaviour = {
       const view = element.ownerDocument.defaultView;
       const row = (column ? part?.closest('table')?.clientWidth : side !== null ? (upright() ? view?.innerHeight : view?.innerWidth) : down ? (group ? part?.parentElement?.clientHeight : view?.innerHeight) : part?.parentElement?.clientWidth) ?? 0;
       if (event.button !== 0 || row === 0) return;
-      drag = { from: at(event), size: size === 0 && column ? natural() : size, row };
+      drag = { from: at(event), size: standing(), row };
       context.raise('resizestart', { size: drag.size });
       element.setPointerCapture?.(event.pointerId);
     };
     const reached = (event: PointerEvent, from: NonNullable<typeof drag>): number => hold(from.size + ((at(event) - from.from) / from.row) * 100 * (context.rightToLeft() && !upright() ? -1 : 1) * (backwards() ? -1 : 1));
+    /** The button, drawn so far from its place, or back in it. */
+    const ghost = (by?: number): void => {
+      const style = (context.control() as HTMLElement | null)?.style;
+      if (style === undefined) return;
+      style.translate = by === undefined ? '' : upright() ? `0 ${by}px` : `${by}px 0`;
+      style.position = by === undefined ? '' : 'relative';
+      style.zIndex = by === undefined ? '' : '1';
+    };
     const onMove = (event: PointerEvent): void => {
       if (drag === undefined) return;
-      // Drawn as it is dragged, and told to the page once it is let go, so the page is not walked for each step of the pointer.
       const now = reached(event, drag);
+      // Only the button goes with the pointer, over what is beside it. The parts keep their size, and the separator says so.
+      if (onRelease) return ghost(((now - drag.size) / 100) * drag.row * (context.rightToLeft() && !upright() ? -1 : 1) * (backwards() ? -1 : 1));
+      // Drawn as it is dragged, and told to the page once it is let go, so the page is not walked for each step of the pointer.
       place(now);
       setAttr(context.control(), 'aria-valuenow', String(now));
     };
@@ -153,6 +171,7 @@ export const behaviour: Behaviour = {
       const from = drag;
       drag = undefined;
       if (from === undefined) return;
+      if (onRelease) ghost();
       const to = event.type === 'pointercancel' ? from.size : reached(event, from);
       setAttr(context.control(), 'aria-valuenow', String(size === 0 && column ? natural() : size));
       if (to === 0 && collapsible) before = from.size || before;
@@ -184,6 +203,7 @@ export const behaviour: Behaviour = {
         side = part?.localName === 'ir-overlay' ? (part.getAttribute('side') ?? 'bottom') : null;
         down = !column && side === null && reads['down'] === true;
         group = down && reads['ofgroup'] === true;
+        onRelease = reads['onrelease'] === true;
         collapsible = !column && side === null && reads['collapsible'] === true;
         points = listed(reads['points']).map(Number).filter(one => Number.isFinite(one) && one > 0 && one <= 100).sort((a, b) => a - b);
         reset = typeof reads['reset'] === 'number' ? reads['reset'] : undefined;
@@ -213,6 +233,7 @@ export const behaviour: Behaviour = {
       },
       detach() {
         watch?.disconnect();
+        if (drag !== undefined) ghost();
         element.removeEventListener('keydown', onKey);
         element.removeEventListener('dblclick', onDouble);
         element.removeEventListener('pointerdown', onDown);

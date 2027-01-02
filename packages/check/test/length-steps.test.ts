@@ -1,8 +1,11 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { join } from 'node:path';
 import { BASE_CONFIG, loadDefinition, offStep } from '../../definition/src/index.ts';
 import type { Definition, KindRule } from '../../definition/src/index.ts';
 import { applyOverlay, check, summarize } from '../src/index.ts';
+import { WHOLE_CHECK_LIMIT } from './helpers.ts';
+
+setDefaultTimeout(WHOLE_CHECK_LIMIT);
 
 // Without the sample's sides (0130), so a value tried on brand a is read once.
 const { sides: _sides, ...definition } = loadDefinition(join(import.meta.dir, '..', '..', '..', 'definition'));

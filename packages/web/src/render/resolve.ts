@@ -2,7 +2,7 @@ import { ownValue } from '../own.ts';
 import type { Bind, CompositionNode, PluralForms, TextValue, WordRef, Words } from '@inregister/definition';
 import { handleId } from '../handles.ts';
 import type { OverlayStack } from '../contract/overlays.ts';
-import { isOwn, oneValue, runHelper } from '../helpers.ts';
+import { helpersComing, isOwn, oneValue, runHelper } from '../helpers.ts';
 import type { HelperCard } from '../helpers.ts';
 import { formatValue, numberFormat } from '../format.ts';
 import type { Settings } from '../format.ts';
@@ -58,7 +58,7 @@ export interface Scope {
    * The overlay at the root of this composition, when the page placed the composition with a handle: the overlay is on the
    * stack by the page's handle, so the page can open it, and the composition reads and closes it by its own.
    */
-  readonly stackAs?: { readonly handle: string; readonly id: string };
+  readonly stackAs?: { readonly root: CompositionNode; readonly handle: string; readonly id: string };
 }
 
 /** One drawn copy of a composition's local values, and the way to change them or raise the composition's events (0053). */
@@ -241,7 +241,8 @@ export function resolveBind(path: string, scope: Scope): unknown {
       return rest.length === 1 && rest[0] !== undefined ? (ownValue(scope.slots, rest[0])?.nodes.length ?? 0) > 0 : undefined;
     case 'handle':
       // `handle.<name>` gives the id of the part with that handle (0053).
-      return rest.length === 1 && rest[0] !== undefined ? handleIdIn(scope, rest[0]) : undefined;
+      // An overlay the page placed the composition by is on the page under the page's handle, not the card's own.
+      return rest.length === 1 && rest[0] !== undefined ? overlayKeyIn(scope, rest[0]) : undefined;
     default:
       value = undefined;
   }
@@ -281,6 +282,8 @@ function workedOut(bind: Bind, name: string, value: unknown, args: Readonly<Reco
   const last = byValue.get(value);
   if (last !== undefined && last.language === language && last.cards === cards && alike(last.args, args)) return last.gave;
   let gave = runHelper(name, value, args, language, cards);
+  // Nothing stands for a helper whose code is not here yet, so that answer is not kept (0284).
+  if (helpersComing() !== undefined) return gave;
   const before = last?.gave;
   if (Array.isArray(gave) && Array.isArray(before) && gave.length === before.length && gave.every((item, index) => item === (before as unknown[])[index])) gave = before;
   byValue.set(value, { args, language, cards, gave });

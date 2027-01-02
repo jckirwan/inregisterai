@@ -1,0 +1,222 @@
+{
+  "name": "event-editor",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A window to change one event, beside the event that was pressed, with the page left as it is seen: its title, a switch for a whole day, when it starts and ends, and buttons to save and to remove it. With all day on, only the two days are asked. Place it with a handle and open it from the schedule's open, with { \"open\": \"<handle>\" }. It keeps nothing: the page holds the event's values, and takes each change as it is made. Save and remove close the window.",
+  "aliases": ["event-dialog", "event-popover", "booking-editor"],
+  "props": {
+    "title?": { "type": "string", "description": "What the event is called now." },
+    "start?": { "type": "string", "description": "When it starts, such as 2026-06-01T09:30, or its day alone." },
+    "end?": { "type": "string", "description": "When it ends, or for a whole day its last day." },
+    "allday?": { "type": "boolean", "description": "The event is a whole day or days, so no times are asked." },
+    "width?": "scale:panel",
+    "removable?": {
+      "type": "boolean",
+      "description": "With true it has a button that removes the event, which raises remove. Give removelabel with it."
+    }
+  },
+  "together": [
+    { "if": "removable", "needs": "removelabel", "why": "The button must say what it does." },
+    { "if": "removelabel", "needs": "removable", "why": "The words are on a button that is only drawn when asked for." }
+  ],
+  "text": {
+    "heading": { "shape": "plain", "required": true, "purpose": "The window's heading, such as \"Edit booking\"." },
+    "titlelabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The label of the field for what the event is called."
+    },
+    "alldaylabel": { "shape": "plain", "required": true, "purpose": "What the switch says, such as \"All day\"." },
+    "startlabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The label of the first day's field, such as \"Starts\"."
+    },
+    "endlabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The label of the last day's field, such as \"Ends\"."
+    },
+    "starttimelabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The label of the start time, such as \"Start time\"."
+    },
+    "endtimelabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The label of the end time, such as \"End time\"."
+    },
+    "savelabel": { "shape": "plain", "required": true, "purpose": "What the button that saves says." },
+    "removelabel": { "shape": "plain", "required": false, "purpose": "What the button that removes the event says." },
+    "closelabel": { "shape": "plain", "required": true, "purpose": "What a screen reader says for the close button." }
+  },
+  "events": {
+    "title": { "value": "string" },
+    "allday": { "value": "boolean" },
+    "start": { "value": "string" },
+    "end": { "value": "string" },
+    "save": {},
+    "remove": {}
+  },
+  "print": "hidden",
+  "composition": [
+    {
+      "overlay": {
+        "place": "beside",
+        "backdrop": "none",
+        "width": "@props.width",
+        "labelledby": "@handle.title",
+        "handle": "window",
+        "behaviours": [
+          { "dismiss": { "active": "@open.window", "outside": true } },
+          { "trap-focus": { "active": "@open.window" } }
+        ],
+        "top": [
+          {
+            "row": {
+              "grow": "first",
+              "align": "center",
+              "narrow": "keep",
+              "gap": 3,
+              "children": [
+                { "heading": { "rank": 2, "text": "@text.heading", "handle": "title" } },
+                {
+                  "button": {
+                    "iconframe": "square",
+                    "icon": "close",
+                    "emphasis": "quiet",
+                    "label": "@text.closelabel",
+                    "on press": { "close": "window" }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "body": [
+          {
+            "stack": {
+              "gap": 3,
+              "children": [
+                {
+                  "text-field": {
+                    "name": "title",
+                    "field": "title",
+                    "value": "@props.title",
+                    "label": "@text.titlelabel",
+                    "on change": { "raise": { "title": { "value": "@event.value" } } }
+                  }
+                },
+                {
+                  "switch": {
+                    "name": "allday",
+                    "checked": "@props.allday",
+                    "label": "@text.alldaylabel",
+                    "on change": { "raise": { "allday": { "value": "@event.value" } } }
+                  }
+                },
+                {
+                  "row": {
+                    "gap": 3,
+                    "narrow": "wrap",
+                    "children": [
+                      {
+                        "date-field": {
+                          "field": "start",
+                          "name": "start",
+                          "value": { "@props.start": "date-part", "part": "date" },
+                          "label": "@text.startlabel",
+                          "on change": {
+                            "raise": {
+                              "start": {
+                                "value": {
+                                  "@event.value": "date-at",
+                                  "time": { "@props.start": "date-part", "part": "time" }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "time-field": {
+                          "field": "starttime",
+                          "name": "starttime",
+                          "value": { "@props.start": "date-part", "part": "time" },
+                          "label": "@text.starttimelabel",
+                          "when": { "@props.allday": "not" },
+                          "on change": {
+                            "raise": { "start": { "value": { "@props.start": "date-at", "time": "@event.value" } } }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "row": {
+                    "gap": 3,
+                    "narrow": "wrap",
+                    "children": [
+                      {
+                        "date-field": {
+                          "field": "end",
+                          "name": "end",
+                          "value": { "@props.end": "date-part", "part": "date" },
+                          "label": "@text.endlabel",
+                          "on change": {
+                            "raise": {
+                              "end": {
+                                "value": {
+                                  "@event.value": "date-at",
+                                  "time": { "@props.end": "date-part", "part": "time" }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "time-field": {
+                          "field": "endtime",
+                          "name": "endtime",
+                          "value": { "@props.end": "date-part", "part": "time" },
+                          "label": "@text.endtimelabel",
+                          "when": { "@props.allday": "not" },
+                          "on change": {
+                            "raise": { "end": { "value": { "@props.end": "date-at", "time": "@event.value" } } }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "footer": [
+          {
+            "row": {
+              "spread": "end",
+              "narrow": "wrap",
+              "gap": 3,
+              "children": [
+                {
+                  "button": {
+                    "emphasis": "quiet",
+                    "label": "@text.removelabel",
+                    "when": "@props.removable",
+                    "on press": [{ "raise": "remove" }, { "close": "window" }]
+                  }
+                },
+                { "button": { "label": "@text.savelabel", "on press": [{ "raise": "save" }, { "close": "window" }] } }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

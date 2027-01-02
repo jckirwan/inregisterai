@@ -12,7 +12,7 @@ const BARS = ['thin', 'auto', 'hover'] as const;
 const BAR_CLASSES: Readonly<Record<(typeof BARS)[number], string>> = {
   thin: 'ir:[scrollbar-color:var(--color-muted)_transparent] ir:[scrollbar-width:thin]',
   auto: 'ir:[scrollbar-color:var(--color-muted)_transparent]',
-  hover: 'ir:[scrollbar-width:thin] ir:[scrollbar-color:transparent_transparent] ir:hover:[scrollbar-color:var(--color-muted)_transparent] ir:focus-within:[scrollbar-color:var(--color-muted)_transparent]',
+  hover: 'ir:[scrollbar-width:thin] ir:ir-bar-on-hover',
 };
 /** It takes what the others in its column leave, in place of growing to the brand's greatest height. */
 const REST = 'ir:ir-rest';
@@ -32,15 +32,15 @@ const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
  * in view, and over the box's own room below the words, down to its edge. It is not drawn in forced colours. It is gone once the box is scrolled to its end, so the last words are never covered.
  */
 const FADE =
-  "ir:after:pointer-events-none ir:after:sticky ir:after:-bottom-ir-3 ir:after:-mx-ir-3 ir:after:-mt-ir-5 ir:after:block ir:after:h-ir-5 ir:after:bg-linear-to-t ir:after:from-(--ir-fade) ir:after:to-transparent ir:after:content-[''] ir:data-ir-end:after:invisible ir:forced-colors:after:hidden";
+  "ir:ir-fade-end ir:ir-fade-framed-end ir:after:content-['']";
 
 /** A bare box has no room of its own to reach past, so its fade is as wide as what it holds and ends where that does, inside its ring when it has one. */
-const BARE_FADE = FADE.replace('ir:after:-bottom-ir-3 ir:after:-mx-ir-3', 'ir:after:bottom-0 ir:focus-visible:after:bottom-(--tier-border-width) ir:focus-visible:after:mx-(--tier-border-width)');
+const BARE_FADE = FADE.replace('ir:ir-fade-framed-end', 'ir:ir-fade-bare-end');
 
 /** The fade below the start, drawn as the one above the end is, and gone while the box is at its start. */
 const START_FADE =
-  "ir:before:pointer-events-none ir:before:sticky ir:before:-top-ir-3 ir:before:-mx-ir-3 ir:before:-mb-ir-5 ir:before:block ir:before:h-ir-5 ir:before:shrink-0 ir:before:bg-linear-to-b ir:before:from-(--ir-fade) ir:before:to-transparent ir:before:content-[''] ir:data-ir-start:before:invisible ir:forced-colors:before:hidden";
-const BARE_START_FADE = START_FADE.replace('ir:before:-top-ir-3 ir:before:-mx-ir-3', 'ir:before:top-0');
+  "ir:ir-fade-start ir:ir-fade-framed-start ir:forced-colors:before:hidden";
+const BARE_START_FADE = START_FADE.replace('ir:ir-fade-framed-start', 'ir:before:top-0');
 
 /**
  * `ir-scroll-box`: an area that scrolls inside itself. Props: `look`, `height`, `contentwidth`, `follow`, `fade` (a step of the surface scale: the surface the box sits on, for a
@@ -58,14 +58,15 @@ const BARE_START_FADE = START_FADE.replace('ir:before:-top-ir-3 ir:before:-mx-ir
  * scrolled up; scrolling back to the end follows again.
  *
  * With `tabstop: needed`, the box is a Tab stop only while it overflows and nothing in it can be reached with the keyboard.
- * `scrollbar` picks the browser's bar: thin, its usual width, or thin and seen on hover and focus. With `fadestart` beside
+ * `scrollbar` picks the browser's bar: thin, its usual width, or thin and seen on hover and focus.
+ * `scrollbarstays` is how long that last one stays once the pointer has gone, a step of the brand's times. With `fadestart` beside
  * `fade`, the words fade at the start too.
  *
  * With `fade`, the words fade out above the end of the box, to show there is more, in the colour of the surface named. The fade
  * goes once the box is scrolled to its end, and is not drawn when everything fits.
  */
 export class IrScrollBox extends IrBlock {
-  static readonly observedAttributes = ['fade', 'follow', 'label', 'look', 'height', 'contentwidth', 'boxwidth', 'boxheight', 'tabstop', 'scrollbar', 'fadestart'] as const;
+  static readonly observedAttributes = ['fade', 'follow', 'label', 'look', 'height', 'contentwidth', 'boxwidth', 'boxheight', 'tabstop', 'scrollbar', 'fadestart', 'scrollbarstays'] as const;
 
   declare fade: string;
   declare label: string;
@@ -73,6 +74,7 @@ export class IrScrollBox extends IrBlock {
   declare tabstop: string;
   declare scrollbar: string;
   declare fadestart: string;
+  declare scrollbarstays: string;
 
   #needed: (() => void) | undefined;
 
@@ -83,6 +85,31 @@ export class IrScrollBox extends IrBlock {
     const end = this.scrollHeight - this.clientHeight - this.scrollTop <= 1;
     this.toggleAttribute('data-ir-end', end);
     if (this.flag('fadestart')) this.toggleAttribute('data-ir-start', this.scrollTop <= 1);
+    this.#sides();
+  };
+
+  /**
+   * With `fade`, a box that scrolls sideways fades at each side that has more, by a mask written on it, so a box that never
+   * asks adds nothing to the stylesheet. Not while it holds the focus, whose ring a mask would fade, nor in forced colours.
+   */
+  readonly #sides = (): void => {
+    // With no fade the box is not measured, since asking its widths has the browser lay the page out.
+    if (this.scaleStep('fade', '') === '') {
+      if (this.style.maskImage !== '') this.style.removeProperty('mask-image');
+      return;
+    }
+    const most = this.scrollWidth - this.clientWidth;
+    const rtl = most > 1 && getComputedStyle(this).direction === 'rtl';
+    const from = Math.abs(this.scrollLeft);
+    const off = most <= 1 || this.matches(':focus-within') || (typeof matchMedia === 'function' && matchMedia('(forced-colors: active)').matches);
+    const before = !off && from > 1;
+    const after = !off && from < most - 1;
+    const [left, right] = rtl ? [after, before] : [before, after];
+    if (!left && !right) {
+      if (this.style.maskImage !== '') this.style.removeProperty('mask-image');
+      return;
+    }
+    this.style.setProperty('mask-image', `linear-gradient(to right, ${left ? 'transparent, currentColor var(--space-6)' : 'currentColor'}, ${right ? 'currentColor calc(100% - var(--space-6)), transparent' : 'currentColor'})`);
   };
 
   /** Whether it stays at its end: true until a person scrolls up, and again once they scroll back down. */
@@ -146,13 +173,21 @@ export class IrScrollBox extends IrBlock {
     if (fade !== '' && !this.#listening) {
       this.#listening = true;
       this.addEventListener('scroll', this.#atEnd, { passive: true });
-      if (typeof ResizeObserver !== 'undefined') new ResizeObserver(this.#atEnd).observe(this);
+      this.addEventListener('focusin', this.#atEnd);
+      // After the focus has left, so the box no longer says it holds it.
+      this.addEventListener('focusout', () => setTimeout(this.#atEnd));
+      if (typeof ResizeObserver !== 'undefined') {
+        // The box, and what is in it, which may grow as the blocks there are drawn.
+        const sized = new ResizeObserver(this.#atEnd);
+        for (const one of [this, ...this.children]) sized.observe(one);
+      }
       this.watchChildren(this.#atEnd);
     }
     if (fade !== '') this.#atEnd();
     else {
       this.removeAttribute('data-ir-end');
       this.removeAttribute('data-ir-start');
+      this.#sides();
     }
     const label = this.getAttribute('label') ?? '';
     if (label === '') {

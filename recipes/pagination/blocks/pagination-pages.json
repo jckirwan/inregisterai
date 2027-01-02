@@ -31,6 +31,20 @@
       "enum": [4, 5],
       "description": "How many pages an end shows: with 4, the first pages are 1 2 3 4, a gap and the last, and every page shows up to five. Left out, 5, and the row keeps seven places."
     },
+    "siblings?": {
+      "type": "integer",
+      "description": "How many pages are drawn each side of the one shown, from 0 to 10. Given this or boundaries, run is not used."
+    },
+    "boundaries?": {
+      "type": "integer",
+      "description": "How many pages are drawn at each end, from 0 to 10. Left out with siblings given, 1."
+    },
+    "round?": "scale:radius",
+    "pageframe?": {
+      "type": "boolean",
+      "description": "Gives every page an edge in the line colour, as a row of outlined pages."
+    },
+    "chosentone?": "scale:tone",
     "tap?": "scale:tap",
     "size?": "scale:size",
     "tracking?": "scale:tracking"
@@ -64,6 +78,9 @@
           {
             "list": {
               "look": "pages",
+              "round": "@props.round",
+              "pageframe": "@props.pageframe",
+              "chosentone": "@props.chosentone",
               "edges": "@props.arrows",
               "tap": "@props.tap",
               "size": "@props.size",
@@ -86,6 +103,8 @@
                       "@props.current": "page-window",
                       "count": "@props.count",
                       "run": "@props.run",
+                      "siblings": "@props.siblings",
+                      "boundaries": "@props.boundaries",
                       "part": "previous-off",
                       "to": "@props.to"
                     },
@@ -102,6 +121,8 @@
                       "@props.current": "page-window",
                       "count": "@props.count",
                       "run": "@props.run",
+                      "siblings": "@props.siblings",
+                      "boundaries": "@props.boundaries",
                       "part": "previous",
                       "to": "@props.to"
                     },
@@ -117,6 +138,8 @@
                       "@props.current": "page-window",
                       "count": "@props.count",
                       "run": "@props.run",
+                      "siblings": "@props.siblings",
+                      "boundaries": "@props.boundaries",
                       "part": "first",
                       "to": "@props.to"
                     },
@@ -131,6 +154,8 @@
                       "@props.current": "page-window",
                       "count": "@props.count",
                       "run": "@props.run",
+                      "siblings": "@props.siblings",
+                      "boundaries": "@props.boundaries",
                       "part": "gap-start",
                       "to": "@props.to"
                     },
@@ -146,6 +171,8 @@
                       "@props.current": "page-window",
                       "count": "@props.count",
                       "run": "@props.run",
+                      "siblings": "@props.siblings",
+                      "boundaries": "@props.boundaries",
                       "part": "middle",
                       "to": "@props.to"
                     },
@@ -160,6 +187,8 @@
                       "@props.current": "page-window",
                       "count": "@props.count",
                       "run": "@props.run",
+                      "siblings": "@props.siblings",
+                      "boundaries": "@props.boundaries",
                       "part": "gap-end",
                       "to": "@props.to"
                     },
@@ -175,6 +204,8 @@
                       "@props.current": "page-window",
                       "count": "@props.count",
                       "run": "@props.run",
+                      "siblings": "@props.siblings",
+                      "boundaries": "@props.boundaries",
                       "part": "last",
                       "to": "@props.to"
                     },
@@ -190,6 +221,8 @@
                       "@props.current": "page-window",
                       "count": "@props.count",
                       "run": "@props.run",
+                      "siblings": "@props.siblings",
+                      "boundaries": "@props.boundaries",
                       "part": "next",
                       "to": "@props.to"
                     },
@@ -206,6 +239,8 @@
                       "@props.current": "page-window",
                       "count": "@props.count",
                       "run": "@props.run",
+                      "siblings": "@props.siblings",
+                      "boundaries": "@props.boundaries",
                       "part": "next-off",
                       "to": "@props.to"
                     },

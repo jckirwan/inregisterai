@@ -106,12 +106,16 @@ describe('the colours of a chosen control (#360)', () => {
 
   test('a picked card swaps the settings an inverse panel swaps', async () => {
     const styles = await Bun.file(join(SOURCE, 'styles.css')).text();
-    const start = styles.indexOf('@utility ir-chosen-card {');
-    const utility = styles.slice(start, styles.indexOf('\n@utility ', start + 1));
+    // The card's element takes both: the words' colours every chosen control shares, and what only a card needs.
+    expect(await Bun.file(join(SOURCE, 'blocks', 'card.ts')).text()).toContain('ir:ir-chosen-words ir:ir-chosen-card');
+    const utility = ['ir-chosen-words', 'ir-chosen-card'].map(name => {
+      const start = styles.indexOf(`@utility ${name} {`);
+      return styles.slice(start, styles.indexOf('\n@utility ', start + 1));
+    }).join('\n');
     // These stay the brand's own: the pick box keeps its colours, and the rest are a panel's alone. A filled field takes
-  // the card's own fill (--ir-chosen-fill, in field.ts) before --field-filled-surface.
-    const kept = ['--card-top-color', '--pick-surface', '--pick-line', '--button-surface', '--button-text', '--button-border-color', '--chosen-surface', '--chosen-text', '--chosen-line', '--ir-area-ring', '--ir-area-words', '--ir-area-fill', '--ir-under', '--field-filled-surface', '--focus-ring-softness', ...Object.keys(INVERSE_SETTINGS).filter(one => /^--(?:button-quiet|nav-current|side-link)-/.test(one))];
-    for (const name of Object.keys(INVERSE_SETTINGS).filter(one => !kept.includes(one))) expect([name, utility.includes(`  ${name}: var(`)]).toEqual([name, true]);
+  // the card's own fill (--ir-chosen-fill, in field.ts) before --field-filled-surface. An inverse panel gives the disabled grey back.
+    const kept = ['--card-top-color', '--pick-surface', '--pick-line', '--button-surface', '--button-text', '--button-border-color', '--chosen-surface', '--chosen-text', '--chosen-line', '--ir-area-ring', '--ir-area-words', '--ir-area-fill', '--ir-under', '--field-filled-surface', '--focus-ring-softness', '--color-disabled', ...Object.keys(INVERSE_SETTINGS).filter(one => /^--(?:button-quiet|nav-current|side-link)-/.test(one))];
+    for (const name of Object.keys(INVERSE_SETTINGS).filter(one => !kept.includes(one))) expect([name, utility.includes(`  ${name}: var(`) || utility.includes(`  ${name}: initial;`)]).toEqual([name, true]);
   });
 
   test('inside an inverse panel a chosen control is drawn in the panel\'s pair, not the chosen one', async () => {

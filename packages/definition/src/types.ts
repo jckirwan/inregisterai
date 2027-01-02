@@ -33,7 +33,7 @@ export interface Schema {
 }
 
 /** The things a string setting can be required to name. */
-export const FORMATS = ['route', 'brand', 'field', 'columns', 'icon', 'image', 'path', 'column-steps', 'field-of-value', 'changing', 'address'] as const;
+export const FORMATS = ['route', 'brand', 'field', 'columns', 'icon', 'image', 'path', 'column-steps', 'field-of-value', 'changing', 'address', 'json'] as const;
 export type Format = (typeof FORMATS)[number];
 
 /**
@@ -103,7 +103,7 @@ export const FORMATTER_SETTINGS: Readonly<Record<FormatterKind, readonly string[
   number: ['precision', 'steps', 'sign', 'grouping', 'marks'],
   money: ['currency', 'precision', 'steps', 'sign', 'grouping', 'marks'],
   percent: ['precision', 'steps', 'sign', 'grouping', 'marks'],
-  duration: ['unit', 'display', 'clock'],
+  duration: ['unit', 'display', 'clock', 'keephour'],
   compact: ['precision', 'display'],
   ordinal: ['word'],
   list: ['join', 'display'],
@@ -128,7 +128,7 @@ export const CLOCK_HOURS = ['12', '24'] as const;
 export type ClockHours = (typeof CLOCK_HOURS)[number];
 
 /** What a date formatter writes: the day with its year, the day and month alone, the time, or the month and its year. */
-export const DATE_SHOWS = ['date', 'day-month', 'time', 'month', 'month-name', 'year', 'weekday', 'day', 'weekday-date', 'numeric', 'date-time'] as const;
+export const DATE_SHOWS = ['date', 'day-month', 'time', 'month', 'month-name', 'year', 'weekday', 'day', 'weekday-date', 'numeric', 'date-time', 'quarter'] as const;
 export type DateShows = (typeof DATE_SHOWS)[number];
 
 /** What a bind may hand each kind of formatter in `args`, besides the value. */
@@ -190,6 +190,7 @@ const SHIPPED = [
   'now',
   'number-run',
   'numbered',
+  'pivot',
   'or',
   'ordered',
   'page-range',
@@ -204,6 +205,7 @@ const SHIPPED = [
   'taken',
   'text-direction',
   'text-changes',
+  'time-out',
   'times',
   'toggled',
   'tone-for',
@@ -214,6 +216,17 @@ const SHIPPED = [
 ] as const;
 export type ShippedHelper = (typeof SHIPPED)[number];
 export const SHIPPED_HELPERS: readonly string[] = SHIPPED;
+
+/**
+ * The helpers a release keeps out of its core, by the file each is in (0284): `web/helpers/<file>.js`. Most pages use none of
+ * them, so a site's `web/blocks.js` imports only the files of those its definition uses.
+ */
+export const HELPER_FILES: Readonly<Record<string, readonly ShippedHelper[]>> = {
+  dates: ['by-day', 'date-add', 'date-at', 'date-days', 'date-gap', 'date-part', 'date-test', 'day-refusal', 'now', 'time-out'],
+  groups: ['column-groups', 'computed', 'grouped', 'grouped-levels', 'number-run', 'numbered', 'pivot', 'share-cells'],
+  pages: ['grid-pages', 'grid-rows', 'page-range', 'page-step', 'page-window', 'place-of'],
+  words: ['read-number', 'text-changes', 'text-direction'],
+};
 
 /** The word every formatter shows for a value that is missing, in each language (0067). */
 export const MISSING_WORD = 'format.missing';
@@ -254,6 +267,8 @@ export interface Formatter {
   readonly marks?: NumberMarks;
   /** For a duration: `true` writes it as a clock does, `1:02:03`, and not in words. */
   readonly clock?: boolean;
+  /** For a duration written with `clock`: `true` writes the hour under an hour too, `0:02:03`, so a running time keeps its width. */
+  readonly keephour?: boolean;
   /** For a time: `true` writes the seconds too. */
   readonly seconds?: boolean;
   /** For a time: a clock of 12 or of 24 hours. */
@@ -333,6 +348,8 @@ export interface TextSlot {
    * raises it is drawn only with them, such as the remove button of a tag. The check says when they are missing (IR216).
    */
   readonly requiredFor?: string;
+  /** Blanks the block fills itself, such as `value` in "{value} degrees", so a shared word given here keeps them. */
+  readonly blanks?: readonly string[];
   readonly purpose?: string;
 }
 
@@ -587,7 +604,8 @@ export interface BehaviourRead {
  * what is in them (#229). Any other place is a read of type `handle` or
  * `parts`: the part it points at. Fixed by the product.
  */
-export const BEHAVIOUR_PLACES = ['element', 'control', 'items', 'outside', 'cells'] as const;
+// `typed` is the control when it is a typed field, which a behaviour dresses otherwise than a button.
+export const BEHAVIOUR_PLACES = ['element', 'control', 'typed', 'items', 'outside', 'cells'] as const;
 
 /** A WCAG 2.2 success criterion a behaviour meets, how it meets it, and any alternative it needs beside it. */
 export interface BehaviourCriterion {
@@ -794,6 +812,10 @@ export interface Together {
   /** One setting, or a list of them of which any one is enough. */
   readonly needs?: SettingGiven | readonly SettingGiven[];
   readonly refuses?: SettingGiven;
+  /** With this met, the rule says nothing: the one case where the two do go together. A list is met when all of it is. */
+  readonly unless?: SettingGiven | readonly SettingGiven[];
+  /** With `refuses`: one setting only does nothing beside the other, so it is refused only where one use writes both (0222). */
+  readonly idle?: boolean;
   readonly why: string;
 }
 
@@ -937,6 +959,8 @@ export interface OptionalSetting {
   readonly kind?: SettingKind;
   /** The brand scale a value must name a step of, such as `shadow`. It stands in for a least and a most. */
   readonly scale?: string;
+  /** True where the setting is the size of words and neither a step of the size scale nor floored as words, so the check still refuses px in it (0303). */
+  readonly words?: true;
   /** The least and most a measured kind takes, such as `0px` and `16px`. */
   readonly least?: string;
   readonly most?: string;
@@ -1052,6 +1076,11 @@ export interface Floor {
    * with an unset setting that names nothing here is not measured: what it follows has floors of its own.
    */
   readonly unset?: Readonly<Record<string, string>>;
+  /**
+   * The fill that marks the part where a brand makes `text`, its edge, fully clear. The fill is then measured in the edge's
+   * place, at the same least contrast (0296). An edge that is only see-through or pale is measured as it is.
+   */
+  readonly clear?: string;
   /**
    * With `anything`, `on` is a see-through layer over something the check cannot see, such as a picture (0107). The pair is
    * then measured at the worst of every colour that could be behind it, and the words must be solid.

@@ -1,3 +1,4 @@
+import { toText } from '../server/to-text.ts';
 import { partAt, text, type Behaviour } from './behaviour.ts';
 
 const SIDES = ['below', 'above', 'start', 'end'] as const;
@@ -61,6 +62,22 @@ export const behaviour: Behaviour = {
         if (watched === element.ownerDocument.body ? beside() !== null : beside() === null) place();
       });
       watch.observe(node, { childList: true, subtree: deep });
+    };
+    /** Places it again when the part changes size, as a field does that takes a new line of tags while its list is open. */
+    let sizes: ResizeObserver | undefined;
+    let sized: Element | undefined;
+    const follows = (part: Element | undefined): void => {
+      if (part === sized || typeof ResizeObserver !== 'function') return;
+      sizes?.disconnect();
+      sized = part;
+      if (part === undefined) return;
+      // Its first answer is the size it has now, and changes nothing.
+      let first = true;
+      sizes = new ResizeObserver(() => {
+        if (!first) place();
+        first = false;
+      });
+      sizes.observe(part);
     };
     const unlit = (): void => {
       if (!element.hasAttribute('data-ir-spot')) return;
@@ -136,9 +153,13 @@ export const behaviour: Behaviour = {
     const place = (): void => {
       const anchor = beside();
       // A part left out by `when` leaves nothing to sit beside, so the atom is not drawn as a plain box in its place.
-      element.toggleAttribute('data-ir-unanchored', anchor === null);
+      // On a server nothing has a size, so one that starts open is not shown in a corner of the screen before the page wakes.
+      const unmeasured = active && toText.now > 0;
+      element.toggleAttribute('data-ir-unanchored', anchor === null || unmeasured);
+      if (unmeasured) return;
       if (anchor === null) look(element.ownerDocument.body, true);
       else look(active ? (anchor.parentNode ?? undefined) : undefined);
+      follows(active && anchor !== null && view !== null ? anchor : undefined);
       if (!active || anchor === null || view === null) {
         layer(false);
         unlit();
@@ -273,6 +294,7 @@ export const behaviour: Behaviour = {
         layer(false);
         unlit();
         look(undefined);
+        follows(undefined);
         listen(false);
         view?.removeEventListener('scroll', follow, { capture: true });
         view?.removeEventListener('resize', follow);

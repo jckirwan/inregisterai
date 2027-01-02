@@ -1,0 +1,7 @@
+{
+  "name": "pivot-table",
+  "matches": [],
+  "parity": null,
+  "reason": "no page compares it with this yet, so it is not measured",
+  "notes": "Neither shadcn/ui nor the core of MUI has a pivot table. Two blocks: the table and its row, pivot-row. The sums are made by the pivot helper, so a site changes what is drawn and not how it is added up."
+}

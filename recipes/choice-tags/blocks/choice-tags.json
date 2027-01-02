@@ -1,0 +1,232 @@
+{
+  "name": "choice-tags",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A set of tags, such as filters, where each one can be both chosen and taken away. Each tag is a button that stays pressed when chosen, joined to a button that takes it away. The whole set is one stop for the Tab key: the arrows go through the tags and their buttons, Space chooses and Delete or Backspace takes a tag away. With every tag gone it says so. In the start of a text field with tag-entry, named in its before, it holds the field's own tags. It raises select with the chosen keys and remove with the key taken away and those left.",
+  "aliases": [
+    "selectable-removable-tags",
+    "filter-tags",
+    "choice-chips"
+  ],
+  "props": {
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "chosen": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "label"
+        ]
+      },
+      "description": "Every tag, each with a key, its words and whether it starts chosen."
+    }
+  },
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader calls the set, such as \"Filters\"."
+    },
+    "removelabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the button of a tag says before the tag's words, such as \"Remove\"."
+    },
+    "removed": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Said when a tag is taken away, before its words, such as \"Removed\"."
+    },
+    "empty": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Shown when no tag is left, such as \"No filters\"."
+    }
+  },
+  "print": "hidden",
+  "events": {
+    "select": {
+      "key": "string",
+      "chosen": "boolean"
+    },
+    "remove": {
+      "key": "string",
+      "left": [
+        {
+          "key": "string",
+          "label": "string"
+        }
+      ]
+    }
+  },
+  "local": {
+    "gone": {
+      "shape": [
+        "string"
+      ],
+      "start": [],
+      "purpose": "The keys of the tags taken away."
+    },
+    "said": {
+      "shape": "string",
+      "start": "",
+      "purpose": "The spoken words after a tag is taken away."
+    }
+  },
+  "composition": [
+    {
+      "stack": {
+        "gap": 2,
+        "children": [
+          {
+            "row": {
+              "gap": 2,
+              "narrow": "wrap",
+              "behaviours": [
+                {
+                  "grid-list": {
+                    "label": "@text.label",
+                    "orientation": "horizontal"
+                  }
+                },
+                "remove-item"
+              ],
+              "on dropitem": [
+                {
+                  "set": {
+                    "local.gone": {
+                      "@local.gone": "toggled",
+                      "item": "@event.key"
+                    }
+                  }
+                },
+                {
+                  "set": {
+                    "local.said": {
+                      "@text.removed": "join",
+                      "with": {
+                        "@props.entries": "kept",
+                        "keys": [
+                          "@event.key"
+                        ]
+                      }
+                    }
+                  }
+                },
+                {
+                  "raise": {
+                    "remove": {
+                      "key": "@event.key",
+                      "left": {
+                        "@props.entries": "dropped",
+                        "keys": "@local.gone"
+                      }
+                    }
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "row": {
+                    "look": "joined",
+                    "fit": true,
+                    "each": {
+                      "@props.entries": "dropped",
+                      "keys": "@local.gone"
+                    },
+                    "as": "one",
+                    "key": "@one.key",
+                    "children": [
+                      {
+                        "toggle-button": {
+                          "label": "@one.label",
+                          "pressed": "@one.chosen",
+                          "on change": {
+                            "raise": {
+                              "select": {
+                                "key": "@one.key",
+                                "chosen": "@event.value"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "button": {
+                          "iconframe": "padded",
+                          "icon": "close",
+                          "emphasis": "secondary",
+                          "iconsize": "small",
+                          "label": {
+                            "@text.removelabel": "join",
+                            "with": "@one.label"
+                          },
+                          "on press": [
+                            {
+                              "set": {
+                                "local.said": {
+                                  "@text.removed": "join",
+                                  "with": "@one.label"
+                                }
+                              }
+                            },
+                            {
+                              "set": {
+                                "local.gone": {
+                                  "@local.gone": "toggled",
+                                  "item": "@one.key"
+                                }
+                              }
+                            },
+                            {
+                              "raise": {
+                                "remove": {
+                                  "key": "@one.key",
+                                  "left": {
+                                    "@props.entries": "dropped",
+                                    "keys": "@local.gone"
+                                  }
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "text": {
+              "size": "small",
+              "text": "@text.empty",
+              "when": {
+                "@local.gone.length": "compare",
+                "is": "at-least",
+                "than": "@props.entries.length"
+              }
+            }
+          },
+          {
+            "announce": {
+              "text": "@local.said"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

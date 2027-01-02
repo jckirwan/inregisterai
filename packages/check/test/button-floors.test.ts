@@ -124,6 +124,36 @@ describe('a button that keeps its own fill (#350)', () => {
       expect(drawn({ filled: card, page: { composition: [{ use: 'filled', reach: { go: { emphasis: 'quiet' } } }] } })).toHaveLength(1);
     });
 
+    test('a box in it with a fill of its own is the ground of what is in it', () => {
+      const boxed = (use: string, props: Node, ...more: Node[]): Node => ({ use, props, slots: { [use === 'stack' ? 'items' : 'body']: [button] }, ...more[0] });
+      for (const wash of ['muted', 'danger', 'info', 'pale', 'faint', 'data-1']) expect(drawn({ filled: { composition: [filled(boxed('stack', { wash }))] } })).toEqual([]);
+      for (const use of ['card', 'bar']) expect(drawn({ filled: { composition: [filled(boxed(use, { wash: 'muted' }))] } })).toEqual([]);
+      const either = { $bind: 'props.on', via: 'match', args: { to: true, then: 'muted', else: 'info' } };
+      expect(drawn({ filled: { composition: [filled(boxed('stack', { wash: either }))] } })).toEqual([]);
+      // One that may have no fill, or a fill of the area's own, still shows the area.
+      for (const props of [{}, { wash: 'clear' }, { wash: 'muted', hoverwash: 'clear' }, { wash: 'muted', surface: 'raised' }, { wash: { ...either, args: { to: true, then: 'muted' } } }, { wash: { ...either, args: { to: true, then: 'muted', else: 'clear' } } }]) {
+        expect(drawn({ filled: { composition: [filled(boxed('stack', props))] } })).toHaveLength(1);
+      }
+      // A use that reaches it may take its fill away.
+      const handled = { composition: [filled(boxed('stack', { wash: 'muted' }, { handle: 'box' }))] };
+      expect(drawn({ filled: handled })).toEqual([]);
+      expect(drawn({ filled: handled, page: { composition: [{ use: 'filled', reach: { box: { wash: 'clear' } } }] } })).toHaveLength(1);
+      // A dark box in it is an area itself.
+      expect(drawn({ filled: { composition: [filled(boxed('stack', { wash: 'danger-solid' }))] } })[0]?.message).toContain('"danger-solid"');
+    });
+
+    test('a bar filled with a dark wash is an area as a stack is', () => {
+      expect(drawn({ filled: { composition: [{ use: 'bar', props: { wash: 'action' }, slots: { body: [button] } }] } })).toHaveLength(1);
+    });
+
+    test('an emphasis chosen by a match is each step the match can give', () => {
+      const chosen = (then: unknown, other: unknown): Node => ({ use: 'button', props: { emphasis: { $bind: 'props.on', via: 'match', args: { to: true, then, else: other } } }, text: { label: 'Go' } });
+      expect(drawn({ filled: { composition: [filled(chosen('primary', 'danger'))] } })).toEqual([]);
+      expect(drawn({ filled: { composition: [filled(chosen('primary', null))] } })).toEqual([]);
+      expect(drawn({ filled: { composition: [filled(chosen('primary', 'quiet'))] } })).toHaveLength(1);
+      expect(drawn({ filled: { composition: [filled({ use: 'button', props: { emphasis: { $bind: 'props.on' } }, text: { label: 'Go' } })] } })).toHaveLength(1);
+    });
+
     test("a page's own outlet in it is the site's to fill, so any button the definition draws counts", () => {
       expect(drawn({ page: { level: 'page', slots: ['extra'], composition: [filled({ outlet: 'extra' }), button] } })).toHaveLength(1);
     });
@@ -167,5 +197,35 @@ describe('a button that keeps its own fill (#350)', () => {
         .filter(step => ['muted', 'secondary', 'action', 'accent', 'danger', 'success', 'warning'].includes(step))
         .sort(),
     );
+  });
+});
+
+describe('the corner of an overlay (0275)', () => {
+  /** A button in the corner of a window, in a brand with these settings. */
+  const inCorner = (props: Readonly<Record<string, unknown>>, settings: Readonly<Record<string, string>> = {}) =>
+    checkWith((d: Mutable<Definition>) => {
+      const button = { use: 'button', props, text: { label: 'Go' } };
+      const composition = [{ use: 'overlay', props: { backdrop: 'scrim' }, slots: { corner: [button] } }];
+      (d.entries as Record<string, unknown>)['lightbox'] = { name: 'lightbox', kind: 'composition', level: 'block', file: 'compositions/lightbox.json', purpose: 'x', props: {}, slots: [], composition };
+      delete (d as { sides?: unknown }).sides;
+      Object.assign(d.brands['a'] ?? {}, settings);
+    }).filter(one => one.code === 'IR528' && one.message.includes('corner'));
+
+  test('a button that fills nothing is drawn in the scrim\'s words, so black words of its own are no fault', () => {
+    for (const emphasis of ['quiet', 'secondary', 'text']) {
+      const base = `--button-${emphasis === 'text' ? 'bare' : emphasis}`;
+      expect(inCorner({ emphasis }, { [`${base}-surface`]: 'transparent', [`${base}-text`]: '#000000' })).toEqual([]);
+    }
+  });
+
+  test('IR528: a pale fill the scrim shows through cannot be read in the scrim\'s pale words', () => {
+    const problems = inCorner({ emphasis: 'quiet' }, { '--button-quiet-surface': 'rgb(255 255 255 / 0.9)', '--button-quiet-text': '#000000' });
+    expect(codes(problems)).toEqual(['IR528']);
+    expect(problems[0]?.message).toContain('"--wash-scrim-text"');
+  });
+
+  test('IR528: a button that keeps its own look and fills nothing cannot be read there', () => {
+    const problems = inCorner({ emphasis: 'quiet', ownlook: true }, { '--button-quiet-surface': 'transparent', '--button-quiet-text': '#000000' });
+    expect(codes(problems)).toEqual(['IR528']);
   });
 });

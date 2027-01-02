@@ -3,7 +3,7 @@ import { ownValue } from '../own.ts';
 import { IrBlock, reflect } from './base.ts';
 import { placeByScreen } from './place.ts';
 import { drawBetween, LINES_BETWEEN } from './between.ts';
-import { FILLED, FILLING_WASHES, surfaceClasses, tintWords } from './panel.ts';
+import { FILLED, FILLING_WASHES, groundClass, surfaceClasses, tintWords } from './panel.ts';
 
 /** The old names of a gap, until the check refuses them (0024). They mean steps 2, 3 and 5 of the space scale. */
 const OLD_GAPS: Readonly<Record<string, string>> = { small: '2', regular: '3', large: '5' };
@@ -49,7 +49,7 @@ const LOOKS = ['none', 'quiet', 'side', 'rail', 'menu', 'menu-ticks', 'options',
  */
 /** Where the notices stand when a use names a place (0183): a corner or the middle of an edge. Start and end follow the reading direction. */
 const PINS = ['bottom-end', 'bottom', 'bottom-start', 'end', 'start', 'top-end', 'top', 'top-start'] as const;
-const NOTICES = `ir:fixed ir:ir-layer-toast ir:w-[min(var(--notice-width),calc(100vw-var(--space-4)*2))] ir:pointer-events-none ir:*:pointer-events-auto ir:[&>*]:w-full ir:[&>*]:max-w-none ir:end-(--notice-inset) ir:bottom-[calc(var(--ir-bar-bottom,0px)+var(--notice-inset))]`;
+const NOTICES = `ir:fixed ir:ir-layer-toast ir:ir-notices ir:[&>*]:w-full ir:[&>*]:max-w-none ir:pointer-events-none`;
 
 /**
  * The menu look (0055): every button placed in the stack is drawn as a row of a list, as a menu's items are, not as a brand button.
@@ -77,7 +77,7 @@ const OPTION_ROWS = [
  * the room after a heading placed straight in it is the brand's --section-heading-gap, so a heading sits with what it names.
  * The flex gap is the section gap; after a heading a margin takes back the difference. Every value is a brand setting.
  */
-const SECTIONS = 'ir:gap-(--section-gap) ir:[&>ir-heading+*]:mt-[calc(var(--section-heading-gap)-var(--section-gap))]';
+const SECTIONS = 'ir:ir-stack-sections';
 
 /**
  * The two label looks (0055): the first thing placed is a name drawn over the box of the control after it, as a label inside
@@ -94,7 +94,7 @@ const RAISED = 'ir:relative ir:ir-named ir:ir-named-raised ir-labels-on-edge';
 const RAIL_CURRENT = 'ir:[&_a]:rounded-ir-control ir:[&_a[aria-current=page]]:ir-nav-current';
 
 // Its width is the sidebar's, not a share of its place, so a column or a row that holds it is that wide too.
-const SIDE = 'ir:h-full ir:w-(--sidebar-width) ir:max-w-full ir:[ir-row>&]:shrink-0 ir:p-ir-2 ir:border-e-(length:--rule-width) ir:border-solid ir:border-ir-line ir:[&:has(>[hidden])]:w-(--sidebar-folded-width,fit-content)';
+const SIDE = 'ir:h-full ir:ir-stack-side ir:border-e-(length:--rule-width) ir:max-w-full ir:[ir-row>&]:shrink-0 ir:p-ir-2 ir:border-solid ir:border-ir-line';
 
 /** A look for what is placed in the stack (0055). With quiet the words are in the muted colour, at normal line height, as a message's longer words are. */
 const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
@@ -104,7 +104,7 @@ const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
   // it is hidden, such as its folded navigation, it is only as wide as what still shows. Side then drops the line; rail keeps it.
   // A rail is also that narrow while each of its links shows only its icon.
   side: `${SIDE} ir:[&:has(>[hidden])]:border-e-0`,
-  rail: `${SIDE} ${RAIL_CURRENT} ir:[&:has(ir-link[iconalone=true]):not(:has(ir-link:not([iconalone=true])))]:w-(--sidebar-folded-width,fit-content)`,
+  rail: `${SIDE} ${RAIL_CURRENT} ir:ir-side-folds`,
   menu: MENU_ROWS,
   'menu-ticks': `${MENU_ROWS} ir:ir-menu-ticks`,
   options: OPTION_ROWS,
@@ -120,9 +120,9 @@ const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
 /** Where a side or a rail has its line: down its end edge as the look draws it, nowhere, or down its start edge, for a strip on the other side. */
 const EDGE_CLASSES = { line: '', none: 'ir:border-e-0', start: 'ir:border-e-0 ir:border-s-(length:--rule-width)' } as const;
 
-/** `ir-stack`: places blocks one under another. Props: `gap`, `push`, `align`, `look`, `edge`, `height`, `padding`, `paddinginline`, `paddingblock`, `paddingstart`, `paddingend`, `spread`, `boxheight`, `dividers`, `wash`, `washwords`, `round`, `shadow`, `surface`, `fill`, `rowhover`, `scrim`, `scrimfade`, `backdropblur`, `foldheight`, `unseen`, `hoverwash`, `foldcorner`, `chosenfill`, `chosentone`. Slot: `items` (its children). */
+/** `ir-stack`: places blocks one under another. Props: `gap`, `push`, `align`, `look`, `edge`, `height`, `padding`, `paddinginline`, `paddingblock`, `paddinginlinestart`, `paddinginlineend`, `paddingstart`, `paddingend`, `spread`, `boxheight`, `dividers`, `wash`, `washwords`, `round`, `shadow`, `surface`, `fill`, `rowhover`, `scrim`, `scrimfade`, `backdropblur`, `foldheight`, `unseen`, `hoverwash`, `foldcorner`, `chosenfill`, `chosentone`. Slot: `items` (its children). */
 export class IrStack extends IrBlock {
-  static readonly observedAttributes = ['react', 'gap', 'push', 'align', 'look', 'edge', 'height', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'wash', 'washwords', 'round', 'shadow', 'surface', 'washedge', 'pin', 'offset', 'boxwidth', 'boxheight', 'fill', 'scrim', 'scrimfade', 'backdropblur', 'spread', 'dividers', 'foldheight', 'unseen', 'hoverwash', 'foldcorner', 'chosenfill', 'chosentone'] as const;
+  static readonly observedAttributes = ['react', 'gap', 'push', 'align', 'look', 'edge', 'height', 'padding', 'paddinginline', 'paddingblock', 'paddinginlinestart', 'paddinginlineend', 'paddingstart', 'paddingend', 'itempadding', 'wash', 'washwords', 'round', 'shadow', 'surface', 'washedge', 'pin', 'offset', 'boxwidth', 'boxheight', 'fill', 'scrim', 'scrimfade', 'backdropblur', 'spread', 'dividers', 'foldheight', 'unseen', 'hoverwash', 'foldcorner', 'chosenfill', 'chosentone', 'shown', 'scrimstrength', 'joinedabove'] as const;
 
   declare gap: string;
   declare push: string;
@@ -221,7 +221,7 @@ export class IrStack extends IrBlock {
     const blur = this.scaleStep('backdropblur', '');
     const cover = [this.getAttribute('scrim') === 'light' ? 'ir:ir-scrim-light' : '', fade === 'up' ? 'ir:ir-scrim-fade-up' : fade === 'down' ? 'ir:ir-scrim-fade-down' : '', blur === '' || blur === 'none' ? '' : `ir-backdropblur-${blur} ir:ir-blur-behind`].join(' ');
     const corner = this.choice('foldcorner', ['', 'start', 'end'] as const, '');
-    this.paint(`ir:flex ir:min-w-0 ir:flex-col ${look === 'sections' ? '' : this.perScreen('gap') || `ir-gap-${gap}`} ${PUSH_CLASSES[push]} ${aligned} ${spread.first === undefined ? '' : SPREAD_CLASSES[spread.first]} ${spread.classes} ${least} ${this.space(['padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend'])} ${hovered === '' ? this.looks(['wash']) : `ir-wash-${hovered}`} ${this.looks(['fill', 'round'])} ${shadow === '' ? '' : `ir:[box-shadow:var(--ir-shadow)] ${shadow}`} ${look === 'notices' ? `${NOTICES} ${this.space(['offset'])}` : height === 'stays' ? LOOK_CLASSES[look].replace('ir:h-full ', '') : LOOK_CLASSES[look]} ${HEIGHT_CLASSES[height]} ${EDGE_CLASSES[this.choice('edge', ['line', 'none', 'start'] as const, 'line')]} ${filled || surface === 'inverse' ? 'ir:[print-color-adjust:exact]' : ''} ${surface === '' ? (filled ? FILLED : '') : `ir:text-ir-ink ${surfaceClasses(surface, '')}`} ${tintWords(wash)} ${this.flag('washedge') ? 'ir-washedge' : ''} ${cover} ${this.hasAttribute('foldheight') ? `ir:ir-fold ir:ir-focus-inset ${this.space(['foldheight'])}` : ''} ${this.flag('unseen') ? 'ir:not-focus-within:sr-only' : ''} ${corner === '' ? '' : `ir:ir-fold-corner ir:ir-fold-corner-${corner}`} ${look === 'options' ? this.#options() : ''}`);
+    this.paint(`ir:flex ir:min-w-0 ir:flex-col ${look === 'sections' ? '' : this.perScreen('gap') || `ir-gap-${gap}`} ${PUSH_CLASSES[push]} ${aligned} ${spread.first === undefined ? '' : SPREAD_CLASSES[spread.first]} ${spread.classes} ${least} ${this.space(['itempadding', 'padding', 'paddinginline', 'paddingblock', 'paddinginlinestart', 'paddinginlineend', 'paddingstart', 'paddingend'])} ${hovered === '' ? this.looks(['wash']) : `ir-wash-${hovered}`} ${this.looks(['fill', 'round'])} ${shadow === '' ? '' : `ir:[box-shadow:var(--ir-shadow)] ${shadow}`} ${look === 'notices' ? `${NOTICES} ${this.space(['offset'])}` : height === 'stays' ? LOOK_CLASSES[look].replace('ir:h-full ', '') : LOOK_CLASSES[look]} ${HEIGHT_CLASSES[height]} ${EDGE_CLASSES[this.choice('edge', ['line', 'none', 'start'] as const, 'line')]} ${filled || surface === 'inverse' ? 'ir:[print-color-adjust:exact]' : ''} ${surface === '' ? (filled ? FILLED : groundClass(wash)) : `ir:text-ir-ink ${surfaceClasses(surface, '')}`} ${tintWords(wash)} ${this.flag('washedge') ? 'ir-washedge' : ''} ${cover} ${this.hasAttribute('foldheight') ? `ir:ir-fold ir:ir-focus-inset ${this.space(['foldheight'])}` : ''} ${this.flag('unseen') ? 'ir:not-focus-within:sr-only' : ''} ${corner === '' ? '' : `ir:ir-fold-corner ${corner === 'start' ? 'ir:ir-fold-corner-start' : 'ir:ir-fold-corner-end'}`} ${look === 'options' ? this.#options() : ''}`);
     this.#reach();
   }
 

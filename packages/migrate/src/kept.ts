@@ -1,9 +1,9 @@
 /**
  * Whether what a page puts inside an atom draws the same there. The atoms' reset reaches everything inside an atom (record 0076)
- * and its rules are important, so it takes the margin, padding, border and a few looks off the page's own elements too. Read from
- * the text, and it leans one way: whatever is not known to lose nothing keeps the component it stands in.
+ * and its rules are important, so it takes the margin, padding, border and a few looks off the page's own elements too. It leans one way: whatever is not known to lose nothing keeps the component it stands in.
  */
 import { readTag } from './codemods.ts';
+import type { Element } from './tree.ts';
 
 /** Elements the reset changes in more ways than margin, padding and border, so a class on one may lose something. */
 const MORE_THAN_BOXES = /^(?:h[1-6]|a|b|strong|small|sub|sup|code|kbd|samp|pre|ul|ol|menu|img|svg|video|canvas|audio|iframe|embed|object|button|input|select|optgroup|textarea|progress|summary|table|hr|abbr|fieldset|legend|dialog)$/;
@@ -28,17 +28,31 @@ const SAFE_CLASS = new RegExp(
   ].join('|')})$`,
 );
 
-/** What the page wrote between two places that would lose some of its look inside an atom, as it is named to a person. Undefined when nothing would. */
-export function losesItsLook(text: string, from: number, to: number, library: 'shadcn' | 'mui', replaced: (at: number) => boolean): string | undefined {
+/** Where the elements from a place on begin. They are in the order they open, so a walk of one range searches for its start and stops at its end. */
+export function firstFrom(elements: readonly Element[], from: number): number {
+  let first = 0;
+  for (let high = elements.length; first < high; ) {
+    const middle = (first + high) >> 1;
+    if ((elements[middle] as Element).at < from) first = middle + 1;
+    else high = middle;
+  }
+  return first;
+}
+
+/**
+ * What the page wrote between two places that would lose some of its look inside an atom, as it is named to a person. Undefined when nothing would.
+ * Only shadcn/ui stands on Tailwind's reset. Every other library's look comes from a theme and props, so nothing is known of a bare element or a class.
+ */
+export function losesItsLook(text: string, elements: readonly Element[], from: number, to: number, library: string, replaced: (at: number) => boolean): string | undefined {
   const inside = text.slice(from, to);
   // Children handed in from another file, and what a function draws, cannot be seen from here.
   for (const m of inside.matchAll(/\{\s*(?:[\w$]+\.)*(?:children|render\w*\([^{}]*\))\s*\}/g)) if (!replaced(from + m.index)) return 'content handed in from elsewhere';
-  for (const m of inside.matchAll(/<([A-Za-z][\w.-]*)(?=[\s/>])/g)) {
-    const name = m[1] as string;
-    if (replaced(from + m.index) || name.startsWith('ir-') || name === 'Fragment' || name === 'React.Fragment') continue;
+  for (let i = firstFrom(elements, from); i < elements.length && (elements[i] as Element).at < to; i++) {
+    const { name, at, silent } = elements[i] as Element;
+    if (replaced(at) || name.startsWith('ir-') || silent) continue;
     const named = `<${name}>`;
     if (!/^[a-z]/.test(name)) return named;
-    const tag = readTag(text, from + m.index);
+    const tag = readTag(text, at);
     if (tag === undefined || tag.attrs.some(a => a.name === 'style')) return named;
     const classes = tag.attrs.find(a => a.name === 'className' || a.name === 'class');
     if (classes === undefined) {

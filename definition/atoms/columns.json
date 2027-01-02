@@ -61,6 +61,10 @@
       "enum": ["none", "first", "last"],
       "description": "With proportions, the column that stays in view while the other scrolls past it, below any sticky bar at the top. Only while the columns sit side by side. The default is none."
     },
+    "list?": {
+      "type": "boolean",
+      "description": "With true a screen reader hears it as a list, each block one of its items, such as a wall of pictures. Give it blocks that have no role of their own, such as pictures, cards or stacks."
+    },
     "gap?": "scale:space per screen",
     "gapinline?": "scale:space per screen",
     "gapblock?": "scale:space per screen",
@@ -69,7 +73,7 @@
     "paddingblock?": "scale:space per screen",
     "spans?": {
       "type": "string",
-      "description": "How many of twelve columns each block takes, one for each in order, starting again after the last, such as \"8 4 4 8\". \"2+6\" is six columns after two empty ones. One block may change by screen size, its parts joined by commas, such as \"12,md:8 12,md:4\". The blocks keep their written order. The gap, padding and frame settings work with it."
+      "description": "How many of twelve columns each block takes, one for each in order, starting again after the last, such as \"8 4 4 8\". \"2+6\" is six columns after two empty ones. One block may change by screen size, its parts joined by commas, such as \"12,md:8 12,md:4\". The blocks keep their written order. In place of a number a block may be auto, as wide as what it holds, or grow, which takes the room the others leave, such as \"3 auto grow\"; the blocks then stand in wrapping lines. The gap, padding and frame settings work with it."
     },
     "rowspans?": {
       "type": "string",

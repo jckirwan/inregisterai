@@ -45,6 +45,11 @@ describe('the data grid is composed of atoms and a behaviour (#229, 0053)', () =
     expect(seen['columnMenu']).toEqual({ stops: [0, -1], says: 'Control+Enter', opened: 1 });
   });
 
+  test('a pick says how many rows are picked and which', () => {
+    const picked = seen['picked'] as { action: string; count: number; keys: string[] }[];
+    expect(picked.map(one => [one.action, one.count, one.keys.length])).toEqual([['picked', 1, 1], ['picked', 2, 2]]);
+  });
+
   test("a header's button sorts by its column, again turns the order round, and aria-sort says which way; the arrow is the brand's icon", () => {
     expect(seen['ascending']).toEqual({ shown: [['Arya', '11'], ['Cersei', '31']], sort: [null, 'ascending', 'none'], arrows: 1 });
     expect(seen['descending']).toEqual({ shown: [['Jon', '14'], ['Cersei', '31']], sort: [null, 'descending', 'none'] });

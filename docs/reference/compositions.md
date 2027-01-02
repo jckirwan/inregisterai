@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A composition is described as data: a list of placed blocks, with no code of its own. A page is a composition with a route. This definition has 101 compositions and 9 pages. The coded blocks they use are in [blocks](blocks.md).
+A composition is described as data: a list of placed blocks, with no code of its own. A page is a composition with a route. This definition has 116 compositions and 9 pages. The coded blocks they use are in [blocks](blocks.md).
 
 ## Compositions
 
@@ -11,21 +11,27 @@ A composition is described as data: a list of placed blocks, with no code of its
 | [accordion](#accordion) | block | A stack of disclosures where only one is open at a time, made of disclosure atoms. Each disclosure gets one group name, made from the stack's handle, so the browser closes the open one when another opens, with no script. With many, any number can be open at once. A section says its body words, and holds any blocks the page places in panels with that section's key. |
 | [action-row](#action-row) | block | A row of actions that stays on one line. Those that do not fit go into a menu at its end, and come back when there is room. Give it the actions, each with a key and its words, the most used first. A press raises pick with the key, from the row or from the menu. |
 | [alert](#alert) | block | A message in the page that stays until it is dealt with. The tone shows as a symbol and a bar down its start edge, and a screen reader hears it as a word, so it never rests on colour alone. It is a named group (its role) and is not spoken unless asked to be. The body slot holds the longer words. The actions slot holds what to press, such as a button or a link, and is left out of the box when it is empty. |
+| [all-ticks](#all-ticks) | block | One box that ticks every box in the part under it, however they are placed there, such as in a grid or in cards. It is ticked when all are, and mixed when some are. |
 | [anchored-note](#anchored-note) | block | A button that opens a short note placed just under it, made of atoms and the disclose and anchor-position behaviours. The note stays on the screen at any width. The page owns whether it is open. |
 | [appearance](#appearance) | block | A choice of light, dark or the device's own setting for the whole page, kept on the device, with a part that can be read the other way. The choice is drawn once the page wakes, since a server does not know it. |
 | [atom-example](#atom-example) | block | Shows one atom: its name, what it is for, and a live example of it. |
 | [atoms-cover](#atoms-cover) | block | Shows a waiting state over the whole screen, started by a button and ended by one. |
 | [back-to-top](#back-to-top) | block | An arrow at the bottom corner of the screen that goes back to the top of the page. It shows once a person has gone down more than half a screen. Put it last on a page, or in the frame round every page. It takes the bottom edge, so a page that has it has no other bar there. |
-| [board](#board) | block | Cards in columns, such as work to do, in hand and done, that a person sends from one column to another. Each card has a button for the column before and one for the column after, Alt with the Left or Right key does the same, and a drag is a third way, never the only one. Give it its lanes, each with a key and its words, and its entries, each with the lane it starts in. A card goes to the end of its new column, focus goes with it, and a spoken update says where it went. It raises move with the card's key, the lane it was in and the one it goes to, and shows the move at once. |
+| [board](#board) | block | Cards in columns, such as work to do, in hand and done, that a person sends from one column to another. Each card has a button for the column before and one for the column after, Alt with the Left or Right key does the same, and a drag is a third way, never the only one. Give it its lanes, each with a key and its words, and its entries, each with the lane it starts in. With search, from a search field on the page, only the cards that hold those words show. A card goes to the end of its new column, focus goes with it, and a spoken update says where it went. It raises move with the card's key, the lane it was in and the one it goes to, and shows the move at once. |
 | [board-card](#board-card) | block | One card of a board, with a button for the column before and one for the column after. At an end there is no button for that side. The board draws it. |
 | [booking-schedule](#booking-schedule) | block | A week or a day of bookings that a person can move, lengthen and make: the schedule with a button for each thing a drag does. It raises move, make and open. The page keeps the list of events. |
 | [breadcrumb](#breadcrumb) | block | The way back up from this page to the front of the site: a navigation holding a list of links, with the brand's next symbol between them. The last one is the page being shown. |
-| [calendar](#calendar) | block | A month of days with a button either side to change the month, to pick one day, a week, or a first and a last. With unit it picks a month, a quarter, a year or a decade. With zoom the heading goes up to the months and the years. Use it on a page where the days themselves matter, such as a booking with closed days. For one date in a form, use date-field: it is shorter to fill in and a phone shows its own picker. For a start and an end in a form, use date-range, which opens this one. The arrow keys move by a day and a week, Home and End to the ends of the week, Page Up and Page Down by a month, with Shift by a year, and Enter or Space picks. The first day of the week, the month and the days are written as the page's language writes them. With monthoptions and yearoptions two lists stand in place of the heading, to jump to any month and year. It is made of the day-grid, two buttons and a date-time, and two selects for the jump. |
+| [calendar](#calendar) | block | A month of days with a button either side to change the month, to pick one day, a week, or a first and a last. With unit it picks a month, a quarter, a year or a decade. It picks several weeks or a first and a last week, takes ready picks such as This month, says a wrong pick, and holds blocks in its days. With zoom the heading goes up to the months and the years. Use it on a page where the days themselves matter, such as a booking with closed days. For one date in a form, use date-field: it is shorter to fill in and a phone shows its own picker. For a start and an end in a form, use date-range, which opens this one. The arrow keys move by a day and a week, Home and End to the ends of the week, Page Up and Page Down by a month, with Shift by a year, and Enter or Space picks. The first day of the week, the month and the days are written as the page's language writes them. With monthoptions and yearoptions two lists stand in place of the heading, to jump to any month and year. It is made of the day-grid, two buttons and a date-time, and two selects for the jump. |
 | [carousel](#carousel) | block | Slides shown one at a time, with previous and next buttons, a swipe, and a button that starts and pauses a timed move. It is still until a person presses that button. A moving carousel waits while the pointer is over the slides or the previous and next buttons, or focus is in them. A person who asked for less motion gets no timed move, no slide and no button for it. A slide says its title and words, and holds any blocks the page places in panels with that slide's key. It is made of stacks, buttons and the slides behaviour. |
 | [chart-card](#chart-card) | block | A card with a heading and a chart of up to two series under it, such as sales and costs by month. It is made of the card, a heading and the plot. For more series, a second axis or slices, place the plot yourself. |
 | [checked-form](#checked-form) | block | A form that lists every field that is not right in one place when it is sent, at its top, each as a button that goes to its field. The words are the ones each field was given, else the browser's. Put the fields in body and tie an action to send. A short form does not need it: the browser shows one at a time. |
-| [combobox](#combobox) | block | A field you type in, with a list of choices that narrows as you type. The person may type something that is not in the list. Its list is drawn by the block, so it can be long and every browser shows it the same way. For a short list with nothing to style, use suggestions: the browser draws that one. To pick one option from a fixed list, use select. Focus stays in the field: the Down and Up keys open the list and move through it, Enter takes the active choice, Escape closes the list and a second Escape clears the field. The words typed so far are drawn heavier in each choice, the chosen one has a tick, and a screen reader is told how many choices fit. With empty, a search that nothing fits says so, in the site's own words, under the field. Page Up and Page Down move by a listful, and the list opens at its chosen choice. With multiple, several choices may be taken: the list stays open, each has a tick, chosen holds the values the page gives, and picks says every chosen value. With tabtakes, Tab takes the active choice. With openonfocus, the list opens as the field takes focus. It is made of a text field and a stack with the options look, with the live-value, filter, active-descendant and anchor-position behaviours, and an announce for the count. |
-| [compare-picture](#compare-picture) | block | Two pictures laid on each other, with a slider that uncovers one over the other, as before and after are compared. Both stay whole. The slider moves with the arrow keys, a press on its track or a drag. It is made of a layer, two images, a slider and the reveal behaviour. |
+| [closable-tabs](#closable-tabs) | block | A row of tabs a person can close and add to, such as open files. Each tab ends in a close mark, and Delete closes the tab with focus. The page owns the list: on close takes the tab with that key out (the helper dropped), and on add puts one more in, with a key no other has (the helper appended). When the chosen tab goes, the one now in its place is chosen. Give each tab its words, and the words of its panel where it has any. |
+| [colour-fields](#colour-fields) | block | One colour typed as a hex value or channel by channel: red, green, blue and how solid it is. The fields hold one colour between them, the arrow keys step them, and what is no colour is put back. Each field is sent with a form. |
+| [column-table](#column-table) | block | A table whose columns the page gives, each saying how its cells are drawn: words, a link, tags, or buttons that act on the row. A drawing of another kind is a cell block of your own: register this recipe and add it to column-table-cell. |
+| [column-table-cell](#column-table-cell) | block | One cell of a column table, drawn by its column's kind: words, a link, tags, or buttons that act on the row. The column table draws it. |
+| [column-table-row](#column-table-row) | block | The cells of one row of a column table, one for each column the page gave. The column table draws it. |
+| [combobox](#combobox) | block | A field you type in, with a list of choices that narrows as you type. The person may type something that is not in the list. Its list is drawn by the block, so it can be long and every browser shows it the same way. For a short list with nothing to style, use suggestions: the browser draws that one. To pick one option from a fixed list, use select. Focus stays in the field: the Down and Up keys open the list and move through it, Enter takes the active choice, Escape closes the list and a second Escape clears the field. The words typed so far are drawn heavier in each choice, the chosen one has a tick, and a screen reader is told how many choices fit. With empty, a search that nothing fits says so, in the site's own words, under the field. Page Up and Page Down move by a listful, and the list opens at its chosen choice. With multiple, several choices may be taken: the list stays open, each has a tick, chosen holds the values the page gives, and picks says every chosen value. With tabtakes, Tab takes the active choice. With openonfocus, the list opens as the field takes focus. What is in start and end stands inside the field's edge, such as a button that clears it and a busy mark. It is made of a text field and a stack with the options look, with the live-value, filter, active-descendant and anchor-position behaviours, and an announce for the count. |
+| [compare-picture](#compare-picture) | block | Two pictures laid on each other, with a slider that uncovers one over the other, as before and after are compared. Both stay whole. The slider moves with the arrow keys, a press on its track or a drag. It is made of a layer, two images, a slider and the reveal behaviour. With onpicture the handle is on the divider, over the pictures. |
 | [confirm-overlay](#confirm-overlay) | block | A small modal window that asks one thing, made of atoms and behaviours. It is on the overlay stack: place it with a handle, and open it with { "open": "<handle>" }. It may open on top of another overlay, such as an edit dialog. Escape or a press outside puts it away, the keyboard stays inside while it is open, and the stack gives focus back to where it was when it closes. Its button raises done, which the page answers, such as by closing it. |
 | [context-menu](#context-menu) | block | A thing with a menu of its own, such as a file in a list. A second press on it, a finger held on it, the menu key or Shift with F10 opens the menu, and so does the button beside it, which is always there. Put the thing in body and the menu's buttons in items. The arrow keys, letters and Escape work as they do in a menu. |
 | [counted-text-area](#counted-text-area) | block | A field of several lines that says how many more characters fit. A person may type on past the end, sees how many are too many, and cuts them. A screen reader is told once when few are left and once when there are too many, not at every letter. What a form sends must be checked again by the backend. |
@@ -34,11 +40,12 @@ A composition is described as data: a list of placed blocks, with no code of its
 | [data-grid-row](#data-grid-row) | block | The cells of one row of a data grid: a box to tick the row when the grid lets rows be picked, then one cell for each value, in the order of the columns. It is placed in a table's cells, once for each row. Ticking the box raises toggle; the grid keeps which rows are picked. |
 | [date-range](#date-range) | block | A start date and an end date in a form, as one group: two date fields a person can type in, and one button that opens a calendar in a panel to pick both. The form sends each as its date alone, such as 2026-12-07, with no time and no time zone. For one date, use date-field. The end cannot be before the start, and a day that cannot be picked shows why, whether it was typed or picked. Register the calendar recipe with it, since the panel holds one. It is made of a field-group, two date-field blocks, a button, a card and a calendar, with the live-value, disclose, dialog-role, anchor-position, dismiss and focus-restore behaviours. |
 | [demo-shell](#demo-shell) | block | The frame of the demo app, a made-up product built from the registry. Its own bar names the product, links its screens and leads back to the site. A note under the bar says it is a sample, so nobody takes its plans or people for real ones. |
-| [dialog](#dialog) | block | A window over the page that must be dealt with before going on. It has a title, words that describe it, a close button, a body and a footer for its actions. It may be an alert, for a question that must be answered, may leave out its close button, and may put first focus in its body, in its footer or on itself. It is on the overlay stack: place it with a handle, open it with { "open": "<handle>" } and close it with { "close": "<handle>" }, and read whether it is open as @open.<handle>. A site's code does the same by the handle: overlayStack().open('<handle>') and .close('<handle>'). It has no open setting and no close event: the stack alone says whether it is open (0056). Escape, its close button or a press outside closes it, the keyboard stays inside while it is open, and focus goes back to where it was. Its width is a step of the panel scale, its height a step of the panel height scale, and its words a step of the size scale. Its title may be read and not seen (titleunseen). It may take its own size, line height, weight, face, case, letter spacing and tone, and its size and line height may change at each screen size. The page behind it is dimmed, and may be blurred by a step of the blur scale. The title and the footer stay in view while the body scrolls between them, and a fade at the end of the scrolling part shows there is more, as tall as the brand's --dialog-fade. A head or footer with nothing in it takes no room. Its padding is a step of the space scale, its corners a step of the radius scale, and its edge one of a few named edges. Its close button may take its own tap size, a step of the tap scale, without changing the buttons the page puts inside it. It is made of an overlay holding a heading, a close button and the page's blocks, with the dismiss and trap-focus behaviours. |
-| [drawer](#drawer) | block | A panel that slides in from one edge of the screen and must be dealt with before going on. It is the side version of the dialog, on the overlay stack the same way: place it with a handle, open it with { "open": "<handle>" } and close it with { "close": "<handle>" }; it has no open setting and no close event (0056). A site's code does the same by the handle: overlayStack().open('<handle>') and .close('<handle>'). A link inside it goes where it says and closes it, so write navigation once. A button in a composition placed inside raises an event of that composition, and the use closes on it: "on chosen": { "close": "menu" }. The page behind it cannot be reached, and Escape, its close button, a press outside or pulling it back the way it came in closes it, and focus goes back to where it was. The slide is skipped for a person who has asked for less motion. A side drawer is as wide as its width step, the brand's drawer width when none is named. At the full step it fills the whole screen from any side. Its surface is a step of the surface scale, the overlay surface when none is named, so a light panel can sit on a dark page. On the inverse surface the brand's inverse accent, cards and edges keep their colour, each held readable on the panel. Its title may be read and not seen (titleunseen). It may take its own size, line height, weight, face, case, letter spacing and tone, with an icon beside it in the same tone, and its size and line height may change at each screen size, and the page behind it may be blurred by a step of the blur scale. Its padding is a step of the space scale, and the corners that face the page a step of the radius scale. Its close button may take its own tap size, a step of the tap scale, without changing the buttons the page puts inside it. A use may say print: show to print what it holds as page content. It may describe itself in words under its title, hold a footer for its actions that stays in view, leave out its close button, and put first focus in its body, in its footer or on itself. It is made of an overlay on a side holding a heading, a close button and the page's blocks, with the dismiss, trap-focus and swipe-dismiss behaviours. |
+| [dialog](#dialog) | block | A window over the page that must be dealt with before going on. It has a title, words that describe it, a close button, a body and a footer for its actions. It may be an alert, for a question that must be answered, may leave out its close button, and may put first focus in its body, in its footer or on itself. It is on the overlay stack: place it with a handle, open it with { "open": "<handle>" } and close it with { "close": "<handle>" }, and read whether it is open as @open.<handle>. A site's code does the same by the handle: overlayStack().open('<handle>') and .close('<handle>'). It has no open setting and no close event: the stack alone says whether it is open (0056). Escape, its close button or a press outside closes it (with modal false a press outside does not, unless outside is true), the keyboard stays inside while it is open, and focus goes back to where it was. Its width is a step of the panel scale, its height a step of the panel height scale, and its words a step of the size scale. Its title may be read and not seen (titleunseen). It may take its own size, line height, weight, face, case, letter spacing and tone, and its size and line height may change at each screen size. The page behind it is dimmed, and may be blurred by a step of the blur scale. The title and the footer stay in view while the body scrolls between them, and a fade at the end of the scrolling part shows there is more, as tall as the brand's --dialog-fade. A head or footer with nothing in it takes no room. Its padding is a step of the space scale, its corners a step of the radius scale, and its edge one of a few named edges. Its close button may take its own tap size, a step of the tap scale, without changing the buttons the page puts inside it. It is made of an overlay holding a heading, a close button and the page's blocks, with the dismiss and trap-focus behaviours. |
+| [drawer](#drawer) | block | A panel that slides in from one edge of the screen and must be dealt with before going on. It is the side version of the dialog, on the overlay stack the same way: place it with a handle, open it with { "open": "<handle>" } and close it with { "close": "<handle>" }; it has no open setting and no close event (0056). A site's code does the same by the handle: overlayStack().open('<handle>') and .close('<handle>'). A link inside it goes where it says and closes it, so write navigation once. A button in a composition placed inside raises an event of that composition, and the use closes on it: "on chosen": { "close": "menu" }. The page behind it cannot be reached, and Escape, its close button, a press outside or pulling it back the way it came in closes it (with modal false a press outside does not, unless outside is true), and focus goes back to where it was. The slide is skipped for a person who has asked for less motion. A side drawer is as wide as its width step, the brand's drawer width when none is named. At the full step it fills the whole screen from any side. Its surface is a step of the surface scale, the overlay surface when none is named, so a light panel can sit on a dark page. On the inverse surface the brand's inverse accent, cards and edges keep their colour, each held readable on the panel. Its title may be read and not seen (titleunseen). It may take its own size, line height, weight, face, case, letter spacing and tone, with an icon beside it in the same tone, and its size and line height may change at each screen size, and the page behind it may be blurred by a step of the blur scale. Its padding is a step of the space scale, and the corners that face the page a step of the radius scale. Its close button may take its own tap size, a step of the tap scale, without changing the buttons the page puts inside it. A use may say print: show to print what it holds as page content. It may describe itself in words under its title, hold a footer for its actions that stays in view, leave out its close button, and put first focus in its body, in its footer or on itself. It is made of an overlay on a side holding a heading, a close button and the page's blocks, with the dismiss, trap-focus and swipe-dismiss behaviours. |
 | [drop-zone](#drop-zone) | block | A place to give a file: choose it with the browser's own chooser, let it go anywhere on the card, or paste it. It is one file field, so the file is sent under one name however it came. The card is marked while a file is carried over it, and says so when a file is not of a kind it takes. It raises change with the file's name. The backend must check the file again. |
 | [edit-form](#edit-form) | block | A form that is not lost by a slip. Once a person has changed something and not sent it, a line says so, closing the tab has the browser ask, and a press on a link that would leave the page opens a window that asks whether to stay. Put the fields in body and tie an action to save. When the save works the form is clean again. |
 | [empty-state](#empty-state) | block | Says that there is nothing to show yet, and what to do about it. A symbol, a heading, a few words and, if wanted, a button, all centred in a dashed box. |
+| [event-editor](#event-editor) | block | A window to change one event, beside the event that was pressed, with the page left as it is seen: its title, a switch for a whole day, when it starts and ends, and buttons to save and to remove it. With all day on, only the two days are asked. Place it with a handle and open it from the schedule's open, with { "open": "<handle>" }. It keeps nothing: the page holds the event's values, and takes each change as it is made. Save and remove close the window. |
 | [expandable-row](#expandable-row) | block | One row of a table that opens for detail: a button, a name, a value and the detail. Place it in the cells of a table with detail set, one for each record. The button says whether the row is open. |
 | [expandable-table](#expandable-table) | block | A table whose rows open for detail. Each record has a button that shows and hides what else is known about it, under its row. Made of the table atom with detail set and the expandable-row recipe. |
 | [explainer-step](#explainer-step) | block | One step of an explanation: a title and a few words, with an example that shows the step. |
@@ -50,21 +57,27 @@ A composition is described as data: a list of placed blocks, with no code of its
 | [linked-image](#linked-image) | block | A registered picture that is a link to its own full-size file, such as a photo a person can open larger. It is an outside-link holding an image: the link goes to the picture's file, found by picture-file, and is named by the picture's alt text. With opens set to new it opens in a new window, and a screen reader hears the newwindowlabel words. With brand it links to that brand's own picture where the image has one. |
 | [listbox-select](#listbox-select) | block | Pick one option, or with multiple several, from a short fixed list, drawn by the page in the brand's look instead of by the browser: a labelled button that shows the chosen words, or the placeholder, and opens a list of options, the chosen one with a tick. The button is heard as the field with its label and the chosen words. Enter, Space, Down or a press opens the list at the chosen option; the arrow keys, Home, End and typing a letter move; Enter, Space or a press picks and closes; Escape or a press outside closes, and focus goes back to the button. It raises change with the value. Use select when the browser's own list is enough or the form must be sent without script, and combobox when a person types to narrow a long list. It is made of a text naming it, a button, a card and a stack with the options look, with the disclose, open-at-last, anchor-position, dismiss, hold-page, focus-restore, pick-option, roving-focus and type-ahead behaviours. Options may stand in named groups: an option-group holds them under a name a screen reader says, and a text placed first in it draws that name as a title. While it is open the page behind does not scroll, as a shadcn/ui or MUI select does, unless the brand sets --select-hold-page to free: the list fits the window and scrolls inside itself when it is taller, and the page's scrollbar keeps its room so nothing shifts. With multiple the list stays open as options are ticked, chosen holds the values the page gives, picks says every chosen value, and the button shows their words. With tabtakes, Tab on an option chooses it. Give it option blocks, or option-group blocks holding them. |
 | [load-more-list](#load-more-list) | block | A list that shows more when a person asks, with a button at its end and never by itself as they scroll. Focus goes to the first of the new ones, so nobody loses their place. The page owns the entries: it hears more, fetches the next ones and gives the longer list. Set more to false when there are no others, and the button goes. |
+| [marked-code](#marked-code) | block | A QR code with a picture in its middle, such as a mark. The code is drawn at the highest error correction, so it still reads with the picture over it. Put a link to the same address beside it. It is made of a layer, a qr-code and an image. |
 | [marquee-row](#marquee-row) | block | Short notices or names that go by in one line, round and round, once a person presses play. Still, they wrap and can all be read. It waits under the pointer and stops while focus is inside it. It is made of stacks, a row, texts, a button and the marquee behaviour. |
 | [media-strip](#media-strip) | block | A row of pictures that scrolls sideways, several in view, with previous and next buttons that hide at each end. It rests at the start of a picture, a finger or a mouse can drag it, and a side fades while there is more that way. It is made of a scroll box, a row, buttons and the scroll-strip behaviour. |
 | [menu](#menu) | block | A button that opens a list of actions, such as "Edit", "Duplicate" and "Delete". Each item is a button with its own action, the same as any button, drawn as a row of the list. It is for actions, not for going to pages (use links in a navigation) and not for picking a value (use a select). The Down arrow on the button opens it at the first item and the Up arrow at the last. Inside, the arrow keys, Home, End and typing a letter move between items, Escape closes it and puts focus back on the button, and Tab closes it and carries on. Pressing an item does its action and closes the menu. An item may be a checkbox, which ticks and keeps the menu open so several can be ticked, or radios with one name, such as a choice of language: picking one closes the menu, as any choice does, unless keepopen is true. Enter takes either, as Space does. A divider between items is a separator, and an option-group holds items under a name. A menu placed among the items is a submenu: give it side end, and the Right arrow on its button opens it beside the item, and the Left arrow or Escape puts it away and goes back. Words placed among its items, such as a group's label, are not items: the keyboard passes over them. It is made of a button, a card and a stack with the menu look, with the disclose, open-at-last, anchor-position, dismiss, hold-page, focus-restore, roving-focus, type-ahead and menu-role behaviours. To open it from a picture, such as an avatar that opens an account menu or a flag that opens a language menu, put the picture and this in a card and set trigger.cover: a press anywhere on the card opens it (the blocks guide has the card). Its button may take its own tap size, a step of the tap scale. Any setting of its button is set on the use as trigger.<setting> (in the long form, under reach): an icon alone is trigger.icon with trigger.iconalone, its words kept as its name, and another look is trigger.emphasis, trigger.size or trigger.outline. So two that differ only in the button's look are one composition, never a copy. While it is open the page behind does not scroll, as a shadcn/ui or MUI menu does, unless the brand sets --menu-hold-page to free: the list fits the window and scrolls inside itself when it is taller, and the page's scrollbar keeps its room so nothing shifts. The list may line up with the start, the middle or the end of its button, and stands the brand's --panel-offset from it. |
 | [menubar](#menubar) | block | A bar of menus side by side, as an editor's File, Edit and View. Give it menu blocks. The bar is one stop for the Tab key: Left and Right move between the menus' buttons, Home and End go to the ends, and with a menu open Left and Right carry it to the next. Each menu opens with Enter, Space or Down and works as a menu always does. It is for a set of menus of actions that belong together, not for going to pages (use a navbar). It is made of a row with the menubar-role behaviour. |
-| [nav-disclosure](#nav-disclosure) | block | A button in a site's navigation that shows a panel of links under it, such as "Getting started" opening its pages. It is for going to pages, not for actions: the button says whether its panel is open and the links stay links in a list, with no menu roles, so a screen reader reads them as the navigation they are. Enter or Space opens and closes it; Tab moves through the links; Escape, or a press outside, closes it and puts focus back on the button. Give it link blocks, and place it among a navigation's links. Use menu for a list of actions. It is made of a button, a card and a list, with the disclose, anchor-position, dismiss and focus-restore behaviours. |
+| [moment-clock](#moment-clock) | block | The time left to a moment, or the time gone since one, written as a clock does and changed each second. Give until to count down, or since to count up. It says done when the moment comes. It is made of a stack, texts and the time-left behaviour. |
+| [nav-disclosure](#nav-disclosure) | block | A button in a site's navigation that shows a panel of links under it, such as "Getting started" opening its pages. It is for going to pages, not for actions: the button says whether its panel is open and the links stay links in a list, with no menu roles, so a screen reader reads them as the navigation they are. Enter or Space opens and closes it; Tab moves through the links, and the Up and Down arrows, Home and End move between them too; Escape, or a press outside, closes it and puts focus back on the button. Give it link blocks, and place it among a navigation's links. Use menu for a list of actions. It is made of a button, a card and a list, with the disclose, anchor-position, dismiss, focus-restore and roving-focus behaviours. To draw a line under the open button, put slide-mark with look line on the row that holds these. Where the row holds the current page's link too, give it marks open, so the line goes to the open button and not to that link. |
 | [navbar](#navbar) | block | The bar across the top of a site: a brand, the links and the actions, such as sign in. On a bar too narrow for the links they fold away behind a menu button, and the same links open under it. The bar's own width decides, not the screen's, and a page a server drew is folded before any script runs. Its menu button is drawn at the compact tap step, or at its own tap size, a step of the tap scale, without changing the links and actions the page puts in it. |
 | [option-list](#option-list) | block | A list of options that stands on the page, under its name, to pick one or, with multiple, several. It opens scrolled to the chosen one. The arrow keys, Home, End, Page Up, Page Down and typing a letter move, Enter, Space or a press picks, and Tab goes to the chosen one. A screen reader hears a list box, its name and whether it takes several. It raises change with the option pressed and picks with every chosen value. Give it option blocks, or option-group blocks holding them, with a text first in a group as its title. It is made of a text and a stack with the options look, with the pick-option, roving-focus and type-ahead behaviours. Use listbox-select for a list behind a button. |
 | [page-contents](#page-contents) | block | The parts of a long page as a list of links, such as beside an article or a guide. The link of the part being read is marked as the page scrolls. Give each entry the anchor of its region, written as "#name", and its words. |
 | [page-shell](#page-shell) | block | The frame every page of the product's own site sits in. A bar across the top names the product and links the site's pages, then, after a line, the demo app built from the registry and an example health report. It marks the main area as a region and lets a keyboard user skip to it. An arrow at the bottom corner goes back to the top. |
 | [pagination](#pagination) | block | Links to the other pages of a long list, with the page being shown marked. Its items are links, not buttons, because each page has its own address: a link works without script, opens in a new tab, can be shared, and keeps the Back button honest. A navigation holding a list with the pages look, and mark-current on the link in the current place. Give the links in order: previous, the pages, next. For a range line such as "11-20 of 95", put a text beside it with the word "{from}-{to} of {count}", its two ends from the page-range helper. |
 | [pagination-buttons](#pagination-buttons) | block | Pages turned by buttons, for a list that changes in place with no address of its own, such as rows in a panel or a window: previous and next, the first and last pages, the ones beside the current page and a gap where pages are left out, with the page being shown marked as the current page. Give it count and current; a press raises change with the page asked for, and the page sets current. Small round page buttons are the brand's: --pages-size (24px or more), --pages-radius, --pages-icon-size and, for arrows as wide as the numbers, a small --pages-padding-inline. They size page buttons and links alone, so no brand of their own is needed. When each page has an address, use pagination-pages, whose links work without script and keep the Back button honest. |
+| [pagination-every](#pagination-every) | block | Every page number written out, with previous and next, for a list with few enough pages that none need leaving out (up to 500). It wraps onto more lines as the row fills. It is pagination-pages with no gaps. |
+| [pagination-every-button](#pagination-every-button) | block | Every page number written out, with previous and next, for a list with few enough pages that none need leaving out (up to 500). It wraps onto more lines as the row fills. It is pagination-buttons with no gaps. |
 | [pagination-pages](#pagination-pages) | block | Page links made from a number of pages and the page being shown, with previous and next, the first and last pages, the ones beside the current page, and a gap where pages are left out. Give it count, current and the address a page number goes after (to). It keeps seven places once there are more than seven pages, so it does not change width as a person moves. A gap is words, not a link, and is not reached by the keyboard. Use pagination when the links are written out one by one, and pagination-buttons for pages with no address. Its page link is marked as the current page. It is made of the page-window helper, links and text in a list with the pages look, and mark-current. For a range line such as "11-20 of 95", put a text beside it with the word "{from}-{to} of {count}", its two ends from the page-range helper. |
 | [pagination-range](#pagination-range) | block | A short pager: which records are shown, such as "1-5 of 10", with previous and next. Give it the page, how many records a page holds and how many there are. A press raises change with the page asked for, and the page sets it. The line is a word of your own with its blanks filled, so each language puts it in its own order: { "#orders.range": { "from": { "@state.orders.page": "page-range", "size": 5, "total": "@data.orders.total" }, "to": { the same with "end": "last" }, "total": "@data.orders.total" } }. On the first page previous is a dimmed symbol that cannot be pressed, and on the last page next is, so nothing moves. For numbered pages use pagination-pages or pagination-buttons. |
 | [part-export](#part-export) | block | A part with buttons that print it, save its drawing as a picture and save its rows as a CSV file. It is made of stacks, buttons and the print-part and save-file behaviours. |
 | [person-row](#person-row) | block | One person in a team, with their role. |
+| [pivot-row](#pivot-row) | block | The cells of one row of a pivot table: its name, as a button that opens and closes the rows under it where there are some, and one number for each column. The pivot table draws it. |
+| [pivot-table](#pivot-table) | block | Records added up in a table: a row for each group of the row fields, as a tree that opens and closes, and a column for each group of the column fields and each value, under heads worked out from the records. The row fields, column fields and values can be a page's choice, such as from a board of fields. |
 | [plan-card](#plan-card) | block | Shows one plan and lets the person choose it. |
 | [popover](#popover) | block | A panel tied to a button that opens beside it, and holds anything, including things to press. It is not a window: the page behind it stays reachable. Its panel is a dialog named by the button. Opening it moves focus into the panel, and Escape or a press away closes it, and focus goes back to the button. Any setting of its button is set on the use as trigger.<setting> (in the long form, under reach): an icon alone is trigger.icon with trigger.iconalone, its words kept as its name, and another look is trigger.emphasis, trigger.size, trigger.outline or, for the icon, trigger.iconsize. An avatar opens it from a card holding the avatar and the popover with trigger.cover. So two that differ only in the button's look are one composition, never a copy. It is made of a button and a card, with the disclose, dialog-role, dismiss, focus-restore and anchor-position behaviours, and the panel sits in the browser's top layer, so nothing clips it. Use a tooltip for a short note, and a dialog for something that must be dealt with first. The panel may line up with the start, the middle or the end of its button, and stands the brand's --panel-offset from it. Its button may take its own tap size, a step of the tap scale, without changing what the panel holds. |
 | [popup-offer](#popup-offer) | block | A window that opens by itself, once: after a time, once the page is scrolled a way, or when the mouse leaves the page, such as an offer or a sign-up. It has a title, a close button and a body. Escape, its close button and a press outside close it, and focus goes back where it was. It is shown once to a reader, then not again for days, never while a person types in a field and never over something already open. Say when: after, scrolled or leaving. Use a dialog for a window a person opens. It is made of an overlay with the open-by-itself, dismiss and trap-focus behaviours. |
@@ -75,13 +88,14 @@ A composition is described as data: a list of placed blocks, with no code of its
 | [resizable-head](#resizable-head) | block | The head of a table column a person can size: its words, a button that makes it narrower, a handle that is dragged or moved with the arrow keys, a button that makes it wider, and one that gives it back the table's own width. Place it in a table's headers. It raises resize with the column's share of the table, out of 100, and 0 for the table's own. |
 | [sample-note](#sample-note) | block | Says at the top of a demo page that it is a sample screen for a made-up company, drawn from the registry, so nobody takes its plans or people for real ones. |
 | [saved-toast](#saved-toast) | block | A button that saves, and a toast that says it is saved, with an action to take it back. The toast goes by itself after the brand's time, waits while pointed at or focused, and its close button puts it away at once. Made of a button and the toast, holding whether the toast shows as a value of its own. |
+| [screen-colour](#screen-colour) | block | A button that picks any colour on the screen with the browser's own eye dropper, and raises it as pick. A browser with no eye dropper shows no button, so keep a typed field or a colour area beside it. |
 | [section-panel](#section-panel) | block | A button that opens and closes a named part of the page, such as a panel of filters. The part is a region of kind section, so a screen reader lists it by its name, and the button says whether it is open and which part it opens. It is made of a button and a region, with the disclose behaviour. |
 | [segmented](#segmented) | block | One choice out of a few, drawn as joined segments, such as month or year. Give it radio blocks with the same name. The chosen segment is marked by a heavier edge and bold words as well as by colour. A row with the segments look and the pick-one behaviour, which makes it a named radio group; the radios keep their real inputs, so the arrow keys move between them. |
 | [select-field](#select-field) | block | A select with its label, tied together by a handle, so it can be used more than once on a page with no id typed in. |
 | [share-bar](#share-bar) | block | A link a person can copy or share. It shows the address, a button that copies it, and a button that opens the device's own way to share. What came of it is shown and read out. |
 | [show-more](#show-more) | block | A button that shows and hides a few more words beside it, made of atoms and the disclose behaviour. The page owns whether they are shown. |
-| [show-password](#show-password) | block | A field for a password with a button that shows and hides what is typed. It starts hidden. Say whether it is a new password or the current one, so a password manager helps. The field takes another kind and keeps what is typed, and with hold-focus a press on the button by pointer leaves the caret where it was. |
-| [sidebar](#sidebar) | block | A navigation down the side of a page, with its links in groups that have headings, and the page being shown marked. A button folds it away. Give it sidebar-group blocks, each with its heading and its links. It starts open on a wide screen and folded on a narrow one, or as collapsed says, then follows the person; Escape in it folds it and puts focus back on the button. Its fold button is drawn compact, or at its own tap size, a step of the tap scale, without changing the links the page puts in it. |
+| [show-password](#show-password) | block | A field for a password with a button that shows and hides what is typed. It starts hidden. Say whether it is a new password or the current one, so a password manager helps. The field takes another kind and keeps what is typed, and with hold-focus a press on the button by pointer leaves the caret where it was. It hides again when the form it stands in is sent or reset. |
+| [sidebar](#sidebar) | block | A navigation down the side of a page, with its links in groups that have headings, and the page being shown marked. A button folds it away. Give it sidebar-group blocks, each with its heading and its links. It starts open on a wide screen and folded on a narrow one, or as collapsed says, then follows the person; Escape in it folds it and puts focus back on the button. Its fold button is drawn compact, or at its own tap size, a step of the tap scale, without changing the links the page puts in it. With narrow sheet, below the foldbelow step it is not in the page: its button opens the same groups over the page as a sheet with a scrim, which holds the keyboard and which Escape, a press outside or its close button closes. Its side, width and surface may be set for one use. |
 | [sidebar-group](#sidebar-group) | block | One group of links in a sidebar: a list named by the heading over it. Give it its heading words and its links. Without a heading it is a plain list of links. A sidebar gives its groups their look. |
 | [signup-form](#signup-form) | block | Asks for a name, a company and an email, and starts a sign-up. |
 | [signup-panel](#signup-panel) | block | Invites someone to start a free trial. |
@@ -99,7 +113,7 @@ A composition is described as data: a list of placed blocks, with no code of its
 | [three-panes](#three-panes) | block | Three parts side by side with a handle between each pair, such as folders, a list and the thing picked. Each handle sizes the part before it, by drag or by keys, between limits, and a button on each side does the same. One button, or Enter on a handle, gives the parts their starting sizes. On a narrow place they stand one under the other. |
 | [time-limit](#time-limit) | block | A time that runs out, such as a seat held while a person pays. Nothing is shown until a little before the end. Then a card says how long is left and offers more time with one press. A screen reader hears it once, not each second. It raises more when time is asked for, and done when it has run out, for the page to act on. The backend keeps the real time. |
 | [timed-notice](#timed-notice) | block | A notice that goes by itself after a time, with a bar that runs down and a button that pauses it. The time is the brand's --notice-time, and stay gives it longer or keeps it until it is closed. It waits while the pointer is over it or focus is in it. Pause holds the time until Resume, so nobody is rushed (WCAG 2.2.1). A screen reader says the message once, not the bar each second. What it says must also be on the page or where the person goes next; for a message they must not miss, set stay to until-closed, and then no bar or Pause is drawn. The page owns whether it shows: set shown, and hear dismiss, with the reason time or close, to set it back. |
-| [timeline](#timeline) | block | What happened, in order, down a line: each item a marker with a line to the next, its words, and a time and a note where it has them. The line runs between two markers and never after the last. A marker is the brand's symbol for the item's tone, and a screen reader hears the tone as a word before the item's own words, so it never rests on colour. It is made of a bare list, a row for each item, and a divider that runs down. For a marker of your own, such as an avatar, or other parts, such as a card, copy its row into a list of your own. |
+| [timeline](#timeline) | block | What happened, in order, down a line: each item a marker with a line to the next, its words, and a time and a note where it has them. The line runs between two markers and never after the last. A marker is the brand's symbol for the item's tone, and a screen reader hears the tone as a word before the item's own words, so it never rests on colour. With sides alternate the items stand on the two sides of the line in turn. With newest last in the list and reverse true, it is drawn from the last to the first. An item that is pending has a dashed line leading to it, and no item needs to say which side it is on. It is made of a bare list, a row for each item, and a divider that runs down. For a marker of your own, such as an avatar, or other parts, such as a card, copy its row into a list of your own. |
 | [toast](#toast) | block | A short note that a thing is done, such as "Saved", shown in a corner of the screen over the page, with an action such as "Undo" beside it. It goes by itself after the brand's --notice-time, which no brand may set under the product's least, and waits while the pointer is over it or focus is in it, so a person reading it or about to press its action is never cut off. Its close button puts it away at once. A screen reader says it politely, without moving focus, from a live region that is on the page before it shows. It is for news a person can miss: what it says must also be on the page or where its action leads, and a message that needs an answer is an alert or a dialog. The page owns whether it shows: set shown, and hear dismiss, with the reason time or close, to set it back. It is made of a stack with the notices look and the live-region behaviour, holding a card with the timed-dismiss behaviour, its words, the page's action and a close button. |
 | [toggle-group](#toggle-group) | block | A few toggle buttons joined in one row, of which at most one is pressed, such as left, centre and right alignment. Give it toggle-button blocks. Each is a real button that says whether it is pressed, with its own stop for the Tab key, and the pressed one is marked by a tick and a heavier edge as well as by colour. Pressing one unpresses the others and raises pick with its key and place, or an empty key when none is left pressed. Each button still raises its own change. With keep, one always stays pressed. Use segmented when the arrow keys should move the choice and the set is one stop for the Tab key. A row with the segments look and the press-one behaviour. |
 | [toolbar](#toolbar) | block | A named row of controls, such as the tools of an editor. It is one stop for the Tab key: the arrow keys move between the controls, and Home and End go to the first and the last. Put buttons, toggle buttons and menus in tools. A row placed among them is a group, and a divider with direction down is a separator. It is made of a row with the toolbar-role behaviour. |
@@ -107,6 +121,7 @@ A composition is described as data: a list of placed blocks, with no code of its
 | [tree](#tree) | block | A tree of things inside things, such as folders and files or the pages of a guide. Put tree-branch and tree-leaf in it. It is one stop for the Tab key: the arrow keys go through what is shown, open a branch and fold it, and a letter goes to the next one that starts with it. With select it keeps which rows are selected, one or many, and with tick which are ticked, a branch ticking all that is in it; picks and ticked say every value. A row with a link, a button or a field beside its button is made of a row holding them, and only the button names the tree item. The page nests branches to any depth; a block cannot draw itself from data of any depth, so for rows that come as data use the data-tree atom. A tree made of atoms and the tree-keys behaviour. |
 | [tree-branch](#tree-branch) | block | A branch of a tree: a row that shows and folds what is in it. Put more tree-branch and tree-leaf blocks in it. It starts folded unless startopen is true. |
 | [tree-leaf](#tree-leaf) | block | One thing at the end of a tree, with nothing in it. A press raises pick with its value. With current it is marked as the one being shown. |
+| [tree-link-branch](#tree-link-branch) | block | A branch of a tree that is also a link, such as a section with a page of its own and pages under it. The link names the row: Enter follows it, and Space, the arrows and the button beside it show and fold what is under it. Put it in a tree, with tree-branch, tree-leaf or more tree-link-branch blocks in it. |
 | [upload-list](#upload-list) | block | Several files to send, each listed with a preview of a picture, how much is sent, and a button that takes it out. It is one file field and the list-files behaviour: the chooser is the browser's own, and the files go with the call under one name. It raises change with the names chosen. The backend must check every file again. |
 | [zoom-picture](#zoom-picture) | block | A picture a person can look at closely, such as a floor plan or a map drawn as an image. Buttons make it larger and smaller and put it back, and so do two fingers, the wheel with Control held, and the plus, minus and 0 keys. While it is larger, a drag or the arrow keys move it, and a press brings that point to the middle. It is never larger than four times. |
 
@@ -142,7 +157,19 @@ A stack of disclosures where only one is open at a time, made of disclosure atom
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `sections` | list of { key: string, summary: string, body?: string, open?: boolean } |  | yes | The sections, in order, each with a key, the words that open it and, if it has any, what it says when open. Blocks placed in panels with a section's key are drawn in that section, after its words. A section with open true is open at the start. |
+| `arrowturn` | any | `flip`, `side`, `none` | no | How the arrows of this accordion turn, as the disclosure's arrowturn. |
+| `expandicon` | string (icon) |  | no | An icon in place of the arrow while a section is closed. Give collapseicon with it. |
+| `collapseicon` | string (icon) |  | no | The icon in place of the arrow while a section is open. |
+| `arrowplace` | any | `start`, `end` | no | Which side of the words the arrow is on. |
+| `arrowgap` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
+| `look` | any | `plain`, `filled`, `nested`, `filled-summary` | no | The look of each section, as the disclosure's look. |
 | `many` | boolean |  | no | Lets any number be open at once. |
+
+**Settings that go together** (the check refuses a use that breaks one, IR136)
+
+- `expandicon` needs `collapseicon`. One icon says closed and the other open.
+- `collapseicon` needs `expandicon`. One icon says closed and the other open.
+- `arrowturn` cannot go with `expandicon`. The two icons take the place of the arrow, and do not turn.
 
 **Slots:** `panels`
 
@@ -209,6 +236,31 @@ A message in the page that stays until it is dealt with. The tone shows as a sym
 
 **Slots:** `body`, `actions`
 
+### all-ticks
+
+One box that ticks every box in the part under it, however they are placed there, such as in a grid or in cards. It is ticked when all are, and mixed when some are.
+
+- **Level:** block
+- **Other names:** `check-all-group`, `select-all-group`
+- **Drawn by:** web
+- **Made from:** [stack](blocks.md#stack), [checkbox](blocks.md#checkbox)
+- **Parts a use can set:** `boxes` ([stack](blocks.md#stack)). Write `<handle>.<setting>` on the use, such as `boxes.react`
+- **Defined in:** `recipes/all-ticks/blocks/all-ticks.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `name` | string |  | yes | The name the top box is sent under. |
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `label` | plain | yes | What the top box says, such as "All days". |
+
+**Slots:** `boxes`
+
 ### anchored-note
 
 A button that opens a short note placed just under it, made of atoms and the disclose and anchor-position behaviours. The note stays on the screen at any width. The page owns whether it is open.
@@ -217,7 +269,7 @@ A button that opens a short note placed just under it, made of atoms and the dis
 - **Other names:** none
 - **Drawn by:** web
 - **Made from:** [stack](blocks.md#stack), [button](blocks.md#button), [card](blocks.md#card), [text](blocks.md#text)
-- **Parts a use can set:** `trigger` ([button](blocks.md#button)), `note` ([card](blocks.md#card)). Write `<handle>.<setting>` on the use, such as `trigger.leastwidth`
+- **Parts a use can set:** `trigger` ([button](blocks.md#button)), `note` ([card](blocks.md#card)). Write `<handle>.<setting>` on the use, such as `trigger.chips`
 - **Defined in:** `definition/compositions/anchored-note.json`
 
 **Settings**
@@ -336,7 +388,7 @@ An arrow at the bottom corner of the screen that goes back to the top of the pag
 
 ### board
 
-Cards in columns, such as work to do, in hand and done, that a person sends from one column to another. Each card has a button for the column before and one for the column after, Alt with the Left or Right key does the same, and a drag is a third way, never the only one. Give it its lanes, each with a key and its words, and its entries, each with the lane it starts in. A card goes to the end of its new column, focus goes with it, and a spoken update says where it went. It raises move with the card's key, the lane it was in and the one it goes to, and shows the move at once.
+Cards in columns, such as work to do, in hand and done, that a person sends from one column to another. Each card has a button for the column before and one for the column after, Alt with the Left or Right key does the same, and a drag is a third way, never the only one. Give it its lanes, each with a key and its words, and its entries, each with the lane it starts in. With search, from a search field on the page, only the cards that hold those words show. A card goes to the end of its new column, focus goes with it, and a spoken update says where it went. It raises move with the card's key, the lane it was in and the one it goes to, and shows the move at once.
 
 - **Level:** block
 - **Other names:** `kanban`, `kanban-board`, `task-board`, `columns-of-cards`
@@ -351,6 +403,7 @@ Cards in columns, such as work to do, in hand and done, that a person sends from
 |---|---|---|---|---|
 | `lanes` | list of { key: string, label: string } |  | yes | The columns, in order, each with a key and its words. |
 | `entries` | list of { key: string, label: string, lane: string } |  | yes | The cards, each with a key, its words and the key of the lane it starts in. |
+| `search` | string |  | no | Shows only the cards whose words hold this, whatever the letter case, each in its own column. Give it from a search field on the page. Empty, every card shows. |
 
 **Words**
 
@@ -461,7 +514,7 @@ The way back up from this page to the front of the site: a navigation holding a 
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 
 **Words**
@@ -475,20 +528,20 @@ The way back up from this page to the front of the site: a navigation holding a 
 
 ### calendar
 
-A month of days with a button either side to change the month, to pick one day, a week, or a first and a last. With unit it picks a month, a quarter, a year or a decade. With zoom the heading goes up to the months and the years. Use it on a page where the days themselves matter, such as a booking with closed days. For one date in a form, use date-field: it is shorter to fill in and a phone shows its own picker. For a start and an end in a form, use date-range, which opens this one. The arrow keys move by a day and a week, Home and End to the ends of the week, Page Up and Page Down by a month, with Shift by a year, and Enter or Space picks. The first day of the week, the month and the days are written as the page's language writes them. With monthoptions and yearoptions two lists stand in place of the heading, to jump to any month and year. It is made of the day-grid, two buttons and a date-time, and two selects for the jump.
+A month of days with a button either side to change the month, to pick one day, a week, or a first and a last. With unit it picks a month, a quarter, a year or a decade. It picks several weeks or a first and a last week, takes ready picks such as This month, says a wrong pick, and holds blocks in its days. With zoom the heading goes up to the months and the years. Use it on a page where the days themselves matter, such as a booking with closed days. For one date in a form, use date-field: it is shorter to fill in and a phone shows its own picker. For a start and an end in a form, use date-range, which opens this one. The arrow keys move by a day and a week, Home and End to the ends of the week, Page Up and Page Down by a month, with Shift by a year, and Enter or Space picks. The first day of the week, the month and the days are written as the page's language writes them. With monthoptions and yearoptions two lists stand in place of the heading, to jump to any month and year. It is made of the day-grid, two buttons and a date-time, and two selects for the jump.
 
 - **Level:** block
 - **Other names:** `date-calendar`, `booking-calendar`, `inline-calendar`, `range-calendar`, `month-calendar`, `month-picker`, `quarter-picker`, `year-picker`, `week-picker`, `decade-picker`
 - **Drawn by:** web
-- **Made from:** [stack](blocks.md#stack), [row](blocks.md#row), [button](blocks.md#button), [select](blocks.md#select), [option](blocks.md#option), [text](blocks.md#text), [date-time](blocks.md#date-time), [day-grid](blocks.md#day-grid)
+- **Made from:** [stack](blocks.md#stack), [row](blocks.md#row), [button](blocks.md#button), [select](blocks.md#select), [option](blocks.md#option), [text](blocks.md#text), [heading](blocks.md#heading), [date-time](blocks.md#date-time), [day-grid](blocks.md#day-grid)
 - **Defined in:** `recipes/calendar/blocks/calendar.json`
 
 **Settings**
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `pick` | any | `one`, `range`, `several`, `week` | no | What a person picks: one day, the default, a first and a last day, several separate days, or a whole week in one press. |
-| `days` | list of string |  | no | The days picked with pick: several. |
+| `pick` | any | `one`, `range`, `several`, `week`, `weeks`, `weekrange` | no | What a person picks: one day, the default, a first and a last day, several separate days, a whole week in one press, several whole weeks, or a first and a last week. |
+| `days` | list of string |  | no | The days picked with pick: several, or a day of each week with pick: weeks. |
 | `start` | string |  | no | The day picked, or the first day of a range, such as 2026-12-07. |
 | `end` | string |  | no | The last day of a range, such as 2026-12-14. |
 | `min` | string |  | no | The first day that can be picked. |
@@ -510,12 +563,24 @@ A month of days with a button either side to change the month, to pick one day, 
 | `promptunseen` | boolean |  | no | The words under a range that say what to do next are read out and not drawn. |
 | `fullwidth` | boolean |  | no | The grid takes the whole width it is given, and its cells share it. |
 | `zoom` | boolean |  | no | The heading is a button that goes up a level, to the months, the years and the decades, and from the widest back again. A press on a cell of a level goes down one. Give the two buttons words that fit every level, such as Previous and Next. |
+| `firstshown` | string |  | no | The month shown first, such as 2027-03, when it is not the month of the picked day or of today. With a wider unit, any month of the page to show, such as 2027-01 for that year. |
+| `unpick` | boolean |  | no | A second press on the picked day, week or period takes the pick away. |
+| `titletone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `presets` | list of { key: string, label: string, start: string, end?: string } |  | no | Ready picks, each a button under the days. A press picks it, shows its month and raises change. |
+| `contentdates` | list of string |  | no | The day of each block in the slot content, in the same order. |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `titlerank` | any | `2`, `3`, `4`, `5`, `6` | no | Writes the month's title as a heading of this rank, so a screen reader finds it among the page's headings. Left out, it is not a heading. |
+| `daysize` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `headsize` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `headweight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
+| `titleweight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
-- `end` needs `pick: range` or `pick: week`. Only a range or a week has a last day.
+- `end` needs `pick: range` or `pick: week` or `pick: weekrange`. Only a range or a week has a last day.
 - `pick: week` cannot go with `unit: month` or `unit: quarter` or `unit: year` or `unit: decade`. Only days make a week.
+- `pick: weeks` cannot go with `unit: month` or `unit: quarter` or `unit: year` or `unit: decade`. Only days make a week.
+- `pick: weekrange` cannot go with `unit: month` or `unit: quarter` or `unit: year` or `unit: decade`. Only days make a week.
 - `outside` cannot go with `unit: month` or `unit: quarter` or `unit: year` or `unit: decade`. It is for a grid of days.
 - `weekends` cannot go with `unit: month` or `unit: quarter` or `unit: year` or `unit: decade`. It is for a grid of days.
 - `weeknumbers` cannot go with `unit: month` or `unit: quarter` or `unit: year` or `unit: decade`. It is for a grid of days.
@@ -524,9 +589,12 @@ A month of days with a button either side to change the month, to pick one day, 
 - `notes` cannot go with `unit: month` or `unit: quarter` or `unit: year` or `unit: decade`. It is for a grid of days.
 - `monthoptions` cannot go with `unit: month` or `unit: quarter` or `unit: year` or `unit: decade`. It is for a grid of days.
 - `monthoptions` cannot go with `zoom`. Both are ways to jump, in the place of the heading.
-- `promptunseen` needs `pick: range`. Only a range has words under it.
-- `days` needs `pick: several`. Only several days are a list.
-- `start` cannot go with `pick: several`. Several days are given in days.
+- `promptunseen` needs `pick: range` or `pick: weekrange`. Only a range has words under it.
+- `unpick` cannot go with `pick: range` or `pick: weekrange` or `pick: several` or `pick: weeks`. A range starts again on a press, and several are already let go by one.
+- `titletone` needs `zoom`. It colours the heading that is a button.
+- `contentdates` cannot go with `unit: month` or `unit: quarter` or `unit: year` or `unit: decade`. Blocks are put in days.
+- `days` needs `pick: several` or `pick: weeks`. Only several days or weeks are a list.
+- `start` cannot go with `pick: several` or `pick: weeks`. Several days or weeks are given in days.
 - `weeknumbers` needs `weekheading`. The column of week numbers must be named.
 - `monthoptions` needs `yearoptions`. A jump needs a month and a year.
 - `yearoptions` needs `monthoptions`. A jump needs a month and a year.
@@ -535,7 +603,9 @@ A month of days with a button either side to change the month, to pick one day, 
 - `monthoptions` needs `monthlabel`. The list of months needs a label.
 - `monthoptions` needs `yearlabel`. The list of years needs a label.
 - `pick: range` needs `startprompt`. A person must be told that the first press is one end of the range.
+- `pick: weekrange` needs `startprompt`. A person must be told that the first press is one end of the range.
 - `pick: range` needs `endprompt`. A person must be told that the first day was taken and the other is wanted.
+- `pick: weekrange` needs `endprompt`. A person must be told that the first day was taken and the other is wanted.
 - `min` needs `previousreason`. With a first day, the button for the month before stops there, and a person must be told why.
 - `max` needs `nextreason`. With a last day, the button for the month after stops there, and a person must be told why.
 
@@ -552,10 +622,13 @@ A month of days with a button either side to change the month, to pick one day, 
 | `endprompt` | plain | no | What to do next in a range, such as "Pick the last day". Needed with pick: range. |
 | `previousreason` | plain | no | Said under the button for the month before while it cannot be pressed. Keep it to a word or two, such as "First month". Needed with min. |
 | `nextreason` | plain | no | Said under the button for the month after while it cannot be pressed. Keep it to a word or two, such as "Last month". Needed with max. |
+| `error` | plain | no | Why what is picked is wrong. While it has words they are shown under the grid and read out, and the grid is marked invalid. Give none when the pick is right. |
 | `firstquarter` | plain | no | What the first quarter's cell says, such as "Q1". Left out, its months are written. |
 | `secondquarter` | plain | no | The same for the second quarter. |
 | `thirdquarter` | plain | no | The same for the third quarter. |
 | `fourthquarter` | plain | no | The same for the fourth quarter. |
+
+**Slots:** `content`
 
 **Events**
 
@@ -575,6 +648,7 @@ A month of days with a button either side to change the month, to pick one day, 
 | `view` | string | `""` | The wider level shown to move by, such as year. Empty shows what is picked. |
 | `title` | string | `""` | The words for what is on screen, such as December 2026 or 2020 – 2029. |
 | `above` | string | `""` | The level the heading goes up to, or empty at the widest. |
+| `ready` | string | `""` | The ready pick just pressed, handed to the days once. |
 
 ### carousel
 
@@ -584,7 +658,7 @@ Slides shown one at a time, with previous and next buttons, a swipe, and a butto
 - **Other names:** `slideshow`, `slider-of-slides`
 - **Drawn by:** web
 - **Made from:** [region](blocks.md#region), [stack](blocks.md#stack), [button](blocks.md#button), [heading](blocks.md#heading), [text](blocks.md#text), [row](blocks.md#row)
-- **Parts a use can set:** `play` ([button](blocks.md#button)), `stage` ([stack](blocks.md#stack)), `controls` ([row](blocks.md#row)), `previous` ([button](blocks.md#button)), `next` ([button](blocks.md#button)). Write `<handle>.<setting>` on the use, such as `play.leastwidth`
+- **Parts a use can set:** `play` ([button](blocks.md#button)), `stage` ([stack](blocks.md#stack)), `controls` ([row](blocks.md#row)), `previous` ([button](blocks.md#button)), `next` ([button](blocks.md#button)). Write `<handle>.<setting>` on the use, such as `play.chips`
 - **Defined in:** `recipes/carousel/blocks/carousel.json`
 
 **Settings**
@@ -678,15 +752,172 @@ A form that lists every field that is not right in one place when it is sent, at
 |---|---|---|---|
 | `wrong` | list of { key: string, name: string, message: string } | `[]` | The fields that are not right, from the last send. |
 
+### closable-tabs
+
+A row of tabs a person can close and add to, such as open files. Each tab ends in a close mark, and Delete closes the tab with focus. The page owns the list: on close takes the tab with that key out (the helper dropped), and on add puts one more in, with a key no other has (the helper appended). When the chosen tab goes, the one now in its place is chosen. Give each tab its words, and the words of its panel where it has any.
+
+- **Level:** block
+- **Other names:** `editable-tabs`, `closeable-tabs`, `add-and-close-tabs`
+- **Drawn by:** web
+- **Made from:** [stack](blocks.md#stack), [text](blocks.md#text), [row](blocks.md#row), [button](blocks.md#button)
+- **Parts a use can set:** `name` ([text](blocks.md#text)), `panel` ([stack](blocks.md#stack)). Write `<handle>.<setting>` on the use, such as `name.motion`
+- **Defined in:** `recipes/tabs/blocks/closable-tabs.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `tabs` | list of { key: string, label: string, body?: string } |  | yes | The tabs in order, each with a key, its words and the words of its panel. |
+| `selected` | string |  | no | The key of the chosen tab. Given, the page owns it and sets it from change. Left out, the tabs keep their own choice, starting at the first. |
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `label` | plain | yes | What a screen reader calls the row of tabs. |
+| `add` | plain | yes | What the button that adds a tab says, such as "New tab". |
+
+**Events**
+
+| Name | Carries |
+|---|---|
+| `change` | `key`: string |
+| `close` | `key`: string |
+| `add` | nothing |
+
+**Local values** (its own, one per drawn copy, not in the state registry)
+
+| Name | Type | Starts at | What it is for |
+|---|---|---|---|
+| `chosen` | string | `""` | The tab a person chose, read only while the page gives no selected (0057). |
+
+### colour-fields
+
+One colour typed as a hex value or channel by channel: red, green, blue and how solid it is. The fields hold one colour between them, the arrow keys step them, and what is no colour is put back. Each field is sent with a form.
+
+- **Level:** block
+- **Other names:** `hex-and-rgb-fields`, `colour-channel-fields`
+- **Drawn by:** web
+- **Made from:** [row](blocks.md#row), [text-field](blocks.md#text-field), [number-field](blocks.md#number-field)
+- **Parts a use can set:** `red` ([number-field](blocks.md#number-field)), `green` ([number-field](blocks.md#number-field)), `blue` ([number-field](blocks.md#number-field)), `opacity` ([number-field](blocks.md#number-field)). Write `<handle>.<setting>` on the use, such as `red.labeltone`
+- **Defined in:** `recipes/colour-fields/blocks/colour-fields.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `name` | string |  | yes | The name the hex value is sent under. |
+| `value` | string |  | no | The colour it starts with. A new one given later is shown in every field, so a picker beside it sets them. |
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `hex` | plain | yes | Names the hex field. |
+| `red` | plain | yes | Names the red field. |
+| `green` | plain | yes | Names the green field. |
+| `blue` | plain | yes | Names the blue field. |
+| `opacity` | plain | yes | Names the opacity field, from 0 to 100. |
+
+**Events**
+
+| Name | Carries |
+|---|---|
+| `change` | `value`: string |
+
+**Local values** (its own, one per drawn copy, not in the state registry)
+
+| Name | Type | Starts at | What it is for |
+|---|---|---|---|
+| `colour` | string | `""` | The one colour every field shows, once one has been typed or given anew. |
+
+### column-table
+
+A table whose columns the page gives, each saying how its cells are drawn: words, a link, tags, or buttons that act on the row. A drawing of another kind is a cell block of your own: register this recipe and add it to column-table-cell.
+
+- **Level:** block
+- **Other names:** `columns-from-data`, `custom-cell-rendering`, `column-definitions`
+- **Drawn by:** web
+- **Made from:** [table](blocks.md#table), [text](blocks.md#text), [column-table-row](#column-table-row)
+- **Defined in:** `recipes/column-table/blocks/column-table.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `columns` | list of { key: string, label: string, kind?: any, actions?: list of object } |  | yes | The columns, in order. Each has a key, the words of its head and its kind: text (the default), link, tags or actions. A link goes to the route the row holds under to: a field the page names could be a secret, and the check refuses one in an address (IR661). An actions column lists its buttons. |
+| `rows` | list of { key: string, to?: string } |  | yes | The rows, each with a key and a value under each column's key. A row that a link column draws also has to, the route it goes to. |
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `caption` | plain | yes | Says what the table shows. It names the table. |
+
+**Events**
+
+| Name | Carries |
+|---|---|
+| `act` | `row`: string, `action`: string |
+
+### column-table-cell
+
+One cell of a column table, drawn by its column's kind: words, a link, tags, or buttons that act on the row. The column table draws it.
+
+- **Level:** block
+- **Other names:** none
+- **Drawn by:** web
+- **Made from:** [row](blocks.md#row), [text](blocks.md#text), [link](blocks.md#link), [badge](blocks.md#badge), [button](blocks.md#button)
+- **Defined in:** `recipes/column-table/blocks/column-table-cell.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `kind` | any | `text`, `link`, `tags`, `actions` | no | How the column draws its cells. Text when left out. |
+| `words` | string |  | no | The words of a text or a link cell. |
+| `to` | string |  | no | The route of the page a link cell goes to. |
+| `tags` | list of string |  | no | The words of each tag. |
+| `actions` | list of { key: string, label: string } |  | no | The buttons of an actions cell, each with a key and its words. |
+
+**Events**
+
+| Name | Carries |
+|---|---|
+| `act` | `action`: string |
+
+### column-table-row
+
+The cells of one row of a column table, one for each column the page gave. The column table draws it.
+
+- **Level:** block
+- **Other names:** none
+- **Drawn by:** web
+- **Made from:** [column-table-cell](#column-table-cell)
+- **Defined in:** `recipes/column-table/blocks/column-table-row.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `columns` | list of { key: string, kind?: any, actions?: list of object } |  | yes | The columns, in order. |
+| `row` | { key: string, to?: string } |  | yes | One row, with a value under each column's key. |
+
+**Events**
+
+| Name | Carries |
+|---|---|
+| `act` | `action`: string |
+
 ### combobox
 
-A field you type in, with a list of choices that narrows as you type. The person may type something that is not in the list. Its list is drawn by the block, so it can be long and every browser shows it the same way. For a short list with nothing to style, use suggestions: the browser draws that one. To pick one option from a fixed list, use select. Focus stays in the field: the Down and Up keys open the list and move through it, Enter takes the active choice, Escape closes the list and a second Escape clears the field. The words typed so far are drawn heavier in each choice, the chosen one has a tick, and a screen reader is told how many choices fit. With empty, a search that nothing fits says so, in the site's own words, under the field. Page Up and Page Down move by a listful, and the list opens at its chosen choice. With multiple, several choices may be taken: the list stays open, each has a tick, chosen holds the values the page gives, and picks says every chosen value. With tabtakes, Tab takes the active choice. With openonfocus, the list opens as the field takes focus. It is made of a text field and a stack with the options look, with the live-value, filter, active-descendant and anchor-position behaviours, and an announce for the count.
+A field you type in, with a list of choices that narrows as you type. The person may type something that is not in the list. Its list is drawn by the block, so it can be long and every browser shows it the same way. For a short list with nothing to style, use suggestions: the browser draws that one. To pick one option from a fixed list, use select. Focus stays in the field: the Down and Up keys open the list and move through it, Enter takes the active choice, Escape closes the list and a second Escape clears the field. The words typed so far are drawn heavier in each choice, the chosen one has a tick, and a screen reader is told how many choices fit. With empty, a search that nothing fits says so, in the site's own words, under the field. Page Up and Page Down move by a listful, and the list opens at its chosen choice. With multiple, several choices may be taken: the list stays open, each has a tick, chosen holds the values the page gives, and picks says every chosen value. With tabtakes, Tab takes the active choice. With openonfocus, the list opens as the field takes focus. What is in start and end stands inside the field's edge, such as a button that clears it and a busy mark. It is made of a text field and a stack with the options look, with the live-value, filter, active-descendant and anchor-position behaviours, and an announce for the count.
 
 - **Level:** block
 - **Other names:** `typeahead`, `autocomplete-field`, `searchable-select`, `no-results`, `multi-combobox`
 - **Drawn by:** web
 - **Made from:** [stack](blocks.md#stack), [text-field](blocks.md#text-field), [card](blocks.md#card), [text](blocks.md#text), [announce](blocks.md#announce)
-- **Parts a use can set:** `field` ([text-field](blocks.md#text-field)), `list` ([stack](blocks.md#stack)). Write `<handle>.<setting>` on the use, such as `field.controlsize`
+- **Parts a use can set:** `field` ([text-field](blocks.md#text-field)), `list` ([stack](blocks.md#stack)). Write `<handle>.<setting>` on the use, such as `field.labeltone`
 - **Defined in:** `recipes/combobox/blocks/combobox.json`
 
 **Settings**
@@ -704,8 +935,8 @@ A field you type in, with a list of choices that narrows as you type. The person
 | `openonfocus` | boolean |  | no | The list opens when the field takes focus. Leave it out unless the list is what a person comes to the field for. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `paddingblock` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
-| `iconsize` | any | `tiny`, `small`, `regular`, `large`, `huge` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
+| `iconsize` | any | `tiny`, `small`, `small-5`, `small-75`, `regular`, `regular-5`, `large`, `huge` | no |  |
 | `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `disabled` | boolean |  | no | The field cannot be used, and says why in its reason. |
 | `descriptions` | boolean |  | no | What is typed is looked for in each option's second line too. |
@@ -727,7 +958,7 @@ A field you type in, with a list of choices that narrows as you type. The person
 | `results` | plain | yes | Said after the number when any other number of choices fits, such as "choices". Required, so a screen reader hears how many choices fit. |
 | `empty` | plain | no | Shown under the field, and read out, when nothing in the list fits what was typed, such as "No language found". Left out, the list is just put away and the count is read out. |
 
-**Slots:** `options`
+**Slots:** `options`, `start`, `end`
 
 **Events**
 
@@ -746,13 +977,13 @@ A field you type in, with a list of choices that narrows as you type. The person
 
 ### compare-picture
 
-Two pictures laid on each other, with a slider that uncovers one over the other, as before and after are compared. Both stay whole. The slider moves with the arrow keys, a press on its track or a drag. It is made of a layer, two images, a slider and the reveal behaviour.
+Two pictures laid on each other, with a slider that uncovers one over the other, as before and after are compared. Both stay whole. The slider moves with the arrow keys, a press on its track or a drag. It is made of a layer, two images, a slider and the reveal behaviour. With onpicture the handle is on the divider, over the pictures.
 
 - **Level:** block
 - **Other names:** `before-and-after`, `picture-compare`
 - **Drawn by:** web
-- **Made from:** [stack](blocks.md#stack), [layer](blocks.md#layer), [image](blocks.md#image), [field-label](blocks.md#field-label), [slider](blocks.md#slider)
-- **Parts a use can set:** `upper` ([stack](blocks.md#stack)), `position` ([slider](blocks.md#slider)). Write `<handle>.<setting>` on the use, such as `upper.react`
+- **Made from:** [stack](blocks.md#stack), [layer](blocks.md#layer), [image](blocks.md#image), [slider](blocks.md#slider), [field-label](blocks.md#field-label)
+- **Parts a use can set:** `upper` ([stack](blocks.md#stack)), `over` ([slider](blocks.md#slider)), `position` ([slider](blocks.md#slider)). Write `<handle>.<setting>` on the use, such as `upper.react`
 - **Defined in:** `recipes/compare-picture/blocks/compare-picture.json`
 
 **Settings**
@@ -762,6 +993,7 @@ Two pictures laid on each other, with a slider that uncovers one over the other,
 | `before` | { src: string, alt: string, width?: number, height?: number } |  | yes | The picture uncovered from the start. |
 | `after` | { src: string, alt: string, width?: number, height?: number } |  | yes | The picture under it. |
 | `ratio` | any | `square`, `wide`, `classic`, `tall`, `portrait` | no |  |
+| `onpicture` | boolean |  | no | The handle is on the divider, over the pictures, in place of a slider under them. Give ratio, or two pictures of one size. |
 
 **Words**
 
@@ -802,7 +1034,7 @@ A thing with a menu of its own, such as a file in a list. A second press on it, 
 - **Other names:** `right-click-menu`, `long-press-menu`
 - **Drawn by:** web
 - **Made from:** [stack](blocks.md#stack), [row](blocks.md#row), [button](blocks.md#button), [card](blocks.md#card)
-- **Parts a use can set:** `trigger` ([button](blocks.md#button)), `panel` ([card](blocks.md#card)), `list` ([stack](blocks.md#stack)). Write `<handle>.<setting>` on the use, such as `trigger.leastwidth`
+- **Parts a use can set:** `trigger` ([button](blocks.md#button)), `panel` ([card](blocks.md#card)), `list` ([stack](blocks.md#stack)). Write `<handle>.<setting>` on the use, such as `trigger.chips`
 - **Defined in:** `recipes/context-menu/blocks/context-menu.json`
 
 **Settings**
@@ -925,7 +1157,7 @@ Rows of facts a person sorts, picks and pages through, as a data grid. It is the
 | Name | Carries |
 |---|---|
 | `sort` | `column`: string, `direction`: string |
-| `select` | `count`: number |
+| `select` | `count`: number, `keys`: list of string |
 | `page` | `page`: number |
 
 **Local values** (its own, one per drawn copy, not in the state registry)
@@ -1002,7 +1234,7 @@ A start date and an end date in a form, as one group: two date fields a person c
 - **Other names:** `date-range-picker`, `daterange-picker`, `range-picker`, `start-and-end-date`, `check-in-check-out`
 - **Drawn by:** web
 - **Made from:** [field-group](blocks.md#field-group), [stack](blocks.md#stack), [row](blocks.md#row), [field-label](blocks.md#field-label), [date-field](blocks.md#date-field), [button](blocks.md#button), [field-error](blocks.md#field-error), [card](blocks.md#card), [calendar](#calendar)
-- **Parts a use can set:** `start` ([date-field](blocks.md#date-field)), `end` ([date-field](blocks.md#date-field)), `trigger` ([button](blocks.md#button)), `panel` ([card](blocks.md#card)), `days` ([calendar](#calendar)). Write `<handle>.<setting>` on the use, such as `start.labelplace`
+- **Parts a use can set:** `start` ([date-field](blocks.md#date-field)), `end` ([date-field](blocks.md#date-field)), `trigger` ([button](blocks.md#button)), `panel` ([card](blocks.md#card)), `days` ([calendar](#calendar)). Write `<handle>.<setting>` on the use, such as `start.labeltone`
 - **Defined in:** `recipes/date-range/blocks/date-range.json`
 
 **Settings**
@@ -1018,6 +1250,8 @@ A start date and an end date in a form, as one group: two date fields a person c
 | `unavailable` | list of { date: string, to?: string, reason: string } |  | no | Days that cannot be picked, each with why. The range never passes over one. What a form sends must be checked again by the backend, since a day may be taken while the page is open. |
 | `required` | boolean |  | no | Both dates must be given before the form is sent. |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `months` | any | `1`, `2` | no | How many months the calendar shows. Two stand side by side in a panel wide enough for both, so give panelwidth with it, such as wide. On a narrow screen they stack. |
+| `panelwidth` | any | `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl`, `full` | no |  |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
@@ -1067,7 +1301,7 @@ The frame of the demo app, a made-up product built from the registry. Its own ba
 
 ### dialog
 
-A window over the page that must be dealt with before going on. It has a title, words that describe it, a close button, a body and a footer for its actions. It may be an alert, for a question that must be answered, may leave out its close button, and may put first focus in its body, in its footer or on itself. It is on the overlay stack: place it with a handle, open it with { "open": "<handle>" } and close it with { "close": "<handle>" }, and read whether it is open as @open.<handle>. A site's code does the same by the handle: overlayStack().open('<handle>') and .close('<handle>'). It has no open setting and no close event: the stack alone says whether it is open (0056). Escape, its close button or a press outside closes it, the keyboard stays inside while it is open, and focus goes back to where it was. Its width is a step of the panel scale, its height a step of the panel height scale, and its words a step of the size scale. Its title may be read and not seen (titleunseen). It may take its own size, line height, weight, face, case, letter spacing and tone, and its size and line height may change at each screen size. The page behind it is dimmed, and may be blurred by a step of the blur scale. The title and the footer stay in view while the body scrolls between them, and a fade at the end of the scrolling part shows there is more, as tall as the brand's --dialog-fade. A head or footer with nothing in it takes no room. Its padding is a step of the space scale, its corners a step of the radius scale, and its edge one of a few named edges. Its close button may take its own tap size, a step of the tap scale, without changing the buttons the page puts inside it. It is made of an overlay holding a heading, a close button and the page's blocks, with the dismiss and trap-focus behaviours.
+A window over the page that must be dealt with before going on. It has a title, words that describe it, a close button, a body and a footer for its actions. It may be an alert, for a question that must be answered, may leave out its close button, and may put first focus in its body, in its footer or on itself. It is on the overlay stack: place it with a handle, open it with { "open": "<handle>" } and close it with { "close": "<handle>" }, and read whether it is open as @open.<handle>. A site's code does the same by the handle: overlayStack().open('<handle>') and .close('<handle>'). It has no open setting and no close event: the stack alone says whether it is open (0056). Escape, its close button or a press outside closes it (with modal false a press outside does not, unless outside is true), the keyboard stays inside while it is open, and focus goes back to where it was. Its width is a step of the panel scale, its height a step of the panel height scale, and its words a step of the size scale. Its title may be read and not seen (titleunseen). It may take its own size, line height, weight, face, case, letter spacing and tone, and its size and line height may change at each screen size. The page behind it is dimmed, and may be blurred by a step of the blur scale. The title and the footer stay in view while the body scrolls between them, and a fade at the end of the scrolling part shows there is more, as tall as the brand's --dialog-fade. A head or footer with nothing in it takes no room. Its padding is a step of the space scale, its corners a step of the radius scale, and its edge one of a few named edges. Its close button may take its own tap size, a step of the tap scale, without changing the buttons the page puts inside it. It is made of an overlay holding a heading, a close button and the page's blocks, with the dismiss and trap-focus behaviours.
 
 - **Level:** block
 - **Other names:** `modal`, `modal-dialog`, `popup`
@@ -1081,11 +1315,12 @@ A window over the page that must be dealt with before going on. It has a title, 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `width` | any | `small`, `regular`, `large`, `half`, `full` | no |  |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `place` | any | `center`, `top`, `beside` | no | Where it stands: the middle of the screen, near its top, or beside what opened it, as the overlay's place. The default is center. |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `height` | any | `fit`, `half`, `tall`, `full` | no |  |
 | `backdropblur` | any | `none`, `soft`, `strong` | no |  |
-| `backdrop` | any | `dim`, `solid`, `none`, `scrim` | no | What covers the page behind it, as the overlay's backdrop. None leaves the page as it is seen. The default is dim. |
-| `titlesize` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
+| `backdrop` | any | `dim`, `solid`, `none`, `scrim`, `faint`, `deep` | no | What covers the page behind it, as the overlay's backdrop. None leaves the page as it is seen. The default is dim. |
+| `titlesize` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
 | `titleleading` | any | `tight`, `snug`, `normal`, `loose`, or one per screen such as `"5 lg:6"` | no |  |
 | `titleweight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 | `titleface` | any | `body`, `heading`, `code`, `display` | no |  |
@@ -1094,7 +1329,7 @@ A window over the page that must be dealt with before going on. It has a title, 
 | `titletracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 | `titletone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `padding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
-| `round` | any | `none`, `control`, `card`, `round` | no |  |
+| `round` | any | `none`, `small`, `medium`, `control`, `card`, `round` | no |  |
 | `edge` | any | `card`, `line`, `strong`, `none` | no | The edge round the dialog. Card is the brand's card edge and shadow. Line is a thin edge in the brand's line colour. Strong is the card's edge in the brand's strong line colour, with the card's shadow. None draws no edge. The default is card. |
 | `scrolling` | any | `dialog`, `body` | no | What scrolls when the dialog holds more than fits. With dialog the whole dialog scrolls, and the title and the footer stick to its top and bottom. With body only the body scrolls: the title, what is in the head, and the footer stay where they are, and the body is a region a person can reach and scroll with the keyboard. The default is dialog. |
 | `resettabs` | boolean |  | no | With true, every set of tabs inside goes back to its first tab each time the dialog opens. Without it the dialog opens on the tab that was chosen last. |
@@ -1105,6 +1340,7 @@ A window over the page that must be dealt with before going on. It has a title, 
 | `closebutton` | any | `show`, `none` | no | Whether it draws its close button. With none, Escape and the buttons the page puts in its footer still close it, and a press outside does too unless it is an alert. The default is show. |
 | `alert` | boolean |  | no | With true it is an alert window (role alertdialog), for a question the person must answer, such as whether to delete something. A press outside does not close it; Escape and its own buttons do. |
 | `firstfocus` | any | `start`, `body`, `footer`, `window` | no | Where focus goes as it opens. Start is the first thing in it, the browser's own way. Body and footer are the first thing to press in that part, such as the first field, or the answer a person is most likely to give. Window is the window itself, so a screen reader starts at its title. The default is start. |
+| `outside` | boolean |  | no | Whether a press outside closes it. The default is true, and false with modal false: a window used along with the page stays open while the page is used. Escape and its own buttons always close it. |
 | `modal` | boolean |  | no | With false the page behind stays usable, and Escape anywhere closes it. Give backdrop none. |
 | `bare` | boolean |  | no | With true it has no surface of its own, on the scrim backdrop. |
 | `giveway` | boolean |  | no | With true it moves aside while another window is open over it. |
@@ -1130,7 +1366,7 @@ A window over the page that must be dealt with before going on. It has a title, 
 
 ### drawer
 
-A panel that slides in from one edge of the screen and must be dealt with before going on. It is the side version of the dialog, on the overlay stack the same way: place it with a handle, open it with { "open": "<handle>" } and close it with { "close": "<handle>" }; it has no open setting and no close event (0056). A site's code does the same by the handle: overlayStack().open('<handle>') and .close('<handle>'). A link inside it goes where it says and closes it, so write navigation once. A button in a composition placed inside raises an event of that composition, and the use closes on it: "on chosen": { "close": "menu" }. The page behind it cannot be reached, and Escape, its close button, a press outside or pulling it back the way it came in closes it, and focus goes back to where it was. The slide is skipped for a person who has asked for less motion. A side drawer is as wide as its width step, the brand's drawer width when none is named. At the full step it fills the whole screen from any side. Its surface is a step of the surface scale, the overlay surface when none is named, so a light panel can sit on a dark page. On the inverse surface the brand's inverse accent, cards and edges keep their colour, each held readable on the panel. Its title may be read and not seen (titleunseen). It may take its own size, line height, weight, face, case, letter spacing and tone, with an icon beside it in the same tone, and its size and line height may change at each screen size, and the page behind it may be blurred by a step of the blur scale. Its padding is a step of the space scale, and the corners that face the page a step of the radius scale. Its close button may take its own tap size, a step of the tap scale, without changing the buttons the page puts inside it. A use may say print: show to print what it holds as page content. It may describe itself in words under its title, hold a footer for its actions that stays in view, leave out its close button, and put first focus in its body, in its footer or on itself. It is made of an overlay on a side holding a heading, a close button and the page's blocks, with the dismiss, trap-focus and swipe-dismiss behaviours.
+A panel that slides in from one edge of the screen and must be dealt with before going on. It is the side version of the dialog, on the overlay stack the same way: place it with a handle, open it with { "open": "<handle>" } and close it with { "close": "<handle>" }; it has no open setting and no close event (0056). A site's code does the same by the handle: overlayStack().open('<handle>') and .close('<handle>'). A link inside it goes where it says and closes it, so write navigation once. A button in a composition placed inside raises an event of that composition, and the use closes on it: "on chosen": { "close": "menu" }. The page behind it cannot be reached, and Escape, its close button, a press outside or pulling it back the way it came in closes it (with modal false a press outside does not, unless outside is true), and focus goes back to where it was. The slide is skipped for a person who has asked for less motion. A side drawer is as wide as its width step, the brand's drawer width when none is named. At the full step it fills the whole screen from any side. Its surface is a step of the surface scale, the overlay surface when none is named, so a light panel can sit on a dark page. On the inverse surface the brand's inverse accent, cards and edges keep their colour, each held readable on the panel. Its title may be read and not seen (titleunseen). It may take its own size, line height, weight, face, case, letter spacing and tone, with an icon beside it in the same tone, and its size and line height may change at each screen size, and the page behind it may be blurred by a step of the blur scale. Its padding is a step of the space scale, and the corners that face the page a step of the radius scale. Its close button may take its own tap size, a step of the tap scale, without changing the buttons the page puts inside it. A use may say print: show to print what it holds as page content. It may describe itself in words under its title, hold a footer for its actions that stays in view, leave out its close button, and put first focus in its body, in its footer or on itself. It is made of an overlay on a side holding a heading, a close button and the page's blocks, with the dismiss, trap-focus and swipe-dismiss behaviours.
 
 - **Level:** block
 - **Other names:** `side-sheet`, `sheet`, `slide-over`, `offcanvas`, `navigation-drawer`, `mobile-navigation`, `close-drawer`
@@ -1143,17 +1379,19 @@ A panel that slides in from one edge of the screen and must be dealt with before
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
+| `outside` | boolean |  | no | Whether a press outside closes it. The default is true, and false with modal false: a window used along with the page stays open while the page is used. Escape and its own buttons always close it. |
 | `modal` | boolean |  | no | With false the page behind stays usable, and Escape anywhere closes it. Give backdrop none. |
-| `backdrop` | any | `dim`, `solid`, `none`, `scrim` | no | What covers the page behind it. The default is dim. |
+| `backdrop` | any | `dim`, `solid`, `none`, `scrim`, `faint`, `deep` | no | What covers the page behind it. The default is dim. |
 | `bare` | boolean |  | no | With true it has no surface of its own, on the scrim backdrop. |
 | `giveway` | boolean |  | no | With true it moves aside while another window is open over it. |
+| `drawback` | boolean |  | no | With giveway, it also draws back a little, smaller, as a sheet under another does. |
 | `side` | any | `end`, `start`, `bottom`, `top` | no | Which edge it slides in from. End and start follow the reading direction: end is the right in English and the left in Arabic. Bottom is a sheet that rises from the bottom, and top comes down from the top. They may grow as tall as the brand's --sheet-max. The default is end. |
 | `width` | any | `small`, `regular`, `large`, `half`, `full` | no |  |
 | `height` | any | `fit`, `half`, `tall`, `full` | no |  |
 | `motion` | any | `slide`, `spring`, `fade`, `none` | no | How it comes and goes. Slide moves it in from its edge. Spring does the same at the brand's spring pace, going a little past and settling back. Fade lets it appear where it stands. None shows and hides it at once. The times and paces are the brand's motion settings, and nothing moves for a person who asked for less motion. The default is slide. |
 | `surface` | any | `page`, `raised`, `overlay`, `inverse` | no |  |
 | `backdropblur` | any | `none`, `soft`, `strong` | no |  |
-| `titlesize` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
+| `titlesize` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
 | `titleleading` | any | `tight`, `snug`, `normal`, `loose`, or one per screen such as `"5 lg:6"` | no |  |
 | `titleweight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 | `titleface` | any | `body`, `heading`, `code`, `display` | no |  |
@@ -1163,7 +1401,7 @@ A panel that slides in from one edge of the screen and must be dealt with before
 | `titletone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `titleicon` | string (icon) |  | no |  |
 | `padding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
-| `round` | any | `none`, `control`, `card`, `round` | no |  |
+| `round` | any | `none`, `small`, `medium`, `control`, `card`, `round` | no |  |
 | `footerbar` | boolean |  | no | With true the footer is a bar of its own: the brand's --footer-surface under a thin line, with the room all round it. Without it the footer has the surface of the window. |
 | `closetap` | any | `compact`, `roomy` | no |  |
 | `closebutton` | any | `show`, `none` | no | Whether it draws its close button. With none, Escape, a press outside, pulling it back and the buttons the page puts in it still close it. The default is show. |
@@ -1171,6 +1409,7 @@ A panel that slides in from one edge of the screen and must be dealt with before
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `drawback` needs `giveway`. It draws back as it gives way, so it must give way.
 - `modal: false` needs `backdrop: none`. A window that leaves the page usable covers nothing behind it.
 - `bare` needs `backdrop: scrim`. With no surface of its own, only the scrim keeps what it holds readable.
 - `side: end` or `side: start` cannot go with `height: half` or `height: tall` or `height: full`. A drawer at the start or the end fills the height.
@@ -1289,6 +1528,59 @@ Says that there is nothing to show yet, and what to do about it. A symbol, a hea
 
 **Slots:** `action`
 
+### event-editor
+
+A window to change one event, beside the event that was pressed, with the page left as it is seen: its title, a switch for a whole day, when it starts and ends, and buttons to save and to remove it. With all day on, only the two days are asked. Place it with a handle and open it from the schedule's open, with { "open": "<handle>" }. It keeps nothing: the page holds the event's values, and takes each change as it is made. Save and remove close the window.
+
+- **Level:** block
+- **Other names:** `event-dialog`, `event-popover`, `booking-editor`
+- **Drawn by:** web
+- **Made from:** [overlay](blocks.md#overlay), [row](blocks.md#row), [heading](blocks.md#heading), [button](blocks.md#button), [stack](blocks.md#stack), [text-field](blocks.md#text-field), [switch](blocks.md#switch), [date-field](blocks.md#date-field), [time-field](blocks.md#time-field)
+- **Parts a use can set:** `window` ([overlay](blocks.md#overlay)), `title` ([heading](blocks.md#heading)). Write `<handle>.<setting>` on the use, such as `window.place`
+- **Defined in:** `recipes/event-editor/blocks/event-editor.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `title` | string |  | no | What the event is called now. |
+| `start` | string |  | no | When it starts, such as 2026-06-01T09:30, or its day alone. |
+| `end` | string |  | no | When it ends, or for a whole day its last day. |
+| `allday` | boolean |  | no | The event is a whole day or days, so no times are asked. |
+| `width` | any | `small`, `regular`, `large`, `half`, `full` | no |  |
+| `removable` | boolean |  | no | With true it has a button that removes the event, which raises remove. Give removelabel with it. |
+
+**Settings that go together** (the check refuses a use that breaks one, IR136)
+
+- `removable` needs `removelabel`. The button must say what it does.
+- `removelabel` needs `removable`. The words are on a button that is only drawn when asked for.
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `heading` | plain | yes | The window's heading, such as "Edit booking". |
+| `titlelabel` | plain | yes | The label of the field for what the event is called. |
+| `alldaylabel` | plain | yes | What the switch says, such as "All day". |
+| `startlabel` | plain | yes | The label of the first day's field, such as "Starts". |
+| `endlabel` | plain | yes | The label of the last day's field, such as "Ends". |
+| `starttimelabel` | plain | yes | The label of the start time, such as "Start time". |
+| `endtimelabel` | plain | yes | The label of the end time, such as "End time". |
+| `savelabel` | plain | yes | What the button that saves says. |
+| `removelabel` | plain | no | What the button that removes the event says. |
+| `closelabel` | plain | yes | What a screen reader says for the close button. |
+
+**Events**
+
+| Name | Carries |
+|---|---|
+| `title` | `value`: string |
+| `allday` | `value`: boolean |
+| `start` | `value`: string |
+| `end` | `value`: string |
+| `save` | nothing |
+| `remove` | nothing |
+
 ### expandable-row
 
 One row of a table that opens for detail: a button, a name, a value and the detail. Place it in the cells of a table with detail set, one for each record. The button says whether the row is open.
@@ -1382,6 +1674,12 @@ A small window that stands over the page and can be moved anywhere in it while t
 - **Parts a use can set:** `window` ([overlay](blocks.md#overlay)), `title` ([heading](blocks.md#heading)). Write `<handle>.<setting>` on the use, such as `window.place`
 - **Defined in:** `recipes/floating-window/blocks/floating-window.json`
 
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `place` | any | `center`, `top`, `top-start`, `top-end`, `start`, `end`, `bottom-start`, `bottom`, `bottom-end` | no | Where it stands as it opens. Start and end follow the reading direction. The default is center. |
+
 **Words**
 
 | Name | Shape | Needed | What it is for |
@@ -1424,7 +1722,7 @@ A row of links that folds behind a menu button on a narrow screen, made of atoms
 - **Other names:** none
 - **Drawn by:** web
 - **Made from:** [stack](blocks.md#stack), [button](blocks.md#button), [row](blocks.md#row), [link](blocks.md#link)
-- **Parts a use can set:** `toggle` ([button](blocks.md#button)), `links` ([row](blocks.md#row)). Write `<handle>.<setting>` on the use, such as `toggle.leastwidth`
+- **Parts a use can set:** `toggle` ([button](blocks.md#button)), `links` ([row](blocks.md#row)). Write `<handle>.<setting>` on the use, such as `toggle.chips`
 - **Defined in:** `definition/compositions/fold-links.json`
 
 **Settings**
@@ -1494,7 +1792,7 @@ A picture that opens full size over the page when pressed. It is drawn like the 
 - **Other names:** `zoomable-image`, `image-viewer`, `picture-viewer`, `enlarge-image`
 - **Drawn by:** web
 - **Made from:** [layer](blocks.md#layer), [image](blocks.md#image), [button](blocks.md#button), [overlay](blocks.md#overlay), [stack](blocks.md#stack), [row](blocks.md#row)
-- **Parts a use can set:** `opener` ([button](blocks.md#button)), `view` ([overlay](blocks.md#overlay)), `close` ([button](blocks.md#button)), `full` ([image](blocks.md#image)). Write `<handle>.<setting>` on the use, such as `opener.leastwidth`
+- **Parts a use can set:** `opener` ([button](blocks.md#button)), `view` ([overlay](blocks.md#overlay)), `close` ([button](blocks.md#button)), `full` ([image](blocks.md#image)). Write `<handle>.<setting>` on the use, such as `opener.chips`
 - **Defined in:** `recipes/lightbox/blocks/lightbox.json`
 
 **Settings**
@@ -1505,7 +1803,7 @@ A picture that opens full size over the page when pressed. It is drawn like the 
 | `picture` | { src: string, alt: string, width?: number, height?: number } |  | no | A picture from content or from a call's answer, bound with $bind and never typed in (0031, 0048), as the image block takes it. Give either name or picture, not both. |
 | `fit` | any | `cover`, `contain` | no |  |
 | `ratio` | any | `square`, `wide`, `classic`, `tall`, `portrait` | no |  |
-| `round` | any | `none`, `control`, `card`, `round` | no |  |
+| `round` | any | `none`, `small`, `medium`, `control`, `card`, `round` | no |  |
 | `width` | any | `icon`, `avatar`, `thumb`, `card`, `full` | no |  |
 | `backing` | any | `page`, `raised`, `overlay`, `inverse` | no |  |
 | `padding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
@@ -1538,7 +1836,7 @@ A registered picture that is a link to its own full-size file, such as a photo a
 | `opens` | any | `here`, `new` | no | Where the picture opens. Here, the default, is this window. New is a new window or tab, and needs newwindowlabel. |
 | `fit` | any | `cover`, `contain` | no |  |
 | `ratio` | any | `square`, `wide`, `classic`, `tall`, `portrait` | no |  |
-| `round` | any | `none`, `control`, `card`, `round` | no |  |
+| `round` | any | `none`, `small`, `medium`, `control`, `card`, `round` | no |  |
 | `width` | any | `icon`, `avatar`, `thumb`, `card`, `full` | no |  |
 | `maxheight` | any | `short`, `regular`, `tall` | no |  |
 | `place` | any | `center`, `top`, `bottom`, `start`, `end`, `top-start`, `top-end`, `bottom-start`, `bottom-end` | no | Where the picture sits in its box, as on the image. |
@@ -1560,7 +1858,7 @@ Pick one option, or with multiple several, from a short fixed list, drawn by the
 - **Level:** block
 - **Other names:** `custom-select`, `styled-select`, `select-menu`, `dropdown-select`, `listbox`, `multi-select`, `multiple-select`
 - **Drawn by:** web
-- **Made from:** [stack](blocks.md#stack), [text](blocks.md#text), [button](blocks.md#button), [card](blocks.md#card)
+- **Made from:** [stack](blocks.md#stack), [text](blocks.md#text), [row](blocks.md#row), [button](blocks.md#button), [card](blocks.md#card)
 - **Parts a use can set:** `name` ([text](blocks.md#text)), `trigger` ([button](blocks.md#button)), `panel` ([card](blocks.md#card)), `list` ([stack](blocks.md#stack)). Write `<handle>.<setting>` on the use, such as `name.motion`
 - **Defined in:** `recipes/listbox-select/blocks/listbox-select.json`
 
@@ -1575,27 +1873,42 @@ Pick one option, or with multiple several, from a short fixed list, drawn by the
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `outline` | any | `none`, `faint`, `strong`, `tone` | no |  |
 | `shadow` | any | `none`, `low`, `raised`, `floating`, `top` | no |  |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `case` | any | `none`, `upper`, `lower`, `title` | no | How the letters on the button are drawn. Without it the button takes the brand's button case. The words stay as written for a screen reader. |
 | `value` | string |  | no | The value of the option chosen. A person's pick is kept until the page gives a new value. |
 | `multiple` | boolean |  | no | Any number of options may be chosen. A press ticks or unticks one and the list stays open. |
 | `chosen` | list of string |  | no |  |
 | `required` | boolean |  | no | A choice must be made before the form is sent. |
 | `tabtakes` | boolean |  | no | Tab on an option chooses it and goes on. Only with one choice. |
+| `lettertakes` | boolean |  | no | A letter typed on the closed button picks the next option that starts with it, as a browser's own select does, and the list stays closed. Left out, a letter opens the list at the match. Only with one choice. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `disabled` | boolean |  | no | The list cannot be opened, and the button says why in its reason. |
 | `labelunseen` | boolean |  | no | The label is read aloud and not drawn, so the button stands alone, as a shadcn/ui select does. |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
+| `boxwidth` | any | `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl`, `full` | no |  |
+| `paddinginline` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
+| `itempadding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
+| `listwidth` | any | `place`, `words` | no | How wide the list is. Place, the default, makes it as wide as the button's place, which is the button itself with a maxwidth or a boxwidth. Words makes it as wide as its longest option. |
+| `labeltone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `look` | any | `outlined`, `filled`, `underlined` | no | The look of the button, in the brand's field settings: a line all round, the filled surface with a line under it, or only the line under it. Left out, the button's own. |
+| `chips` | boolean |  | no | With multiple, each chosen option is drawn as a chip in the button, in place of the words joined by commas. A screen reader hears the words as before. |
+| `framed` | boolean |  | no | Draws one field's edge round the button and what is in end, such as a button that clears the choice and a busy mark. |
 | `labelplace` | any | `above`, `inside`, `raised` | no | Where the label sits. Above is the default. Inside draws it on the button, as a text field's labelplace inside does: resting while nothing is chosen, in place of the placeholder, and raised onto the edge once there is a choice. Raised keeps it on the edge with nothing chosen too, beside the placeholder. |
 | `arrowicon` | string (icon) |  | no | The icon drawn as the arrow on the button, by name from the brand's icon set, in place of the brand's down symbol. |
 | `placeholdertone` | any | `muted` | no | The tone of the button's words and arrow while nothing is chosen. Left out, the placeholder is drawn as a choice is. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `boxwidth` cannot go with `maxwidth`. Both say how wide it is.
 - `labelunseen` cannot go with `labelplace: inside` or `labelplace: raised`. A label inside is a drawn label, so one that is not drawn has no place to sit.
+- `chips` needs `multiple`. One choice is the button's own words.
+- `look` cannot go with `tone`. A field's own words colour is what is held readable on its fill.
+- `look` cannot go with `placeholdertone`. A field's own words colour is what is held readable on its fill.
+- `framed` cannot go with `look`. The frame draws the field's edge, so the button has none of its own.
 - `chosen` needs `multiple`. A list of chosen values is kept only where several may be chosen.
 - `multiple` cannot go with `value`. With several choices, give them in chosen.
 - `tabtakes` cannot go with `multiple`. Tab leaves a list of several choices as it stands.
+- `lettertakes` cannot go with `multiple`. With several choices a letter would tick options nobody sees.
 - `reason` needs `disabled`. A reason is said only for a disabled control.
 
 **Words**
@@ -1607,7 +1920,7 @@ Pick one option, or with multiple several, from a short fixed list, drawn by the
 | `label` | plain | yes | The name of the field, shown above it and said with it. Required, so the field always has a name. |
 | `placeholder` | plain | yes | What the button says while nothing is chosen, such as "Pick a fruit". Required, so the button is never empty. |
 
-**Slots:** `options`
+**Slots:** `options`, `end`
 
 **Events**
 
@@ -1622,6 +1935,7 @@ Pick one option, or with multiple several, from a short fixed list, drawn by the
 |---|---|---|---|
 | `open` | boolean | `false` | Whether the list is shown. |
 | `words` | string | `""` | The words of the chosen option, shown on the button. |
+| `list` | list of string | `[]` | The words of each chosen option, for the chips. |
 
 ### load-more-list
 
@@ -1655,6 +1969,33 @@ A list that shows more when a person asks, with a button at its end and never by
 |---|---|
 | `more` | nothing |
 
+### marked-code
+
+A QR code with a picture in its middle, such as a mark. The code is drawn at the highest error correction, so it still reads with the picture over it. Put a link to the same address beside it. It is made of a layer, a qr-code and an image.
+
+- **Level:** block
+- **Other names:** `qr-code-with-logo`, `branded-qr-code`
+- **Drawn by:** web
+- **Made from:** [layer](blocks.md#layer), [qr-code](blocks.md#qr-code), [image](blocks.md#image)
+- **Defined in:** `recipes/marked-code/blocks/marked-code.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `value` | string |  | yes | What the code holds, such as an address. |
+| `picture` | string (image) |  | yes | The registered picture in the middle. |
+| `boxwidth` | any | `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl`, `full` | no |  |
+| `picturewidth` | any | `icon`, `avatar`, `thumb`, `card`, `full` | no |  |
+| `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `ground` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `label` | plain | yes | What the code is for. A screen reader hears it. |
+
 ### marquee-row
 
 Short notices or names that go by in one line, round and round, once a person presses play. Still, they wrap and can all be read. It waits under the pointer and stops while focus is inside it. It is made of stacks, a row, texts, a button and the marquee behaviour.
@@ -1663,7 +2004,7 @@ Short notices or names that go by in one line, round and round, once a person pr
 - **Other names:** `ticker-row`, `news-ticker`
 - **Drawn by:** web
 - **Made from:** [region](blocks.md#region), [stack](blocks.md#stack), [button](blocks.md#button), [row](blocks.md#row), [text](blocks.md#text)
-- **Parts a use can set:** `play` ([button](blocks.md#button)). Write `<handle>.<setting>` on the use, such as `play.leastwidth`
+- **Parts a use can set:** `play` ([button](blocks.md#button)). Write `<handle>.<setting>` on the use, such as `play.chips`
 - **Defined in:** `recipes/marquee-row/blocks/marquee-row.json`
 
 **Settings**
@@ -1694,7 +2035,7 @@ A row of pictures that scrolls sideways, several in view, with previous and next
 - **Other names:** `picture-strip`, `attachment-strip`, `multi-item-carousel`
 - **Drawn by:** web
 - **Made from:** [stack](blocks.md#stack), [scroll-box](blocks.md#scroll-box), [row](blocks.md#row), [image](blocks.md#image), [button](blocks.md#button)
-- **Parts a use can set:** `previous` ([button](blocks.md#button)), `next` ([button](blocks.md#button)). Write `<handle>.<setting>` on the use, such as `previous.leastwidth`
+- **Parts a use can set:** `previous` ([button](blocks.md#button)), `next` ([button](blocks.md#button)). Write `<handle>.<setting>` on the use, such as `previous.chips`
 - **Defined in:** `recipes/media-strip/blocks/media-strip.json`
 
 **Settings**
@@ -1719,7 +2060,7 @@ A button that opens a list of actions, such as "Edit", "Duplicate" and "Delete".
 - **Other names:** `action-menu`, `dropdown-menu`, `kebab-menu`, `avatar-menu`, `account-menu`, `user-menu`, `profile-menu`, `language-menu-with-flag`
 - **Drawn by:** web
 - **Made from:** [button](blocks.md#button), [card](blocks.md#card), [stack](blocks.md#stack)
-- **Parts a use can set:** `trigger` ([button](blocks.md#button)), `panel` ([card](blocks.md#card)), `list` ([stack](blocks.md#stack)). Write `<handle>.<setting>` on the use, such as `trigger.leastwidth`
+- **Parts a use can set:** `trigger` ([button](blocks.md#button)), `panel` ([card](blocks.md#card)), `list` ([stack](blocks.md#stack)). Write `<handle>.<setting>` on the use, such as `trigger.chips`
 - **Defined in:** `recipes/menu/blocks/menu.json`
 
 **Settings**
@@ -1729,6 +2070,8 @@ A button that opens a list of actions, such as "Edit", "Duplicate" and "Delete".
 | `focuslist` | boolean |  | no | With true focus goes to the menu itself as it opens, and the arrows go to an item from there. |
 | `field` | string |  | no | The name of the menu's button on the page, when it shows only a value, such as "Newest". A field-label with the same "for" must stand with it: a screen reader says the label and then the value. |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `itempadding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
+| `panelwidth` | any | `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl`, `full` | no |  |
 | `keepopen` | boolean |  | no | With true picking a radio keeps the menu open, so several choices can be made in a row, such as a sort and a view. Left out, a pick closes it. A checkbox always keeps it open. |
 | `align` | any | `start`, `center`, `end` | no | Where the list lines up along its button: with its start, its middle or its end. The default is start. |
 | `side` | any | `below`, `above`, `end` | no | Where the list opens. Below, under its button, as a menu does. Above, over it. End, beside its button, as a submenu placed among another menu's items does: the arrow toward the end opens it and the arrow toward the start puts it away. The default is below. |
@@ -1788,15 +2131,56 @@ A bar of menus side by side, as an editor's File, Edit and View. Give it menu bl
 
 **Slots:** `menus`
 
+### moment-clock
+
+The time left to a moment, or the time gone since one, written as a clock does and changed each second. Give until to count down, or since to count up. It says done when the moment comes. It is made of a stack, texts and the time-left behaviour.
+
+- **Level:** block
+- **Other names:** `count-up`, `deadline-clock`, `time-to-go`
+- **Drawn by:** web
+- **Made from:** [stack](blocks.md#stack), [text](blocks.md#text)
+- **Defined in:** `recipes/moment-clock/blocks/moment-clock.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `until` | string |  | no | The moment to count down to, such as 2026-12-31T23:59:00Z. |
+| `since` | string |  | no | The moment to count up from. |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+
+**Settings that go together** (the check refuses a use that breaks one, IR136)
+
+- `since` cannot go with `until`. It counts one way.
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `label` | plain | yes | What the time is, such as "Sale ends in". |
+
+**Events**
+
+| Name | Carries |
+|---|---|
+| `done` | nothing |
+
+**Local values** (its own, one per drawn copy, not in the state registry)
+
+| Name | Type | Starts at | What it is for |
+|---|---|---|---|
+| `left` | number | `0` | How many seconds are left. |
+| `passed` | number | `0` | How many seconds have gone. |
+
 ### nav-disclosure
 
-A button in a site's navigation that shows a panel of links under it, such as "Getting started" opening its pages. It is for going to pages, not for actions: the button says whether its panel is open and the links stay links in a list, with no menu roles, so a screen reader reads them as the navigation they are. Enter or Space opens and closes it; Tab moves through the links; Escape, or a press outside, closes it and puts focus back on the button. Give it link blocks, and place it among a navigation's links. Use menu for a list of actions. It is made of a button, a card and a list, with the disclose, anchor-position, dismiss and focus-restore behaviours.
+A button in a site's navigation that shows a panel of links under it, such as "Getting started" opening its pages. It is for going to pages, not for actions: the button says whether its panel is open and the links stay links in a list, with no menu roles, so a screen reader reads them as the navigation they are. Enter or Space opens and closes it; Tab moves through the links, and the Up and Down arrows, Home and End move between them too; Escape, or a press outside, closes it and puts focus back on the button. Give it link blocks, and place it among a navigation's links. Use menu for a list of actions. It is made of a button, a card and a list, with the disclose, anchor-position, dismiss, focus-restore and roving-focus behaviours. To draw a line under the open button, put slide-mark with look line on the row that holds these. Where the row holds the current page's link too, give it marks open, so the line goes to the open button and not to that link.
 
 - **Level:** block
 - **Other names:** `navigation-menu`, `nav-dropdown`, `mega-menu`, `link-panel`, `flyout-links`
 - **Drawn by:** web
 - **Made from:** [button](blocks.md#button), [card](blocks.md#card), [list](blocks.md#list)
-- **Parts a use can set:** `trigger` ([button](blocks.md#button)), `panel` ([card](blocks.md#card)). Write `<handle>.<setting>` on the use, such as `trigger.leastwidth`
+- **Parts a use can set:** `trigger` ([button](blocks.md#button)), `panel` ([card](blocks.md#card)). Write `<handle>.<setting>` on the use, such as `trigger.chips`
 - **Defined in:** `recipes/nav-disclosure/blocks/nav-disclosure.json`
 
 **Settings**
@@ -1804,6 +2188,7 @@ A button in a site's navigation that shows a panel of links under it, such as "G
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `tap` | any | `compact`, `roomy` | no |  |
+| `group` | string |  | no | A name the buttons of one navigation share, such as site-menu. A panel then stays open while keyboard focus is on another button of the navigation, so Shift with Tab goes back into it, and one panel is open at a time. |
 | `openonhover` | boolean |  | no | With true a mouse that rests on its button also opens the panel, and resting on the next button moves to that one. A press and the keyboard work as before. |
 
 **Words**
@@ -1857,7 +2242,7 @@ The bar across the top of a site: a brand, the links and the actions, such as si
 A list of options that stands on the page, under its name, to pick one or, with multiple, several. It opens scrolled to the chosen one. The arrow keys, Home, End, Page Up, Page Down and typing a letter move, Enter, Space or a press picks, and Tab goes to the chosen one. A screen reader hears a list box, its name and whether it takes several. It raises change with the option pressed and picks with every chosen value. Give it option blocks, or option-group blocks holding them, with a text first in a group as its title. It is made of a text and a stack with the options look, with the pick-option, roving-focus and type-ahead behaviours. Use listbox-select for a list behind a button.
 
 - **Level:** block
-- **Other names:** `standing-list`, `list-box`, `multi-select-list`
+- **Other names:** `standing-list`, `list-box`, `multi-select-list`, `time-column`, `column-of-hours`
 - **Drawn by:** web
 - **Made from:** [stack](blocks.md#stack), [text](blocks.md#text)
 - **Parts a use can set:** `name` ([text](blocks.md#text)). Write `<handle>.<setting>` on the use, such as `name.motion`
@@ -1870,6 +2255,7 @@ A list of options that stands on the page, under its name, to pick one or, with 
 | `value` | string |  | no | The value of the chosen option. |
 | `multiple` | boolean |  | no | Any number of options may be chosen. |
 | `chosen` | list of string |  | no |  |
+| `chosenat` | string | `top`, `middle` | no | Where the chosen option stands as the list opens, where it scrolls. In the middle, unless said. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
@@ -1906,6 +2292,7 @@ The parts of a long page as a list of links, such as beside an article or a guid
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `entries` | list of { to: string, label: string } |  | yes | The parts, in page order: the anchor of each region as "#name", and its words. |
+| `line` | any | `top`, `third`, `middle` | no | How far down the window a part's start must come to be marked as the one being read. The default is third. |
 
 **Words**
 
@@ -1941,8 +2328,12 @@ Links to the other pages of a long list, with the page being shown marked. Its i
 |---|---|---|---|---|
 | `current` | number |  | no | The place of the page being shown among the links, counted from 1. That link is marked as the current page. |
 | `arrows` | any | `words`, `icon-only`, `icon-only-narrow` | no | What the first and last links show when they are previous and next. With icon-only only their symbols are seen, and with icon-only-narrow only below the small screen size; their words are still required and a screen reader still reads them. Words is the default. |
+| `round` | any | `none`, `small`, `medium`, `control`, `card`, `round` | no |  |
+| `pageframe` | boolean |  | no | Gives every page an edge in the line colour, as a row of outlined pages. |
+| `chosentone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `tap` | any | `compact`, `roomy` | no |  |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `itempadding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 
 **Words**
@@ -1973,8 +2364,13 @@ Pages turned by buttons, for a list that changes in place with no address of its
 | `settled` | boolean |  | no | False while count may still answer an older question, as while the next page of a list loads. Left out, true. A current past the count raises past only while it is true. |
 | `keepends` | boolean |  | no | Keep the places of previous and next where they are not there, at the first and the last page, drawn as a dimmed symbol that is not a link. Left out, they are not drawn. |
 | `run` | any | `4`, `5` | no | How many pages an end shows: with 4, the first pages are 1 2 3 4, a gap and the last, and every page shows up to five. Left out, 5, and the row keeps seven places. |
+| `siblings` | integer |  | no | How many pages are drawn each side of the one shown, from 0 to 10. Given this or boundaries, run is not used. |
+| `boundaries` | integer |  | no | How many pages are drawn at each end, from 0 to 10. Left out with siblings given, 1. |
+| `round` | any | `none`, `small`, `medium`, `control`, `card`, `round` | no |  |
+| `pageframe` | boolean |  | no | Gives every page an edge in the line colour, as a row of outlined pages. |
+| `chosentone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `tap` | any | `compact`, `roomy` | no |  |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 
 **Words**
@@ -1985,6 +2381,80 @@ Pages turned by buttons, for a list that changes in place with no address of its
 | `previous` | plain | yes | What the link to the page before says, such as "Previous". |
 | `next` | plain | yes | What the link to the page after says, such as "Next". |
 | `gap` | plain | yes | What stands where pages are left out, such as an ellipsis. It is words, never a link. |
+
+**Events**
+
+| Name | Carries |
+|---|---|
+| `change` | `page`: integer |
+| `past` | `page`: integer |
+
+### pagination-every
+
+Every page number written out, with previous and next, for a list with few enough pages that none need leaving out (up to 500). It wraps onto more lines as the row fills. It is pagination-pages with no gaps.
+
+- **Level:** block
+- **Other names:** `every-page-number`
+- **Drawn by:** web
+- **Made from:** [region](blocks.md#region), [list](blocks.md#list), [link](blocks.md#link)
+- **Defined in:** `recipes/pagination/blocks/pagination-every.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `count` | number |  | yes | How many pages there are. |
+| `current` | number |  | yes | The page being shown, counted from 1. That link is marked as the current page. |
+| `to` | string (path) |  | yes | The path of a page on this site with its number put after it, such as /list?page=. It must start with one /; anything else (a script, another site) is refused by the check and draws no links. |
+| `arrows` | any | `words`, `icon-only`, `icon-only-narrow` | no | What previous and next show. With icon-only only their symbols are seen, and with icon-only-narrow only below the small screen size; their words are still required and a screen reader still reads them. Words is the default. |
+| `settled` | boolean |  | no | False while count may still answer an older question, as while the next page of a list loads. Left out, true. A current past the count raises past only while it is true. |
+| `tap` | any | `compact`, `roomy` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `label` | plain | yes | What a screen reader calls the navigation, such as "Pages". Required, because a page can hold more than one navigation. |
+| `previous` | plain | yes | What the link to the page before says, such as "Previous". |
+| `next` | plain | yes | What the link to the page after says, such as "Next". |
+
+**Events**
+
+| Name | Carries |
+|---|---|
+| `past` | `page`: integer |
+
+### pagination-every-button
+
+Every page number written out, with previous and next, for a list with few enough pages that none need leaving out (up to 500). It wraps onto more lines as the row fills. It is pagination-buttons with no gaps.
+
+- **Level:** block
+- **Other names:** `every-page-number-buttons`
+- **Drawn by:** web
+- **Made from:** [region](blocks.md#region), [list](blocks.md#list), [button](blocks.md#button)
+- **Defined in:** `recipes/pagination/blocks/pagination-every-button.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `count` | number |  | yes | How many pages there are. |
+| `current` | number |  | yes | The page being shown, counted from 1. That button is marked as the current page. |
+| `arrows` | any | `words`, `icon-only`, `icon-only-narrow` | no | What previous and next show. With icon-only only their symbols are seen, and with icon-only-narrow only below the small screen size; their words are still required and a screen reader still reads them. Words is the default. |
+| `settled` | boolean |  | no | False while count may still answer an older question, as while the next page of a list loads. Left out, true. A current past the count raises past only while it is true. |
+| `tap` | any | `compact`, `roomy` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `label` | plain | yes | What a screen reader calls the navigation, such as "Pages". Required, because a page can hold more than one navigation. |
+| `previous` | plain | yes | What the link to the page before says, such as "Previous". |
+| `next` | plain | yes | What the link to the page after says, such as "Next". |
 
 **Events**
 
@@ -2014,8 +2484,13 @@ Page links made from a number of pages and the page being shown, with previous a
 | `settled` | boolean |  | no | False while count may still answer an older question, as while the next page of a list loads. Left out, true. A current past the count raises past only while it is true. |
 | `keepends` | boolean |  | no | Keep the places of previous and next where they are not there, at the first and the last page, drawn as a dimmed symbol that is not a link. Left out, they are not drawn. |
 | `run` | any | `4`, `5` | no | How many pages an end shows: with 4, the first pages are 1 2 3 4, a gap and the last, and every page shows up to five. Left out, 5, and the row keeps seven places. |
+| `siblings` | integer |  | no | How many pages are drawn each side of the one shown, from 0 to 10. Given this or boundaries, run is not used. |
+| `boundaries` | integer |  | no | How many pages are drawn at each end, from 0 to 10. Left out with siblings given, 1. |
+| `round` | any | `none`, `small`, `medium`, `control`, `card`, `round` | no |  |
+| `pageframe` | boolean |  | no | Gives every page an edge in the line colour, as a row of outlined pages. |
+| `chosentone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `tap` | any | `compact`, `roomy` | no |  |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 
 **Words**
@@ -2117,6 +2592,50 @@ One person in a team, with their role.
 |---|---|---|---|---|
 | `person` | { id: string, name: string, role: any } |  | yes |  |
 
+### pivot-row
+
+The cells of one row of a pivot table: its name, as a button that opens and closes the rows under it where there are some, and one number for each column. The pivot table draws it.
+
+- **Level:** block
+- **Other names:** none
+- **Drawn by:** web
+- **Made from:** [button](blocks.md#button), [text](blocks.md#text)
+- **Defined in:** `recipes/pivot-table/blocks/pivot-row.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `row` | { label: string, branch: boolean, cells: list of object } |  | yes | One row as the pivot helper gives it. |
+
+### pivot-table
+
+Records added up in a table: a row for each group of the row fields, as a tree that opens and closes, and a column for each group of the column fields and each value, under heads worked out from the records. The row fields, column fields and values can be a page's choice, such as from a board of fields.
+
+- **Level:** block
+- **Other names:** `pivot`, `cross-tab`, `data-pivot`
+- **Drawn by:** web
+- **Made from:** [table](blocks.md#table), [text](blocks.md#text), [pivot-row](#pivot-row)
+- **Defined in:** `recipes/pivot-table/blocks/pivot-table.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `records` | list of object |  | yes | The records, one for each thing counted, such as a sale. |
+| `rows` | list of string |  | yes | The fields the rows are grouped by, up to six, the outermost first. |
+| `across` | list of string |  | no | The fields whose values are the columns, up to two, the top one first. |
+| `values` | list of { field: string, is?: string, label: string } |  | yes | The numbers worked out, up to four: the field, how it is put together (sum, count, average, least or most) and the words over its column. |
+| `total` | boolean |  | no | Adds a column for each value across every column group. |
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `caption` | plain | yes | Says what the table shows. It names the table. |
+| `rowlabel` | plain | yes | The head of the column of row names. |
+| `totallabel` | plain | no | What goes before the words of a total column, such as "All". |
+
 ### plan-card
 
 Shows one plan and lets the person choose it.
@@ -2148,7 +2667,7 @@ A panel tied to a button that opens beside it, and holds anything, including thi
 - **Other names:** `flyout`, `popout`, `disclosure-panel`
 - **Drawn by:** web
 - **Made from:** [button](blocks.md#button), [card](blocks.md#card)
-- **Parts a use can set:** `trigger` ([button](blocks.md#button)), `panel` ([card](blocks.md#card)). Write `<handle>.<setting>` on the use, such as `trigger.leastwidth`
+- **Parts a use can set:** `trigger` ([button](blocks.md#button)), `panel` ([card](blocks.md#card)). Write `<handle>.<setting>` on the use, such as `trigger.chips`
 - **Defined in:** `recipes/popover/blocks/popover.json`
 
 **Settings**
@@ -2156,6 +2675,8 @@ A panel tied to a button that opens beside it, and holds anything, including thi
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `buttontap` | any | `compact`, `roomy` | no |  |
+| `shown` | boolean |  | no | Whether the panel is shown, when the page holds it: set it again on openchange. Left out, the popover holds it. |
+| `panelwidth` | any | `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl`, `full` | no |  |
 | `gap` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `pointed` | boolean |  | no | With true it draws a small arrow that points at what it is about. |
 | `atpointer` | boolean |  | no | With true it opens beside where the mouse or finger was. Opened by a key it sits beside its button. |
@@ -2168,6 +2689,7 @@ A panel tied to a button that opens beside it, and holds anything, including thi
 | `side` | any | `below`, `above`, `start`, `end` | no | The side of its button the panel opens on first. The default is below. |
 | `openonhover` | boolean |  | no | With true a mouse that rests on its button also opens it. A press and the keyboard work as before. |
 | `openonfocus` | boolean |  | no | With true keyboard focus on its button also opens it, and focus stays on the button. |
+| `group` | string |  | no | A name the popovers of one set share, such as tools. A panel then stays open while keyboard focus is on another button of the set, so Shift with Tab goes back into it, and one panel of the set is open at a time. |
 | `closeonpick` | boolean |  | no | With true picking a radio or an option in the panel closes it, by a press, Enter or Space. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
@@ -2184,6 +2706,12 @@ A panel tied to a button that opens beside it, and holds anything, including thi
 | `badgelabel` | plain | no | What a screen reader hears after the count, such as 'hidden'. |
 
 **Slots:** `body`
+
+**Events**
+
+| Name | Carries |
+|---|---|
+| `openchange` | `open`: boolean |
 
 **Local values** (its own, one per drawn copy, not in the state registry)
 
@@ -2315,7 +2843,7 @@ A tag a person can take away, such as a filter that is on. It is the tag atom wi
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `wash` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim`, `solid`, `info`, `pale`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8`, `faint`, `success-solid`, `warning-solid`, `danger-solid`, `info-solid`, `secondary-solid` | no |  |
 | `outline` | any | `none`, `faint`, `strong`, `tone` | no |  |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 
 **Words**
 
@@ -2419,6 +2947,28 @@ A button that saves, and a toast that says it is saved, with an action to take i
 |---|---|---|---|
 | `shown` | boolean | `false` | Whether the toast shows. |
 
+### screen-colour
+
+A button that picks any colour on the screen with the browser's own eye dropper, and raises it as pick. A browser with no eye dropper shows no button, so keep a typed field or a colour area beside it.
+
+- **Level:** block
+- **Other names:** `eye-dropper-button`
+- **Drawn by:** web
+- **Made from:** [button](blocks.md#button)
+- **Defined in:** `recipes/screen-colour/blocks/screen-colour.json`
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `label` | plain | yes | What the button says, such as "Pick from screen". |
+
+**Events**
+
+| Name | Carries |
+|---|---|
+| `pick` | `value`: string |
+
 ### section-panel
 
 A button that opens and closes a named part of the page, such as a panel of filters. The part is a region of kind section, so a screen reader lists it by its name, and the button says whether it is open and which part it opens. It is made of a button and a region, with the disclose behaviour.
@@ -2459,6 +3009,7 @@ One choice out of a few, drawn as joined segments, such as month or year. Give i
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `density` | any | `compact`, `regular`, `roomy` | no |  |
+| `itempadding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `tap` | any | `compact`, `roomy` | no |  |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
@@ -2481,7 +3032,7 @@ A select with its label, tied together by a handle, so it can be used more than 
 - **Other names:** `labelled-select`
 - **Drawn by:** web
 - **Made from:** [stack](blocks.md#stack), [field-label](blocks.md#field-label), [select](blocks.md#select)
-- **Parts a use can set:** `choice` ([select](blocks.md#select)). Write `<handle>.<setting>` on the use, such as `choice.name`
+- **Parts a use can set:** `choice` ([select](blocks.md#select)). Write `<handle>.<setting>` on the use, such as `choice.labeltone`
 - **Defined in:** `definition/compositions/select-field.json`
 
 **Settings**
@@ -2504,7 +3055,7 @@ A select with its label, tied together by a handle, so it can be used more than 
 A link a person can copy or share. It shows the address, a button that copies it, and a button that opens the device's own way to share. What came of it is shown and read out.
 
 - **Level:** block
-- **Other names:** `copy-link`, `share-link-row`, `copy-button`
+- **Other names:** `copy-link`, `share-link-row`
 - **Drawn by:** web
 - **Made from:** [stack](blocks.md#stack), [row](blocks.md#row), [text-field](blocks.md#text-field), [button](blocks.md#button), [text](blocks.md#text), [announce](blocks.md#announce)
 - **Parts a use can set:** `said` ([text](blocks.md#text)). Write `<handle>.<setting>` on the use, such as `said.motion`
@@ -2566,13 +3117,13 @@ A button that shows and hides a few more words beside it, made of atoms and the 
 
 ### show-password
 
-A field for a password with a button that shows and hides what is typed. It starts hidden. Say whether it is a new password or the current one, so a password manager helps. The field takes another kind and keeps what is typed, and with hold-focus a press on the button by pointer leaves the caret where it was.
+A field for a password with a button that shows and hides what is typed. It starts hidden. Say whether it is a new password or the current one, so a password manager helps. The field takes another kind and keeps what is typed, and with hold-focus a press on the button by pointer leaves the caret where it was. It hides again when the form it stands in is sent or reset.
 
 - **Level:** block
 - **Other names:** `password-input`, `reveal-password`, `password-toggle`
 - **Drawn by:** web
 - **Made from:** [text-field](blocks.md#text-field), [toggle-button](blocks.md#toggle-button)
-- **Parts a use can set:** `field` ([text-field](blocks.md#text-field)). Write `<handle>.<setting>` on the use, such as `field.controlsize`
+- **Parts a use can set:** `field` ([text-field](blocks.md#text-field)). Write `<handle>.<setting>` on the use, such as `field.labeltone`
 - **Defined in:** `recipes/show-password/blocks/show-password.json`
 
 **Settings**
@@ -2607,13 +3158,13 @@ A field for a password with a button that shows and hides what is typed. It star
 
 ### sidebar
 
-A navigation down the side of a page, with its links in groups that have headings, and the page being shown marked. A button folds it away. Give it sidebar-group blocks, each with its heading and its links. It starts open on a wide screen and folded on a narrow one, or as collapsed says, then follows the person; Escape in it folds it and puts focus back on the button. Its fold button is drawn compact, or at its own tap size, a step of the tap scale, without changing the links the page puts in it.
+A navigation down the side of a page, with its links in groups that have headings, and the page being shown marked. A button folds it away. Give it sidebar-group blocks, each with its heading and its links. It starts open on a wide screen and folded on a narrow one, or as collapsed says, then follows the person; Escape in it folds it and puts focus back on the button. Its fold button is drawn compact, or at its own tap size, a step of the tap scale, without changing the links the page puts in it. With narrow sheet, below the foldbelow step it is not in the page: its button opens the same groups over the page as a sheet with a scrim, which holds the keyboard and which Escape, a press outside or its close button closes. Its side, width and surface may be set for one use.
 
 - **Level:** block
 - **Other names:** `side-nav`, `side-navigation`, `nav-rail`, `left-nav`
 - **Drawn by:** web
-- **Made from:** [stack](blocks.md#stack), [button](blocks.md#button), [region](blocks.md#region)
-- **Parts a use can set:** `toggle` ([button](blocks.md#button)), `nav` ([region](blocks.md#region)). Write `<handle>.<setting>` on the use, such as `toggle.leastwidth`
+- **Made from:** [button](blocks.md#button), [stack](blocks.md#stack), [region](blocks.md#region)
+- **Parts a use can set:** `opener` ([button](blocks.md#button)), `column` ([stack](blocks.md#stack)), `toggle` ([button](blocks.md#button)), `nav` ([region](blocks.md#region)). Write `<handle>.<setting>` on the use, such as `opener.chips`
 - **Defined in:** `recipes/sidebar/blocks/sidebar.json`
 
 **Settings**
@@ -2624,6 +3175,10 @@ A navigation down the side of a page, with its links in groups that have heading
 | `collapsed` | boolean |  | no | Whether it starts folded. Left out, it starts open on a wide screen and folded on a narrow one. After that, the person decides. |
 | `toggletap` | any | `compact`, `roomy` | no |  |
 | `foldbelow` | any | `sm`, `md`, `lg`, `xl`, `2xl` | no | The screen step under which it starts folded, when collapsed is left out. The default is md. |
+| `narrow` | any | `fold`, `sheet` | no | What it does below the foldbelow step. With fold it starts folded where it stands. With sheet it leaves the page and opens over it as a sheet. The default is fold. |
+| `side` | any | `start`, `end` | no | Which side of the page it is on. At the end its line is on its start edge and its sheet comes from that side. The default is start. |
+| `boxwidth` | any | `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl`, `full` | no |  |
+| `surface` | any | `page`, `raised`, `overlay`, `inverse` | no |  |
 
 **Words**
 
@@ -2631,6 +3186,7 @@ A navigation down the side of a page, with its links in groups that have heading
 |---|---|---|---|
 | `label` | plain | yes | What a screen reader calls the navigation, such as "Section". Required, because a page can hold more than one navigation. |
 | `togglelabel` | plain | yes | What a screen reader says for the button that folds and opens the sidebar, such as "Menu". |
+| `closelabel` | plain | no | What a screen reader says for the sheet's close button, such as "Close menu". Left out, the togglelabel. |
 
 **Slots:** `groups`
 
@@ -2639,6 +3195,8 @@ A navigation down the side of a page, with its links in groups that have heading
 | Name | Type | Starts at | What it is for |
 |---|---|---|---|
 | `open` | boolean | `true` | Whether the navigation shows. The sidebar's own: it starts by collapsed or the screen, then the person's button changes it. |
+| `narrowed` | boolean | `false` | Whether the screen is under the foldbelow step, so that with narrow sheet the groups are drawn in the sheet and not in the column. |
+| `sheet` | boolean | `false` | Whether the sheet is over the page. |
 
 ### sidebar-group
 
@@ -2930,9 +3488,11 @@ The steps of a task as markers a person can press: each a number and its words, 
 |---|---|---|---|---|
 | `steps` | list of { key: string, label: string, done?: boolean } |  | yes | The steps in order, each with a key, its words and, once it is done, done. |
 | `current` | string |  | yes | The key of the step a person is at. |
+| `stepmarker` | any | `number`, `dot` | no | What stands before each step's words: its number in a ring, the default, or a small dot, as steps in a line of text. |
 | `chosentone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `thickness` | any | `hairline`, `thin`, `regular`, `thick`, `heavy` | no |  |
 | `labelplace` | any | `beside`, `below` | no | Where each step's words sit. Below puts the number above its words. The default is beside. |
+| `equal` | boolean |  | no | The steps share the width of their place, and the line between two takes what their words leave, as a linear stepper has it. |
 | `overflow` | any | `wrap`, `scroll` | no | What happens when the steps do not fit on one line. The default is wrap. |
 
 **Words**
@@ -3004,25 +3564,34 @@ A row of tabs that chooses one panel to show out of several. Give it its tabs, e
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `pressonly` | boolean |  | no | With true the arrow keys only move focus, and a tab is chosen with a press, Enter or Space, for panels that are slow to show. Left out, moving to a tab chooses it. |
-| `tabs` | list of { key: string, label: string } |  | yes | The tabs, in order, each with a key and the words on it. The blocks placed in panels with a tab's key are its panel. |
+| `tabs` | list of { key: string, label: string, disabled?: boolean, done?: boolean } |  | yes | The tabs, in order, each with a key and the words on it, and where wanted disabled to switch it off, with the reason text saying why, and done to show the check. The blocks placed in panels with a tab's key are its panel. |
 | `selected` | string |  | no | The key of the chosen tab. Given, the page owns it and sets it from change. Left out, the tabs keep their own choice, starting at the first. |
 | `density` | any | `compact`, `regular`, `roomy` | no |  |
-| `look` | any | `underline`, `pill`, `track` | no | How the row of tabs is drawn. Underline sits the tabs on a thin rule and marks the chosen one with a bar in the action colour; a brand that fills its chosen tab keeps this look unfilled with --tab-underline-surface and --tab-underline-text. Pill fills the chosen one with the brand's highlight surface. Track sits all the tabs in one muted rounded track and lifts the chosen one onto the surface. In both the chosen tab is also semibold, so it never rests on colour alone. The default is underline. |
+| `tabweight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
+| `chosenweight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
+| `barthickness` | any | `hairline`, `thin`, `regular`, `thick`, `heavy` | no |  |
+| `railthickness` | any | `none`, `hairline`, `thin`, `regular`, `thick`, `heavy` | no |  |
+| `look` | any | `underline`, `pill`, `track`, `cards`, `steps` | no | How the row of tabs is drawn. Underline sits the tabs on a thin rule and marks the chosen one with a bar in the action colour; a brand that fills its chosen tab keeps this look unfilled with --tab-underline-surface and --tab-underline-text. Pill fills the chosen one with the brand's highlight surface. Track sits all the tabs in one muted rounded track and lifts the chosen one onto the surface. Cards stands each tab as a card on a rule across the whole width, the chosen one edged and open below; a brand edges and fills the others with --tab-frame-line and --tab-frame-surface. Steps draws each tab as a step of a task, its number in a ring over its words and a line to the next, a done one showing the check. In each the chosen tab never rests on colour alone. The default is underline. |
 | `labels` | any | `plain`, `numbered` | no | With numbered, each tab shows its place, 01, 02, 03, before its words, in the muted colour or the numbertone step. The number is part of the tab's name, so a screen reader says what is shown. The default is plain. |
 | `numbertone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `numbergap` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
 | `case` | any | `none`, `upper`, `lower`, `title` | no | How the letters on the tabs are drawn. Without it the tabs take the brand's button case. The words stay as written for a screen reader. |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `gap` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `tabpadding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `overflow` | any | `wrap`, `scroll` | no | What the row does when the tabs do not fit on one line, as on a phone. Wrap puts them on a second line. Scroll keeps them on one line that scrolls sideways; the chosen tab is always brought into view, and the keys still move between them. The default is wrap. |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `itempadding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
+| `barside` | any | `start`, `end` | no | With the underline look, the side of the chosen tab its bar and the rail stand on. Start stands them above a row of tabs, an inverted row. |
 | `panelgap` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `barside` cannot go with `look: pill` or `look: track` or `look: cards` or `look: steps`. Only the underline look has a bar and a rail to move.
+- `barthickness` cannot go with `look: pill` or `look: track` or `look: cards` or `look: steps`. Only the underline look has a bar under the chosen tab.
+- `railthickness` cannot go with `look: pill` or `look: track` or `look: cards` or `look: steps`. Only the underline look has a rail under the tabs.
 - `density` cannot go with `tap`. Both set the least height of the same control, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall the control is drawn.
 - `numbertone` needs `labels: numbered`. The number tone colours the numbers before the tabs' words, and only numbered tabs show numbers.
 - `numbergap` needs `labels: numbered`. The number gap is the room after each tab's number, and only numbered tabs show numbers.
@@ -3032,6 +3601,8 @@ A row of tabs that chooses one panel to show out of several. Give it its tabs, e
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
 | `label` | plain | yes | What a screen reader calls the row of tabs, such as "Plan details". Required, because a page can hold more than one set of tabs. |
+| `reason` | plain | no | Why a disabled tab cannot be chosen yet, such as "Finish the step before it first". |
+| `done` | plain | no | What a screen reader says after the words of a done tab, such as "Done". |
 
 **Slots:** `panels`
 
@@ -3243,20 +3814,22 @@ A notice that goes by itself after a time, with a bar that runs down and a butto
 
 ### timeline
 
-What happened, in order, down a line: each item a marker with a line to the next, its words, and a time and a note where it has them. The line runs between two markers and never after the last. A marker is the brand's symbol for the item's tone, and a screen reader hears the tone as a word before the item's own words, so it never rests on colour. It is made of a bare list, a row for each item, and a divider that runs down. For a marker of your own, such as an avatar, or other parts, such as a card, copy its row into a list of your own.
+What happened, in order, down a line: each item a marker with a line to the next, its words, and a time and a note where it has them. The line runs between two markers and never after the last. A marker is the brand's symbol for the item's tone, and a screen reader hears the tone as a word before the item's own words, so it never rests on colour. With sides alternate the items stand on the two sides of the line in turn. With newest last in the list and reverse true, it is drawn from the last to the first. An item that is pending has a dashed line leading to it, and no item needs to say which side it is on. It is made of a bare list, a row for each item, and a divider that runs down. For a marker of your own, such as an avatar, or other parts, such as a card, copy its row into a list of your own.
 
 - **Level:** block
 - **Other names:** `activity-feed`, `history`, `event-list`, `timeline-connector`, `audit-trail`, `vertical-steps`
 - **Drawn by:** web
-- **Made from:** [list](blocks.md#list), [row](blocks.md#row), [stack](blocks.md#stack), [icon](blocks.md#icon), [divider](blocks.md#divider), [text](blocks.md#text), [date-time](blocks.md#date-time)
+- **Made from:** [list](blocks.md#list), [row](blocks.md#row), [stack](blocks.md#stack), [icon](blocks.md#icon), [divider](blocks.md#divider), [text](blocks.md#text), [date-time](blocks.md#date-time), [columns](blocks.md#columns)
 - **Defined in:** `recipes/timeline/blocks/timeline.json`
 
 **Settings**
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `entries` | list of { key: string, tone: any, toneword: string, title: string, date?: string, note?: string } |  | yes | What happened, in the order it is drawn, each with a key, a tone, the tone in a word and its words. The tone picks the marker: the brand's symbol for it, in its colour. Toneword is what a screen reader hears for the marker, such as Failed, from content in the page's language. Date is the moment in the standard form, such as 2026-12-07T09:30:00Z, written as the page's language writes it. Note is a longer line under the words. |
+| `entries` | list of { key: string, tone: any, toneword: string, title: string, date?: string, note?: string, pending?: boolean } |  | yes | What happened, in the order it is drawn, each with a key, a tone, the tone in a word and its words. The tone picks the marker: the brand's symbol for it, in its colour. Toneword is what a screen reader hears for the marker, such as Failed, from content in the page's language. Date is the moment in the standard form, such as 2026-12-07T09:30:00Z, written as the page's language writes it. Note is a longer line under the words. Pending says it has not happened yet, so the line to it is dashed. |
 | `show` | any | `date`, `time`, `both` | no | What is written of each date. The default is date. |
+| `sides` | any | `one`, `alternate` | no | With alternate, the first item's words stand after the line and the next one's before it, in turn. The default is one. |
+| `reverse` | boolean |  | no | With true the items are drawn from the last to the first, in reading order too. |
 
 ### toast
 
@@ -3274,6 +3847,7 @@ A short note that a thing is done, such as "Saved", shown in a corner of the scr
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `shown` | boolean |  | no | Whether the note shows. The page owns it: it sets it to true to show the note, and back to false when it hears dismiss. |
+| `jumpkeys` | string |  | no | Keys that move focus to the corner the note stands in, such as "F8" or "F6". It needs cornerlabel. |
 | `closebutton` | any | `show`, `none` | no | Whether it draws its close button. With none, the note still goes by itself after a time. The default is show. |
 
 **Words**
@@ -3283,6 +3857,8 @@ A short note that a thing is done, such as "Saved", shown in a corner of the scr
 | `message` | plain | yes | What happened, in a few words, such as "Saved". A screen reader says it as it shows. |
 | `description` | plain | no | A second line under the message, such as when it happened, in a quieter tone. |
 | `closelabel` | plain | yes | What a screen reader says for the close button, such as "Dismiss". |
+| `cornerlabel` | plain | no | Names the corner, such as "Notifications". With it the corner is a place focus can rest, one Tab stop, reached by jumpkeys too. |
+| `notelabel` | plain | no | Names the note as a place focus can rest, such as "Notification". Left out, Tab stops only on its buttons. |
 
 **Slots:** `action`
 
@@ -3357,7 +3933,7 @@ A short note that shows while the thing it describes is pointed at or has keyboa
 - **Level:** block
 - **Other names:** `tip`, `hover-text`, `hint-bubble`
 - **Drawn by:** web
-- **Made from:** [row](blocks.md#row), [card](blocks.md#card), [text](blocks.md#text)
+- **Made from:** [row](blocks.md#row), [card](blocks.md#card), [stack](blocks.md#stack), [text](blocks.md#text), [key](blocks.md#key)
 - **Parts a use can set:** `trigger` ([row](blocks.md#row)), `note` ([card](blocks.md#card)). Write `<handle>.<setting>` on the use, such as `trigger.react`
 - **Defined in:** `recipes/tooltip/blocks/tooltip.json`
 
@@ -3377,6 +3953,7 @@ A short note that shows while the thing it describes is pointed at or has keyboa
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
 | `text` | plain | yes | The note. Keep it short. A screen reader reads it after the control's own name. |
+| `keylabel` | plain | no | A keyboard key after the words, such as "K". It takes the note's own colours. |
 
 **Slots:** `trigger`
 
@@ -3489,6 +4066,39 @@ One thing at the end of a tree, with nothing in it. A press raises pick with its
 |---|---|
 | `pick` | `value`: string |
 
+### tree-link-branch
+
+A branch of a tree that is also a link, such as a section with a page of its own and pages under it. The link names the row: Enter follows it, and Space, the arrows and the button beside it show and fold what is under it. Put it in a tree, with tree-branch, tree-leaf or more tree-link-branch blocks in it.
+
+- **Level:** block
+- **Other names:** `tree-section-link`, `navigation-tree-branch`
+- **Drawn by:** web
+- **Made from:** [stack](blocks.md#stack), [row](blocks.md#row), [button](blocks.md#button), [link](blocks.md#link)
+- **Parts a use can set:** `inside` ([stack](blocks.md#stack)). Write `<handle>.<setting>` on the use, such as `inside.react`
+- **Defined in:** `recipes/tree/blocks/tree-link-branch.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `to` | string (route) |  | yes |  |
+| `startopen` | boolean |  | no | Whether it is open when the page is first drawn. |
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `label` | plain | yes | The words of the link. |
+| `fold` | plain | yes | What the button that shows and folds the branch is called, such as "Show the pages under this one". |
+
+**Slots:** `items`
+
+**Local values** (its own, one per drawn copy, not in the state registry)
+
+| Name | Type | Starts at | What it is for |
+|---|---|---|---|
+| `open` | boolean | `false` | Whether what is in it is shown. |
+
 ### upload-list
 
 Several files to send, each listed with a preview of a picture, how much is sent, and a button that takes it out. It is one file field and the list-files behaviour: the chooser is the browser's own, and the files go with the call under one name. It raises change with the names chosen. The backend must check every file again.
@@ -3547,6 +4157,12 @@ A picture a person can look at closely, such as a floor plan or a map drawn as a
 | `name` | string (image) |  | no | The registered picture. |
 | `picture` | { src: string, alt: string, width?: number, height?: number } |  | no | A picture from content or a call's answer, in place of name. |
 | `ratio` | any | `square`, `wide`, `classic`, `tall`, `portrait` | no |  |
+| `turn` | any | `none`, `quarter`, `half`, `three-quarters` | no | Draws the picture turned, such as by a button of the page's own. A quarter turn needs ratio. |
+| `flip` | any | `across`, `down`, `both` | no | Mirrors the picture. |
+
+**Settings that go together** (the check refuses a use that breaks one, IR136)
+
+- `turn: quarter` or `turn: three-quarters` needs `ratio`. A quarter turn swaps the picture's sides, so it needs a shape that holds it.
 
 **Words**
 
@@ -3573,7 +4189,7 @@ Shows the settings and looks of atoms that the atoms page has no room for.
 - **Route:** `/atoms-more`
 - **Other names:** none
 - **Drawn by:** web
-- **Made from:** [page-shell](#page-shell), [band](blocks.md#band), [container](blocks.md#container), [stack](blocks.md#stack), [heading](blocks.md#heading), [text](blocks.md#text), [row](blocks.md#row), [link](blocks.md#link), [outside-link](blocks.md#outside-link), [columns](blocks.md#columns), [card](blocks.md#card), [code-sample](blocks.md#code-sample), [inline-code](blocks.md#inline-code), [highlight](blocks.md#highlight), [quote](blocks.md#quote), [key](blocks.md#key), [list](blocks.md#list), [button](blocks.md#button), [term-list](blocks.md#term-list), [divider](blocks.md#divider), [amount](blocks.md#amount), [rich-text-editor](blocks.md#rich-text-editor), [rich-text](blocks.md#rich-text), [toggle-button](blocks.md#toggle-button), [checkbox](blocks.md#checkbox), [field-group](blocks.md#field-group), [radio](blocks.md#radio), [switch](blocks.md#switch), [text-field](blocks.md#text-field), [icon](blocks.md#icon), [tag](blocks.md#tag), [number-field](blocks.md#number-field), [text-area](blocks.md#text-area), [select](blocks.md#select), [option](blocks.md#option), [field-label](blocks.md#field-label), [slider](blocks.md#slider), [day-grid](blocks.md#day-grid), [dial](blocks.md#dial), [colour-area](blocks.md#colour-area), [date-field](blocks.md#date-field), [time-field](blocks.md#time-field), [segment-field](blocks.md#segment-field), [file-field](blocks.md#file-field), [colour-field](blocks.md#colour-field), [field-hint](blocks.md#field-hint), [field-error](blocks.md#field-error), [gradient-field](blocks.md#gradient-field), [badge](blocks.md#badge), [status-dot](blocks.md#status-dot), [progress](blocks.md#progress), [meter](blocks.md#meter), [busy](blocks.md#busy), [placeholder](blocks.md#placeholder), [qr-code](blocks.md#qr-code), [avatar](blocks.md#avatar), [image](blocks.md#image), [file-preview](blocks.md#file-preview), [embed](blocks.md#embed), [masonry](blocks.md#masonry), [layer](blocks.md#layer), [region](blocks.md#region), [scroll-box](blocks.md#scroll-box), [disclosure](blocks.md#disclosure), [overlay](blocks.md#overlay), [table](blocks.md#table), [schedule](blocks.md#schedule), [data-tree](blocks.md#data-tree), [plot](blocks.md#plot)
+- **Made from:** [page-shell](#page-shell), [band](blocks.md#band), [container](blocks.md#container), [stack](blocks.md#stack), [heading](blocks.md#heading), [text](blocks.md#text), [row](blocks.md#row), [link](blocks.md#link), [outside-link](blocks.md#outside-link), [columns](blocks.md#columns), [card](blocks.md#card), [code-sample](blocks.md#code-sample), [inline-code](blocks.md#inline-code), [highlight](blocks.md#highlight), [quote](blocks.md#quote), [key](blocks.md#key), [list](blocks.md#list), [button](blocks.md#button), [term-list](blocks.md#term-list), [divider](blocks.md#divider), [amount](blocks.md#amount), [rich-text-editor](blocks.md#rich-text-editor), [rich-text](blocks.md#rich-text), [toggle-button](blocks.md#toggle-button), [checkbox](blocks.md#checkbox), [field-group](blocks.md#field-group), [radio](blocks.md#radio), [switch](blocks.md#switch), [text-field](blocks.md#text-field), [icon](blocks.md#icon), [tag](blocks.md#tag), [number-field](blocks.md#number-field), [text-area](blocks.md#text-area), [select](blocks.md#select), [option](blocks.md#option), [field-label](blocks.md#field-label), [slider](blocks.md#slider), [day-grid](blocks.md#day-grid), [dial](blocks.md#dial), [colour-area](blocks.md#colour-area), [date-field](blocks.md#date-field), [time-field](blocks.md#time-field), [segment-field](blocks.md#segment-field), [file-field](blocks.md#file-field), [colour-field](blocks.md#colour-field), [field-hint](blocks.md#field-hint), [field-error](blocks.md#field-error), [gradient-field](blocks.md#gradient-field), [badge](blocks.md#badge), [status-dot](blocks.md#status-dot), [progress](blocks.md#progress), [meter](blocks.md#meter), [busy](blocks.md#busy), [placeholder](blocks.md#placeholder), [qr-code](blocks.md#qr-code), [avatar](blocks.md#avatar), [image](blocks.md#image), [file-preview](blocks.md#file-preview), [embed](blocks.md#embed), [masonry](blocks.md#masonry), [layer](blocks.md#layer), [region](blocks.md#region), [scroll-box](blocks.md#scroll-box), [disclosure](blocks.md#disclosure), [overlay](blocks.md#overlay), [table](blocks.md#table), [schedule](blocks.md#schedule), [data-tree](blocks.md#data-tree), [plot](blocks.md#plot), [pivot-table](#pivot-table), [column-table](#column-table)
 - **Defined in:** `definition/pages/atoms-more.json`
 
 - **Content key:** `atoms-more`

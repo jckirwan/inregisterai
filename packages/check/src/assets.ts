@@ -226,6 +226,18 @@ function checkUses(definition: Definition, brandSets: ReadonlyMap<string, string
       );
       continue;
     }
+    // The filled form of a mark or a knob symbol. A knob still says on by its place, so only a mark is told: nothing else
+    // says it is on. A warning, since a card without it passed before.
+    if (use.filledFor !== undefined) {
+      const plain = use.name.slice(0, -'-filled'.length);
+      if (use.filledFor !== 'markicon') continue;
+      for (const [brand, setName] of brandSets) {
+        if (findIcon(definition, setName, plain) === undefined || findIcon(definition, setName, use.name) !== undefined) continue;
+        const from = splitIconName(use.name).set ?? setName;
+        out.push(warning('IR834', `"${use.card}" draws "${plain}" for "markicon", but brand "${brand}" finds no "${use.name}" in the set "${from}", so nothing is drawn while it is chosen.`, use.file, `Add the filled form to "${from}", or pick a symbol that has one.`));
+      }
+      continue;
+    }
     const split = splitIconName(use.name);
     if (split.set !== undefined) {
       if (!unreadable.has(split.set)) checkPin(definition, use.card, use.file, use.name, split.set, split.name, out);

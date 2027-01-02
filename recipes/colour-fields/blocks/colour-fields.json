@@ -1,0 +1,146 @@
+{
+  "name": "colour-fields",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "One colour typed as a hex value or channel by channel: red, green, blue and how solid it is. The fields hold one colour between them, the arrow keys step them, and what is no colour is put back. Each field is sent with a form.",
+  "aliases": ["hex-and-rgb-fields", "colour-channel-fields"],
+  "props": {
+    "name": { "type": "string", "description": "The name the hex value is sent under." },
+    "value?": {
+      "type": "string",
+      "description": "The colour it starts with. A new one given later is shown in every field, so a picker beside it sets them."
+    }
+  },
+  "text": {
+    "hex": { "shape": "plain", "required": true, "purpose": "Names the hex field." },
+    "red": { "shape": "plain", "required": true, "purpose": "Names the red field." },
+    "green": { "shape": "plain", "required": true, "purpose": "Names the green field." },
+    "blue": { "shape": "plain", "required": true, "purpose": "Names the blue field." },
+    "opacity": { "shape": "plain", "required": true, "purpose": "Names the opacity field, from 0 to 100." }
+  },
+  "events": { "change": { "value": "string" } },
+  "local": {
+    "colour": {
+      "shape": "string",
+      "start": "",
+      "purpose": "The one colour every field shows, once one has been typed or given anew."
+    }
+  },
+  "composition": [
+    {
+      "row": {
+        "behaviours": [{ "watch-value": { "of": "@props.value" } }],
+        "on seen": { "set": { "local.colour": "@event.value" } },
+        "children": [
+          {
+            "text-field": {
+              "name": "@props.name",
+              "field": "@props.name",
+              "label": "@text.hex",
+              "behaviours": [
+                {
+                  "colour-entry": {
+                    "colour": { "@local.colour": "or", "else": { "@props.value": "or", "else": "#336699" } }
+                  }
+                }
+              ],
+              "on colour": [
+                { "set": { "local.colour": "@event.value" } },
+                { "raise": { "change": { "value": "@event.value" } } }
+              ]
+            }
+          },
+          {
+            "number-field": {
+              "name": "@handle.red",
+              "field": "@handle.red",
+              "min": 0,
+              "max": 255,
+              "label": "@text.red",
+              "handle": "red",
+              "behaviours": [
+                {
+                  "colour-entry": {
+                    "colour": { "@local.colour": "or", "else": { "@props.value": "or", "else": "#336699" } },
+                    "channel": "red"
+                  }
+                }
+              ],
+              "on colour": [
+                { "set": { "local.colour": "@event.value" } },
+                { "raise": { "change": { "value": "@event.value" } } }
+              ]
+            }
+          },
+          {
+            "number-field": {
+              "name": "@handle.green",
+              "field": "@handle.green",
+              "min": 0,
+              "max": 255,
+              "label": "@text.green",
+              "handle": "green",
+              "behaviours": [
+                {
+                  "colour-entry": {
+                    "colour": { "@local.colour": "or", "else": { "@props.value": "or", "else": "#336699" } },
+                    "channel": "green"
+                  }
+                }
+              ],
+              "on colour": [
+                { "set": { "local.colour": "@event.value" } },
+                { "raise": { "change": { "value": "@event.value" } } }
+              ]
+            }
+          },
+          {
+            "number-field": {
+              "name": "@handle.blue",
+              "field": "@handle.blue",
+              "min": 0,
+              "max": 255,
+              "label": "@text.blue",
+              "handle": "blue",
+              "behaviours": [
+                {
+                  "colour-entry": {
+                    "colour": { "@local.colour": "or", "else": { "@props.value": "or", "else": "#336699" } },
+                    "channel": "blue"
+                  }
+                }
+              ],
+              "on colour": [
+                { "set": { "local.colour": "@event.value" } },
+                { "raise": { "change": { "value": "@event.value" } } }
+              ]
+            }
+          },
+          {
+            "number-field": {
+              "name": "@handle.opacity",
+              "field": "@handle.opacity",
+              "min": 0,
+              "max": 100,
+              "label": "@text.opacity",
+              "handle": "opacity",
+              "behaviours": [
+                {
+                  "colour-entry": {
+                    "colour": { "@local.colour": "or", "else": { "@props.value": "or", "else": "#336699" } },
+                    "channel": "alpha",
+                    "format": "hexa"
+                  }
+                }
+              ],
+              "on colour": [
+                { "set": { "local.colour": "@event.value" } },
+                { "raise": { "change": { "value": "@event.value" } } }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

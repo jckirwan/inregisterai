@@ -10,6 +10,8 @@ interface Entry {
   readonly host: HTMLElement;
   readonly main: HTMLElement;
   readonly extras: readonly HTMLElement[];
+  /** The link that names the item and is followed by Enter, beside a button that only folds it. */
+  readonly lead?: HTMLElement;
 }
 
 /**
@@ -24,6 +26,9 @@ interface Entry {
  * that holds the stop.
  *
  * A link in the tree is an item as a button is.
+ *
+ * A row that holds a link and a button that folds, drawn as its icon alone, is named by the link: Enter follows it, Space and
+ * the arrows fold, and neither is a Tab stop of its own (0260).
  *
  * With `select`, the tree keeps which items are selected, one or many; with `tick`, which are ticked. An item's value is its
  * button's `value`, or its words. It holds a person's own choice until the page gives a new one. Ticking a branch ticks all
@@ -50,7 +55,8 @@ export const behaviour: Behaviour = {
     const given: { selected?: string; ticked?: string } = {};
 
     const partOf = (button: HTMLElement): HTMLElement | null => partAt(element, button.getAttribute('aria-controls'));
-    const valueOf = (entry: Entry): string => entry.main.closest('ir-button')?.getAttribute('value') ?? (entry.main.textContent ?? '').trim();
+    const wordsOf = (entry: Entry): string => ((entry.lead ?? entry.main).textContent ?? '').trim();
+    const valueOf = (entry: Entry): string => entry.main.closest('ir-button')?.getAttribute('value') ?? wordsOf(entry);
     const offOf = (entry: Entry): boolean => entry.main.getAttribute('aria-disabled') === 'true';
     /** Each item's branch, and each branch's items, as they stood when last collected. */
     const up = new Map<Entry, Entry>();
@@ -102,7 +108,10 @@ export const behaviour: Behaviour = {
           rows.add(row);
           // The row's first button names it, and folds it. With none, its first link does.
           const main = shared.find(one => one.localName === 'button') ?? control;
-          found.push({ host: row, main, extras: shared.filter(one => one !== main) });
+          const fold = shared.find(one => one.localName === 'button' && one.hasAttribute('aria-expanded') && (one.textContent ?? '').trim() === '');
+          const lead = fold === undefined ? undefined : shared.find(one => one.localName === 'a');
+          if (fold === undefined || lead === undefined) found.push({ host: row, main, extras: shared.filter(one => one !== main) });
+          else found.push({ host: row, main: fold, lead, extras: shared.filter(one => one !== fold && one !== lead) });
         }
       }
       return found;
@@ -158,7 +167,7 @@ export const behaviour: Behaviour = {
         stop =
           over ??
           shownNow().find(one => select !== '' && selected.includes(valueOf(one)))?.host ??
-          shownNow().find(one => one.main.hasAttribute('aria-current'))?.host ??
+          shownNow().find(one => (one.lead ?? one.main).hasAttribute('aria-current'))?.host ??
           shown[0];
       }
       const states = ticks ? tickStates() : undefined;
@@ -169,8 +178,10 @@ export const behaviour: Behaviour = {
         setAttr(host, 'aria-checked', states?.get(entry));
         if (host === main) continue;
         // The row is the item, so its button names it and is not a stop of its own.
-        if (main.id === '') main.id = nextId('ir-treerow');
-        setAttr(host, 'aria-labelledby', main.id);
+        const named = entry.lead ?? main;
+        if (named.id === '') named.id = nextId('ir-treerow');
+        setAttr(host, 'aria-labelledby', named.id);
+        if (entry.lead !== undefined) setAttr(entry.lead, 'tabindex', '-1');
         setAttr(host, 'aria-expanded', main.getAttribute('aria-expanded') ?? undefined);
         setAttr(main, 'tabindex', '-1');
         for (const extra of entry.extras) setAttr(extra, 'tabindex', host === stop ? '0' : '-1');
@@ -246,10 +257,10 @@ export const behaviour: Behaviour = {
         else choose(entry);
       } else if (((event.key === 'Enter' || event.key === ' ') && host !== main) || (event.key === ' ' && main.localName === 'a')) {
         // A link is not pressed by Space by itself.
-        main.click();
+        (event.key === 'Enter' ? (entry.lead ?? main) : main).click();
       } else if (event.key.length === 1 && event.key !== ' ') {
         const letter = event.key.toLocaleLowerCase();
-        to = [...shown.slice(at + 1), ...shown.slice(0, at)].find(one => (one.main.textContent ?? '').trim().toLocaleLowerCase().startsWith(letter));
+        to = [...shown.slice(at + 1), ...shown.slice(0, at)].find(one => wordsOf(one).toLocaleLowerCase().startsWith(letter));
         if (to === undefined) return;
       } else return;
       event.preventDefault();
@@ -271,7 +282,7 @@ export const behaviour: Behaviour = {
     const onPress = (event: MouseEvent): void => {
       if (select === '' && !ticks) return;
       const target = event.target as Node;
-      const entry = entries.find(one => one.host.contains(target) && !one.extras.some(extra => extra.contains(target)));
+      const entry = entries.find(one => one.host.contains(target) && one.lead?.contains(target) !== true && !one.extras.some(extra => extra.contains(target)));
       if (entry === undefined) return;
       const branch = entry.main.hasAttribute('aria-expanded');
       if (ticks && onBox(event, entry)) {
@@ -291,7 +302,7 @@ export const behaviour: Behaviour = {
     const onFocus = (): void => {
       const at = focusedIn(element);
       if (!(at instanceof HTMLElement)) return;
-      const entry = entries.find(one => one.host === at || one.main === at || one.extras.includes(at));
+      const entry = entries.find(one => one.host === at || one.main === at || one.lead === at || one.extras.includes(at));
       if (entry === undefined) return;
       moved = true;
       if (entry.host !== stop) {

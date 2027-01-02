@@ -170,6 +170,7 @@ describe('IR184 the parts of a card everything reads', () => {
   test('one nothing could read is said, and the check goes on', () => {
     expect(broken(entries => void ((entries['tabs'] as Card)['composition'] = 5))).toContain('IR184');
     expect(broken(entries => void ((entries['tabs'] as Card)['aliases'] = [5]))).toContain('IR184');
+    for (const slots of [{ body: {} }, 'body', [1]]) expect(broken(entries => void ((entries['tabs'] as Card)['slots'] = slots))).toContain('IR184');
     expect(broken((_, whole) => void ((whole.contract.calls['plans.list'] as unknown as Card)['backend'] = null))).toContain('IR184');
     expect(codes(check({ ...SAMPLE, helpers: { ...SAMPLE.helpers, 'sum.twice': { ...TWICE, cases: [null] } } } as never))).toEqual(['IR184']);
     expect(codes(check({ ...SAMPLE, helpers: { ...SAMPLE.helpers, 'sum.twice': { ...TWICE, returns: undefined } } } as never))).toEqual(['IR184']);
@@ -320,7 +321,7 @@ describe('IR661 a private value cannot reach the address by way of a helper', ()
 
   test('every operation that takes the name of a field is known to the rule', () => {
     const naming = Object.entries(SAMPLE.helpers).filter(([, helper]) => /name of the field|"format":"field-of-value"/.test(JSON.stringify(helper.takes ?? {}))).map(([name]) => name);
-    expect(naming.sort()).toEqual(['at', 'average', 'by-day', 'computed', 'grouped', 'grouped-levels', 'least', 'most', 'numbered', 'share-cells', 'sorted', 'total', 'values', 'where', 'with-field']);
+    expect(naming.sort()).toEqual(['at', 'average', 'by-day', 'computed', 'grid-rows', 'grouped', 'grouped-levels', 'least', 'most', 'numbered', 'pivot', 'share-cells', 'sorted', 'total', 'values', 'where', 'with-field']);
     expect(Object.keys(HELPERS)).toEqual(expect.arrayContaining(naming));
   });
 
@@ -333,6 +334,17 @@ describe('IR661 a private value cannot reach the address by way of a helper', ()
     expect(over(bind('steps.all', 'grouped', { by: 'name' }))).toEqual([]);
     expect(over(bind('steps.all', 'grouped', { by: 'name', total: 'token' }))).toEqual(['IR661']);
     expect(over(bind('steps.all', 'grouped', { by: 'name', total: 'name' }))).toEqual([]);
+  });
+
+  test('a secret named as the depth of a tree of rows, or in a pivot table, is seen too', () => {
+    const over = (step: Card): string[] => toTheAddress(bind('local.held', 'pick.one'), { 'pick.one': card({ all: bind('value', 'or', { else: [] }), some: step, one: bind('steps.some', 'match', { to: [], then: 'a', else: 'b' }) }) });
+    const rows = (level: string): Card => bind('steps.all', 'grid-rows', { columns: [{ key: 'name' }], part: 'keys', level });
+    expect(over(rows('token'))).toEqual(['IR661']);
+    expect(over(rows('depth'))).toEqual([]);
+    // A page asks for a pivot table itself: a helper of the site's own cannot hold one (IR324).
+    const pivot = (args: Readonly<Record<string, string>>): boolean => toTheAddress(bind('local.held', 'pivot', { by: 'name', values: 'name', ...args }), {}).includes('IR661');
+    expect(pivot({})).toBe(false);
+    for (const arg of ['by', 'across', 'values']) expect(pivot({ [arg]: 'token' })).toBe(true);
   });
 
   test('a field that is no secret may go', () => {

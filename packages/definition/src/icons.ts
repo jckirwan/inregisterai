@@ -1,7 +1,8 @@
 import { ownValue } from './own.ts';
+import { listShapeAfter } from './list-shapes.ts';
 import { handledParts } from './registry.ts';
 import { childLists, isBind, isPage } from './types.ts';
-import type { BlockCard, CompositionNode, Definition, IconNode, IconSet, PageCard, Schema } from './types.ts';
+import type { Bind, BlockCard, CompositionNode, Definition, IconNode, IconSet, PageCard, Schema } from './types.ts';
 
 /** The icons coded blocks draw for themselves, such as a close cross or an open arrow. Every brand's set must have them. */
 export const BLOCK_ICONS = ['close', 'down', 'check', 'warning', 'person', 'next', 'back', 'info', 'add', 'menu', 'zoom-in', 'external-link'] as const;
@@ -75,14 +76,34 @@ function declaredAt(definition: Definition, card: BlockCard | PageCard, loops: L
 /** The loops a node and what is in it are read with: the outer ones, and its own `each` when it has one. */
 function loopsOf(definition: Definition, card: BlockCard | PageCard, outer: Loops, node: CompositionNode): Loops {
   if (!isBind(node.each) || typeof node.as !== 'string') return outer;
-  const helper = node.each.via === undefined ? undefined : ownValue(definition.helpers, node.each.via);
-  const list = helper === undefined || helper.keepsShape === true ? declaredAt(definition, card, outer, node.each.$bind) : helper.returns;
-  return { ...outer, [node.as]: list?.items };
+  return { ...outer, [node.as]: givenList(definition, card, outer, node.each)?.items };
+}
+
+/** The shape of a list a bind gives. The product's helpers hand its items on (`listShapeAfter`), and a site's own says what it gives. */
+function givenList(definition: Definition, card: BlockCard | PageCard, loops: Loops, bind: Bind): Schema | undefined {
+  const helper = bind.via === undefined ? undefined : ownValue(definition.helpers, bind.via);
+  return listShapeAfter(bind, declaredAt(definition, card, loops, bind.$bind), helper === undefined || helper.keepsShape === true) ?? helper?.returns;
 }
 
 /** A fixed list of names, without the empty one that draws nothing. */
 function closedList(shape: Schema | undefined): readonly string[] | undefined {
   return shape?.enum?.every(one => typeof one === 'string') === true ? (shape.enum as readonly string[]).filter(one => one !== '') : undefined;
+}
+
+/** The icon fields of a card's list settings, such as `options` and `icon`. */
+function listIcons(card: Definition['entries'][string] | undefined): readonly (readonly [setting: string, field: string, shape: Schema])[] {
+  return Object.entries(card?.props?.properties ?? {}).flatMap(([setting, list]) =>
+    Object.entries(list.items?.properties ?? {}).flatMap(([field, shape]) => (shape.format === 'icon' ? [[setting, field, shape] as const] : [])),
+  );
+}
+
+/**
+ * Whether a shape is an icon this card takes from whoever uses it: a setting of the card, or a field of the items of a list
+ * setting. Its name is checked there, with what is given there.
+ */
+function taken(card: BlockCard | PageCard, shape: Schema | undefined): boolean {
+  if (shape?.format !== 'icon' || isPage(card)) return false;
+  return Object.values(card.props?.properties ?? {}).includes(shape) || listIcons(card).some(([, , own]) => own === shape);
 }
 
 /**
@@ -104,10 +125,29 @@ function iconNames(definition: Definition, card: BlockCard | PageCard, loops: Lo
   if (gives?.steps !== undefined) return closedList(gives.returns);
   if (value.via !== undefined && value.via !== 'or') return undefined;
   const own = declaredAt(definition, card, loops, value.$bind);
-  const given = own?.format === 'icon' && value.$bind.split('.').length === 2 && value.$bind.startsWith('props.') ? [] : closedList(own);
+  const given = closedList(own) ?? (taken(card, own) ? [] : undefined);
   if (value.via === undefined) return given;
   const otherwise = either(value.args?.['else']);
   return given === undefined || otherwise === undefined ? undefined : [...given, ...otherwise];
+}
+
+/**
+ * The names the icon field of a list can be, where a list is given to a setting. A list typed in is read item by item. A list
+ * read from a shape has the field's fixed names, or, when it is this card's own list, is checked where the card is used.
+ */
+function listNames(definition: Definition, card: BlockCard | PageCard, loops: Loops, value: unknown, field: string): readonly (string | undefined)[] {
+  if (Array.isArray(value)) {
+    return value.flatMap((item): readonly (string | undefined)[] => {
+      const given = typeof item === 'object' && item !== null ? ownValue(item as Record<string, unknown>, field) : undefined;
+      return given === undefined ? [] : (iconNames(definition, card, loops, given) ?? [undefined]);
+    });
+  }
+  if (!isBind(value) || value.as !== undefined) return [];
+  const otherwise = value.via === 'or' ? listNames(definition, card, loops, value.args?.['else'], field) : [];
+  const list = value.via === 'or' ? declaredAt(definition, card, loops, value.$bind) : givenList(definition, card, loops, value);
+  const shape = ownValue(list?.items?.properties, field);
+  if (shape === undefined) return otherwise;
+  return [...(closedList(shape) ?? (taken(card, shape) ? [] : [undefined])), ...otherwise];
 }
 
 /** The settings of a card that `are`, such as those with one format, read once for each card however often it is placed. */
@@ -121,12 +161,43 @@ export function settingsWith(are: (setting: Schema) => boolean): (card: Definiti
   };
 }
 
+/** The atoms' icon settings that draw the named symbol while off and its filled form, `<name>-filled`, while on. */
+const PAIRED: Readonly<Record<string, readonly string[]>> = { checkbox: ['markicon'], radio: ['markicon'], switch: ['knobicon'] };
+
+/**
+ * Which settings of a block are drawn as such a pair: an atom's own, or a composition's setting that it hands to one, so an
+ * icon given where the composition is used brings its filled form too.
+ */
+function pairedSettings(definition: Definition): (use: string) => ReadonlyMap<string, string> {
+  const known = new Map<string, Map<string, string>>();
+  // Each such setting, by name, with the atom's setting it ends in.
+  const of = (use: string): ReadonlyMap<string, string> => {
+    let found = known.get(use);
+    if (found !== undefined) return found;
+    // Held before the walk, so a block inside itself ends.
+    known.set(use, (found = new Map(ownValue(PAIRED, use)?.map(one => [one, one]))));
+    const visit = (nodes: readonly CompositionNode[]): void => {
+      for (const node of nodes) {
+        for (const [setting, ends] of node.use === undefined ? [] : of(node.use)) {
+          const value = ownValue(node.props, setting);
+          if (isBind(value) && value.$bind.startsWith('props.')) found.set(value.$bind.slice('props.'.length), ends);
+        }
+        for (const [, children] of childLists(node)) visit(children);
+      }
+    };
+    visit(ownValue(definition.entries, use)?.composition ?? []);
+    return found;
+  };
+  return of;
+}
+
 /**
  * Every icon given to a setting with the format `icon`, in every page and composite, with where it was found: on a block, or
  * on a part of a composition, such as `"trigger.icon"`. A value whose name cannot be known has no name.
  */
-export function iconUses(definition: Definition): { readonly card: string; readonly file: string; readonly name: string | undefined; readonly value: unknown }[] {
-  const found: { card: string; file: string; name: string | undefined; value: unknown }[] = [];
+export function iconUses(definition: Definition): { readonly card: string; readonly file: string; readonly name: string | undefined; readonly value: unknown; readonly filledFor?: string }[] {
+  const found: { card: string; file: string; name: string | undefined; value: unknown; filledFor?: string }[] = [];
+  const paired = pairedSettings(definition);
   const iconSettings = settingsWith(setting => setting.format === 'icon');
   for (const card of Object.values(definition.entries)) {
     const take = (use: string | undefined, settings: Readonly<Record<string, unknown>> | undefined, loops: Loops): void => {
@@ -142,6 +213,14 @@ export function iconUses(definition: Definition): { readonly card: string; reado
         if (value === undefined) continue;
         const names = iconNames(definition, card, loops, value);
         for (const name of names ?? [undefined]) found.push({ card: card.name, file: card.file, name, value });
+        // The filled form is drawn while it is on, so a release carries it too.
+        const ends = use === undefined ? undefined : paired(use).get(prop);
+        if (ends !== undefined) for (const name of names ?? []) found.push({ card: card.name, file: card.file, name: `${name}-filled`, value, filledFor: ends });
+      }
+      for (const [prop, field] of listIcons(used)) {
+        const value = ownValue(settings, prop);
+        if (value === undefined) continue;
+        for (const name of listNames(definition, card, loops, value, field)) if (name !== '') found.push({ card: card.name, file: card.file, name, value });
       }
     };
     const visit = (nodes: readonly CompositionNode[], outer: Loops): void => {

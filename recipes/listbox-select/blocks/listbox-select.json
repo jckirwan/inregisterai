@@ -43,6 +43,10 @@
     "chosen?": ["string"],
     "required?": { "type": "boolean", "description": "A choice must be made before the form is sent." },
     "tabtakes?": { "type": "boolean", "description": "Tab on an option chooses it and goes on. Only with one choice." },
+    "lettertakes?": {
+      "type": "boolean",
+      "description": "A letter typed on the closed button picks the next option that starts with it, as a browser's own select does, and the list stays closed. Left out, a letter opens the list at the match. Only with one choice."
+    },
     "tap?": "scale:tap",
     "disabled?": {
       "type": "boolean",
@@ -53,6 +57,26 @@
       "description": "The label is read aloud and not drawn, so the button stands alone, as a shadcn/ui select does."
     },
     "maxwidth?": "scale:maxwidth",
+    "boxwidth?": "scale:extent",
+    "paddinginline?": "scale:space",
+    "itempadding?": "scale:space",
+    "listwidth?": {
+      "enum": ["place", "words"],
+      "description": "How wide the list is. Place, the default, makes it as wide as the button's place, which is the button itself with a maxwidth or a boxwidth. Words makes it as wide as its longest option."
+    },
+    "labeltone?": "scale:tone",
+    "look?": {
+      "enum": ["outlined", "filled", "underlined"],
+      "description": "The look of the button, in the brand's field settings: a line all round, the filled surface with a line under it, or only the line under it. Left out, the button's own."
+    },
+    "chips?": {
+      "type": "boolean",
+      "description": "With multiple, each chosen option is drawn as a chip in the button, in place of the words joined by commas. A screen reader hears the words as before."
+    },
+    "framed?": {
+      "type": "boolean",
+      "description": "Draws one field's edge round the button and what is in end, such as a button that clears the choice and a busy mark."
+    },
     "labelplace?": {
       "enum": ["above", "inside", "raised"],
       "description": "Where the label sits. Above is the default. Inside draws it on the button, as a text field's labelplace inside does: resting while nothing is chosen, in place of the placeholder, and raised onto the edge once there is a choice. Raised keeps it on the edge with nothing chosen too, beside the placeholder."
@@ -68,14 +92,28 @@
     }
   },
   "together": [
+    { "if": "boxwidth", "refuses": "maxwidth", "why": "Both say how wide it is." },
     {
       "if": "labelunseen",
       "refuses": { "labelplace": ["inside", "raised"] },
       "why": "A label inside is a drawn label, so one that is not drawn has no place to sit."
     },
+    { "if": "chips", "needs": "multiple", "why": "One choice is the button's own words." },
+    { "if": "look", "refuses": "tone", "why": "A field's own words colour is what is held readable on its fill." },
+    {
+      "if": "look",
+      "refuses": "placeholdertone",
+      "why": "A field's own words colour is what is held readable on its fill."
+    },
+    { "if": "framed", "refuses": "look", "why": "The frame draws the field's edge, so the button has none of its own." },
     { "if": "chosen", "needs": "multiple", "why": "A list of chosen values is kept only where several may be chosen." },
     { "if": "multiple", "refuses": "value", "why": "With several choices, give them in chosen." },
     { "if": "tabtakes", "refuses": "multiple", "why": "Tab leaves a list of several choices as it stands." },
+    {
+      "if": "lettertakes",
+      "refuses": "multiple",
+      "why": "With several choices a letter would tick options nobody sees."
+    },
     { "if": "reason", "needs": "disabled", "why": "A reason is said only for a disabled control." }
   ],
   "text": {
@@ -96,12 +134,13 @@
       "purpose": "What the button says while nothing is chosen, such as \"Pick a fruit\". Required, so the button is never empty."
     }
   },
-  "slots": ["options"],
+  "slots": ["options", "end"],
   "print": "hidden",
   "events": { "change": { "value": "string" }, "picks": { "values": ["string"] } },
   "local": {
     "open": { "shape": "boolean", "start": false, "purpose": "Whether the list is shown." },
-    "words": { "shape": "string", "start": "", "purpose": "The words of the chosen option, shown on the button." }
+    "words": { "shape": "string", "start": "", "purpose": "The words of the chosen option, shown on the button." },
+    "list": { "shape": ["string"], "start": [], "purpose": "The words of each chosen option, for the chips." }
   },
   "composition": [
     {
@@ -118,40 +157,64 @@
             "text": {
               "size": "small",
               "weight": "medium",
+              "tone": "@props.labeltone",
               "unseen": "@props.labelunseen",
               "text": "@text.label",
               "handle": "name"
             }
           },
           {
-            "button": {
-              "emphasis": { "@props.emphasis": "or", "else": "secondary" },
-              "weight": "@props.weight",
-              "tone": {
-                "@props.placeholdertone": "match",
-                "to": "muted",
-                "then": { "@local.words": "match", "to": "", "then": "muted", "else": "@props.tone" },
-                "else": "@props.tone"
-              },
-              "outline": "@props.outline",
-              "shadow": "@props.shadow",
-              "size": "@props.size",
-              "case": "@props.case",
-              "fieldheight": true,
-              "tap": "@props.tap",
-              "maxwidth": "@props.maxwidth",
-              "expands": true,
-              "disabled": "@props.disabled",
-              "name": "@props.name",
-              "arrowicon": "@props.arrowicon",
-              "reason": "@text.reason",
-              "label": { "@local.words": "or", "else": "@text.placeholder" },
-              "handle": "trigger",
-              "behaviours": [
-                { "disclose": { "open": "@local.open", "panel": "@handle.panel" } },
-                { "open-at-last": { "open": "@local.open", "panel": "@handle.panel", "popup": "listbox" } }
-              ],
-              "on expand": { "set": { "local.open": "@event.open" } }
+            "row": {
+              "look": { "@props.framed": "match", "to": true, "then": "field", "else": "none" },
+              "grow": "first",
+              "narrow": "keep",
+              "gap": 1,
+              "children": [
+                {
+                  "button": {
+                    "emphasis": { "@props.emphasis": "or", "else": "secondary" },
+                    "weight": "@props.weight",
+                    "tone": {
+                      "@props.look": "match",
+                      "to": ["outlined", "filled", "underlined"],
+                      "then": null,
+                      "else": {
+                        "@props.placeholdertone": "match",
+                        "to": "muted",
+                        "then": { "@local.words": "match", "to": "", "then": "muted", "else": "@props.tone" },
+                        "else": "@props.tone"
+                      }
+                    },
+                    "outline": "@props.outline",
+                    "shadow": "@props.shadow",
+                    "size": "@props.size",
+                    "case": "@props.case",
+                    "fieldheight": true,
+                    "tap": "@props.tap",
+                    "maxwidth": "@props.maxwidth",
+                    "boxwidth": "@props.boxwidth",
+                    "paddinginline": "@props.paddinginline",
+                    "expands": true,
+                    "disabled": "@props.disabled",
+                    "name": "@props.name",
+                    "arrowicon": "@props.arrowicon",
+                    "look": "@props.look",
+                    "fullwidth": "@props.framed",
+                    "align": { "@props.framed": "match", "to": true, "then": "start", "else": null },
+                    "arrowplace": { "@props.framed": "match", "to": true, "then": "end", "else": null },
+                    "chips": { "@props.chips": "match", "to": true, "then": "@local.list", "else": null },
+                    "reason": "@text.reason",
+                    "label": { "@local.words": "or", "else": "@text.placeholder" },
+                    "handle": "trigger",
+                    "behaviours": [
+                      { "disclose": { "open": "@local.open", "panel": "@handle.panel" } },
+                      { "open-at-last": { "open": "@local.open", "panel": "@handle.panel", "popup": "listbox" } }
+                    ],
+                    "on expand": { "set": { "local.open": "@event.open" } }
+                  }
+                },
+                { "outlet": "end" }
+              ]
             }
           },
           {
@@ -160,7 +223,13 @@
               "padding": 0,
               "handle": "panel",
               "behaviours": [
-                { "anchor-position": { "anchor": "@handle.trigger", "active": "@local.open", "samewidth": true } },
+                {
+                  "anchor-position": {
+                    "anchor": "@handle.trigger",
+                    "active": "@local.open",
+                    "samewidth": { "@props.listwidth": "match", "to": "words", "then": false, "else": true }
+                  }
+                },
                 { "dismiss": { "active": "@local.open", "besides": "@handle.trigger" } },
                 { "hold-page": { "active": "@local.open", "setting": "select" } },
                 { "focus-restore": { "active": "@local.open" } }
@@ -170,6 +239,7 @@
                 {
                   "stack": {
                     "look": "options",
+                    "itempadding": "@props.itempadding",
                     "gap": 0,
                     "handle": "list",
                     "behaviours": [
@@ -182,6 +252,7 @@
                           "multiple": "@props.multiple",
                           "chosen": "@props.chosen",
                           "tabtakes": "@props.tabtakes",
+                          "lettertakes": "@props.lettertakes",
                           "required": "@props.required",
                           "invalid": "@text.invalid"
                         }
@@ -193,13 +264,14 @@
                       {
                         "set": {
                           "local.words": "@event.words",
+                          "local.list": "@event.list",
                           "local.open": { "@props.multiple": "match", "to": true, "then": true, "else": false }
                         }
                       },
                       { "raise": { "change": { "value": "@event.value" } } },
                       { "raise": { "picks": { "values": "@event.values" } } }
                     ],
-                    "on named": { "set": { "local.words": "@event.words" } },
+                    "on named": { "set": { "local.words": "@event.words", "local.list": "@event.list" } },
                     "children": [{ "outlet": "options" }]
                   }
                 }

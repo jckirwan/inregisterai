@@ -1,4 +1,4 @@
-import { sizeBox } from './inline.ts';
+import { inline, sizeBox } from './inline.ts';
 import { IrBlock, reflect } from './base.ts';
 import { HELD_SRC, contentPicture, followBrand, holdOtherBrands, holdPictures, registeredPictures } from './pictures.ts';
 import { onceLaidOut, onceWhole } from './once-whole.ts';
@@ -11,6 +11,9 @@ const FIT_SCREEN = 'ir:mx-auto ir:max-h-[calc(100dvh-var(--space-5)*2-var(--spac
 /** A turn and a mirroring move only what is drawn, never the room it keeps. */
 const TURNS: Readonly<Record<string, string>> = { quarter: 'ir:rotate-90', half: 'ir:rotate-180', 'three-quarters': 'ir:rotate-270' };
 const FLIPS: Readonly<Record<string, string>> = { across: 'ir:-scale-x-100', down: 'ir:-scale-y-100', both: 'ir:-scale-100' };
+
+/** A picture laid on its side stands in the middle of its block, where the turn brings it to fill it. Classes, so saved HTML may hold them. */
+const SIDEWAYS = ['ir:absolute', 'ir:start-1/2', 'ir:top-1/2', 'ir:-translate-x-1/2', 'ir:-translate-y-1/2', 'ir:rtl:translate-x-1/2'];
 
 const PLACES = ['center', 'top', 'bottom', 'start', 'end', 'top-start', 'top-end', 'bottom-start', 'bottom-end'] as const;
 
@@ -33,7 +36,7 @@ const PLACE_CLASSES: Readonly<Record<(typeof PLACES)[number], { framed: string; 
 
 /**
  * `ir-image`: a registered picture or logo, drawn by name, or a picture from content. Props: `name`, `picture`, `fit`,
- * `ratio`, `round`, `width`, `ring`, `glow`, `backing` (a step of the surface scale) and `padding` (a step of the space scale).
+ * `ratio`, `round`, `width`, `iconsize`, `ring`, `glow`, `backing` (a step of the surface scale) and `padding` (a step of the space scale).
  *
  * The page names the image; the registry says what file it is, how big it is and what it shows. Nothing else about the
  * picture is on the page: no address, no alt text typed in. A brand that has its own picture of the image shows that one:
@@ -73,7 +76,7 @@ const PLACE_CLASSES: Readonly<Record<(typeof PLACES)[number], { framed: string; 
 export class IrImage extends IrBlock {
   protected override readonly handsOn = true;
 
-  static readonly observedAttributes = ['name', 'picture', 'fit', 'ratio', 'round', 'width', 'maxheight', 'place', 'ring', 'glow', 'backing', 'padding', 'presses', 'loads', 'fitscreen', 'boxwidth', 'boxheight', 'stretch', 'faded', 'turn', 'flip'] as const;
+  static readonly observedAttributes = ['name', 'picture', 'fit', 'ratio', 'round', 'width', 'maxheight', 'place', 'ring', 'glow', 'backing', 'padding', 'presses', 'loads', 'fitscreen', 'boxwidth', 'boxheight', 'stretch', 'faded', 'turn', 'flip', 'iconsize'] as const;
 
   declare backing: string;
   declare padding: string;
@@ -119,7 +122,9 @@ export class IrImage extends IrBlock {
     const capped = this.scaleStep('maxheight', '') !== '';
     const boxWidth = this.space(['boxwidth']);
     const boxHeight = this.space(['boxheight']);
-    const shaped = this.hasAttribute('ratio') || this.hasAttribute('width') || boxWidth !== '' || boxHeight !== '' || capped;
+    // At a symbol's step the block is a square of that size, and the picture fills it.
+    const symbol = this.looks(['iconsize']);
+    const shaped = symbol !== '' || this.hasAttribute('ratio') || this.hasAttribute('width') || boxWidth !== '' || boxHeight !== '' || capped;
     const place = this.hasAttribute('place') ? PLACE_CLASSES[this.choice('place', PLACES, 'center')] : { framed: '', line: '' };
     const fit = this.choice('fit', ['cover', 'contain'] as const, 'cover') === 'contain' ? 'ir:object-contain' : 'ir:object-cover';
     // A ring and a glow are drawn together, each read from the brand, so a round photo can have both.
@@ -129,9 +134,12 @@ export class IrImage extends IrBlock {
     const whole = this.flag('fitscreen');
     // Stretched, the picture lies behind what is beside it or over it, and takes that height without giving any of its own.
     const stretched = this.flag('stretch');
-    const sized = stretched ? `ir:absolute ir:inset-0 ir:size-full ${fit} ${place.framed}` : whole ? FIT_SCREEN : shaped ? `ir:w-full ${fit} ${place.framed}` : `ir:h-auto ${place.line}`;
+    const sized = stretched ? `ir:absolute ir:inset-0 ir:size-full ${fit} ${place.framed}` : whole ? FIT_SCREEN : shaped ? `ir:w-full ${symbol === '' ? '' : 'ir:h-full'} ${fit} ${place.framed}` : `ir:h-auto ${place.line}`;
     const moved = `${TURNS[this.getAttribute('turn') ?? ''] ?? ''} ${FLIPS[this.getAttribute('flip') ?? ''] ?? ''} ${this.flag('faded') ? 'ir:opacity-50' : ''}`;
-    const shape = `${sized} ${this.looks(['ratio', 'round', 'maxheight', 'ring', 'glow', 'backing', 'padding'])} ${halo} ${backed} ${stretched ? '' : boxHeight} ${moved}`.replace(/\s+/g, ' ').trim();
+    // Turned a quarter in a shape, the block keeps the shape and the picture is laid on its side inside it, so a wide picture never
+    // turns out over what is beside it.
+    const sideways = !stretched && !whole && this.hasAttribute('ratio') && (this.getAttribute('turn') === 'quarter' || this.getAttribute('turn') === 'three-quarters');
+    const shape = `${sized} ${this.looks([...(sideways ? [] : ['ratio']), 'round', 'maxheight', 'ring', 'glow', 'backing', 'padding'])} ${halo} ${backed} ${stretched ? '' : boxHeight} ${moved}`.replace(/\s+/g, ' ').trim();
     const raise = (event: 'load' | 'error'): void => this.raise(event, {});
     const fromContent = this.picture !== undefined && !this.hasAttribute('name');
     const drawn = fromContent ? contentPicture(this.picture, shape, raise) : registeredPictures(this.getAttribute('name') ?? '', this.language(), shape, raise);
@@ -145,11 +153,12 @@ export class IrImage extends IrBlock {
     delete this.dataset.irMissing;
     // A stretched picture's host is as tall as its line, and at least a named height where one is given, for a place on its own.
     const behind = stretched ? `ir:relative ir:self-stretch ${boxHeight} ${boxHeight === '' ? '' : 'ir:min-h-(--ir-box-height) ir:!h-auto'}` : '';
-    this.paint(`ir:block ir:min-w-0 ${this.looks(['width'])} ${boxWidth} ${behind} ${this.flag('presses') ? 'ir:cursor-zoom-in' : ''}`.replace(/\s+/g, ' ').trim());
+    this.paint(`ir:block ir:min-w-0 ${this.looks(['width'])} ${symbol} ${boxWidth} ${behind} ${sideways ? `ir:relative ir:overflow-hidden ${this.looks(['ratio'])}` : ''} ${this.flag('presses') ? 'ir:cursor-zoom-in' : ''}`.replace(/\s+/g, ' ').trim());
     this.#adopt(drawn.pictures.length, raise);
     const shown = this.#keep(drawn.pictures);
     sizeBox(this, boxWidth !== '', false);
     for (const picture of shown) sizeBox(picture, false, boxHeight !== '' && !stretched);
+    this.#lay(shown, sideways);
     // The same pictures in the same order are left where they are, so drawing again takes nothing out (issue 184).
     if (shown.length !== this.childNodes.length || shown.some((one, index) => this.childNodes[index] !== one)) this.replaceChildren(...shown);
     if (this.flag('presses') && !this.#pressing) {
@@ -183,6 +192,27 @@ export class IrImage extends IrBlock {
     // A server's picture that the brand hides asks for no file before the page is laid out (issue 445).
     if (branded && this.isConnected) (this.#served ? onceLaidOut : onceWhole)(this, again);
     followBrand(this, branded ? again : undefined);
+  }
+
+  /** Whether the pictures were last laid on their sides. */
+  #sideways = false;
+
+  /**
+   * Lays each picture on its side, as wide as the block is tall and as tall as it is wide, in the middle, where the turn brings it
+   * to fill the block exactly. The block is then measured by its shape alone, so what is inside it does not size it.
+   */
+  #lay(pictures: readonly HTMLImageElement[], sideways: boolean): void {
+    if (!sideways && !this.#sideways) return;
+    this.#sideways = sideways;
+    const own = !this.hasAttribute('width') && this.space(['boxwidth']) === '';
+    // The width it would have taken: the picture's own, where it says one, so a row shares its room as it did before the turn.
+    const natural = sideways && own ? (pictures[0]?.getAttribute('width') ?? '') : '';
+    inline(this, { 'container-type': sideways ? 'size' : '', 'contain-intrinsic-width': natural === '' ? '' : `${natural}px`, ...(own ? { 'inline-size': sideways && natural === '' ? '100%' : '' } : {}) });
+    for (const picture of pictures)
+    {
+      for (const name of SIDEWAYS) picture.classList.toggle(name, sideways);
+      inline(picture, { width: sideways ? '100cqh' : '', height: sideways ? '100cqw' : '', 'max-width': sideways ? 'none' : '' });
+    }
   }
 
   /** Whether the press listener is on. */

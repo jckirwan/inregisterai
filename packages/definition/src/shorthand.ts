@@ -15,6 +15,7 @@
  *   { "heading": { "rank": 2, "text": "#bio.title" } }    settings and words side by side: the card says which is which
  *   { "stack": [ ... ] }                                  a block with one slot and nothing else takes its children directly
  *   "children"                                            the one slot of a block; a block with several names each slot
+ *   "slot end": [ ... ]                                   the slot "end" of a block that also has a setting called "end" (0251)
  *   "each": "@content.shows as show", "when": "@show.link", "otherwise": [ ... ], "on press": "plans.choose",
  *   "on change": { "pressKit.pickPhoto": { "photo": "@event.value" } }, { "outlet": "body" }
  *   { "outlet": "panels", "pick": "@tab.key" }           inside an each: only the blocks the page keyed to that item (0057)
@@ -81,7 +82,9 @@ export function mainSlot(slots: readonly string[]): string | undefined {
 const isObject = (value: Json): value is JsonObject => typeof value === 'object' && value !== null && !Array.isArray(value);
 const isTypeName = (value: string): value is TypeName => (TYPES as readonly string[]).includes(value);
 const isStructural = (key: string): boolean => (STRUCTURAL as readonly string[]).includes(key);
-const isReserved = (key: string): boolean => (RESERVED as readonly string[]).includes(key) || key.startsWith('on ');
+/** Before a slot's name, where a setting or a word of the same block has the name too (0251). */
+const SLOT = 'slot ';
+const isReserved = (key: string): boolean => (RESERVED as readonly string[]).includes(key) || key.startsWith('on ') || key.startsWith(SLOT);
 const startsWithSigil = (text: string): boolean => text.startsWith('@') || text.startsWith('#') || text.startsWith('\\');
 
 /** True when two pieces of plain data hold the same things. The order of an object's keys does not matter. */
@@ -297,10 +300,10 @@ interface Names {
   has(name: string): boolean;
 }
 
-/** The names a card takes. Asked for every placed block, so the card is asked and its names are never gathered. */
+/** The names a card takes. Asked for every placed block, so the card is asked and its names are never gathered. Slots that are no list have no names: the check says so (IR184). */
 function names(card: CardIndex[string]): { settings: Names; words: Names; slots: readonly string[] } {
   const [settings, words] = [card?.props?.properties ?? {}, card?.text ?? {}];
-  return { settings: { has: name => Object.hasOwn(settings, name) }, words: { has: name => Object.hasOwn(words, name) }, slots: card?.slots ?? [] };
+  return { settings: { has: name => Object.hasOwn(settings, name) }, words: { has: name => Object.hasOwn(words, name) }, slots: Array.isArray(card?.slots) ? card.slots : [] };
 }
 
 function expandChildren(children: Json, cards: CardIndex, problems: string[], where: string): readonly CompositionNode[] {
@@ -461,6 +464,11 @@ export function expandNode(node: Json, cards: CardIndex, problems: string[] = []
       else problems.push(`${at}: "${key}" is true or false`);
     }
     else if (key.startsWith('on ')) on[key.slice(3)] = expandSteps(value, problems, `${at}.${key}`);
+    else if (key.startsWith(SLOT)) {
+      const name = key.slice(SLOT.length);
+      if (!hasSlot(known.slots, name) && ownValue(cards, use) !== undefined) problems.push(`${at}: "${use}" has no slot "${name}"`);
+      slots[name] = expandChildren(value, cards, problems, `${at}.${key}`);
+    }
     // `"close.tap": "roomy"` sets "tap" on the part of the composition named "close" (0053). The check says when it reaches nothing (IR305).
     else if (REACH.test(key)) {
       const [handle = '', setting = ''] = key.split('.');
@@ -474,7 +482,7 @@ export function expandNode(node: Json, cards: CardIndex, problems: string[] = []
       slots[only ?? 'children'] = expandChildren(value, cards, problems, `${at}.children`);
     }
     // A name that is a slot and a setting is the setting unless what is written is a list, as blocks in a slot are.
-    else if (hasSlot(known.slots, key) && (Array.isArray(value) || !known.settings.has(key))) slots[key] = expandChildren(value, cards, problems, `${at}.${key}`);
+    else if (hasSlot(known.slots, key) && (Array.isArray(value) || (!known.settings.has(key) && !(use === 'segment-field' && key === 'end')))) slots[key] = expandChildren(value, cards, problems, `${at}.${key}`);
     else if (known.words.has(key)) text[key] = expandValue(value);
     // A name the card does not have is kept as a setting, so the check names it as it does today.
     else props[key] = expandValue(value);
@@ -574,7 +582,8 @@ function shortNode(node: CompositionNode, cards: CardIndex): Json {
   if (node.behaviours !== undefined) body['behaviours'] = shortenBehaviours(node.behaviours);
   for (const [event, steps] of Object.entries(node.on ?? {})) body[`on ${event}`] = shortSteps(steps);
   for (const [slot, children] of Object.entries(node.slots ?? {})) {
-    body[mainSlot(known.slots) === slot ? 'children' : slot] = children.map(child => shortenNode(child, cards));
+    const key = mainSlot(known.slots) === slot ? 'children' : slot;
+    body[Object.hasOwn(body, key) ? `${SLOT}${slot}` : key] = children.map(child => shortenNode(child, cards));
   }
   const keys = Object.keys(body);
   return { [node.use]: keys.length === 1 && keys[0] === 'children' ? body['children'] : body };
@@ -588,8 +597,8 @@ export function shortenNode(node: CompositionNode, cards: CardIndex): Json {
   if (node.outlet !== undefined && node.pick !== undefined && node.use === undefined) return { outlet: node.outlet, pick: shortenValue(node.pick) };
   if (node.outlet !== undefined || node.use === undefined) return node;
   const clash =
-    Object.keys(node.props ?? {}).some(key => Object.hasOwn(node.text ?? {}, key) || Object.hasOwn(node.slots ?? {}, key) || isReserved(key)) ||
-    Object.keys(node.text ?? {}).some(key => Object.hasOwn(node.slots ?? {}, key) || isReserved(key)) ||
+    Object.keys(node.props ?? {}).some(key => Object.hasOwn(node.text ?? {}, key) || isReserved(key)) ||
+    Object.keys(node.text ?? {}).some(key => isReserved(key)) ||
     Object.keys(node.slots ?? {}).some(isReserved);
   const short = clash ? undefined : shortNode(node, cards);
   if (short !== undefined && sameData(expandNode(short, cards), node)) return short;

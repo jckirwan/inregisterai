@@ -1,12 +1,14 @@
 {
   "name": "time-left",
   "kind": "behaviour",
-  "purpose": "Runs a clock down while active. It raises tick each second with the seconds left, warn once when few are left, and done when none are. It holds while \"paused\". It begins again from the top when \"round\" changes, which is how a person is given more time. A tab in the background, or a computer that slept, comes back to the time that is really left.",
+  "purpose": "Runs a clock down while active: for a number of seconds, or to a moment. Or it counts up from a moment. It raises tick each second with the seconds left and passed, warn once when few are left, and done when none are. It holds while \"paused\". It begins again from the top when \"round\" changes, which is how a person is given more time. A tab in the background, or a computer that slept, comes back to the time that is really left.",
   "aliases": ["countdown", "session-timer", "time-limit-clock"],
   "targets": { "web": "../../packages/web/src/behaviours/time-left.ts" },
   "reads": {
     "active": { "type": "boolean", "required": true, "description": "Whether the clock runs." },
-    "seconds": { "type": "number", "required": true, "description": "How many seconds it runs for." },
+    "seconds": { "type": "number", "description": "How many seconds it runs for. Give one of seconds, until and since." },
+    "until": { "type": "string", "description": "The moment it runs down to, such as 2026-12-31T23:59:00Z, in place of seconds. It cannot be paused: the moment does not wait." },
+    "since": { "type": "string", "description": "The moment it counts up from, in place of seconds. tick says how many seconds have passed." },
     "warn": { "type": "number", "description": "How many seconds before the end warn is raised. Left out, 60." },
     "paused": { "type": "boolean", "description": "Holds the clock, such as from a Pause button. It goes on with the time that was left." },
     "round": {
@@ -14,7 +16,7 @@
       "description": "Changed to begin again, such as a number that goes up by one each time more time is asked for."
     }
   },
-  "raises": { "tick": { "left": "number" }, "warn": { "left": "number" }, "done": {} },
+  "raises": { "tick": { "left": "number", "passed": "number" }, "warn": { "left": "number" }, "done": {} },
   "wcag": [
     {
       "criterion": "2.2.1",

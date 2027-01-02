@@ -7,11 +7,12 @@
       "importFrom": "@/components/ui/navigation-menu",
       "page": "shadcn-navigation-menu",
       "props": {
+        "NavigationMenuLink": "link"
+      },
+      "other": {
         "NavigationMenuTrigger + Content": "menu with links in items (gap: a navigation disclosure, not a menu of actions; menu-role gives menuitems)",
-        "NavigationMenuLink": "link",
         "viewport animation": "gap"
       },
-      "events": {},
       "parity": {
         "visual": 47.75,
         "behaviourDiffs": 1

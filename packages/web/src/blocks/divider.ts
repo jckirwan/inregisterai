@@ -4,6 +4,9 @@ import { IrBlock, reflect } from './base.ts';
 const LINES = ['solid', 'dashed', 'gradient', 'dotted'] as const;
 const ALIGNS = ['start', 'center', 'end'] as const;
 
+/** Written out whole, so the stylesheet's build finds each. */
+const TITLED: Readonly<Record<(typeof ALIGNS)[number], string>> = { start: 'ir:ir-titled-start', center: 'ir:ir-titled-center', end: 'ir:ir-titled-end' };
+
 /** The fill of the line: the brand's line colour, or the brand's rule gradient. */
 const LINE_CLASSES: Readonly<Record<(typeof LINES)[number], string>> = {
   solid: 'ir:ir-rule',
@@ -70,7 +73,7 @@ export class IrDivider extends IrBlock {
       const stub = this.scaleStep('length', '');
       inline(this, { '--ir-stub': stub === '' ? '' : `var(--space-${stub})` });
       const tone = this.looks(['tone']);
-      this.paint(`ir:ir-titled ir:ir-titled-${this.choice('align', ALIGNS, 'center')} ${this.#dashes()} ${tone === '' ? '' : `ir:[--ir-titled-colour:currentColor] ${tone}`}`);
+      this.paint(`ir:ir-titled ${TITLED[this.choice('align', ALIGNS, 'center')]} ${this.#dashes()} ${tone === '' ? '' : `ir:[--ir-titled-colour:currentColor] ${tone}`}`);
       rule.className = 'ir:sr-only';
       return;
     }

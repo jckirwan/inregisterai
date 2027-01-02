@@ -8,10 +8,12 @@
     "cascader",
     "column-browser",
     "rich-tree-view",
+    "tree-rename",
     "json-viewer",
     "tree-grid",
     "nested-data",
-    "miller-columns"
+    "miller-columns",
+    "checkbox-tree"
   ],
   "targets": { "web": "../../packages/web/src/blocks/data-tree.ts" },
   "control": "div",
@@ -47,7 +49,8 @@
     "data?": {
       "type": "object",
       "values": {},
-      "description": "A JSON object, shown as a tree of its keys and values. Text of JSON works too."
+      "format": "json",
+      "description": "A JSON object, shown as a tree of its keys and values. It may be bound to text of JSON too."
     },
     "longrows?": {
       "type": "boolean",
@@ -67,11 +70,23 @@
     "open?": ["string"],
     "foldby?": {
       "enum": ["row", "arrow"],
-      "description": "What folds a branch. Row, unless said. With arrow a press on its words chooses it and folds nothing."
+      "description": "What folds a branch. Row, unless said. With arrow a press on its words chooses it and folds nothing. With tick and select too, the words of any row choose it, its box ticks it and its arrow folds it; Enter chooses and Space ticks."
     },
     "openon?": {
       "enum": ["press", "hover"],
       "description": "With hover a pointer over a branch opens it too. A press and the arrows always do."
+    },
+    "choosebranch?": {
+      "type": "boolean",
+      "description": "A press or Enter on a branch chooses it as well as opening it, so any level can be the answer. With tick a branch is ticked by its box."
+    },
+    "depth?": {
+      "type": "integer",
+      "description": "How many levels are shown, so in columns how many columns. A row at the last level has nothing to open. Left out, all of them."
+    },
+    "rename?": {
+      "type": "boolean",
+      "description": "A row's words can be changed in place: The button under the tree renames the row last pressed, and so do F2 and a double press. Enter keeps the words, Escape leaves them. It raises rename."
     },
     "endrows?": ["string"],
     "move?": {
@@ -102,32 +117,90 @@
       "description": "It cannot be used. It stays in the Tab order and says why, in its reason."
     },
     "density?": "scale:density",
+    "tracking?": {
+      "type": "string",
+      "scale": "tracking",
+      "description": "The room between the letters, as a step of the tracking scale."
+    },
     "maxwidth?": "scale:maxwidth",
     "fullwidth?": "boolean",
     "boxheight?": "scale:extent",
+    "arrow?": {
+      "enum": ["show", "none"],
+      "description": "Whether a branch has an arrow before it. Show is the default. With none no arrow is drawn. Its two symbols, branchicon and openicon, say whether it is open, so both are needed."
+    },
+    "endplace?": {
+      "enum": ["end", "words"],
+      "description": "Where the block at a row's end stands: at the far end, the default, or right after the row's words."
+    },
     "labelunseen?": { "type": "boolean", "description": "The label is read and not shown." },
+    "iconsize?": {
+      "type": "string",
+      "scale": "icon",
+      "description": "How large the symbol is, as a step of the icon scale."
+    },
     "branchicon?": "string:icon",
     "openicon?": "string:icon",
+    "expandicon?": {
+      "type": "string",
+      "format": "icon",
+      "description": "The arrow of a branch while it is folded, by name from the brand's icon set."
+    },
+    "collapseicon?": {
+      "type": "string",
+      "format": "icon",
+      "description": "The arrow of a branch while it is open, by name from the brand's icon set."
+    },
     "leaficon?": "string:icon",
     "aftericon?": "string:icon",
     "arrowicon?": "string:icon",
     "look?": {
       "enum": ["outlined", "filled", "underlined", "bare"],
       "description": "The field's own look, in place of the brand's, as a select takes it."
+    },
+    "size?": { "type": "string", "scale": "size", "description": "The size of the words of the rows." },
+    "labelsize?": { "type": "string", "scale": "size", "description": "The size of the tree's own label." },
+    "indent?": {
+      "type": "string",
+      "scale": "space",
+      "description": "How wide the step in for each level is, beside the row's own gap."
+    },
+    "tap?": {
+      "type": "string",
+      "scale": "tap",
+      "description": "The least height of a row, never under 24px. Left out, the brand's row height."
     }
   },
   "together": [
+    { "if": { "arrow": "none" }, "needs": "branchicon", "why": "A closed branch must still look like one." },
+    { "if": { "arrow": "none" }, "needs": "openicon", "why": "An open branch must look open." },
+    { "if": { "arrow": "none" }, "refuses": "foldby", "why": "There is no arrow to fold by." },
+    { "if": "endplace", "needs": "endrows", "why": "It places the block at a row's end." },
     {
       "if": "endrows",
       "refuses": "drop",
       "why": "In a field the keys stay on the field, so a control in a row could not be reached."
     },
     { "if": "data", "refuses": "items", "why": "The rows come from one of the two." },
-    { "if": "tick", "refuses": "select", "why": "A row is ticked or selected, not both." },
+    {
+      "if": "tick",
+      "refuses": "select",
+      "unless": { "foldby": "arrow" },
+      "why": "A press on a row does one thing. With foldby arrow the words choose, the box ticks and the arrow folds, so a tree on the page may have both."
+    },
     { "if": "selected", "needs": "select", "why": "Selected values are kept only where rows can be selected." },
     { "if": "ticked", "needs": "tick", "why": "Ticked values are kept only where rows can be ticked." },
     { "if": "move", "needs": "hint", "why": "A person must be told what the keys do." },
     { "if": "move", "needs": "moved", "why": "A move is said aloud." },
+    { "if": "rename", "needs": "renamelabel", "why": "The box the new words are typed in needs a name." },
+    { "if": "rename", "needs": "renamebutton", "why": "A phone has no F2, so a button starts it." },
+    { "if": "renamebutton", "needs": "rename", "why": "Only a tree that renames has the button." },
+    { "if": "rename", "needs": "hint", "why": "A person must be told what the keys do." },
+    { "if": "rename", "refuses": "drop", "why": "A field chooses; it does not rename." },
+    { "if": "rename", "refuses": "data", "why": "The keys of an object are not a person's words." },
+    { "if": "removelabel", "needs": "drop", "why": "Only a field shows tags." },
+    { "if": "removelabel", "needs": "removed", "why": "A tag taken away is said aloud." },
+    { "if": "choosebranch", "refuses": "tick", "why": "A branch is ticked by its box." },
     { "if": "move", "refuses": "drop", "why": "A field chooses; it does not rearrange." },
     { "if": "search", "needs": "drop", "why": "The box to type in is the field. A tree on the page takes find." },
     { "if": "search", "needs": "none", "why": "A search that finds nothing must say so." },
@@ -142,8 +215,15 @@
   "slots": ["ends"],
   "children": "stable",
   "events": {
-    "select": { "value": "string", "values": ["string"] },
-    "tick": { "value": "string", "values": ["string"], "picked": [{ "key": "string", "label": "string" }] },
+    "select": { "value": "string", "values": ["string"], "path": ["string"], "paths": [["string"]] },
+    "tick": {
+      "value": "string",
+      "values": ["string"],
+      "picked": [{ "key": "string", "label": "string" }],
+      "path": ["string"],
+      "paths": [["string"]]
+    },
+    "rename": { "value": "string", "label": "string", "items!": [{ "[key]": {} }] },
     "open": { "value": "string", "open": "boolean" },
     "move": { "value": "string", "parent": "string", "place": "number", "items!": [{ "[key]": {} }] }
   },
@@ -162,12 +242,32 @@
     "hint": {
       "shape": "plain",
       "required": false,
-      "purpose": "What a screen reader says after a row that can be moved, such as \"Alt and the arrows move it.\" Needed with move."
+      "purpose": "What a screen reader says after a row that can be moved or renamed, such as \"Alt and the arrows move it. F2 renames it.\" Needed with move and with rename."
     },
     "moved": {
       "shape": "plain",
       "required": false,
       "purpose": "Said after a row's words when it has moved, such as \"moved\". Needed with move."
+    },
+    "renamelabel": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Names the box a row's new words are typed in, such as \"Name\". Needed with rename."
+    },
+    "renamebutton": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "The words of the button under the tree that renames the row last pressed, such as \"Rename\". Needed with rename."
+    },
+    "removelabel": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What the button of a tag in the field says before the tag's words, such as \"Remove\". Given, each ticked or chosen row is a tag that can be taken away there."
+    },
+    "removed": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Said when a tag is taken away, before its words, such as \"Removed\". Needed with removelabel."
     },
     "loading": { "shape": "plain", "required": false, "purpose": "Shown in a branch while its rows are on their way." },
     "none": {

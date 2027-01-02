@@ -634,6 +634,7 @@ if (runs('layout')) {
   // brand's --tap-min. Measured in every brand, and again with the steps set to other values, so a fixed size would show.
   for (const brand of BRANDS) {
     const { ctx, page } = await open('/atoms', 1440, brand);
+    await page.evaluate(inPage.helpers);
     const seen = await page.evaluate(() => {
       const host = document.createElement('div');
       host.id = 'tap-fixture';
@@ -645,7 +646,7 @@ if (runs('layout')) {
       const px = (value) => Math.round(parseFloat(value));
       const control = (e) => e.querySelector('button');
       const least = (e) => ({ height: px(getComputedStyle(control(e)).minHeight), width: px(getComputedStyle(control(e)).minWidth), drawn: Math.round(control(e).getBoundingClientRect().height) });
-      const brandValue = (name) => px(getComputedStyle(host).getPropertyValue(name));
+      const brandValue = (name) => Math.round(__px(host, name));
       const [first, second, third] = host.children;
       // A close button with its own step, as the composed dialog and drawer bind closetap to it (0056, composed-windows.test.ts),
       // and a button the page put in the same window, with none. The
@@ -722,9 +723,9 @@ if (runs('layout')) {
     });
     await settle(page);
     const where = `links and buttons in brand ${brand}${reduce ? ', less motion' : ''}`;
+    await page.evaluate(inPage.helpers);
     const seen = await page.evaluate(() => {
-      const root = getComputedStyle(document.body);
-      const px = (name) => parseFloat(root.getPropertyValue(name));
+      const px = (name) => __px(document.body, name);
       const details = document.querySelector('#lb-details button');
       const ds = getComputedStyle(details);
       const only = document.querySelector('#lb-only a');
@@ -760,7 +761,7 @@ if (runs('layout')) {
     if (reduce) await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
     else await page.waitForFunction(() => { const e = document.querySelector('#lb-nudge [data-ir-icon]'); return getComputedStyle(e).translate !== 'none' && e.getAnimations().length === 0; }, undefined, { timeout: STUCK });
     const after = [(await icon.boundingBox()).x, (await words.boundingBox()).x];
-    const nudge = await page.evaluate(() => parseFloat(getComputedStyle(document.body).getPropertyValue('--motion-nudge')));
+    const nudge = await page.evaluate(() => __px(document.body, '--motion-nudge'));
     const moved = after[0] - before[0];
     if (reduce && Math.abs(moved) > 0.5) fail('layout', `${where}: the icon moved ${moved}px on card hover for a person who asked for less motion`);
     if (!reduce && Math.abs(moved - nudge) > 0.5) fail('layout', `${where}: the icon moved ${moved}px on card hover, the brand's nudge is ${nudge}px`);
@@ -1575,7 +1576,7 @@ if (runs('live')) {
       return { still: true, out: list.map((s) => found.get(s.name)), count: parts[0].count };
     };
     const sweepOn = (page, list) => page.evaluate(([brand, list]) => {
-      const PROPS = ['color', 'rotate', 'background-color', 'background-image', 'border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color', 'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width', 'border-top-left-radius', 'border-bottom-right-radius', 'box-shadow', 'outline-color', 'outline-width', 'outline-offset', 'font-family', 'font-size', 'font-weight', 'font-style', 'font-stretch', 'letter-spacing', 'line-height', 'text-transform', 'text-decoration-color', 'text-decoration-thickness', 'text-underline-offset', 'padding-top', 'padding-left', 'row-gap', 'column-gap', 'width', 'height', 'min-height', 'max-width', 'max-height', 'inset-block-start', 'transition-duration', 'transition-timing-function', 'animation-duration', 'animation-timing-function', 'color-scheme', 'accent-color', 'opacity', 'fill', 'stroke', 'backdrop-filter', 'filter', 'translate', 'scale', 'aspect-ratio', 'display', 'caret-color', 'scrollbar-color', 'mask-image', 'grid-template-columns', 'flex-basis', 'min-width', 'stroke-width', 'mask-size', '-webkit-mask-size', 'mask-position', 'border-image-source', 'background-size', 'background-position', '-webkit-text-fill-color', 'font-variant-numeric', 'vertical-align', 'text-wrap'];
+      const PROPS = ['color', 'rotate', 'background-color', 'background-clip', 'background-image', 'border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color', 'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width', 'border-top-left-radius', 'border-bottom-right-radius', 'box-shadow', 'outline-color', 'outline-width', 'outline-offset', 'font-family', 'font-size', 'font-weight', 'font-style', 'font-stretch', 'letter-spacing', 'line-height', 'text-transform', 'text-decoration-color', 'text-decoration-thickness', 'text-underline-offset', 'padding-top', 'padding-left', 'row-gap', 'column-gap', 'width', 'height', 'min-height', 'max-width', 'max-height', 'inset-block-start', 'transition-duration', 'transition-timing-function', 'animation-duration', 'animation-timing-function', 'color-scheme', 'accent-color', 'opacity', 'fill', 'stroke', 'backdrop-filter', 'filter', 'translate', 'scale', 'aspect-ratio', 'display', 'caret-color', 'scrollbar-color', 'mask-image', 'grid-template-columns', 'flex-basis', 'min-width', 'stroke-width', 'mask-size', '-webkit-mask-size', 'mask-position', 'border-image-source', 'background-size', 'background-position', '-webkit-text-fill-color', 'font-variant-numeric', 'vertical-align', 'text-wrap'];
       const host = document.querySelector(`[data-brand="${brand}"]`);
       const all = [host, ...host.querySelectorAll('*')];
       const read = (e, pseudo) => { const s = getComputedStyle(e, pseudo); return PROPS.map((p) => s.getPropertyValue(p)).join('|'); };

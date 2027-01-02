@@ -52,7 +52,7 @@
               {
                 "use": "toggle-button",
                 "props": {
-                  "icon": "heart",
+                  "icon": "bookmark",
                   "mark": "filled"
                 },
                 "text": {

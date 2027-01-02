@@ -50,8 +50,8 @@ describe('tinted rows (#354)', () => {
   });
 
   test('hover is opt-in, and a tinted row keeps its tint', () => {
-    expect(seen.hover.rows[0]).not.toContain('hover:');
-    expect(seen.hover.rows[1]).toContain('ir:hover:bg-');
+    expect(seen.hover.rows[0]).not.toContain('hover');
+    expect(seen.hover.rows[1]).toContain('ir:ir-row-hover');
   });
 });
 

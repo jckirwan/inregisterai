@@ -44,6 +44,8 @@ function cutAt(cut: 'start' | 'middle', words: string): Node[] {
  *
  * `measure` is how long a line may run before it wraps. Left out it is the regular step, 70 characters in every sample brand.
  *
+ * With `unseen` the words are read aloud and not drawn, and are not a paragraph, so hidden words may stand beside others.
+ *
  * `reserve` keeps one line of the text's own line height when it has no words, so a row of cards stays even when one has
  * nothing to say (issue 294). While it is empty it is hidden from a screen reader. Never give a word of only spaces instead (IR218).
  */
@@ -73,6 +75,10 @@ export class IrText extends IrBlock {
   protected override update(): void {
     this.paint(this.flag('unseen') ? 'ir:sr-only' : 'ir:block');
     const paragraph = this.inner('p');
+    // Words that are only heard are no paragraph of the page (0321). A role put on them, such as by a behaviour, stands.
+    const unseen = this.flag('unseen');
+    if (unseen && !paragraph.hasAttribute('role')) paragraph.setAttribute('role', 'none');
+    else if (!unseen && paragraph.getAttribute('role') === 'none') paragraph.removeAttribute('role');
     const size = this.scaleStep('size', '');
     // A step, or a step per screen such as "small lg:body" (0040, issue 145): each part reads the same brand setting at every screen.
     const sized = this.space(['size']);
@@ -90,7 +96,7 @@ export class IrText extends IrBlock {
     const cut = this.flag('truncate') ? this.choice('cut', ['end', 'start', 'middle'] as const, 'end') : 'end';
     // A line cut at its start or middle is cut by the parts inside it, so the paragraph is not clamped itself.
     const behaves = cut === 'end' ? this.behave() : this.behave().replace('ir:ir-clamp-1', '');
-    const wrapped = wrap === '' ? '' : ` ir:text-${wrap}`;
+    const wrapped = wrap === '' ? '' : wrap === 'wrap' ? ' ir:text-wrap' : wrap === 'balance' ? ' ir:text-balance' : ' ir:text-pretty';
     paragraph.className = `ir:font-ir-body ir-measure-${this.scaleStep('measure', 'regular')} ${own} ${looks}${lines !== '' ? ' ir:ir-keep-lines' : reserve ? ' ir:min-h-lh' : ''}${wrapped}${this.flag('gradient') ? ' ir:ir-words-fill' : ''} ${behaves}`;
     const said = this.getAttribute('strucklabel') ?? '';
     // A line through words is not read out, so without words to say what it means nothing is struck (issue 355).

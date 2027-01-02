@@ -1,0 +1,62 @@
+{
+  "name": "column-table",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A table whose columns the page gives, each saying how its cells are drawn: words, a link, tags, or buttons that act on the row. A drawing of another kind is a cell block of your own: register this recipe and add it to column-table-cell.",
+  "aliases": ["columns-from-data", "custom-cell-rendering", "column-definitions"],
+  "props": {
+    "columns": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": { "type": "string" },
+          "label": { "type": "string" },
+          "kind": { "enum": ["text", "link", "tags", "actions"] },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": { "key": { "type": "string" }, "label": { "type": "string" } },
+              "required": ["key", "label"]
+            }
+          }
+        },
+        "required": ["key", "label"]
+      },
+      "description": "The columns, in order. Each has a key, the words of its head and its kind: text (the default), link, tags or actions. A link goes to the route the row holds under to: a field the page names could be a secret, and the check refuses one in an address (IR661). An actions column lists its buttons."
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": { "key": { "type": "string" }, "to": { "type": "string" } },
+        "required": ["key"]
+      },
+      "description": "The rows, each with a key and a value under each column's key. A row that a link column draws also has to, the route it goes to."
+    }
+  },
+  "text": {
+    "caption": { "shape": "plain", "required": true, "purpose": "Says what the table shows. It names the table." }
+  },
+  "events": { "act": { "row": "string", "action": "string" } },
+  "composition": [
+    {
+      "table": {
+        "caption": "@text.caption",
+        "headers": [{ "text": { "text": "@column.label", "each": "@props.columns as column", "key": "@column.key" } }],
+        "cells": [
+          {
+            "column-table-row": {
+              "columns": "@props.columns",
+              "row": "@row",
+              "each": "@props.rows as row",
+              "key": "@row.key",
+              "on act": { "raise": { "act": { "row": "@row.key", "action": "@event.action" } } }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

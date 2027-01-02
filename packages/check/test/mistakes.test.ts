@@ -74,7 +74,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'wash-gradient-end-unreadable.json': ['IR505', 'IR505'],
   // Each floor that sits on the page is measured again where the glows meet: here the edge of a disabled control and accent words.
   'backdrop-too-strong.json': ['IR505', 'IR505'],
-  'scrim-too-weak.json': ['IR505'],
+  'scrim-too-weak.json': ['IR505', 'IR505', 'IR505'],
   'backdrop-not-a-colour.json': ['IR518', 'IR518', 'IR518'],
   // Each floor on the page is measured where brand A's dark grain is strongest, on the bare page and on its glows.
   // Brand A's more contrast side is measured on the grain too, where two more colours fall under 7 (0130).
@@ -117,7 +117,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'helper-with-no-dot.json': ['IR326'],
   'helper-with-no-purpose.json': ['IR184'],
   'helper-copied.json': ['IR327'],
-  'redeclared-helper.json': ['IR319'],
+  'redeclared-helper.json': ['IR146', 'IR146', 'IR319'],
   'helper-sets-wrong-shape.json': ['IR311'],
   'unknown-formatter.json': ['IR314'],
   // Charts and schedules (0180, 0182).
@@ -165,6 +165,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // Nor a way to write a whole card in code, one reason at a time (0137).
   'atom-is-a-card.json': ['IR723', 'IR723', 'IR723'],
   'icon-brand-b-lacks.json': ['IR803'],
+  'mark-with-no-filled-symbol.json': ['IR834', 'IR834', 'IR834'],
   'icon-set-with-script.json': ['IR801'],
   'icon-set-wrong-name-and-shape.json': ['IR808', 'IR809'],
   'font-wrong-shape.json': ['IR811'],
@@ -193,7 +194,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'answer-runs-into-the-address.json': ['IR661'],
   'visitor-value-in-a-plain-slice.json': ['IR670'],
   'visitor-mark-with-no-session.json': ['IR671'],
-  'too-much-to-follow.json': ['IR672'],
+  'too-much-to-follow.json': ['IR197', 'IR672'],
   'call-with-a-method-also-says-it-reads.json': ['IR673'],
   'call-with-no-path-and-no-api.json': ['IR673'],
   'address-shared-across-tabs.json': ['IR662'],
@@ -286,7 +287,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'clamped-heading.json': ['IR129'],
   'data-colour-as-words.json': ['IR513'],
   'pressed-tone-over-a-fill.json': ['IR136'],
-  'press-wash-too-strong.json': ['IR505', 'IR528', 'IR528'],
+  'press-wash-too-strong.json': ['IR505', 'IR528', 'IR528', 'IR528'],
   'toggle-hover-unreadable.json': ['IR505', 'IR505', 'IR505', 'IR505'],
   'button-named-by-no-label.json': ['IR118'],
   'two-fields-with-one-field.json': ['IR186'],
@@ -304,6 +305,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'icon-only-link-without-icon.json': ['IR136'],
   'outside-link-loud-and-coloured.json': ['IR136'],
   'outside-link-toned-button.json': ['IR136'],
+  'link-with-no-line-in-a-sentence.json': ['IR197'],
+  'heading-with-no-words.json': ['IR198'],
   'row-push-and-spread.json': ['IR136'],
   // One for each surface words are read on in brand A (#369).
   'link-line-too-faint.json': Array(9).fill('IR505'),
@@ -312,7 +315,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // On the panel and on a card in it, on the light and on the dark side.
   'side-links-too-faint.json': ['IR505', 'IR505', 'IR505', 'IR505'],
   // A new window with no words to say so, and a link with no line and no heavier weight (0048).
-  'new-window-without-words.json': ['IR136', 'IR136'],
+  'new-window-without-words.json': ['IR136'],
   'opens-on-a-block-that-is-no-link.json': ['IR139'],
   // A tag with no edge and no fill, and an icon tone on a filled button (0048).
   'tag-with-no-edge-or-fill.json': ['IR136', 'IR136'],
@@ -338,6 +341,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'tap-step-too-small.json': ['IR512'],
   // A brand made for one part: a near copy of brand a, put round a badge with brand-section (0059).
   'brand-per-part.json': ['IR240'],
+  'tree-chosen-row-with-no-mark.json': ['IR560'],
   'brand-per-part-by-value.json': ['IR241'],
   'shadow-step-not-set.json': ['IR501', 'IR501'],
   'tap-step-not-on-scale.json': ['IR105'],
@@ -365,6 +369,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // The old card also builds a button and a text in its code, which no atom may (0128).
   'still-writes-passes.json': ['IR142', 'IR721', 'IR721'],
   'body-text-too-small.json': ['IR512'],
+  'words-in-px.json': ['IR549'],
+  'chosen-in-disabled.json': ['IR199'],
   'picture-from-another-host.json': ['IR827'],
   'picture-typed-in.json': ['IR826'],
   'frame-host-with-a-wildcard.json': ['IR295'],
@@ -440,6 +446,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'table-with-no-headers.json': ['IR247'],
   'table-groups-that-do-not-fit.json': ['IR248'],
   'table-windowed-with-levels.json': ['IR373'],
+  'short-links-that-overlap.json': ['IR374'],
   'two-pictures-in-one-link.json': ['IR219'],
   'image-told-to-link.json': ['IR105', 'IR105', 'IR105'],
   // Outlets that pick the page's blocks for one item (0057).

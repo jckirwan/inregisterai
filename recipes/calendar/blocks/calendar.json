@@ -2,7 +2,7 @@
   "name": "calendar",
   "level": "block",
   "kind": "composition",
-  "purpose": "A month of days with a button either side to change the month, to pick one day, a week, or a first and a last. With unit it picks a month, a quarter, a year or a decade. With zoom the heading goes up to the months and the years. Use it on a page where the days themselves matter, such as a booking with closed days. For one date in a form, use date-field: it is shorter to fill in and a phone shows its own picker. For a start and an end in a form, use date-range, which opens this one. The arrow keys move by a day and a week, Home and End to the ends of the week, Page Up and Page Down by a month, with Shift by a year, and Enter or Space picks. The first day of the week, the month and the days are written as the page's language writes them. With monthoptions and yearoptions two lists stand in place of the heading, to jump to any month and year. It is made of the day-grid, two buttons and a date-time, and two selects for the jump.",
+  "purpose": "A month of days with a button either side to change the month, to pick one day, a week, or a first and a last. With unit it picks a month, a quarter, a year or a decade. It picks several weeks or a first and a last week, takes ready picks such as This month, says a wrong pick, and holds blocks in its days. With zoom the heading goes up to the months and the years. Use it on a page where the days themselves matter, such as a booking with closed days. For one date in a form, use date-field: it is shorter to fill in and a phone shows its own picker. For a start and an end in a form, use date-range, which opens this one. The arrow keys move by a day and a week, Home and End to the ends of the week, Page Up and Page Down by a month, with Shift by a year, and Enter or Space picks. The first day of the week, the month and the days are written as the page's language writes them. With monthoptions and yearoptions two lists stand in place of the heading, to jump to any month and year. It is made of the day-grid, two buttons and a date-time, and two selects for the jump.",
   "aliases": [
     "date-calendar",
     "booking-calendar",
@@ -17,10 +17,14 @@
   ],
   "props": {
     "pick?": {
-      "enum": ["one", "range", "several", "week"],
-      "description": "What a person picks: one day, the default, a first and a last day, several separate days, or a whole week in one press."
+      "enum": ["one", "range", "several", "week", "weeks", "weekrange"],
+      "description": "What a person picks: one day, the default, a first and a last day, several separate days, a whole week in one press, several whole weeks, or a first and a last week."
     },
-    "days?": { "type": "array", "items": { "type": "string" }, "description": "The days picked with pick: several." },
+    "days?": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "The days picked with pick: several, or a day of each week with pick: weeks."
+    },
     "start?": { "type": "string", "description": "The day picked, or the first day of a range, such as 2026-12-07." },
     "end?": { "type": "string", "description": "The last day of a range, such as 2026-12-14." },
     "min?": { "type": "string", "description": "The first day that can be picked." },
@@ -108,12 +112,63 @@
       "type": "boolean",
       "description": "The heading is a button that goes up a level, to the months, the years and the decades, and from the widest back again. A press on a cell of a level goes down one. Give the two buttons words that fit every level, such as Previous and Next."
     },
-    "tap?": "scale:tap"
+    "firstshown?": {
+      "type": "string",
+      "description": "The month shown first, such as 2027-03, when it is not the month of the picked day or of today. With a wider unit, any month of the page to show, such as 2027-01 for that year."
+    },
+    "unpick?": {
+      "type": "boolean",
+      "description": "A second press on the picked day, week or period takes the pick away."
+    },
+    "titletone?": "scale:tone",
+    "presets?": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": { "type": "string" },
+          "label": { "type": "string", "description": "What its button says, such as This month." },
+          "start": { "type": "string", "description": "Written as start is, such as 2026-12-07 or 2026-12." },
+          "end": { "type": "string", "description": "The last day of a range, written as end is." }
+        },
+        "required": ["key", "label", "start"]
+      },
+      "description": "Ready picks, each a button under the days. A press picks it, shows its month and raises change."
+    },
+    "contentdates?": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "The day of each block in the slot content, in the same order."
+    },
+    "tap?": "scale:tap",
+    "titlerank?": {
+      "enum": [2, 3, 4, 5, 6],
+      "description": "Writes the month's title as a heading of this rank, so a screen reader finds it among the page's headings. Left out, it is not a heading."
+    },
+    "daysize?": "scale:size",
+    "headsize?": "scale:size",
+    "headweight?": "scale:weight",
+    "titleweight?": "scale:weight"
   },
+  "slots": ["content"],
   "together": [
-    { "if": "end", "needs": [{ "pick": "range" }, { "pick": "week" }], "why": "Only a range or a week has a last day." },
+    {
+      "if": "end",
+      "needs": [{ "pick": "range" }, { "pick": "week" }, { "pick": "weekrange" }],
+      "why": "Only a range or a week has a last day."
+    },
     {
       "if": { "pick": "week" },
+      "refuses": { "unit": ["month", "quarter", "year", "decade"] },
+      "why": "Only days make a week."
+    },
+    {
+      "if": { "pick": "weeks" },
+      "refuses": { "unit": ["month", "quarter", "year", "decade"] },
+      "why": "Only days make a week."
+    },
+    {
+      "if": { "pick": "weekrange" },
       "refuses": { "unit": ["month", "quarter", "year", "decade"] },
       "why": "Only days make a week."
     },
@@ -149,9 +204,28 @@
       "why": "It is for a grid of days."
     },
     { "if": "monthoptions", "refuses": "zoom", "why": "Both are ways to jump, in the place of the heading." },
-    { "if": "promptunseen", "needs": { "pick": "range" }, "why": "Only a range has words under it." },
-    { "if": "days", "needs": { "pick": "several" }, "why": "Only several days are a list." },
-    { "if": "start", "refuses": { "pick": "several" }, "why": "Several days are given in days." },
+    {
+      "if": "promptunseen",
+      "needs": [{ "pick": "range" }, { "pick": "weekrange" }],
+      "why": "Only a range has words under it."
+    },
+    {
+      "if": "unpick",
+      "refuses": { "pick": ["range", "weekrange", "several", "weeks"] },
+      "why": "A range starts again on a press, and several are already let go by one."
+    },
+    { "if": "titletone", "needs": "zoom", "why": "It colours the heading that is a button." },
+    {
+      "if": "contentdates",
+      "refuses": { "unit": ["month", "quarter", "year", "decade"] },
+      "why": "Blocks are put in days."
+    },
+    {
+      "if": "days",
+      "needs": [{ "pick": "several" }, { "pick": "weeks" }],
+      "why": "Only several days or weeks are a list."
+    },
+    { "if": "start", "refuses": { "pick": ["several", "weeks"] }, "why": "Several days or weeks are given in days." },
     { "if": "weeknumbers", "needs": "weekheading", "why": "The column of week numbers must be named." },
     { "if": "monthoptions", "needs": "yearoptions", "why": "A jump needs a month and a year." },
     { "if": "yearoptions", "needs": "monthoptions", "why": "A jump needs a month and a year." },
@@ -165,7 +239,17 @@
       "why": "A person must be told that the first press is one end of the range."
     },
     {
+      "if": { "pick": "weekrange" },
+      "needs": "startprompt",
+      "why": "A person must be told that the first press is one end of the range."
+    },
+    {
       "if": { "pick": "range" },
+      "needs": "endprompt",
+      "why": "A person must be told that the first day was taken and the other is wanted."
+    },
+    {
+      "if": { "pick": "weekrange" },
       "needs": "endprompt",
       "why": "A person must be told that the first day was taken and the other is wanted."
     },
@@ -222,6 +306,11 @@
       "required": false,
       "purpose": "Said under the button for the month after while it cannot be pressed. Keep it to a word or two, such as \"Last month\". Needed with max."
     },
+    "error": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Why what is picked is wrong. While it has words they are shown under the grid and read out, and the grid is marked invalid. Give none when the pick is right."
+    },
     "firstquarter": {
       "shape": "plain",
       "required": false,
@@ -261,7 +350,8 @@
       "start": "",
       "purpose": "The words for what is on screen, such as December 2026 or 2020 – 2029."
     },
-    "above": { "shape": "string", "start": "", "purpose": "The level the heading goes up to, or empty at the widest." }
+    "above": { "shape": "string", "start": "", "purpose": "The level the heading goes up to, or empty at the widest." },
+    "ready": { "shape": "string", "start": "", "purpose": "The ready pick just pressed, handed to the days once." }
   },
   "composition": [
     {
@@ -308,14 +398,40 @@
                                       "when": "@props.unit",
                                       "otherwise": [
                                         {
-                                          "date-time": {
-                                            "value": { "@local.month": "or", "else": "@props.start" },
-                                            "show": "month",
-                                            "weight": "medium"
+                                          "stack": {
+                                            "gap": 0,
+                                            "when": "@props.titlerank",
+                                            "otherwise": [
+                                              {
+                                                "date-time": {
+                                                  "value": { "@local.month": "or", "else": "@props.start" },
+                                                  "show": "month",
+                                                  "weight": { "@props.titleweight": "or", "else": "medium" }
+                                                }
+                                              }
+                                            ],
+                                            "children": [
+                                              {
+                                                "heading": {
+                                                  "rank": "@props.titlerank",
+                                                  "size": "body",
+                                                  "weight": { "@props.titleweight": "or", "else": "medium" },
+                                                  "text": "@local.month as month",
+                                                  "when": "@local.month"
+                                                }
+                                              }
+                                            ]
                                           }
                                         }
                                       ],
-                                      "children": [{ "text": { "weight": "medium", "text": "@local.title" } }]
+                                      "children": [
+                                        {
+                                          "text": {
+                                            "weight": { "@props.titleweight": "or", "else": "medium" },
+                                            "text": "@local.title"
+                                          }
+                                        }
+                                      ]
                                     }
                                   }
                                 ],
@@ -323,6 +439,8 @@
                                   {
                                     "button": {
                                       "emphasis": "text",
+                                      "tone": "@props.titletone",
+                                      "weight": "@props.titleweight",
                                       "label": "@local.title",
                                       "on press": { "set": { "local.view": "@local.above" } }
                                     }
@@ -409,10 +527,13 @@
           },
           {
             "day-grid": {
-              "month": "@local.month",
+              "month": { "@local.month": "or", "else": "@props.firstshown" },
               "pick": "@props.pick",
               "start": "@props.start",
               "end": "@props.end",
+              "readypick": "@local.ready",
+              "unpick": "@props.unpick",
+              "contentdates": "@props.contentdates",
               "min": "@props.min",
               "max": "@props.max",
               "unavailable": "@props.unavailable",
@@ -430,6 +551,10 @@
               "promptunseen": "@props.promptunseen",
               "fullwidth": "@props.fullwidth",
               "view": "@local.view",
+              "size": "@props.daysize",
+              "headsize": "@props.headsize",
+              "headweight": "@props.headweight",
+              "error": "@text.error",
               "startprompt": "@text.startprompt",
               "endprompt": "@text.endprompt",
               "weekheading": "@text.weekheading",
@@ -448,10 +573,38 @@
                   "local.above": "@event.above"
                 }
               },
-              "on change": {
-                "raise": { "change": { "start": "@event.start", "end": "@event.end", "days": "@event.days" } }
-              },
-              "on view": { "set": { "local.view": "@event.view", "local.month": "@event.month" } }
+              "on change": [
+                { "set": { "local.ready": "" } },
+                { "raise": { "change": { "start": "@event.start", "end": "@event.end", "days": "@event.days" } } }
+              ],
+              "on view": { "set": { "local.view": "@event.view", "local.month": "@event.month" } },
+              "children": [{ "outlet": "content" }]
+            }
+          },
+          {
+            "row": {
+              "gap": 2,
+              "when": "@props.presets",
+              "children": [
+                {
+                  "button": {
+                    "emphasis": "secondary",
+                    "tap": "@props.tap",
+                    "label": "@one.label",
+                    "each": "@props.presets as one",
+                    "key": "@one.key",
+                    "on press": [
+                      {
+                        "set": {
+                          "local.ready": { "@one.start": "join", "with": "@one.end", "between": "slash" },
+                          "local.month": { "@one.start": "date-part", "part": "month" }
+                        }
+                      },
+                      { "raise": { "change": { "start": "@one.start", "end": "@one.end" } } }
+                    ]
+                  }
+                }
+              ]
             }
           }
         ]

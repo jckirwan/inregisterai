@@ -2,7 +2,7 @@
   "name": "compare-picture",
   "level": "block",
   "kind": "composition",
-  "purpose": "Two pictures laid on each other, with a slider that uncovers one over the other, as before and after are compared. Both stay whole. The slider moves with the arrow keys, a press on its track or a drag. It is made of a layer, two images, a slider and the reveal behaviour.",
+  "purpose": "Two pictures laid on each other, with a slider that uncovers one over the other, as before and after are compared. Both stay whole. The slider moves with the arrow keys, a press on its track or a drag. It is made of a layer, two images, a slider and the reveal behaviour. With onpicture the handle is on the divider, over the pictures.",
   "aliases": ["before-and-after", "picture-compare"],
   "props": {
     "before": {
@@ -27,7 +27,11 @@
       "required": ["src", "alt"],
       "description": "The picture under it."
     },
-    "ratio?": "scale:ratio"
+    "ratio?": "scale:ratio",
+    "onpicture?": {
+      "type": "boolean",
+      "description": "The handle is on the divider, over the pictures, in place of a slider under them. Give ratio, or two pictures of one size."
+    }
   },
   "text": {
     "label": {
@@ -50,18 +54,38 @@
                     "handle": "upper",
                     "children": [{ "image": { "picture": "@props.before", "ratio": "@props.ratio" } }]
                   }
+                },
+                {
+                  "slider": {
+                    "field": "@handle.over",
+                    "name": "position",
+                    "value": 50,
+                    "when": "@props.onpicture",
+                    "handle": "over",
+                    "behaviours": [{ "reveal": { "part": "@handle.upper", "onpicture": true } }]
+                  }
                 }
               ]
             }
           },
-          { "field-label": { "for": "@handle.position", "text": "@text.label" } },
+          { "field-label": { "for": "@handle.over", "text": "@text.label", "when": "@props.onpicture" } },
           {
-            "slider": {
-              "field": "@handle.position",
-              "name": "position",
-              "value": 50,
-              "handle": "position",
-              "behaviours": [{ "reveal": { "part": "@handle.upper" } }]
+            "stack": {
+              "gap": 2,
+              "when": "@props.onpicture",
+              "otherwise": [
+                { "field-label": { "for": "@handle.position", "text": "@text.label" } },
+                {
+                  "slider": {
+                    "field": "@handle.position",
+                    "name": "position",
+                    "value": 50,
+                    "handle": "position",
+                    "behaviours": [{ "reveal": { "part": "@handle.upper" } }]
+                  }
+                }
+              ],
+              "children": []
             }
           }
         ]

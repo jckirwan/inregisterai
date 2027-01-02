@@ -26,7 +26,7 @@ body {
  * emphasis. This app builds from the source, where only the emphasis is important. So the same colours are said again here.
  */
 @layer utilities {
-  [class*='ir-tab-chosen'] button {
+  [class*='ir-row-tabs'] button {
     background-color: transparent !important;
     color: var(--color-muted) !important;
     &:is(:hover, :focus-visible) {

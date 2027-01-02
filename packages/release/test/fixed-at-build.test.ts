@@ -245,7 +245,15 @@ describe('a site fixed at build time (0089)', () => {
     for (const path of ['evil/web/server.js', 'hostile/server.js', 'hostile/web/server.js', 'hostile-out/web/server.js']) put(path, hostile);
 
     const needs = JSON.parse(read('evil/web/ir-atoms.needs.json')) as ClassNeeds;
-    const code = `${read('evil/web/blocks/card.js')}${read('evil/web/core.js')}`.replaceAll('\\', '');
+    // The card's code is in whichever files its own loads: the bundler cuts them as it likes.
+    const loaded = new Set<string>();
+    const load = (file: string): void => {
+      if (loaded.has(file)) return;
+      loaded.add(file);
+      for (const [, path] of read(file).matchAll(/(?:from|import)\s*"(\.[^"]+\.js)"/g)) load(join(dirname(file), path!));
+    };
+    load('evil/web/blocks/card.js');
+    const code = [...loaded].map(read).join(' ').replaceAll('\\', '');
     const full = read('evil/web/ir-atoms.css').replaceAll('\\', '');
     const card = Object.values(needs.atoms['card'] ?? {}).flat().filter(name => code.split(/[\s"'`]+/).includes(name) && full.includes(`.${name}{`));
     const lost = (): string[] => {

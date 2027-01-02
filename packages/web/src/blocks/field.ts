@@ -5,7 +5,7 @@ import { focusedIn, rootOf } from './root.ts';
 
 /** The look every typed field shares. Each value is a brand setting. */
 export const FIELD_BASE =
-  'ir:ir-focus ir:ir-frame-field ir:min-h-ir-field ir:w-full ir:min-w-0 ir:rounded-ir-control ir:bg-ir-field-surface ir:px-ir-field-x ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink';
+  'ir:ir-focus ir:ir-frame-field ir:min-h-ir-field ir:w-full ir:min-w-0 ir:rounded-ir-control ir:bg-ir-field-surface ir:px-ir-field-x ir:font-ir-body ir:text-ir-size-body ir:text-[color:var(--field-text,var(--color-text))]';
 
 /** A one-line field: the shared look with room above and below the words. */
 export const FIELD_CLASSES = `${FIELD_BASE} ir:py-ir-2`;
@@ -30,10 +30,23 @@ export function labelId(field: string): string {
  * A label inside its field's own box (0063): it rests in the field, and lifts onto the border once the field has words.
  * The same look for a typed field and a select, so the two stand beside each other.
  */
-export function floatingLabel(lifted: boolean, within = false): string {
+export function floatingLabel(lifted: boolean, within = false, density = ''): string {
+  // Resting in a field of a density step, the label takes the field's own step, room and edge, so its words stand where the field's do.
   // `within`: lifted, the label stays inside the box, over the typed words, as a filled or underlined field wants it.
   if (within && lifted) return 'ir:font-ir-body ir:pointer-events-none ir:absolute ir:z-10 ir:origin-left ir:start-(--field-padding-inline) ir:ms-(--field-border-width) ir:top-0 ir:scale-75 ir:text-ir-size-body ir:text-ir-ink';
-  return `ir:font-ir-body ir:pointer-events-none ir:absolute ir:z-10 ir:origin-left ir:start-(--field-padding-inline) ir:ms-(--field-border-width) ir:-translate-y-1/2 ir:text-ir-size-body ${lifted ? 'ir:top-0 ir:scale-75 ir-label-on-edge ir:px-ir-1 ir:text-ir-ink' : 'ir:top-[calc(var(--field-height)/2)] ir:text-ir-muted'}`;
+  return `ir:font-ir-body ir:pointer-events-none ir:absolute ir:z-10 ir:origin-left ir:start-(--field-padding-inline) ir:ms-(--field-border-width) ir:text-ir-size-body ${lifted ? 'ir:-translate-y-1/2 ir:top-0 ir:scale-75 ir-label-on-edge ir:px-ir-1 ir:text-ir-ink' : density === '' ? 'ir:-translate-y-1/2 ir:top-[calc(var(--field-height)/2)] ir:text-ir-muted' : `ir:top-0 ir:inline-flex ir:items-center ir:border-y-(length:--field-border-width) ir:border-transparent ir:py-ir-2 ir-density-${density} ir:text-ir-muted`}`;
+}
+
+/** A second press of a double press on a field's own label would take the focus off the field the first gave it, and pick the words. */
+export function holdLabel(label: HTMLLabelElement): void {
+  label.addEventListener('mousedown', event => {
+    if (event.detail > 1) event.preventDefault();
+  });
+}
+
+/** A field's own label in the tone `labeltone` asks for, in place of the colour it has. */
+export function tonedLabel(classes: string, tone: string): string {
+  return tone === '' ? classes : `${classes.replace(/ir:text-ir-(ink|muted)(?= |$)/g, '')} ir-tone-${tone}`.replace(/\s+/g, ' ').trim();
 }
 
 /**
@@ -217,9 +230,26 @@ export function typedFace(control: HTMLElement, face: string): void {
 /** The two kinds of note that can be tied to a field. */
 export type NoteKind = 'hint' | 'error';
 
-/** The id a hint or an error takes, so its field can point at it. */
-export function noteId(field: string, kind: NoteKind): string {
-  return `${field}-${kind}`;
+/** The id a hint or an error takes, so its field can point at it. A second one of its kind for the field is numbered. */
+export function noteId(field: string, kind: NoteKind, at = 1): string {
+  return at === 1 ? `${field}-${kind}` : `${field}-${kind}-${at}`;
+}
+
+/** The most notes of one kind a field is tied to. Each is looked for by its id, so a field with one pays for no search. */
+const MOST_NOTES = 4;
+
+/** The notes of one kind written for a field, in the order they came. */
+const notesOf = (page: Document | ShadowRoot, field: string, kind: NoteKind): HTMLElement[] =>
+  Array.from({ length: MOST_NOTES }, (_, index) => page.getElementById(noteId(field, kind, index + 1))).filter(one => one !== null);
+
+/** The id for this note: the one it has, or the first no other note of the field has taken. */
+function freeNoteId(note: HTMLElement, field: string, kind: NoteKind): string {
+  const page = rootOf(note);
+  for (let at = 1; at <= MOST_NOTES; at += 1) {
+    const there = page.getElementById(noteId(field, kind, at));
+    if (there === null || there === note) return noteId(field, kind, at);
+  }
+  return noteId(field, kind);
 }
 
 /**
@@ -239,7 +269,7 @@ export function wireControl(control: HTMLElement, field: string): void {
   control.id = field;
   // The tree the field is drawn in: a part in a shadow root keeps its notes there (0051).
   const page = rootOf(control);
-  const notes: string[] = (['hint', 'error'] as const).map(kind => noteId(field, kind)).filter(id => page.getElementById(id) !== null);
+  const notes: string[] = (['hint', 'error'] as const).flatMap(kind => notesOf(page, field, kind).map(note => note.id));
   // What stands in the field's box with it, such as a unit, is read with it.
   const around = control.parentElement;
   const box = around?.hasAttribute('data-ir-mid') === true ? around.parentElement : around;
@@ -261,7 +291,7 @@ export function wireControl(control: HTMLElement, field: string): void {
 }
 
 /** Whether an error with words is written for this field. */
-const erred = (page: Document | ShadowRoot, field: string): boolean => field !== '' && (page.getElementById(noteId(field, 'error'))?.textContent ?? '') !== '';
+const erred = (page: Document | ShadowRoot, field: string): boolean => field !== '' && notesOf(page, field, 'error').some(note => note.textContent !== '');
 
 /** Marks a control as not valid, for an error of its own or of the group it stands in. */
 function mark(control: HTMLElement, own: boolean): void {
@@ -354,6 +384,7 @@ export abstract class IrField<C extends Control> extends IrBlock {
         const server = this.querySelector<HTMLLabelElement>(':scope > label');
         for (const name of server?.getAttributeNames() ?? []) if (name !== 'class' && name !== 'for') server?.removeAttribute(name);
         this.#label = server ?? document.createElement('label');
+        holdLabel(this.#label);
       }
       for (const one of this.querySelectorAll(':scope > label')) if (one !== this.#label) one.remove();
       if (this.firstChild !== this.#label) this.prepend(this.#label);
@@ -388,7 +419,7 @@ export abstract class IrField<C extends Control> extends IrBlock {
     const place = this.labelPlace();
     if (label === undefined || control === undefined || place === undefined) return;
     const lifted = place === 'raised' || focusedIn(control) === control || this.filled(control) || held(this, 'start').length > 0;
-    label.className = place === 'above' ? ABOVE : floatingLabel(lifted, place === 'within');
+    label.className = tonedLabel(place === 'above' ? ABOVE : floatingLabel(lifted, place === 'within', this.scaleStep('density', '')), this.scaleStep('labeltone', ''));
   }
 
   /** The real control, made once and kept in step with the shared settings. */
@@ -474,7 +505,7 @@ export abstract class IrInputField extends IrField<HTMLInputElement> {
 
   protected override update(): void {
     // A maxwidth step stops the field short of its row, at the brand's step (issue 228). With none it takes the whole width.
-    this.paint(`${this.shape()} ir:min-w-0 ${fieldLook(this)} ${reaches(this.space(['maxwidth']), this.flag('fullwidth'))}`);
+    this.paint(`${this.shape()} ir:min-w-0 ${fieldLook(this)} ${this.space(['fieldpadding'])} ${reaches(this.space(['maxwidth']), this.flag('fullwidth'))}`);
     const input = this.control();
     input.className = this.drawnAs;
     // The room above and below and the size of the typed words are steps, as a text field's are. A field with no such setting keeps its look.
@@ -528,7 +559,7 @@ export abstract class IrNote extends IrBlock {
     const note = this.inner('p');
     const field = this.getAttribute('for') ?? '';
     if (field === '') note.removeAttribute('id');
-    else note.id = noteId(field, this.noteKind);
+    else note.id = freeNoteId(note, field, this.noteKind);
     note.className = this.scaleStep('size', '') === '' ? this.drawnAs : this.drawnAs.replace('ir:text-ir-size-small', this.looks(['size']));
     // The words are written again only when they changed, so drawing the note again on the page takes nothing out (issue 184).
     const text = this.words();

@@ -6,7 +6,7 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BREAKPOINT_NAMES, movesScreens, screenWidths, withScreens, borderImage, FONT_FAMILY, FONT_SYNTHESIS, aliasOwners, piecesOf, planOf, STRETCH_KEYWORDS, brandFont, brandIconSet, drawableTargets, elementExport, fallbackFace, findIcon, firstFamily, fontMetrics, iconsUsed, isPage, isSafeFace, printDefault, knownTargets, measuredFace, ownValue, readCode, resolveToken, splitIconName, stepSetting, storedFaces, usedNames, variantKey } from '@inregister/definition';
+import { BREAKPOINT_NAMES, HELPER_FILES, SHIPPED_HELPERS, movesScreens, screenWidths, withScreens, borderImage, FONT_FAMILY, FONT_SYNTHESIS, aliasOwners, piecesOf, planOf, STRETCH_KEYWORDS, brandFont, brandIconSet, drawableTargets, elementExport, fallbackFace, findIcon, firstFamily, fontMetrics, iconsUsed, isPage, isSafeFace, printDefault, knownTargets, letsAreaThrough, measuredFace, ownValue, readCode, resolveToken, splitIconName, stepSetting, storedFaces, usedNames, variantKey } from '@inregister/definition';
 import type { Definition, FontAsset, IconNode, Owner, PieceIndex, Tokens, Scale } from '@inregister/definition';
 import type { SharedList } from './find.ts';
 import { borderPicture, imageFiles, imageRules, imageSettings, webImages } from './images.ts';
@@ -37,11 +37,12 @@ export function webSettingName(name: string): string {
 /**
  * Brand settings the registry reads when it writes the stylesheet, not the page while it runs (#151). Setting one on a page
  * changes nothing: `--icon-set` picks which set's icons are shown, `--font-synthesis` is written as `font-synthesis`,
+ * `--letter-smoothing` as the two properties browsers have for it,
  * `--card-border-image` is written with the address of the image it names,
- * `--reason-place` and `--required-mark` are written as what the stylesheet reads for them, and
- * `--print-margin` is the page's `@page` margin. Every other setting is changed live under its live name (`webSettingName`).
+ * `--reason-place`, `--required-mark` and `--button-open-look` with its like are written as what the stylesheet reads for them, and
+ * `--field-parts` and `--choice-row` are written as what their own rules read, and `--print-margin` is the page's `@page` margin. Every other setting is changed live under its live name (`webSettingName`).
  */
-export const BUILT_SETTINGS: readonly string[] = ['--icon-set', '--font-synthesis', '--card-border-image', '--print-margin', '--reason-place', '--required-mark', '--tap-min-coarse'];
+export const BUILT_SETTINGS: readonly string[] = ['--icon-set', '--font-synthesis', '--letter-smoothing', '--card-border-image', '--print-margin', '--reason-place', '--required-mark', '--tap-min-coarse', '--field-parts', '--choice-row', '--button-tone-hover', '--button-open-look', '--button-secondary-open-look', '--button-quiet-open-look', '--button-danger-open-look', '--button-success-open-look', '--button-warning-open-look', '--button-bare-open-look'];
 
 /** A value as the generated stylesheet writes it: every `var(--font-*)` it reads is the prefixed name. */
 export function webSettingValue(value: string): string {
@@ -66,6 +67,14 @@ function block(selector: string, tokens: Tokens): string {
 function synthesis(definition: Definition, brand: string): Tokens {
   const value = setting(definition, brand, '--font-synthesis')?.trim();
   return value === undefined || value === 'auto' || !FONT_SYNTHESIS.test(value) ? {} : { 'font-synthesis': value };
+}
+
+/**
+ * How a brand asks for its letters to be smoothed: two inherited properties on the brand's own rule, so nothing is written for
+ * one element. `auto`, the default, writes nothing, so a site's own choice stands.
+ */
+function letterSmoothing(definition: Definition, brand: string): Tokens {
+  return setting(definition, brand, '--letter-smoothing')?.trim() === 'antialiased' ? { '-webkit-font-smoothing': 'antialiased', '-moz-osx-font-smoothing': 'grayscale' } : {};
 }
 
 /**
@@ -98,6 +107,57 @@ function reasonPlace(definition: Definition, brand: string): Tokens {
   };
 }
 
+/** Whether any brand fits what is in a field's frame inside the frame. With none, the stylesheet has not one byte for it. */
+function somePartsInside(definition: Definition): boolean {
+  return definition.manifest.brands.some(id => setting(definition, id, '--field-parts')?.trim() === 'inside');
+}
+
+/**
+ * The frame's two edges (`--field-parts: inside`), which each part in it gives up. Written for every brand once one asks, so a
+ * brand section inside another has its own.
+ */
+function fieldParts(definition: Definition, brand: string): Tokens {
+  if (!somePartsInside(definition)) return {};
+  return { '--ir-field-cut': setting(definition, brand, '--field-parts')?.trim() === 'inside' ? 'calc(var(--field-border-width) * 2)' : 'initial' };
+}
+
+/**
+ * A button and a part of a date in a field's frame: its own least height, or the field's without the edges, the less, and never
+ * under 24px (0029). Where a brand does not ask, the edges are not set, the field's side of it is past anything, and the
+ * button's own least height is what is left. A button in a window opened from the frame is not in it, and two buttons stacked
+ * in a column keep their own height.
+ */
+function fieldPartsRules(definition: Definition): string {
+  if (!somePartsInside(definition)) return '';
+  const held = (own: string): string => `{min-block-size:max(24px,min(var(${own}),var(--field-height) - var(--ir-field-cut,-100vmax)))}`;
+  const framed = ':where([data-ir-field-box]>[data-ir-affix]) button:not(dialog button,[popover] button,[endlook=column] button)';
+  // Their room above and below goes where the edges are taken off, so that room never holds them taller than their words.
+  const pads = (of: string, own: string): string => `${framed}.ir\\:${of}{padding-block:min(var(${own}),max(0px,0px - var(--ir-field-cut,-100vmax)))}\n`;
+  return `${framed}.ir\\:min-h-ir-tap,[data-ir-parts] [data-ir-seg]${held('--tap-min')}\n${framed}.ir\\:min-h-ir-button${held('--button-height')}\n${pads('py-ir-2', '--space-2')}${pads('py-ir-button-y', '--button-padding-block')}${pads('py-ir-button-y-secondary', '--button-secondary-padding-block')}`;
+}
+
+/** Whether any brand draws the row of a tick or a switch as tall as its words. */
+function someRowsOfWords(definition: Definition): boolean {
+  return definition.manifest.brands.some(id => setting(definition, id, '--choice-row')?.trim() === 'words');
+}
+
+/** Written for every brand once one asks, so a brand section inside another has its own. */
+function choiceRow(definition: Definition, brand: string): Tokens {
+  if (!someRowsOfWords(definition)) return {};
+  const words = setting(definition, brand, '--choice-row')?.trim() === 'words';
+  return { '--ir-choice-row': words ? '0px' : 'initial', '--ir-choice-reach': words ? '""' : 'initial' };
+}
+
+/**
+ * The row of a checkbox, a radio or a switch, drawn as a plain line: no least height, and an unseen part behind it that takes a
+ * press within 24px of height (0029). Where a brand does not ask, neither value is set, so the row is the tap size as ever.
+ */
+function choiceRowRules(definition: Definition): string {
+  if (!someRowsOfWords(definition)) return '';
+  const row = ':is(ir-checkbox,ir-radio,ir-switch)>label.ir\\:min-h-ir-tap:not(.ir\\:ir-segments *,.ir\\:ir-pick-card,.ir\\:ir-pick-chip,.ir\\:ir-pick-swatch)';
+  return `${row}{min-block-size:var(--ir-choice-row,var(--tap-min));position:relative;isolation:isolate}\n${row}::after{content:var(--ir-choice-reach,none);position:absolute;z-index:-1;inset-inline:0;inset-block:min(0px,50% - 12px)}\n`;
+}
+
 /** Whether any brand shows a disabled control's reason on request. With none, the stylesheet has not one byte for it. */
 function someOnRequest(definition: Definition): boolean {
   return definition.manifest.brands.some(id => setting(definition, id, '--reason-place')?.trim() === 'request');
@@ -113,10 +173,10 @@ const ON_REQUEST_RULES: readonly string[] = [
 ];
 
 /** The typed fields whose box can stand beside the reason it is off. */
-const REASON_FIELDS = ':is(ir-text-field:not([expands],[labelplace=inside],[labelplace=raised]),ir-number-field,ir-date-field,ir-time-field,ir-text-area):has(>[data-ir-reason]):not([hidden])';
+const REASON_FIELDS = ':is(ir-text-field:not([expands],[labelplace=inside],[labelplace=raised]),ir-number-field,ir-date-field,ir-time-field,ir-text-area):not([labelplace=beside]):has(>[data-ir-reason]):not([hidden])';
 
 /** The small words whose line height a brand sets: what names a field or is said about it, and what is on a button. */
-const SMALL_WORDS = ':where(ir-field-label,ir-text-field)>label,:where(ir-field-hint,ir-field-error)>p,:where(ir-field-group>fieldset)>legend,span:where([data-ir-reason]),:where(ir-button,ir-toggle-button):where(:not([size]))>button,:where(ir-outside-link[look=button]:not([size]))>a';
+const SMALL_WORDS = ':where(ir-field-label,ir-text-field,ir-text-area,ir-number-field,ir-date-field,ir-time-field,ir-select,ir-segment-field,ir-file-field)>label,:where(ir-segment-field)>span:where([role=alert]),:where(ir-rich-text-editor)>div:where(.ir\\:text-ir-size-small),span:where([data-ir-description]),:where(ir-field-hint,ir-field-error)>p,:where(ir-field-group>fieldset)>legend,span:where([data-ir-reason]),:where(ir-button,ir-toggle-button):where(:not([size]))>button,:where(ir-outside-link[look=button]:not([size]))>a';
 
 /**
  * The line height of small words (`--small-leading`), written only when a brand sets it, so a brand that does not has not one
@@ -127,10 +187,174 @@ function smallLeadingRules(definition: Definition): string {
   return set ? `${SMALL_WORDS}{line-height:var(--small-leading,inherit)}\n` : '';
 }
 
-/** The mark on a required field's label (`--required-mark`), as the stylesheet reads it: the symbol and its colour. */
+/** The selectors that hold a rule to the brands that ask for it: none where every brand does. */
+function askedGates(definition: Definition, asks: (id: string) => boolean): string[] {
+  const { brands, defaultBrand } = definition.manifest;
+  const asking = brands.filter(asks);
+  return asking.length === brands.length ? [''] : asking.map(id => `:where(${brandGates(defaultBrand, id).join(',')}) `);
+}
+
+/** A toned button keeps its tone under a pointer and pressed (`--button-tone-hover: tone`), on the fill it has at rest (0303). */
+function toneHoverRules(definition: Definition): string {
+  const tones = definition.scales['tone'];
+  if (tones === undefined) return '';
+  const held = ':is(:hover,:active):not([aria-disabled="true"])';
+  return askedGates(definition, id => setting(definition, id, '--button-tone-hover')?.trim() === 'tone')
+    .flatMap(gate =>
+      ['secondary', 'quiet', 'text'].flatMap(kind =>
+        tones.steps.map(String).map(step => `${gate}:is(.ir-frame-button,.ir\\:ir-frame-button).ir-emphasis-${kind}.ir-tone-${step}${held}{color:var(${webSettingName(stepSetting(tones, step))});background-color:var(--button-${kind}-surface);border-color:${kind === 'secondary' ? 'currentColor' : `var(--button-${kind}-border-color)`}}\n`),
+      ),
+    )
+    .join('');
+}
+
+/** A box that is wrong and not ticked takes the brand's fill for it (`--tick-wrong-box-surface`). */
+function wrongBoxRules(definition: Definition): string {
+  return askedGates(definition, id => (setting(definition, id, '--tick-wrong-box-surface')?.trim() ?? 'initial') !== 'initial')
+    .map(gate => `${gate}.ir\\:ir-tick-drawn[aria-invalid="true"]:not(:checked,[type="checkbox"]:indeterminate){background-color:var(--tick-wrong-box-surface)}\n`)
+    .join('');
+}
+
+/** A chosen chip filled with a wash (`chosenwash`), in the wash's own words colour. */
+function chosenWashRules(definition: Definition): string {
+  const washes = definition.scales['wash'];
+  if (washes === undefined || !writes(definition, 'chosenwash')) return '';
+  return washes.steps
+    .map(String)
+    .filter(step => step !== 'clear')
+    .map(step => {
+      const fill = webSettingName(stepSetting(washes, step));
+      return `.ir-chosenwash-${step}:has(>input:checked){background-color:var(${fill}${step === 'scrim' ? '-color' : ''});color:var(${fill}-text)}\n.ir-chosenwash-${step}:has(>input:checked)>*{color:inherit}\n`;
+    })
+    .join('');
+}
+
+/**
+ * The chosen tab of an underlined row in a tone of its own (`chosentone`). It stands on the page, with no fill, where every tone
+ * is held readable, and a dark area or a picked card keeps its own words.
+ */
+function chosenTabRules(definition: Definition): string {
+  const tones = definition.scales['tone'];
+  if (tones === undefined || !writes(definition, 'chosentone')) return '';
+  return tones.steps
+    .map(String)
+    .map(step => `ir-row[look="tabs"][chosentone="${step}"]:where(:not(:is([style*="--pick-surface:"],.ir\\:ir-area,.ir\\:ir-chosen-card) *)){--ir-tab-line-fill:transparent;--ir-tab-words:var(${webSettingName(stepSetting(tones, step))})}\n`)
+    .join('');
+}
+
+/**
+ * The line height of a field's own label (`--label-leading`), written only when a brand sets it, after the rule for small words
+ * and of its weight. A label in small words falls back to theirs, and one in the body size to what is round it.
+ */
+function labelLeadingRules(definition: Definition): string {
+  if (!definition.manifest.brands.some(id => (setting(definition, id, '--label-leading')?.trim() ?? 'initial') !== 'initial')) return '';
+  const label = ':where(ir-field-label,ir-text-field,ir-text-area,ir-number-field,ir-date-field,ir-time-field,ir-select,ir-segment-field,ir-colour-field,ir-gradient-field,ir-file-field,ir-rich-text-editor)>label,:where(ir-field-group>fieldset)>legend';
+  const small = label.replace(/>(label|legend)/g, '>$1:where(.ir\\:text-ir-size-small)');
+  return `${label}{line-height:var(--label-leading,inherit)}\n${small}{line-height:var(--label-leading,var(--small-leading,inherit))}\n`;
+}
+
+/**
+ * The line height of a button's words (`--button-leading`), written only when a brand sets it. It weighs what the rule for small
+ * words does and comes after it, and falls back to it, so a brand that leaves this one unset keeps what it had.
+ */
+function buttonLeadingRules(definition: Definition): string {
+  if (!definition.manifest.brands.some(id => (setting(definition, id, '--button-leading')?.trim() ?? 'initial') !== 'initial')) return '';
+  const words = (size: string): string => `:where(ir-button,ir-toggle-button):where(${size})>button:where(.ir-type-button,.ir\\:ir-type-button),:where(ir-outside-link[look=button]):where(${size})>a`;
+  return `${words('[size]')}{line-height:var(--button-leading,inherit)}\n${words(':not([size])')}{line-height:var(--button-leading,var(--small-leading,inherit))}\n`;
+}
+
+/**
+ * The room above and below a row of a side navigation (`--side-item-room-block`), written only when a brand sets it. A row is a
+ * line of its words with that room, and 24px at the least. Where a brand leaves it unset the sum reads nothing, and each row
+ * falls back to the height it had. A button of a brand that asks for larger targets by touch keeps them there. Every rule is found
+ * by the link, the button or the heading itself.
+ */
+function sideRoomRules(definition: Definition): string {
+  const asks = (name: string): boolean => definition.manifest.brands.some(id => (setting(definition, id, name)?.trim() ?? 'initial') !== 'initial');
+  if (!asks('--side-item-room-block')) return '';
+  const side = 'ir-region[look="side"][look]';
+  const row = (least: string, room: string): string => `{min-height:var(--ir-side-row,var(${least}));padding-block:var(--side-item-room-block,${room})}`;
+  const button = `${side} ir-button[emphasis="text"]:not([density],[tap],[reach],[padded],[fieldheight],[iconframe],[iconalone],[paddingblock],[paddinginline])>button${row('--tap-min', 'var(--space-2)')}`;
+  return [
+    `${side}{--ir-side-row:max(var(--ir-target-least),1lh + var(--side-item-room-block)*2)}`,
+    `${side} :not([tap],[look=button])>a${row('--row-height', '0px')}`,
+    `${side} :is(h1,h2,h3,h4,h5,h6)${row('--group-label-height', '0px')}`,
+    asks('--tap-min-coarse') ? `@media not all and (pointer:coarse){${button}}` : button,
+    '',
+  ].join('\n');
+}
+
+/**
+ * The letter spacing of small words (`--small-tracking`), written only when a brand sets it. It follows the class that makes
+ * words small, whatever the atom, and weighs nothing, so a tracking step, a heading, a button and a tab keep their own. Code
+ * keeps the spacing of its typeface. Each rule starts from one class or one element, so no other element is tried against it.
+ */
+function smallTrackingRules(definition: Definition): string {
+  const set = (name: string): boolean => definition.manifest.brands.some(id => (setting(definition, id, name)?.trim() ?? 'initial') !== 'initial');
+  const small = set('--small-tracking');
+  const tiny = set('--tiny-tracking');
+  // A text says the brand's body tracking itself, so its small words have to say more, and say it again where a screen size changes the step.
+  const text = 'ir-text:not([tracking])>';
+  const body = 'var(--body-tracking,inherit)';
+  const widths = screenWidths(definition.manifest.screens);
+  const steps: [string, (fallback: string) => string][] = [];
+  const rules = (): string[] => [
+    ...steps.flatMap(([step, spaced]) => [`:where(.ir-size-${step}:not([class*=":ir-size-"]))${spaced('inherit')}`, `${text}.ir-size-${step}${spaced(body)}`]),
+    // At a screen size that changes the step, the body's spacing comes back once, and then each small step says its own.
+    ...BREAKPOINT_NAMES.map(size => `@media (width >= ${widths[size]}rem){${text}[class*="ir:${size}:ir-size-"]{letter-spacing:${body}}${steps.map(([step, spaced]) => `${text}.ir\\:${size}\\:ir-size-${step}${spaced(body)}`).join('')}}`),
+  ];
+  const smallSpaced = (fallback: string): string => `{letter-spacing:var(--small-tracking,${fallback})}`;
+  // The tiny step is spaced as small words are, unless the brand gives it a spacing of its own.
+  const tinySpaced = (fallback: string): string => `{letter-spacing:var(--tiny-tracking,var(--small-tracking,${fallback}))}`;
+  if (small) steps.push(['small', smallSpaced]);
+  if (small || tiny) steps.push(['tiny', tinySpaced]);
+  const all = [
+    ...(small ? [`:where(.ir\\:text-ir-size-small:not(.ir\\:font-ir-code))${smallSpaced('inherit')}`] : []),
+    ...(steps.length > 0 ? rules() : []),
+    // Over a text's own body leading. A text with a leading step of its own keeps that.
+    ...(set('--tiny-leading') ? ['.ir-size-tiny:not([class*=":ir-size-"],[class*="ir-leading-"]){line-height:var(--tiny-leading,var(--body-leading,inherit))}'] : []),
+  ];
+  return all.length === 0 ? '' : [...all, ''].join('\n');
+}
+
+/**
+ * A chosen row in the brand's own fill and words (0325), written only when a brand gives a fill. Every word and mark in the row
+ * takes the one colour of words, which the check holds on the fill, and a bar at the row's start says it is chosen in more than
+ * colour. Where a brand gives none, each line falls back to what is drawn anyway.
+ */
+function chosenRowRules(definition: Definition): string {
+  if (!definition.manifest.brands.some(id => (setting(definition, id, '--row-chosen-surface')?.trim() ?? 'initial') !== 'initial')) return '';
+  const row = ':is(.ir-chosen-row,.ir\\:ir-row-ticked:has(>*>ir-checkbox input:checked)):not(ir-band[tone=strong] *)';
+  const roles = [...['text', 'muted', 'secondary', 'accent', 'action', 'action-hover', 'danger', 'success', 'warning'].map(role => `--color-${role}`), ...[1, 2, 3, 4, 5, 6, 7, 8].map(step => `--data-${step}`), '--focus-ring-color'];
+  const was = roles.map(name => `--ir--was${name.slice(1)}:var(${name});`).join('');
+  const now = roles.map(name => `${name}:var(--ir-row-words,var(--ir--was${name.slice(1)}))`).join(';');
+  const bar = (way: string): string => `{box-shadow:inset ${way}0.1875rem 0 0 var(--ir-row-words,transparent)}`;
+  return [
+    `${row}{${was}--ir-row-words:color-mix(in srgb,var(--row-chosen-surface) 0%,var(--row-chosen-text,var(--color-text)));color:var(--ir-row-words,var(--color-text))}`,
+    `${row}>*{${now}}`,
+    `${row}>:first-child${bar('')}`,
+    `${row}:dir(rtl)>:first-child${bar('-')}`,
+    '',
+  ].join('\n');
+}
+
+/** The label's own drawing of the required mark (0327), written only when a brand stands it before the words. */
+function requiredMarkRules(definition: Definition): string {
+  if (!definition.manifest.brands.some(id => setting(definition, id, '--required-mark-place')?.trim() === 'start')) return '';
+  return "[data-ir-required='']::after{content:var(--ir-required-mark-after,var(--ir-required-mark,none))}\n:has(>[data-ir-required=''])::before{content:var(--ir-required-mark-before,none);margin-inline-end:0.125em;color:var(--ir-required-mark-color,currentColor)}\n";
+}
+
+/**
+ * The mark on a required field's label (`--required-mark`), as the stylesheet reads it: the symbol and its colour. Where some
+ * brand stands it before the words (`--required-mark-place`), each brand also says which end draws it.
+ */
 function requiredMark(definition: Definition, brand: string): Tokens {
   const mark = setting(definition, brand, '--required-mark')?.trim() ?? 'none';
-  return { '--ir-required-mark': mark.startsWith('asterisk') ? '"*"' : 'none', '--ir-required-mark-color': mark === 'asterisk-danger' ? 'var(--color-danger)' : 'currentColor' };
+  const symbol = mark.startsWith('asterisk') ? '"*"' : 'none';
+  const drawn = { '--ir-required-mark': symbol, '--ir-required-mark-color': mark === 'asterisk-danger' ? 'var(--color-danger)' : 'currentColor' };
+  const first = (id: string): boolean => setting(definition, id, '--required-mark-place')?.trim() === 'start';
+  if (!definition.manifest.brands.some(first)) return drawn;
+  return { ...drawn, '--ir-required-mark-before': first(brand) ? symbol : 'none', '--ir-required-mark-after': first(brand) ? 'none' : symbol };
 }
 
 const FONT_ROLES = ['heading', 'body', 'code'] as const;
@@ -389,7 +613,7 @@ function shownSet(definition: Definition, id: string): Tokens {
 function brandBlock(definition: Definition, rules: FontRules, id: string, fontBase: string, side?: 'dark'): Tokens {
   const own = definition.brands[id] ?? {};
   const { [COARSE_TAP]: _coarse, ...said } = fontStacks(definition, rules, id, own, true);
-  return { ...said, ...shownSet(definition, id), ...imageSettings(definition, id, fontBase, side), ...borderPicture(definition, id, own, fontBase, side), ...synthesis(definition, id), ...reasonPlace(definition, id), ...requiredMark(definition, id) };
+  return { ...said, ...shownSet(definition, id), ...imageSettings(definition, id, fontBase, side), ...borderPicture(definition, id, own, fontBase, side), ...synthesis(definition, id), ...letterSmoothing(definition, id), ...reasonPlace(definition, id), ...fieldParts(definition, id), ...choiceRow(definition, id), ...requiredMark(definition, id) };
 }
 
 /** One run of the brand stylesheet, in its place. The registry sends each by itself, so one brand's change sends its own. */
@@ -447,7 +671,32 @@ function brandPartsWith(definition: Definition, fontBase: string, measure: Measu
   if (pictures !== '') add('pictures', inBlocksLayer(pictures));
   // The button states read what the emphasis classes set, so their defaults come first and the classes win over them.
   const steps = scaleRules(definition);
-  if (steps !== '') add('steps', inBlocksLayer(`${buttonStateRules(definition.scales['tone'], someOnRequest(definition))}${smallLeadingRules(definition)}${handedSteps(definition)}${steps}`));
+  if (steps !== '') {
+    // One set of rules to a line, in the order they are written.
+    const rules = [
+      buttonStateRules(definition.scales['tone'], someOnRequest(definition)),
+      areaToneRules(definition),
+      openLookRules(definition),
+      toneHoverRules(definition),
+      wrongBoxRules(definition),
+      chosenWashRules(definition),
+      chosenTabRules(definition),
+      ownLookRules(definition),
+      bareWordRules(definition),
+      smallLeadingRules(definition),
+      labelLeadingRules(definition),
+      chosenRowRules(definition),
+      requiredMarkRules(definition),
+      buttonLeadingRules(definition),
+      sideRoomRules(definition),
+      smallTrackingRules(definition),
+      fieldPartsRules(definition),
+      choiceRowRules(definition),
+      handedSteps(definition),
+      steps,
+    ];
+    add('steps', inBlocksLayer(rules.join('')));
+  }
   add('canvas', canvasRules(definition));
   if (dark !== '') add('dark', dark);
   // After the dark sides, so a reader who asks for both gets both.
@@ -509,6 +758,7 @@ export function buttonStateRules(tones?: Scale, onRequest = false): string {
       return `:is(.ir-frame-button,.ir\\:ir-frame-button).ir-outline-tone.ir-tone-${step}{border-color:${colour};--ir-button-hover-border-color:${colour};--ir-button-press-border-color:${colour}}`;
     }),
     ...pageToneRules(tones),
+    ...groundRules(tones),
     ...areaToggleRules(tones),
     ...areaClearRules(),
     // The action wash from one colour to another (0111). The product writes the gradient, in sRGB so it is the mix the check
@@ -529,8 +779,8 @@ export function buttonStateRules(tones?: Scale, onRequest = false): string {
     ...(onRequest ? ON_REQUEST_RULES : []),
     ':is(ir-checkbox,ir-radio,ir-switch)>label:has(+[data-ir-reason]){margin-inline-end:var(--ir-reason-gap,0px)}',
     // A typed field's box gives up room for its reason where the line has it, and keeps at least the width of the brand's
-    // narrow step. A select's arrow sits at the end of its block, and a field that opens a list or holds its label lays itself
-    // out its own way, so those say it below.
+    // narrow step. A select's arrow sits at the end of its block, and a field that opens a list, or holds its label or has it beside
+    // it, lays itself out its own way, so those say it below.
     `${REASON_FIELDS}{flex-direction:var(--ir-reason-flow,column);flex-wrap:wrap;align-items:var(--ir-reason-align,normal);column-gap:var(--ir-reason-gap,0px)}`,
     // A text field's block already lays its parts out. The others are blocks until a brand puts the reason beside them.
     `${REASON_FIELDS}:not(ir-text-field){display:var(--ir-reason-field,block)}`,
@@ -595,6 +845,172 @@ function pageToneRules(tones: Scale | undefined): string[] {
 }
 
 /**
+ * A button with a see-through fill is drawn on the dark area it stands in, so its tone is the area's colour for that tone, as
+ * the area points it (an inverse panel's accent, or the area's words). A brand that fills such a button keeps the page's tone
+ * on that fill (issue 350), so nothing is written for an emphasis every brand fills.
+ */
+function areaToneRules(definition: Definition): string {
+  const { manifest, brands, sharedTokens } = definition;
+  const tones = definition.scales['tone'];
+  const emphasis = definition.scales['emphasis'];
+  if (tones === undefined || emphasis === undefined) return '';
+  // Data colours and the disabled grey are the same in every area.
+  const steps = tones.steps.map(String).filter(step => !/^(disabled|data-\d+)$/.test(step));
+  return ['text', 'secondary', 'quiet']
+    .flatMap(kind => {
+      const through = manifest.brands.filter(id => letsAreaThrough(stepSetting(emphasis, kind), name => resolveToken(name, brands[id] ?? {}, sharedTokens)));
+      if (through.length === 0) return [];
+      // Where brands differ, each says whether its button keeps the page's tone, which is read where the brand is set.
+      const mixed = through.length < manifest.brands.length;
+      const own = (step: string): string => `--ir-filled-tone-${kind}-${step}`;
+      const said = mixed
+        ? manifest.brands.map(id => `${brandGates(manifest.defaultBrand, id).join(',')}{${steps.map(step => `${own(step)}:${through.includes(id) ? 'initial' : `var(${webSettingName(stepSetting(tones, step))})`}`).join(';')}}`)
+        : [];
+      const frame = `:where(.ir\\:ir-area) :is(.ir-frame-button,.ir\\:ir-frame-button):where(.ir-emphasis-${kind}:not(.ir-own-look))`;
+      return [
+        ...said,
+        ...steps.flatMap(step => {
+          const colour = `var(${webSettingName(stepSetting(tones, step))})`;
+          const value = mixed ? `var(${own(step)},${colour})` : colour;
+          return [`${frame}.ir-tone-${step},${frame} .ir-tone-${step}{color:${value}}`, `${frame}.ir-outline-tone.ir-tone-${step}{border-color:${value};--ir-button-hover-border-color:${value};--ir-button-press-border-color:${value}}`];
+        }),
+      ];
+    })
+    .map(rule => `${rule}\n`)
+    .join('');
+}
+
+/** The button colours a dark area points at its own words, which a button keeping its own look takes back (0270). */
+const AREA_SWAPPED = ['surface', 'text', 'border-color', 'quiet-surface', 'quiet-text', 'quiet-hover-surface', 'quiet-hover-text', 'quiet-press-surface', 'quiet-press-text'].map(part => `--button-${part}`);
+
+/** What else a dark area points at its own fill and words, or takes away (`ir-area`, `ir-inverse`, `ir-filled`), but for the tones. */
+const AREA_TAKEN = [
+  '--color-surface', '--color-overlay', '--color-raised', '--color-line', '--color-line-strong', '--color-action-hover', '--focus-ring-color', '--focus-ring-softness', '--watermark-ink', '--highlight-surface', '--card-top-color', '--card-hover-surface',
+  '--field-surface', '--field-filled-surface', '--field-line', '--pick-surface', '--pick-line', '--chosen-surface', '--chosen-text', '--chosen-line', '--toggle-surface', '--badge-surface', '--badge-text', '--badge-border-color',
+  '--tab-selected-text', '--tab-selected-surface', '--pages-current-edge', '--pages-current-surface', '--pages-current-text', '--table-head-line', '--table-head-surface', '--nav-current-surface', '--nav-current-mark', '--nav-current-text', '--side-link-text', '--link-line-colour',
+  '--tree-selected-surface', '--disclosure-surface', '--disclosure-filled-surface', '--disclosure-nested-surface', '--disclosure-nested-tone', '--disclosure-icon-tone',
+  ...AREA_SWAPPED,
+];
+
+/** The name a setting is kept under where the brand is set, out of reach of any area inside it. */
+const keptName = (name: string): string => `--ir-page${name.slice(1)}`;
+
+/**
+ * A pale box in a dark area, or in a picked card, is a page again: a stack, a card or a bar with a pale wash gives back what the area pointed
+ * elsewhere, so the words, links, edges and controls in it are drawn as the same box draws them on the page. A part with a
+ * pale fill of its own (`ir-own-tones`) gives back the tones alone: its edge and its ring stand on the area.
+ *
+ * Only the two classes are looked for, and then an area round them, so an element that is neither costs nothing. What the box
+ * says of its muted words, in a tint, still holds.
+ */
+function groundRules(tones: Scale | undefined): string[] {
+  const area = ':where([style*="--pick-surface:"],.ir\\:ir-area,.ir\\:ir-chosen-card)';
+  const given = (tones?.steps ?? []).map(step => `${webSettingName(stepSetting(tones as Scale, step))}:var(--ir-page-tone-${step})`);
+  return [
+    `:where(:root,:host,[data-brand]){${AREA_TAKEN.map(name => `${keptName(name)}:var(${webSettingName(name)})`).join(';')}}`,
+    ...(given.length === 0 ? [] : [`${area} .ir-own-tones,${area} .ir-ground{${given.join(';')}}`]),
+    `${area} .ir-ground{${AREA_TAKEN.map(name => `${webSettingName(name)}:var(${keptName(name)})`).join(';')};--ir-area-fill:initial;--ir-area-words:initial;--ir-area-ring:initial;--ir-chosen-fill:initial;--ir-chosen-words:initial}`,
+    // A dark area in a picked card fills its own fields, not with the card's chosen fill.
+    ':where(.ir\\:ir-chosen-card) .ir\\:ir-area{--ir-chosen-fill:initial;--ir-chosen-words:initial}',
+    `${area} .ir-ground[class*="--color-muted"]{--color-muted:var(--ir-wash-words)}`,
+  ];
+}
+
+/** Whether any page, composition or variant writes the setting `name`, so a rule only some of them need is left out of the rest. */
+function writes(definition: Definition, name: string): boolean {
+  // The atoms' own cards name the setting too, so only what places blocks is read.
+  const placed = Object.values(definition.entries).map(card => ('composition' in card ? card.composition : undefined));
+  return JSON.stringify([placed, definition.variants]).includes(`"${name}"`);
+}
+
+/** Whether anything is placed in the corner of an overlay. `corner` names a setting of other blocks too, which takes no list. */
+function fillsCorner(definition: Definition): boolean {
+  return Object.values(definition.entries).some(card => 'composition' in card && JSON.stringify(card.composition ?? []).includes('"corner":['));
+}
+
+/**
+ * `ownlook` (0270): a button, or a link drawn as one, keeps the brand's own button colours on a washed, dark or picture ground.
+ * A dark area points those settings at its words and fill, so each is kept under another name where the brand is set, out of
+ * reach of any area, and the button takes it back for itself. It draws no area ring: its own fill and edge are all it has, and
+ * the check holds its words readable where it stands (IR528).
+ */
+function ownLookRules(definition: Definition): string {
+  if (!writes(definition, 'ownlook')) return '';
+  return [
+    `:is(.ir-frame-button,.ir\\:ir-frame-button).ir-own-look{${AREA_SWAPPED.map(name => `${webSettingName(name)}:var(${keptName(name)})`).join(';')};--ir-area-ring:initial}`,
+    '',
+  ].join('\n');
+}
+
+/** What a button of one kind draws while what it opens is open, in one brand: its own look under a pointer, or pressed. */
+function openLook(definition: Definition, id: string, setting: string): 'hover' | 'press' | undefined {
+  const value = resolveToken(`${setting}-open-look`, definition.brands[id] ?? {}, definition.sharedTokens)?.trim();
+  return value === 'hover' || value === 'press' ? value : undefined;
+}
+
+/**
+ * A button whose menu, popover or panel is open (`aria-expanded`) may hold the fill, words and edge its kind has under a pointer
+ * or pressed (0298). Nothing is written for a kind no brand asks it of. Its own class picks the button, so no other element is
+ * looked at, and what is asked of its surroundings is asked only while it is open. Pressing it shows the press as ever. A menu
+ * bar's buttons have a fill of their own for this (0199).
+ */
+function openLookRules(definition: Definition): string {
+  const { manifest } = definition;
+  const emphasis = definition.scales['emphasis'];
+  if (emphasis === undefined) return '';
+  return emphasis.steps
+    .map(String)
+    .flatMap(kind =>
+      (['hover', 'press'] as const).flatMap(look => {
+        const asking = manifest.brands.filter(id => openLook(definition, id, stepSetting(emphasis, kind)) === look);
+        const button = kind === 'primary' ? ':is(.ir-emphasis-primary,:not([class*="ir-emphasis-"]))' : `.ir-emphasis-${kind}`;
+        const bar = kind === 'text' ? ',[role="menubar"] *' : '';
+        const drawn = Object.entries(BUTTON_STATE_PARTS).map(([part, property]) => `${property}:var(--ir-button-${look}-${part})`).join(';');
+        const rule = (gate: string, outside: string): string => `${gate}:is(.ir-frame-button,.ir\\:ir-frame-button)${button}[aria-expanded="true"]:where(:not(:active:not([aria-disabled="true"])${bar}${outside})){${drawn}}\n`;
+        if (asking.length === manifest.brands.length) return [rule('', '')];
+        // A part in another brand inside this one is not asked for.
+        return asking.map(id => rule(`:where(${brandGates(manifest.defaultBrand, id).join(',')}) `, `,[data-brand="${id}"] [data-brand]:not([data-brand="${id}"]) *${id === manifest.defaultBrand ? `,:root:not([data-brand]) [data-brand]:not([data-brand="${id}"]) *` : ''}`));
+      }),
+    )
+    .join('');
+}
+
+/**
+ * On a bare overlay, and in the corner of any (0275), what it holds takes the scrim's words colour, and a button with no fill of its own is no exception: its
+ * brand's words are made for the page, and are black on the scrim. A brand that fills such a button keeps its words on that fill.
+ */
+function bareWordRules(definition: Definition): string {
+  if (!writes(definition, 'bare') && !fillsCorner(definition)) return '';
+  const { manifest, brands, sharedTokens } = definition;
+  const emphasis = definition.scales['emphasis'];
+  if (emphasis === undefined) return '';
+  // The same states the emphasis is drawn in, so each takes the scrim's words only where its own fill lets the scrim through.
+  const pressed = ':active:not([aria-disabled="true"])';
+  return ['text', 'secondary', 'quiet']
+    .flatMap(kind =>
+      // Each look a brand gives an open button: nothing of its own, as under a pointer, or as pressed (0298).
+      [undefined, 'hover', 'press'].flatMap(look => {
+        const asking = manifest.brands.filter(id => openLook(definition, id, stepSetting(emphasis, kind)) === look);
+        if (asking.length === 0) return [];
+        const open = '[aria-expanded="true"]';
+        const states = [
+          ['', `:not(:hover,${pressed}${look === undefined ? '' : `,${open}`})`],
+          ['-hover', look === undefined ? `:hover:not(${pressed})` : look === 'hover' ? `:is(:hover,${open}):not(${pressed})` : `:hover:not(${pressed},${open})`],
+          ['-press', look === 'press' ? `:is(${pressed},${open})` : pressed],
+        ] as const;
+        return states.flatMap(([state, when]) => {
+          const through = asking.filter(id => letsAreaThrough(`${stepSetting(emphasis, kind)}${state}`, name => resolveToken(name, brands[id] ?? {}, sharedTokens)));
+          if (through.length === 0) return [];
+          const at = `:where(${when})`;
+          const gates = through.length === manifest.brands.length ? [''] : through.map(id => `:where(${brandGates(manifest.defaultBrand, id).join(',')}) `);
+          return gates.map(gate => `${gate}.ir-bare :is(.ir-frame-button,.ir\\:ir-frame-button).ir-emphasis-${kind}${at}:not(.ir-own-look,[class*="ir-tone-"],[class*="ir-wash-"]){color:var(--ir-area-words)}\n`);
+        });
+      }),
+    )
+    .join('');
+}
+
+/**
  * Steps whose class hands a colour or a room to what reads it, where the step's own setting is not the whole value.
  *
  * - A tick in a tone draws its filled part in it. A data colour and the disabled grey are not swapped in every dark area or in a
@@ -638,7 +1054,7 @@ export function scaleRules(definition: Definition): string {
         // A string is one or more properties that read the step's setting. An object says what each property reads.
         const declarations = typeof property === 'string' ? property.split(',').map(one => `${one}:var(${webSettingName(own)})`) : Object.entries(property).map(([name, read]) => `${name}:${readOf(read.replaceAll('{setting}', () => own).replaceAll('{step}', String(step)))}`);
         // One direction of a gap names its class twice, so it beats \`gap\`, whichever rule comes later (#355).
-        const named = setting === 'gapinline' || setting === 'gapblock' ? `ir-${setting}-${step}.ir-${setting}-${step}` : `ir-${setting}-${step}`;
+        const named = setting === 'gapinline' || setting === 'gapblock' || setting === 'arrowgap' ? `ir-${setting}-${step}.ir-${setting}-${step}` : `ir-${setting}-${step}`;
         const held = ON_CHILDREN.has(setting) ? '>*' : '';
         // Nothing a layer places takes the inset of a layer further out. No weight, so the step classes win.
         if (held !== '' && step === scale.steps[0]) rules.push(`:where(ir-layer>*){--ir-${setting}:0}`);
@@ -906,6 +1322,49 @@ export function usedBlocks(definition: Definition): string[] {
 }
 
 /**
+ * The base behaviours the definition's pages list on their atoms, at any depth (0225). Sorted by name. Only a library's own:
+ * the definition's are registered by `web/registered.ts`.
+ */
+export function usedBehaviours(definition: Definition): string[] {
+  const names = new Set<string>();
+  const walk = (value: unknown): void => {
+    if (typeof value !== 'object' || value === null) return;
+    // A prop's value may hold a key of that name too, which is no list of behaviours.
+    const listed = (value as { behaviours?: unknown }).behaviours;
+    if (!Array.isArray(value) && Array.isArray(listed)) for (const one of listed) names.add(String((one as { use?: unknown } | null)?.use));
+    for (const inner of Object.values(value)) walk(inner);
+  };
+  const seen = new Set<string>();
+  const visit = (name: string): void => {
+    const card = ownValue(definition.entries, name);
+    if (card === undefined || seen.has(name)) return;
+    seen.add(name);
+    walk(card.composition);
+    for (const inner of usedNames(card.composition)) visit(inner);
+    for (const inner of card.madeFrom ?? []) visit(inner);
+  };
+  // A site fixed at build time also loads what it keeps by name, and what its own code draws (0089).
+  if (definition.manifest.fixedAtBuild) for (const name of reach(definition).behaviours) names.add(name);
+  else for (const card of Object.values(definition.entries)) if (isPage(card)) visit(card.name);
+  return [...names].filter(name => definition.locked.includes(name) && Object.hasOwn(definition.behaviours ?? {}, name)).sort();
+}
+
+/** The files of helpers a definition uses that a release keeps out of its core (0284), by the helpers named anywhere in it. */
+export function usedHelperFiles(definition: Definition): string[] {
+  const names = new Set<string>();
+  const walk = (value: unknown): void => {
+    if (typeof value !== 'object' || value === null) return;
+    if (typeof (value as { via?: unknown }).via === 'string') names.add((value as { via: string }).via);
+    for (const inner of Object.values(value)) walk(inner);
+  };
+  // A card of the library is used only when a page reaches it. What a site registered itself is all counted.
+  const used = new Set(usedBlocks(definition));
+  for (const card of Object.values(definition.entries)) if (isPage(card) || used.has(card.name) || !definition.locked.includes(card.name)) walk(card.composition);
+  for (const [name, card] of Object.entries(definition.helpers)) if (!SHIPPED_HELPERS.includes(name)) walk(card);
+  return Object.keys(HELPER_FILES).filter(file => HELPER_FILES[file]?.some(name => names.has(name)));
+}
+
+/**
  * For a definition built on a released library: the library's blocks its pages use, as imports of the library's own block
  * modules. A site imports this file and the release's `web/core.js`, and loads only what its pages draw.
  */
@@ -915,15 +1374,24 @@ export function libraryBlocksFile(definition: Definition, outDir: string): strin
   const from = join(outDir, 'web');
   const used = usedBlocks(definition).filter(name => definition.locked.includes(name));
   const copy = releaseCopy(definition, outDir);
+  // A release from before 0225 has every behaviour in its core, and no file of one to import.
+  const behaviours = existsSync(join(copy.root, 'web', 'behaviours')) ? usedBehaviours(definition) : [];
+  const behaviour = (name: string): string =>
+    copy.useName ? `${copy.packageName}/behaviours/${name}` : importPath(from, join(copy.root, 'web', 'behaviours', `${name}.js`));
   // Each block file registers with the runtime beside it. So the blocks are taken from the copy of the release the app's
   // own import of the package reaches, and the page has one runtime (#125).
   const target = (name: string): string =>
     copy.useName ? `${copy.packageName}/blocks/${name}` : importPath(from, join(copy.root, 'web', 'blocks', `${name}.js`));
+  // A release from before 0284 has every helper in its core.
+  const helpers = existsSync(join(copy.root, 'web', 'helpers')) ? usedHelperFiles(definition) : [];
+  const helper = (name: string): string => (copy.useName ? `${copy.packageName}/helpers/${name}` : importPath(from, join(copy.root, 'web', 'helpers', `${name}.js`)));
   return [
     `// ${GENERATED_NOTE}`,
     `// The ${used.length} blocks of the library that this definition's pages use. Importing each one registers it.`,
     ...copy.note.map(line => `// ${line}`),
     ...used.map(name => `import '${target(name)}';`),
+    ...(behaviours.length === 0 ? [] : [`// The ${behaviours.length} behaviours those pages use.`, ...behaviours.map(name => `import '${behaviour(name)}';`)]),
+    ...(helpers.length === 0 ? [] : ['// The helpers those pages use that are not in the core.', ...helpers.map(name => `import '${helper(name)}';`)]),
     '',
   ].join('\n');
 }

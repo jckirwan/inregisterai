@@ -41,7 +41,7 @@ const page = {
       use: 'data-grid',
       props: { columns, rows, selectable: true, pagesize: 2 },
       text: { caption: 'People', selectlabel: 'Select row', selectalllabel: 'Select all rows', previouslabel: 'Previous page', nextlabel: 'Next page', pagesword: 'of', previousreason: 'First page', nextreason: 'Last page' },
-      on: { sort: { action: 'sorted', args: { column: { $bind: 'event.column' }, direction: { $bind: 'event.direction' } } } },
+      on: { sort: { action: 'sorted', args: { column: { $bind: 'event.column' }, direction: { $bind: 'event.direction' } } }, select: { action: 'picked', args: { count: { $bind: 'event.count' }, keys: { $bind: 'event.keys' } } } },
     },
   ],
 };
@@ -91,7 +91,8 @@ await tick();
 seen['descending'] = { shown: body(), sort: heads().map(cell => cell.getAttribute('aria-sort')) };
 sortButton(2).click();
 await tick();
-seen['byAge'] = { shown: body(), sort: heads().map(cell => cell.getAttribute('aria-sort')), actions };
+seen['byAge'] = { shown: body(), sort: heads().map(cell => cell.getAttribute('aria-sort')), actions: [...actions] };
+actions.length = 0;
 
 // The keys: from the age header, down, left, Home and Control with End.
 sortButton(2).focus();
@@ -122,6 +123,7 @@ seen['one'] = { all: boxes()[0]!.checked, mixed: boxes()[0]!.indeterminate, rows
 boxes()[0]!.click();
 await tick();
 seen['all'] = { all: boxes()[0]!.checked, rows: boxes().slice(1).map(box => box.checked) };
+seen['picked'] = [...actions];
 
 // Paging.
 const pager = (): HTMLButtonElement[] => [...target.querySelectorAll<HTMLButtonElement>('ir-button[iconframe] button')];

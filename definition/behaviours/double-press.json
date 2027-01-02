@@ -1,0 +1,25 @@
+{
+  "name": "double-press",
+  "kind": "behaviour",
+  "purpose": "A second, quicker way to what a button beside the words does, such as a double press on a table cell that starts editing it. A double press on the atom presses the button it reads, so there is one action and one state. A double press on a button, a link or a field inside the atom is left to that control. The button is always there, so the keyboard and a person who presses once reach the same thing.",
+  "aliases": ["double-click", "dblclick", "double-click-to-edit"],
+  "targets": { "web": "../../packages/web/src/behaviours/double-press.ts" },
+  "reads": {
+    "button": { "type": "handle", "required": true, "press": true, "description": "The button that does the same with one press, which is always there." }
+  },
+  "gestures": ["double-press"],
+  "wcag": [
+    {
+      "criterion": "2.1.1",
+      "name": "Keyboard",
+      "how": "The button it reads does the same from the keyboard.",
+      "alternative": "The button it reads, reached with Tab and pressed with Enter or Space."
+    },
+    {
+      "criterion": "2.5.1",
+      "name": "Pointer Gestures",
+      "how": "A double press is never the only way.",
+      "alternative": "The button it reads, which does the same with one press."
+    }
+  ]
+}

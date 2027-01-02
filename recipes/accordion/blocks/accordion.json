@@ -19,8 +19,33 @@
       },
       "description": "The sections, in order, each with a key, the words that open it and, if it has any, what it says when open. Blocks placed in panels with a section's key are drawn in that section, after its words. A section with open true is open at the start."
     },
+    "arrowturn?": {
+      "enum": ["flip", "side", "none"],
+      "description": "How the arrows of this accordion turn, as the disclosure's arrowturn."
+    },
+    "expandicon?": {
+      "type": "string",
+      "format": "icon",
+      "description": "An icon in place of the arrow while a section is closed. Give collapseicon with it."
+    },
+    "collapseicon?": {
+      "type": "string",
+      "format": "icon",
+      "description": "The icon in place of the arrow while a section is open."
+    },
+    "arrowplace?": { "enum": ["start", "end"], "description": "Which side of the words the arrow is on." },
+    "arrowgap?": "scale:space",
+    "look?": {
+      "enum": ["plain", "filled", "nested", "filled-summary"],
+      "description": "The look of each section, as the disclosure's look."
+    },
     "many?": { "type": "boolean", "description": "Lets any number be open at once." }
   },
+  "together": [
+    { "if": "expandicon", "needs": "collapseicon", "why": "One icon says closed and the other open." },
+    { "if": "collapseicon", "needs": "expandicon", "why": "One icon says closed and the other open." },
+    { "if": "arrowturn", "refuses": "expandicon", "why": "The two icons take the place of the arrow, and do not turn." }
+  ],
   "slots": ["panels"],
   "composition": [
     {
@@ -30,6 +55,12 @@
         "children": [
           {
             "disclosure": {
+              "arrowturn": "@props.arrowturn",
+              "expandicon": "@props.expandicon",
+              "collapseicon": "@props.collapseicon",
+              "arrowplace": "@props.arrowplace",
+              "arrowgap": "@props.arrowgap",
+              "look": "@props.look",
               "open": "@section.open",
               "summary": "@section.summary",
               "each": "@props.sections as section",
@@ -39,6 +70,12 @@
                 {
                   "disclosure": {
                     "group": "@handle.list",
+                    "arrowturn": "@props.arrowturn",
+                    "expandicon": "@props.expandicon",
+                    "collapseicon": "@props.collapseicon",
+                    "arrowplace": "@props.arrowplace",
+                    "arrowgap": "@props.arrowgap",
+                    "look": "@props.look",
                     "open": "@section.open",
                     "summary": "@section.summary",
                     "children": [

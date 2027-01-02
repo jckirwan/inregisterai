@@ -23,7 +23,7 @@
       "most": "320px",
       "ramp": true,
       "css": {
-        "gap": "gap",
+        "gap": { "gap": "{setting}", "--ir-gap": "{setting}" },
         "gap-x": "column-gap",
         "gapinline": "column-gap",
         "gapblock": "row-gap",
@@ -47,11 +47,25 @@
         "offset": {
           "--ir-offset": "{setting}"
         },
+        "paddinginlinestart": "padding-inline-start",
+        "paddinginlineend": "padding-inline-end",
         "paddingend": "padding-block-end",
         "paddingstart": "padding-block-start",
+        "itempadding": {
+          "--tab-padding-block": "{setting}",
+          "--ir-item-room": "{setting}",
+          "--row-height": "calc(max(var(--ir-target-least), 1lh + var({setting}) * 2))",
+          "--tab-height": "calc(max(var(--ir-target-least), 1lh + var({setting}) * 2))",
+          "--pages-size": "calc(max(var(--ir-target-least), 1lh + var({setting}) * 2))",
+          "--tap-min": "calc(max(var(--ir-target-least), 1lh + var({setting}) * 2))"
+        },
+        "fieldpadding": {
+          "--field-padding-inline": "{setting}"
+        },
         "tagpadding": {
           "--ir-tag-padding": "{setting}"
-        }
+        },
+        "arrowgap": "column-gap"
       },
       "owns": [
         "gap",
@@ -59,17 +73,23 @@
         "gapblock",
         "padding",
         "paddinginline",
+        "paddinginlinestart",
+        "paddinginlineend",
         "paddingblock",
         "paddingend",
         "paddingstart",
+        "itempadding",
+        "fieldpadding",
         "tagpadding",
         "overlap",
-        "offset"
+        "offset",
+        "arrowgap"
       ]
     },
     "size": {
       "purpose": "The size of words. Each step reads its own brand setting, so a brand sets how big a lede or a figure is. The steps must not shrink as they go up.",
       "steps": [
+        "tiny",
         "small",
         "body",
         "lede",
@@ -106,10 +126,18 @@
       "most": "900",
       "ramp": true,
       "css": {
+        "tabweight": {
+          "--tab-weight": "{setting}"
+        },
+        "chosenweight": {
+          "--tab-weight-selected": "{setting}"
+        },
         "weight": "font-weight"
       },
       "owns": [
-        "weight"
+        "weight",
+        "tabweight",
+        "chosenweight"
       ]
     },
     "face": {
@@ -314,7 +342,8 @@
         "tap": {
           "--tap-min": "{setting}",
           "--button-height": "{setting}",
-          "--field-height": "{setting}"
+          "--field-height": "{setting}",
+          "--disclosure-summary-height": "{setting}"
         }
       }
     },
@@ -384,6 +413,8 @@
       "purpose": "How round a corner is. None is square and round is the brand's avatar shape.",
       "steps": [
         "none",
+        "small",
+        "medium",
         "control",
         "card",
         "round"
@@ -559,7 +590,10 @@
       "steps": [
         "tiny",
         "small",
+        "small-5",
+        "small-75",
         "regular",
+        "regular-5",
         "large",
         "huge"
       ],
@@ -650,10 +684,18 @@
       "css": {
         "thickness": {
           "--ir-thickness": "{setting}"
+        },
+        "barthickness": {
+          "--ir-tab-bar": "{setting}"
+        },
+        "railthickness": {
+          "--tab-rail-width": "{setting}"
         }
       },
       "owns": [
-        "thickness"
+        "thickness",
+        "barthickness",
+        "railthickness"
       ]
     },
     "tone": {

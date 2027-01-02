@@ -1,6 +1,6 @@
 # 0196. Buttons, links, tags, keys and marks take a few more settings
 
-**Status:** Proposed, 2027-01-01
+**Status:** Proposed, 2027-01-01. Changed in part by [0272](0272-a-link-that-stands-alone-may-have-no-underline.md).
 **Waits for:** the maintainer to accept or refuse it at the merge.
 **Box:** Components: atoms (`button`, `link`, `outside-link`, `tag`, `badge`, `key`, `status-dot`, `toggle-button`, `layer`, `region`); UI config and brand: three brand settings
 

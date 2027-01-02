@@ -34,7 +34,10 @@
       "description": "What is typed: a date, the default, a time, or a date with a time."
     },
     "range?": { "type": "boolean", "description": "A start and an end in one edge." },
-    "end?": { "type": "string", "description": "The end of a range, written as value is." },
+    "endvalue?": {
+      "type": "string",
+      "description": "The end of a range, written as value is. The slot \"end\" is the part after the box."
+    },
     "endname?": { "type": "string", "description": "The name the end of a range is sent under." },
     "order?": {
       "enum": ["dmy", "mdy", "ymd"],
@@ -47,6 +50,10 @@
     "hourcycle?": {
       "enum": ["12", "24"],
       "description": "A 12 hour clock with a part for before and after noon, or 24 hours. Left out, the page's region decides."
+    },
+    "leadingzero?": {
+      "enum": ["keep", "drop"],
+      "description": "Whether a month, a day or an hour under ten has a zero before it. Drop writes 6, not 06. Minutes and seconds always keep theirs, and the value that is sent does not change. Keep is the default."
     },
     "seconds?": { "type": "boolean", "description": "The time has a part for seconds." },
     "step?": {
@@ -62,6 +69,12 @@
     },
     "readonly?": { "type": "boolean", "description": "The value is shown and read, and cannot be changed." },
     "tap?": "scale:tap",
+    "tracking?": {
+      "type": "string",
+      "scale": "tracking",
+      "description": "The room between the letters, as a step of the tracking scale."
+    },
+    "labeltone?": { "type": "string", "scale": "tone", "description": "The colour of the field's own label." },
     "maxwidth?": "scale:maxwidth",
     "fullwidth?": {
       "type": "boolean",
@@ -73,8 +86,8 @@
     },
     "size?": "scale:size per screen",
     "labelplace?": {
-      "enum": ["above", "inside", "raised", "within"],
-      "description": "Where the field's own label sits. Above is the default. Inside rests it in the box while nothing is filled in, and lifts it onto the border with focus or a filled part. Raised keeps it on the border. Within lifts it inside the box, over the parts. It needs the label words."
+      "enum": ["above", "beside", "inside", "raised", "within"],
+      "description": "Where the field's own label sits. Above is the default. Beside puts it at the field's side, as wide as the brand's --field-label-width so the fields of a form line up, and above it by itself where there is no room for both. Inside rests it in the box while nothing is filled in, and lifts it onto the border with focus or a filled part. Raised keeps it on the border. Within lifts it inside the box, over the parts. It needs the label words."
     },
     "endlook?": {
       "enum": ["ruled", "column"],
@@ -95,7 +108,7 @@
       "needs": "maxwidth",
       "why": "It says the field takes its whole step, so with no step there is nothing to take. A field with no step already fills a stack."
     },
-    { "if": "end", "needs": "range", "why": "Only a range has an end." },
+    { "if": "endvalue", "needs": "range", "why": "Only a range has an end." },
     { "if": "endname", "needs": "range", "why": "Only a range has an end." },
     { "if": "range", "needs": "startlabel", "why": "A screen reader must hear which end a part is in." },
     { "if": "range", "needs": "endlabel", "why": "A screen reader must hear which end a part is in." },
@@ -105,6 +118,7 @@
     { "if": "hourcycle", "needs": [{ "holds": "time" }, { "holds": "date-time" }], "why": "Only a time has a clock." },
     { "if": "step", "needs": [{ "holds": "time" }, { "holds": "date-time" }], "why": "It moves the minutes of a time." },
     { "if": "labelplace", "needs": "label", "why": "There must be words to place." },
+    { "if": "labeltone", "needs": "label", "why": "It is the colour of the field's own label." },
     { "if": "endsnamed", "needs": "range", "why": "Only a range has two ends." },
     { "if": "divider", "needs": "range", "why": "Only a range has two ends." }
   ],
@@ -139,6 +153,11 @@
       "shape": "plain",
       "required": false,
       "purpose": "Shown in an empty second part, such as \"ss\". Left out, dashes."
+    },
+    "periodplaceholder": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Shown in an empty part for before or after noon, such as \"am\". Left out, dashes."
     },
     "emptylabel": {
       "shape": "plain",

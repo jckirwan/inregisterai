@@ -164,7 +164,7 @@
       "properties": {
         "count": { "description": "How many pages there are." },
         "part": {
-          "description": "Which part to give: first, middle, last, gap-start, gap-end, previous, next, previous-off or next-off."
+          "description": "Which part to give: first, middle, last, gap-start, gap-end, previous, next, previous-off or next-off, or all for every page, up to 500."
         },
         "run": { "description": "How many pages an end shows: 4 or 5. Left out, 5." },
         "to": { "description": "The address of a page, with its number put after it, such as /list?page=." },
@@ -478,7 +478,10 @@
         "size": {
           "description": "How many rows are on a page. Left out or not a whole number above 0, every row is on one page."
         },
-        "part": { "description": "Which part to give: rows or keys." }
+        "part": { "description": "Which part to give: rows or keys." },
+        "level": {
+          "description": "The name of the field of a row that says how deep it is, from 1, for rows drawn as a tree: rows are then put in order among those under the same one, and each keeps the rows under it."
+        }
       },
       "required": ["columns", "part"]
     },
@@ -586,6 +589,22 @@
         ],
         "args": { "columns": [{ "key": "name" }, { "key": "age" }], "part": "other" },
         "gives": []
+      },
+      {
+        "value": [
+          { "key": "b", "level": 1, "cells": ["Books"] },
+          { "key": "z", "level": 2, "cells": ["Zoo"] },
+          { "key": "a", "level": 2, "cells": ["Atlas"] },
+          { "key": "m", "level": 1, "cells": ["Art"] }
+        ],
+        "args": {
+          "columns": [{ "key": "name" }],
+          "by": "name",
+          "direction": "ascending",
+          "level": "level",
+          "part": "keys"
+        },
+        "gives": ["m", "b", "a", "z"]
       }
     ]
   },
@@ -1837,7 +1856,12 @@
         "format": "field-of-value",
         "description": "The name of the field to sort by. Empty, the list is as it was."
       },
-      "direction": { "type": "string", "description": "ascending or descending. Anything else keeps the order." }
+      "direction": { "type": "string", "description": "ascending or descending. Anything else keeps the order." },
+      "level?": {
+        "type": "string",
+        "format": "field-of-value",
+        "description": "The field that says how deep each item is, from 1, as grouped-levels gives, for a list drawn as a tree: items are then put in order among those under the same one, and each keeps the items under it."
+      }
     },
     "returns": "array",
     "cases": [
@@ -1955,7 +1979,22 @@
         "gives": [{ "key": "z", "title": "Zebra" }, { "key": "o", "title": "Öl" }],
         "language": "sv"
       },
-      { "value": null, "args": { "by": "pages", "direction": "ascending" }, "gives": [] }
+      { "value": null, "args": { "by": "pages", "direction": "ascending" }, "gives": [] },
+      {
+        "value": [
+          { "key": "b", "level": 1, "name": "Books" },
+          { "key": "z", "level": 2, "name": "Zoo" },
+          { "key": "a", "level": 2, "name": "Atlas" },
+          { "key": "m", "level": 1, "name": "Art" }
+        ],
+        "args": { "by": "name", "direction": "ascending", "level": "level" },
+        "gives": [
+          { "key": "m", "level": 1, "name": "Art" },
+          { "key": "b", "level": 1, "name": "Books" },
+          { "key": "a", "level": 2, "name": "Atlas" },
+          { "key": "z", "level": 2, "name": "Zoo" }
+        ]
+      }
     ]
   },
   "values": {
@@ -2187,6 +2226,29 @@
       { "value": null, "args": { "by": 1 }, "gives": "" }
     ]
   },
+  "time-out": {
+    "purpose": "True when an hour or a time of day is outside the first and the last allowed, so a column of hours or minutes can mark it unavailable. The value is a time such as 09:30, or an hour, as 9 or \"09\". For a column of minutes hand each minute as the value and the chosen hour as hour. An hour alone is outside only when none of its minutes is allowed. With period the hour is of a 12 hour clock. With no hour yet, or no limit, nothing is outside.",
+    "takes": {
+      "min?": { "type": "string", "description": "The first time allowed, such as 09:00." },
+      "max?": { "type": "string", "description": "The last time allowed, such as 17:30." },
+      "period?": {
+        "type": "string",
+        "enum": ["am", "pm"],
+        "description": "Which half of the day an hour of a 12 hour clock is in."
+      },
+      "hour?": { "type": "string", "description": "The chosen hour, when the value is a minute of it." }
+    },
+    "returns": "boolean",
+    "cases": [
+      { "value": "08:59", "args": { "min": "09:00", "max": "17:30" }, "gives": true },
+      { "value": "17:30", "args": { "min": "09:00", "max": "17:30" }, "gives": false },
+      { "value": 45, "args": { "max": "17:30", "hour": "17" }, "gives": true },
+      { "value": "17", "args": { "max": "17:30" }, "gives": false },
+      { "value": "8", "args": { "min": "09:00", "period": "pm" }, "gives": false },
+      { "value": 15, "args": { "min": "09:00", "hour": "" }, "gives": false },
+      { "value": null, "args": {}, "gives": false }
+    ]
+  },
   "date-test": {
     "purpose": "True when a day is before, on or before, the same as, on or after, or after another, such as whether a task is overdue. False when either is not a day. It also compares two times of day, such as 09:00 and 17:30, and two moments. With a time on only one of two, their days are compared.",
     "value": "string",
@@ -2212,7 +2274,7 @@
     ]
   },
   "date-part": {
-    "purpose": "One part of a day, as words: its year, its month such as 2026-12, its month of the year such as 12 or 03, its day of the month, its day of the week from 1 for Monday, or its ISO week number. A month alone, such as 2026-12, has a year and a month. Anything else gives nothing. A moment, such as 2026-12-07T09:30, also has its date, its time, its hour, its minute, its second and its quarter. One with a time zone is read in the reader's own.",
+    "purpose": "One part of a day, as words: its year, its month such as 2026-12, its month of the year such as 12 or 03, its day of the month, its day of the week from 1 for Monday, or its ISO week number. A month alone, such as 2026-12, has a year and a month. So does a quarter, such as 2026-Q3, which is its first month, and a year, which is its January. Anything else gives nothing. A moment, such as 2026-12-07T09:30, also has its date, its time, its hour, its minute, its second and its quarter. One with a time zone is read in the reader's own.",
     "value": "string",
     "takes": {
       "part": {
@@ -2648,13 +2710,25 @@
     "cases": [{ "value": "ar", "gives": "rtl" }, { "value": null, "language": "en", "gives": "ltr" }]
   },
   "numbered": {
-    "purpose": "Each item of a list with its place from 1, in the field place, odd for every other one from the first, and last for the final one, such as the sides of a timeline that alternate. With next, the named field of the item after is in next. Sort by place to turn a list round.",
+    "purpose": "Each item of a list with its place from 1, in the field place, odd for every other one from the first, and last for the final one, such as the sides of a timeline that alternate. With next, the named field of the item after is in next. With reverse true the list is turned round first, from the last to the first.",
     "value": "array",
     "takes": {
-      "next?": { "type": "string", "format": "field-of-value", "description": "A field of the following item to read." }
+      "next?": { "type": "string", "format": "field-of-value", "description": "A field of the following item to read." },
+      "reverse?": {
+        "type": "boolean",
+        "description": "With true the items are given from the last to the first, and their place is counted in that order."
+      }
     },
     "returns": "array",
     "cases": [
+      {
+        "value": [{ "key": "a" }, { "key": "b" }],
+        "args": { "reverse": true },
+        "gives": [
+          { "key": "b", "place": 1, "odd": true, "last": false },
+          { "key": "a", "place": 2, "odd": false, "last": true }
+        ]
+      },
       {
         "value": [{ "loading": false }, { "loading": true }],
         "args": { "next": "loading" },
@@ -2810,6 +2884,116 @@
       { "value": [{ "key": "a" }, { "key": "b" }, { "key": "c" }], "args": { "count": 2 }, "gives": "b" },
       { "value": [{ "key": "a" }], "args": { "count": 0 }, "gives": "" },
       { "value": [{ "key": "a" }], "args": { "count": 5 }, "gives": "a" }
+    ]
+  },
+  "pivot": {
+    "purpose": "Records made into a pivot table: a row for each group of the by fields, up to six, as one flat list in the order a tree is drawn, and a column for each group of the across fields, up to two, and each value, up to four. A value is a number field to add up, or a group with field, is and label, where is is sum, count, average, least or most. part says which list to give. rows, the default: each row has a key, its level, its label, the number of records as its count, branch (true where rows are under it), and cells, one for each column, each with the column key and its value, null where no record is. So the rows repeat a table's cells and are its levels. columns: each column with its key, the names over it as group, its label, and total for the columns that add every group across. keys: the names over each column for a table's groupkeys, one more first for the column of row names. groups: the runs of those names, for the table's groups slot. totals: the cells over every record, for a foot. Groups come in the order they are first met, so sort the records first. At most 200 columns are made.",
+    "value": "array",
+    "takes": {
+      "type": "object",
+      "properties": {
+        "by": {
+          "description": "The name of the field the rows are grouped by, or a list of up to six, the outermost first."
+        },
+        "across": {
+          "description": "The name of the field whose values are the columns, or a list of two, the top one first."
+        },
+        "values": {
+          "description": "The name of the field to add up, or a list of up to four, each a name or { field, is, label }."
+        },
+        "is": {
+          "description": "How a value with no is of its own is put together: sum, the default, count, average, least or most."
+        },
+        "total": {
+          "type": "boolean",
+          "description": "Adds a column for each value that adds every across group together."
+        },
+        "open": { "type": "number", "description": "How many levels of rows start open. All of them when left out." },
+        "part": {
+          "type": "string",
+          "enum": ["rows", "columns", "keys", "groups", "totals"],
+          "description": "Which list to give. rows when left out."
+        }
+      },
+      "required": ["by", "values"]
+    },
+    "returns": "array",
+    "cases": [
+      {
+        "value": [
+          { "region": "East", "year": "2025", "sales": 2 },
+          { "region": "West", "year": "2026", "sales": 3 },
+          { "region": "East", "year": "2026", "sales": 4 }
+        ],
+        "args": { "by": "region", "across": "year", "values": "sales" },
+        "gives": [
+          {
+            "key": "/East",
+            "level": 1,
+            "label": "East",
+            "count": 2,
+            "branch": false,
+            "cells": [{ "key": "c1", "value": 2 }, { "key": "c2", "value": 4 }]
+          },
+          {
+            "key": "/West",
+            "level": 1,
+            "label": "West",
+            "count": 1,
+            "branch": false,
+            "cells": [{ "key": "c1", "value": null }, { "key": "c2", "value": 3 }]
+          }
+        ]
+      },
+      {
+        "value": [
+          { "region": "East", "year": "2025", "sales": 2 },
+          { "region": "West", "year": "2026", "sales": 3 },
+          { "region": "East", "year": "2026", "sales": 4 }
+        ],
+        "args": { "by": "region", "across": "year", "values": "sales", "part": "columns", "total": true },
+        "gives": [
+          { "key": "c1", "group": ["2025"], "label": "sales", "field": "sales", "is": "sum", "total": false },
+          { "key": "c2", "group": ["2026"], "label": "sales", "field": "sales", "is": "sum", "total": false },
+          { "key": "c3", "group": [], "label": "sales", "field": "sales", "is": "sum", "total": true }
+        ]
+      },
+      {
+        "value": [
+          { "region": "East", "year": "2025", "sales": 2 },
+          { "region": "West", "year": "2026", "sales": 3 },
+          { "region": "East", "year": "2026", "sales": 4 }
+        ],
+        "args": { "by": "region", "across": "year", "values": "sales", "part": "keys" },
+        "gives": [[], ["2025"], ["2026"]]
+      },
+      {
+        "value": [
+          { "region": "East", "year": "2025", "sales": 2 },
+          { "region": "West", "year": "2026", "sales": 3 },
+          { "region": "East", "year": "2026", "sales": 4 }
+        ],
+        "args": {
+          "by": "region",
+          "across": "year",
+          "values": ["sales", { "field": "sales", "is": "count", "label": "Deals" }],
+          "part": "groups"
+        },
+        "gives": [
+          { "key": "1-2", "level": 1, "label": "2025", "span": 2 },
+          { "key": "1-4", "level": 1, "label": "2026", "span": 2 }
+        ]
+      },
+      {
+        "value": [
+          { "region": "East", "year": "2025", "sales": 2 },
+          { "region": "West", "year": "2026", "sales": 3 },
+          { "region": "East", "year": "2026", "sales": 4 }
+        ],
+        "args": { "by": "region", "across": "year", "values": "sales", "part": "totals", "is": "average" },
+        "gives": [{ "key": "c1", "value": 2 }, { "key": "c2", "value": 3.5 }]
+      },
+      { "value": null, "args": { "by": "region", "values": "sales" }, "gives": [] }
     ]
   }
 }

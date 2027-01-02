@@ -1,0 +1,7 @@
+{
+  "name": "transfer-tree",
+  "matches": [],
+  "parity": null,
+  "reason": "no page compares it with this yet, so it is not measured",
+  "notes": "The tree form of a transfer list: a data-tree with tick, and the ticked rows beside it with a button each."
+}

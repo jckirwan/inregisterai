@@ -1,5 +1,5 @@
 import { IrBlock, reflect } from './base.ts';
-import { FIELD_BASE, FieldBox, fieldLook, floatingLabel, held, inBox, labelId, labelPlaceOf, markRequired, reaches, wireControl } from './field.ts';
+import { FIELD_BASE, FieldBox, fieldLook, floatingLabel, held, inBox, labelId, labelPlaceOf, markRequired, reaches, tonedLabel, wireControl } from './field.ts';
 import { drawIcon } from './icons.ts';
 import { nextId } from './ids.ts';
 import { focusedIn, rootOf } from './root.ts';
@@ -42,7 +42,7 @@ interface End {
 /**
  * `ir-segment-field`: a date, a time, or both, typed as separate parts that the brand draws (0179). Props: `field`, `name`,
  * `value`, `holds`, `range`, `end`, `endname`, `order`, `hourcycle`, `seconds`, `step`, `min`, `max`, `required`, `disabled`,
- * `readonly`, `tap`, `maxwidth`, `fullwidth`, `look`, `size`, `separator`. Text slots: `emptylabel`, `startlabel`, `endlabel`, `reason`,
+ * `readonly`, `tap`, `maxwidth`, `fullwidth`, `look`, `size`, `separator`, `leadingzero`, `labeltone`. Text slots: `emptylabel`, `startlabel`, `endlabel`, `reason`,
  * and a `...placeholder` for each part.
  * Event: `change` with `{ value, end }`.
  *
@@ -52,7 +52,7 @@ interface End {
  * own kind, so a form, `required`, `min` and `max` work as with `date-field`.
  */
 export class IrSegmentField extends IrBlock {
-  static readonly observedAttributes = ['field', 'name', 'value', 'holds', 'range', 'end', 'endname', 'order', 'hourcycle', 'seconds', 'step', 'min', 'max', 'required', 'disabled', 'readonly', 'reason', 'tap', 'maxwidth', 'fullwidth', 'look', 'size', 'emptylabel', 'startlabel', 'endlabel', 'separator', 'yearplaceholder', 'monthplaceholder', 'dayplaceholder', 'hourplaceholder', 'minuteplaceholder', 'secondplaceholder', 'label', 'labelplace', 'endlook', 'endsnamed', 'divider'] as const;
+  static readonly observedAttributes = ['tracking', 'field', 'name', 'value', 'holds', 'range', 'endvalue', 'endname', 'order', 'hourcycle', 'seconds', 'step', 'min', 'max', 'required', 'disabled', 'readonly', 'reason', 'tap', 'maxwidth', 'fullwidth', 'look', 'size', 'emptylabel', 'startlabel', 'endlabel', 'separator', 'leadingzero', 'yearplaceholder', 'monthplaceholder', 'dayplaceholder', 'hourplaceholder', 'minuteplaceholder', 'secondplaceholder', 'periodplaceholder', 'label', 'labelplace', 'endlook', 'endsnamed', 'divider', 'labeltone'] as const;
 
   /** Makes what the language's words for a date come from before the field wakes, in a turn of its own (0147). Nothing is written. */
   static ahead(drawn: Element): void {
@@ -65,7 +65,7 @@ export class IrSegmentField extends IrBlock {
   declare field: string;
   declare name: string;
   declare value: string;
-  declare end: string;
+  declare endvalue: string;
 
   /** The box, made when something first stands at an end, and the field's own label. */
   #box: FieldBox | undefined;
@@ -125,11 +125,11 @@ export class IrSegmentField extends IrBlock {
     const cycle = this.getAttribute('hourcycle');
     this.#shape = { holds, seconds: this.flag('seconds'), twelve: cycle === '12' || (cycle !== '24' && holds !== 'date' && twelveHours(locale)) };
     const place = labelPlaceOf(this);
-    this.paint(`${place === undefined ? 'ir:block' : place === 'above' ? 'ir:flex ir:flex-col ir:gap-ir-2' : 'ir:relative ir:block'} ir:min-w-0 ${fieldLook(this)} ${reaches(this.space(['maxwidth']), this.flag('fullwidth'))}`);
+    this.paint(`${place === undefined ? 'ir:block' : place === 'above' ? 'ir:flex ir:flex-col ir:gap-ir-2' : 'ir:relative ir:block'} ir:min-w-0 ${this.looks(['tracking'])} ${fieldLook(this)} ${reaches(this.space(['maxwidth']), this.flag('fullwidth'))}`);
     const built = [holds, two, this.#shape.seconds, this.#shape.twelve, locale, this.getAttribute('order') ?? '', this.getAttribute('separator') ?? ''].join(' ');
     if (built !== this.#built) this.#build(built, locale, two);
     const group = this.#group as HTMLElement;
-    const given = [this.getAttribute('value'), this.getAttribute('end')];
+    const given = [this.getAttribute('value'), this.getAttribute('endvalue')];
     this.#ends.forEach((end, index) => {
       // What a person typed is kept: the page's value is written only when the page gives a new one.
       if (this.#given[index] !== given[index]) end.filled = read(given[index], this.#shape);
@@ -217,7 +217,7 @@ export class IrSegmentField extends IrBlock {
     const place = labelPlaceOf(this);
     if (label === undefined || place === undefined) return this.#group?.removeAttribute('data-ir-resting');
     const lifted = place !== 'inside' || focused || held(this, 'start').length > 0 || this.#ends.some(end => Object.keys(end.filled).length > 0);
-    label.className = place === 'above' ? 'ir:font-ir-body ir:text-ir-size-small ir:font-medium ir:text-ir-ink' : floatingLabel(lifted, place === 'within');
+    label.className = `${tonedLabel(place === 'above' ? 'ir:font-ir-body ir:text-ir-size-small ir:font-medium ir:text-ir-ink' : floatingLabel(lifted, place === 'within'), this.scaleStep('labeltone', ''))} ${this.looks(['tracking'])}`.trim();
     this.#group?.toggleAttribute('data-ir-resting', !lifted);
   }
 
@@ -401,10 +401,12 @@ export class IrSegmentField extends IrBlock {
     const locale = this.locale();
     if (part === 'period') {
       const at = new Date(Date.UTC(2000, 0, 1, value === 1 ? 13 : 1));
-      return value === undefined ? BLANK + BLANK : (new Intl.DateTimeFormat(locale, { hour: 'numeric', hourCycle: 'h12', timeZone: 'UTC' }).formatToParts(at).find(one => one.type === 'dayPeriod')?.value ?? '');
+      return value === undefined ? this.getAttribute('periodplaceholder') || BLANK + BLANK : (new Intl.DateTimeFormat(locale, { hour: 'numeric', hourCycle: 'h12', timeZone: 'UTC' }).formatToParts(at).find(one => one.type === 'dayPeriod')?.value ?? '');
     }
     if (value === undefined) return this.getAttribute(`${part}placeholder`) || BLANK.repeat(part === 'year' ? 4 : 2);
-    return new Intl.NumberFormat(locale, { useGrouping: false, minimumIntegerDigits: part === 'year' ? 4 : 2 }).format(value);
+    // Minutes and seconds keep their zero, since 9:5 is no time.
+    const bare = this.getAttribute('leadingzero') === 'drop' && (part === 'month' || part === 'day' || part === 'hour');
+    return new Intl.NumberFormat(locale, { useGrouping: false, minimumIntegerDigits: part === 'year' ? 4 : bare ? 1 : 2 }).format(value);
   }
 
   #draw(): void {

@@ -1,7 +1,7 @@
 {
   "name": "grid-list",
   "kind": "behaviour",
-  "purpose": "Makes the atom a grid of rows, such as a list of files with buttons, or a set of tags that can be chosen and removed. The whole grid is one stop for the Tab key. Up and Down move between rows, Home and End go to the first and last, the arrow toward the end goes into the row's controls one by one and the arrow toward the start comes back. With orientation horizontal, for rows that stand side by side, the two sideways arrows run through every row and its controls. Enter on a row presses its first link or button, and Space ticks its box. Each item says it is a row, and a row with a box to tick or a pressed button says whether it is selected. For a long list an API pages, use the paged-list recipe.",
+  "purpose": "Makes the atom a grid of rows, such as a list of files with buttons, or a set of tags that can be chosen and removed. The whole grid is one stop for the Tab key. Up and Down move between rows, Home and End go to the first and last, the arrow toward the end goes into the row's controls one by one and the arrow toward the start comes back. With orientation horizontal, for rows that stand side by side, the two sideways arrows run through every row and its controls. Enter on a row presses its first link or button, and Space ticks its box. Each item says it is a row, and a row with a box to tick or a pressed button says whether it is selected. With typeahead, typing goes to the next row whose words start with the letters. For a long list an API pages, use the paged-list recipe.",
   "aliases": ["row-list", "tag-group", "data-list", "rich-list"],
   "targets": { "web": "../../packages/web/src/behaviours/grid-list.ts" },
   "items": true,
@@ -9,7 +9,8 @@
     "label": { "type": "string", "description": "What a screen reader calls the grid. Give label or labelledby." },
     "labelledby": { "type": "handle", "description": "The part that names the grid, as @handle.name. Give label or labelledby." },
     "orientation": { "type": "string", "enum": ["vertical", "horizontal"], "description": "Which way the rows stand. Left out, vertical: one under another." },
-    "current": { "type": "string", "description": "The key of the row that holds the Tab stop until a person moves. Left out, the first." }
+    "current": { "type": "string", "description": "The key of the row that holds the Tab stop until a person moves. Left out, the first." },
+    "typeahead": { "type": "boolean", "description": "Whether typing goes to the next row whose words start with what was typed. Put the row's name first in it. A field in a row keeps its letters." }
   },
   "raises": { "move": { "key": "string", "index": "number" } },
   "aria": { "control": ["role", "aria-label", "aria-labelledby", "aria-multiselectable"], "items": ["role", "tabindex", "aria-selected"] },

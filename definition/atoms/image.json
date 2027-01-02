@@ -44,7 +44,7 @@
     },
     "turn?": {
       "enum": ["none", "quarter", "half", "three-quarters"],
-      "description": "Draws the picture turned a quarter to the right, half way round or three quarters round, such as by a button in a full view. The room it keeps does not turn, so a quarter turn needs a ratio, with a square one and fit contain for a picture that stays whole."
+      "description": "Draws the picture turned a quarter to the right, half way round or three quarters round, such as by a button in a full view. The room it keeps does not turn, so a quarter turn needs a ratio: the turned picture stays inside that shape, with fit contain for a picture that stays whole."
     },
     "flip?": {
       "enum": ["across", "down", "both"],
@@ -53,6 +53,11 @@
     "ratio?": "scale:ratio",
     "round?": "scale:radius",
     "width?": "scale:media",
+    "iconsize?": {
+      "type": "string",
+      "scale": "icon",
+      "description": "Draws the picture as a square at a step of the icon scale, such as a small flag."
+    },
     "maxheight?": "scale:mediaheight",
     "place?": {
       "enum": ["center", "top", "bottom", "start", "end", "top-start", "top-end", "bottom-start", "bottom-end"],
@@ -100,6 +105,36 @@
       "if": { "turn": ["quarter", "three-quarters"] },
       "needs": "ratio",
       "why": "A quarter turn swaps the picture's sides, so it needs a shape that holds it."
+    },
+    {
+      "if": "iconsize",
+      "refuses": "width",
+      "why": "It draws a square at a size of the icon scale, so it takes no other size."
+    },
+    {
+      "if": "iconsize",
+      "refuses": "boxwidth",
+      "why": "It draws a square at a size of the icon scale, so it takes no other size."
+    },
+    {
+      "if": "iconsize",
+      "refuses": "boxheight",
+      "why": "It draws a square at a size of the icon scale, so it takes no other size."
+    },
+    {
+      "if": "iconsize",
+      "refuses": "ratio",
+      "why": "It draws a square at a size of the icon scale, so it takes no other size."
+    },
+    {
+      "if": "iconsize",
+      "refuses": "stretch",
+      "why": "It draws a square at a size of the icon scale, so it takes no other size."
+    },
+    {
+      "if": "iconsize",
+      "refuses": "fitscreen",
+      "why": "It draws a square at a size of the icon scale, so it takes no other size."
     },
     { "if": "boxwidth", "refuses": "width", "why": "Both say how wide the picture is, so only one of them can." },
     { "if": "boxheight", "refuses": "maxheight", "why": "Both say how tall the picture is, so only one of them can." },

@@ -96,7 +96,7 @@ export function tookPlace(element: HTMLElement): void {
 
 /** The product's behaviours that write on their own atom and on named parts alone. Any other, a company's own too, may write on what is inside its atom. */
 const ALONE: ReadonlySet<string> = new Set(
-  'anchor-position check-on-leave copy-text count-left dialog-role disclose dismiss drop-files edit-keys field-helper focus-restore fold-when-narrow full-screen gather-errors hold-page hold-place hold-together hold-unsaved hover-tip keep-apart keep-awake live-region live-value mark-busy open-at-last open-context resize-parts scroll-to-top send-on-enter share-link shortcut skip-offscreen swipe-dismiss time-left timed-dismiss trap-focus within-count'.split(' '),
+  'anchor-position check-on-leave copy-text count-left dialog-role disclose dismiss double-press drop-files edit-keys field-helper focus-restore fold-when-narrow full-screen gather-errors hold-page hold-place hold-together hold-unsaved hover-tip keep-apart keep-awake live-region live-value mark-busy open-at-last open-context resize-parts scroll-to-top send-on-enter share-link shortcut skip-offscreen swipe-dismiss time-left timed-dismiss trap-focus within-count'.split(' '),
 );
 
 /** Notes an atom taken over, with the behaviours on it, and draws what its slots hold. */
@@ -123,16 +123,19 @@ export function tookAtom<T>(element: HTMLElement, given: (name: string) => boole
  * property. An atom that writes one of these writes it at every draw, or takes it away, so a wrong value is put right by the atom.
  * An atom not here writes none.
  */
-const WRITES: Readonly<Record<string, readonly string[]>> = {
+export const WRITES: Readonly<Record<string, readonly string[]>> = {
   'ir-bar': ['style:margin-inline-start', 'style:margin-inline-end', 'style:inset-block-start', 'style:inset-block-end', 'style:inset-inline-start', 'style:inset-inline-end'],
   'ir-container': ['style:inline-size'],
-  'ir-image': ['style:inline-size', 'style:max-inline-size'],
+  'ir-image': ['style:inline-size', 'style:max-inline-size', 'style:container-type', 'style:contain-intrinsic-width'],
   'ir-embed': ['style:inline-size', 'style:max-inline-size'],
   'ir-placeholder': ['style:inline-size', 'style:max-inline-size'],
   'ir-stack': ['style:top', 'style:bottom', 'style:inset-inline-start', 'style:inset-inline-end', 'style:margin-inline-start', 'style:margin-inline-end', 'style:translate', 'style:inline-size', 'style:max-inline-size', 'style:block-size', 'style:min-block-size', 'tabindex'],
   'ir-row': ['style:inline-size', 'style:max-inline-size', 'style:block-size', 'style:min-block-size'],
   'ir-brand-section': ['data-brand'],
-  'ir-card': ['role', 'aria-label', 'aria-labelledby', 'style:inline-size', 'style:min-block-size', 'style:max-inline-size'],
+  'ir-card': ['role', 'aria-label', 'aria-labelledby', 'style:inline-size', 'style:min-inline-size', 'style:min-block-size', 'style:max-inline-size'],
+  'ir-button': ['style:inline-size', 'style:max-inline-size'],
+  'ir-select': ['style:inline-size', 'style:max-inline-size'],
+  'ir-colour-area': ['style:inline-size', 'style:max-inline-size'],
   'ir-columns': ['style:grid-template-columns'],
   'ir-disclosure': ['open'],
   'ir-list': ['role', 'aria-labelledby', 'style:counter-reset'],
@@ -142,7 +145,7 @@ const WRITES: Readonly<Record<string, readonly string[]>> = {
   'ir-option': ['hidden'],
   'ir-option-group': ['role', 'aria-label', 'hidden'],
   'ir-qr-code': ['style:inline-size', 'style:max-inline-size'],
-  'ir-scroll-box': ['role', 'aria-label', 'tabindex', 'style:inline-size', 'style:max-inline-size', 'style:block-size'],
+  'ir-scroll-box': ['role', 'aria-label', 'tabindex', 'style:inline-size', 'style:max-inline-size', 'style:block-size', 'style:mask-image'],
   'ir-spacer': ['aria-hidden'],
   'ir-text-field': ['value'],
   'ir-toggle-button': ['pressed'],
@@ -167,6 +170,7 @@ const INSIDE: Readonly<Record<string, readonly { readonly at?: string; readonly 
     { at: ':scope > dialog > [data-ir-part="top"]', names: { hidden: true } },
     { at: ':scope > dialog > [data-ir-part="body"]', names: { role: true, tabindex: true, 'aria-label': true, 'aria-labelledby': true } },
     { at: ':scope > dialog > [data-ir-part="footer"]', names: {} },
+    { at: ':scope > dialog > [data-ir-part="corner"]', names: {} },
   ],
   'ir-tag': [{ names: {} }],
   'ir-text': [{ names: { 'aria-hidden': true } }],
@@ -195,6 +199,11 @@ function clearInside(page: Taken, atom: HTMLElement, behaves: boolean): void {
       if (element.localName.includes('-') || page.made(element)) break;
       // A tab pressed before the runtime came says so here, and the set of tabs reads it, then writes it anew (0145).
       if (name === 'aria-selected' && atom.closest('[data-ir-early-tab]') !== null) continue;
+      // Words only heard are no paragraph, which the atom says here (0321), whatever role the page's HTML had.
+      if (name === 'role' && atom.localName === 'ir-text' && atom.hasAttribute('unseen') && atom.getAttribute('unseen') !== 'false') {
+        if (element.getAttribute(name) !== 'none') element.setAttribute(name, 'none');
+        continue;
+      }
       // Its second line and why it is off are tied to it by the atom, each with an id of its own.
       const ties = name === 'aria-describedby' ? [atom.hasAttribute('description') ? element.querySelector('[data-ir-description]')?.id : undefined, atom.querySelector(':scope > [data-ir-reason]')?.id].filter(Boolean).join(' ') : '';
       if (ties === '') element.removeAttribute(name);
@@ -205,11 +214,14 @@ function clearInside(page: Taken, atom: HTMLElement, behaves: boolean): void {
 
 /** What an atom writes on the tags of what it holds. `class` is any of the product's classes. */
 const WRITES_ON_HELD: Readonly<Record<string, readonly string[]>> = {
+  'ir-columns': ['role'],
   'ir-layer': ['class'],
-  'ir-list': ['role'],
+  'ir-list': ['role', 'style:counter-increment'],
   'ir-meter': ['style:inline-size'],
   'ir-progress': ['style:inline-size'],
-  'ir-masonry': ['style:grid-column-start', 'style:grid-column-end', 'style:grid-row-start', 'style:grid-row-end'],
+  'ir-masonry': ['role', 'style:grid-column-start', 'style:grid-column-end', 'style:grid-row-start', 'style:grid-row-end'],
+  // A row the site draws is a picture of the option's words.
+  'ir-option': ['class', 'inert', 'aria-hidden'],
   'ir-schedule': ['style:display'],
   'ir-term-list': ['role', 'style:order'],
 };
@@ -337,6 +349,10 @@ function clearTag(page: Taken, { element, given }: TakenAtom, name: string, name
     // A field gives a unit or an icon in its box an id, and is described by it.
     if (attribute === 'id' && element.parentElement?.hasAttribute('data-ir-affix') === true) continue;
     if (said?.wrote.includes(attribute) === true || own?.includes(attribute) === true || held?.includes(attribute) === true) continue;
+    // A wall of blocks read as a list says so itself (0228), and a choice that is off says so on its own tag.
+    if ((attribute === 'role' && element.hasAttribute('list') && element.getAttribute(attribute) === 'list') || (attribute === 'aria-disabled' && element.hasAttribute('disabled') && name === 'ir-option')) continue;
+    // What a layer that waits has put out of reach.
+    if ((attribute === 'inert' || attribute === 'aria-busy') && element.parentElement?.localName === 'ir-layer' && element.parentElement.hasAttribute('waiting')) continue;
     if (said?.behaved === true && (BEHAVED.includes(attribute) || attribute.startsWith('aria-') || attribute.startsWith('data-'))) continue;
     if (attribute === 'style') {
       if (ours) clearStyles(element, said, own, held);

@@ -17,14 +17,10 @@ import { rootOf } from './root.ts';
  * With no summary nothing is drawn, so there is never a control with no name.
  */
 /** Each section under the brand's rule, the rule of the last one its own. A brand that draws raised sections sets a surface, a shadow and a radius, and no rules. */
-const SECTION = [
-  'ir:ir-motion-disclosure ir:group ir:relative ir:block ir:min-w-0 ir:bg-(--disclosure-surface) ir:shadow-(--disclosure-shadow) ir:border-b-(length:--disclosure-rule-width) ir:in-[ir-disclosure:last-child]:border-b-(length:--disclosure-last-rule-width) ir:border-solid ir:border-ir-line',
-  'ir:in-[ir-disclosure:first-child]:rounded-t-(--disclosure-radius) ir:in-[ir-disclosure:last-child]:rounded-b-(--disclosure-radius)',
-  "ir:in-[ir-disclosure:not(:first-child)]:before:absolute ir:in-[ir-disclosure:not(:first-child)]:before:inset-x-0 ir:in-[ir-disclosure:not(:first-child)]:before:-top-px ir:in-[ir-disclosure:not(:first-child)]:before:h-(--disclosure-join-width) ir:in-[ir-disclosure:not(:first-child)]:before:bg-ir-line ir:in-[ir-disclosure:not(:first-child)]:before:content-['']",
-].join(' ');
-const WORDS = 'ir:text-(length:--disclosure-size) ir:leading-(--disclosure-leading,inherit) ir:tracking-(--disclosure-tracking,inherit)';
-const SUMMARY = `ir:hover:[text-decoration-line:var(--disclosure-hover-line)] ir:ir-focus ir:flex ir:min-h-(--disclosure-summary-height) ir:cursor-pointer ir:list-none ir:[align-items:var(--disclosure-arrow-align)] ir:justify-between ir:gap-ir-3 ir:px-(--disclosure-padding-inline) ir:py-(--disclosure-padding-block) ir:font-ir-body ir:font-(weight:--disclosure-weight,inherit) ${WORDS} ir:text-ir-ink ir:[&::-webkit-details-marker]:hidden`;
-const BODY = `ir:flex ir:flex-col ir:gap-ir-3 ir:pt-(--disclosure-body-start) ir:pb-(--disclosure-padding-end) ir:px-(--disclosure-body-inline) ir:font-ir-body ${WORDS} ir:text-ir-ink`;
+const SECTION = 'ir:ir-motion-disclosure ir:group ir:relative ir:block ir:min-w-0 ir:ir-disclosure-section ir:border-solid ir:border-ir-line';
+const WORDS = 'ir:ir-disclosure-words';
+const SUMMARY = `ir:ir-disclosure-summary ir:ir-focus ir:flex ir:cursor-pointer ir:justify-between ir:gap-ir-3 ir:font-ir-body ${WORDS} ir:text-ir-ink`;
+const BODY = `ir:flex ir:flex-col ir:gap-ir-3 ir:ir-disclosure-body ir:px-(--disclosure-body-inline) ir:font-ir-body ${WORDS} ir:text-ir-ink`;
 // Which way the arrow points, closed and open, is the brand's. Closed it is mirrored right to left, so a right arrow points left.
 const ARROW = 'ir:rotate-(--disclosure-arrow-turn) ir:rtl:-rotate-(--disclosure-arrow-turn) ir:group-open:rotate-(--disclosure-arrow-open-turn) ir:group-data-open:rotate-(--disclosure-arrow-open-turn) ir:ir-motion-turn ir:text-(color:--disclosure-icon-tone)';
 
@@ -40,12 +36,21 @@ const FILLED_ROOM = ['ir:px-[max(var(--disclosure-padding-inline),var(--space-3)
 /** With `look` nested, the open words take their own colour and what opens sits on its own ground. */
 const NESTED_WORDS = ['ir:group-open:text-(color:--disclosure-nested-tone)', 'ir:group-data-open:text-(color:--disclosure-nested-tone)'];
 const NESTED_BODY = ['ir:bg-(--disclosure-nested-surface)', 'ir:px-ir-3', 'ir:[--color-muted:var(--color-text)]'];
-const LOOKS = ['plain', 'filled', 'nested'] as const;
+const LOOKS = ['plain', 'filled', 'nested', 'filled-summary'] as const;
+/** With `look` filled-summary, the summary alone is filled while open, and what opens is left as it is. */
+const HEAD_FILLED = ['ir:rounded-ir-control', 'ir:group-open:bg-(--disclosure-filled-surface)', 'ir:group-data-open:bg-(--disclosure-filled-surface)', 'ir:group-open:[--color-muted:var(--color-text)]', 'ir:group-data-open:[--color-muted:var(--color-text)]'];
+/** One use's own turn, over the brand's two settings (0275). */
+const TURNS = ['flip', 'side', 'none'] as const;
+const TURN_CLASSES: Readonly<Record<(typeof TURNS)[number], readonly string[]>> = {
+  flip: ['ir:[--disclosure-arrow-turn:0deg]', 'ir:[--disclosure-arrow-open-turn:180deg]'],
+  side: ['ir:[--disclosure-arrow-turn:-90deg]', 'ir:[--disclosure-arrow-open-turn:0deg]'],
+  none: ['ir:[--disclosure-arrow-turn:0deg]', 'ir:[--disclosure-arrow-open-turn:0deg]'],
+};
 
 const RANKS = ['2', '3', '4'] as const;
 
 export class IrDisclosure extends IrBlock {
-  static readonly observedAttributes = ['summary', 'open', 'group', 'icon', 'disabled', 'reason', 'tap', 'rank', 'description', 'arrowplace', 'look', 'region', 'keepopen'] as const;
+  static readonly observedAttributes = ['summary', 'open', 'group', 'icon', 'disabled', 'reason', 'tap', 'rank', 'description', 'arrowplace', 'look', 'region', 'keepopen', 'arrowturn', 'expandicon', 'collapseicon', 'arrowgap'] as const;
 
   declare summary: string;
   declare open: string;
@@ -220,17 +225,57 @@ export class IrDisclosure extends IrBlock {
     const look = this.choice('look', LOOKS, 'plain');
     const first = this.getAttribute('arrowplace') === 'start';
     for (const one of ARROW_FIRST) press.classList.toggle(one, first);
+    this.#icons(press);
     const arrow = this.#arrow;
     if (arrow !== undefined && arrow.parentElement === press && (press.firstElementChild === arrow) !== first) {
       if (first) press.prepend(arrow);
       else press.append(arrow);
     }
     for (const one of FILLED_SECTION) section.classList.toggle(one, look === 'filled');
-    for (const one of FILLED_ROOM) press.classList.toggle(one, look === 'filled');
+    for (const one of FILLED_ROOM) press.classList.toggle(one, look === 'filled' || look === 'filled-summary');
+    for (const one of HEAD_FILLED) press.classList.toggle(one, look === 'filled-summary');
+    const turn = this.getAttribute('arrowturn');
+    // Two turns share a class, so all are taken off before this one's are put on.
+    press.classList.remove(...TURNS.flatMap(name => TURN_CLASSES[name]));
+    const own = TURNS.find(name => name === turn);
+    if (own !== undefined) press.classList.add(...TURN_CLASSES[own]);
+    const gap = this.scaleStep('arrowgap', '');
+    for (const old of [...press.classList]) if (old.startsWith('ir-arrowgap-')) press.classList.remove(old);
+    if (gap !== '') press.classList.add(`ir-arrowgap-${gap}`);
     for (const one of NESTED_WORDS) press.classList.toggle(one, look === 'nested');
     if (body === null || body === undefined || body.hidden) return;
     for (const one of FILLED_ROOM) body.classList.toggle(one, look === 'filled');
     for (const one of NESTED_BODY) body.classList.toggle(one, look === 'nested');
+  }
+
+  /** With `expandicon` and `collapseicon` the two stand where the arrow does, one shown at a time, and neither turns. */
+  #icons(press: Element): void {
+    const closed = this.getAttribute('expandicon') ?? '';
+    const opened = this.getAttribute('collapseicon') ?? '';
+    const wanted = closed === '' || opened === '' ? '' : `${closed} ${opened}`;
+    let arrow = this.#arrow;
+    if (arrow?.parentElement !== press || (arrow.getAttribute('data-ir-icons') ?? '') === wanted) return;
+    let made: Element;
+    if (wanted === '') {
+      made = drawIcon('down');
+      made.classList.add(...ARROW.split(' '));
+      if (this.#box !== undefined) made.setAttribute('data-ir-turn', '');
+    } else {
+      made = document.createElement('span');
+      made.className = 'ir:inline-flex ir:flex-none ir:text-(color:--disclosure-icon-tone)';
+      made.setAttribute('aria-hidden', 'true');
+      made.setAttribute('data-ir-icons', wanted);
+      // Each in a box of its own: the box is what is shown or hidden, whatever the icon's own classes say.
+      const shut = document.createElement('span');
+      shut.className = 'ir:inline-flex ir:group-open:hidden ir:group-data-open:hidden';
+      shut.append(drawIcon(closed));
+      const open = document.createElement('span');
+      open.className = 'ir:hidden ir:group-open:inline-flex ir:group-data-open:inline-flex';
+      open.append(drawIcon(opened));
+      made.append(shut, open);
+    }
+    arrow.replaceWith(made);
+    this.#arrow = arrow = made;
   }
 
   /** A person pressed the heading's button: the new setting, told to the page, and the others of its group closed. */

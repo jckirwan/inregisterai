@@ -47,7 +47,7 @@ export function badgeSteps(step: (name: string) => string, height: 'ir:h-(--badg
 
 /** `ir-badge`: a short label that marks a status or a role. Settings: `fill`, `wash`, `outline`, `size`, `face`, `weight`, `round`, `paddinginline`, `paddingblock`, `dashed`. Text slots: `label`, and `spokenlabel`, what a screen reader says in place of the letters. */
 export class IrBadge extends IrBlock {
-  static readonly observedAttributes = ['label', 'fill', 'wash', 'outline', 'size', 'face', 'weight', 'round', 'paddinginline', 'paddingblock', 'dashed', 'spokenlabel', 'washedge', 'case', 'tone', 'icon', 'maxwidth', 'ring', 'motion'] as const;
+  static readonly observedAttributes = ['label', 'fill', 'wash', 'outline', 'size', 'face', 'weight', 'round', 'paddinginline', 'paddingblock', 'dashed', 'spokenlabel', 'washedge', 'case', 'tone', 'icon', 'maxwidth', 'ring', 'motion', 'iconplace'] as const;
 
   declare label: string;
   declare tone: string;
@@ -76,13 +76,15 @@ export class IrBadge extends IrBlock {
     const icon = this.getAttribute('icon') ?? '';
     // With a widest width its words wrap, so it grows taller and nothing is cut.
     const wide = this.scaleStep('maxwidth', '') === '';
-    badge.className = `${tone === '' ? BADGE_LOOK : `${TONE_LOOK} ${tone}`} ${badgeSteps(name => this.scaleStep(name, ''), wide ? 'ir:h-(--badge-height)' : 'ir:min-h-(--badge-height)')} ir:inline-flex ir:min-w-(--badge-height) ir:items-center ir:justify-center ${wide ? 'ir:whitespace-nowrap' : 'ir:text-center'} ${this.looks(['maxwidth', 'ring'])} ${this.hasAttribute('ring') ? 'ir:[box-shadow:var(--ir-ring)]' : ''} ${inline} ${icon === '' ? '' : 'ir:gap-ir-1'} ${this.looks(['fill', 'wash', 'outline'])} ${this.flag('dashed') ? 'ir:ir-badge-dashed' : ''} ${this.flag('washedge') ? 'ir-washedge' : ''} ${this.letterCase()}`.replace(/\s+/g, ' ').trim();
+    badge.className = `${tone === '' ? BADGE_LOOK : `${TONE_LOOK} ${tone}`} ${badgeSteps(name => this.scaleStep(name, ''), wide ? 'ir:h-(--badge-height)' : 'ir:min-h-(--badge-height)')} ir:inline-flex ir:min-w-(--badge-height) ir:items-center ir:justify-center ${wide ? 'ir:whitespace-nowrap' : 'ir:text-center'} ${this.looks(['maxwidth', 'ring'])} ${this.hasAttribute('ring') ? 'ir:[box-shadow:var(--ir-ring)]' : ''} ${inline} ${icon === '' ? '' : 'ir:gap-ir-1'} ${this.looks(['fill', 'wash', 'outline'])} ${this.flag('dashed') ? 'ir:ir-badge-dashed!' : ''} ${this.flag('washedge') ? 'ir-washedge' : ''} ${this.letterCase()}`.replace(/\s+/g, ' ').trim();
     const letters = this.getAttribute('label') ?? '';
     const spoken = this.getAttribute('spokenlabel') ?? '';
     const symbol = icon === '' ? [] : [badgeIcon(icon)];
+    const first = this.getAttribute('iconplace') === 'end' ? [] : symbol;
+    const last = first === symbol ? [] : symbol;
     if (spoken === '') {
       if (symbol.length === 0) this.setText(badge, letters);
-      else this.fillWith(badge, [...symbol, document.createTextNode(letters)]);
+      else this.fillWith(badge, [...first, document.createTextNode(letters), ...last]);
       return;
     }
     // A plain span may not be given a name, so the letters are hidden from a screen reader and the words stand beside them.
@@ -92,7 +94,7 @@ export class IrBadge extends IrBlock {
     const said = document.createElement('span');
     said.className = 'ir:sr-only';
     said.textContent = spoken;
-    this.fillWith(badge, [...symbol, seen, said]);
+    this.fillWith(badge, [...first, seen, said, ...last]);
   }
 }
 

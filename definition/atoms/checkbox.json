@@ -53,8 +53,8 @@
       "description": "The label is read aloud and not drawn, so only the box shows, as the box that picks a row of a data grid. It still names the box for a screen reader, and the box keeps its tap size."
     },
     "look?": {
-      "enum": ["none", "card", "chip"],
-      "description": "With card the whole card presses the box: what is in content sits above the label, the box is not drawn unless controlplace says where it goes, and a ticked card has a thicker edge and heavier words. With chip it is a round chip, filled and ticked when chosen. The default is none."
+      "enum": ["none", "card", "chip", "swatch"],
+      "description": "With card the whole card presses the box: what is in content sits above the label, the box is not drawn unless controlplace says where it goes, and a ticked card has a thicker edge and heavier words. With chip it is a round chip, filled and ticked when chosen. With swatch only what is in content shows, such as a colour-area chip, or with nothing there a disc in its tone, and a ticked one has a ring and a tick; its label is read and not drawn. The default is none."
     },
     "padding?": "scale:space",
     "chosenfill?": {
@@ -76,9 +76,18 @@
       "description": "What Enter does on it in a form. Sends is the browser's own way and the default. With nothing, Enter is ignored, and Space still ticks it."
     },
     "wordstone?": "scale:tone",
-    "chosentone?": "scale:tone"
+    "chosentone?": "scale:tone",
+    "chosenlook?": {
+      "enum": ["fill", "outline"],
+      "description": "With look chip and a chosentone, how a chosen chip is drawn: filled in the tone, the default, or outlined, its edge and words in the tone and no fill."
+    },
+    "chosenwash?": { "type": "string", "scale": "wash", "description": "The fill it takes while chosen." }
   },
   "together": [
+    { "if": "chosenlook", "needs": "chosentone", "why": "It says how the tone is drawn." },
+    { "if": "chosenlook", "needs": { "look": "chip" }, "why": "Only a chip is outlined." },
+    { "if": "chosenwash", "needs": { "look": "chip" }, "why": "It fills a chosen chip." },
+    { "if": "chosenwash", "refuses": "chosentone", "why": "Both fill the chosen chip." },
     { "if": "description", "refuses": "labelunseen", "why": "Words that are not drawn have no second line." },
     { "if": "controlsize", "refuses": "tap", "why": "Both set how large the control is." },
     { "if": "controlsize", "refuses": "size", "why": "Both set the size of the words." },
@@ -107,6 +116,8 @@
       "purpose": "Why the control is disabled. Shown beside it and read out with it."
     }
   },
+  "slots": ["content"],
+  "children": "stable",
   "events": { "change": { "value": "boolean" } },
   "print": "hidden"
 }

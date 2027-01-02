@@ -1,4 +1,4 @@
-import { bindProblem, childLists, isBind, isPage, provides, schemaAt, sliceOfPath, validate, ownValue, hasSlot } from '@inregister/definition';
+import { bindProblem, childLists, isBind, isPage, provides, schemaAt, sliceOfPath, validate, ownValue, hasSlot, regroupedShape } from '@inregister/definition';
 import type { Bind, BlockCard, CompositionNode, Constraint, Definition, PageCard, Schema } from '@inregister/definition';
 import { addressFields } from '@inregister/definition/address';
 import { error, plainIssues, quoteList, quoteNames } from './problem.ts';
@@ -211,25 +211,81 @@ export function isOverlayCard(card: Card | undefined): boolean {
   return card !== undefined && !isPage(card) && card.kind === 'coded' && card.level === 'atom' && card.control === 'dialog';
 }
 
-/** The one overlay at the root of a composition, when it has exactly one: placed with a handle, the composition is that overlay. */
-export function rootOverlayOf(definition: Definition, card: Card | undefined): CompositionNode | undefined {
+/**
+ * The answer for a key, worked out once and then kept. Cards that each place the one below twice are else read twice as often
+ * at every level, and the check runs inside the registry (OWASP A04). While an answer is being worked out, and so in a circle,
+ * it is nothing.
+ */
+export function once<K, V>(known: Map<K, V | undefined>, key: K, work: () => V | undefined): V | undefined {
+  if (!known.has(key)) {
+    known.set(key, undefined);
+    known.set(key, work());
+  }
+  return known.get(key);
+}
+
+/** One use of a block, and the card that writes it. */
+export interface Use {
+  readonly node: CompositionNode;
+  readonly card: Card;
+}
+
+/** Every use of each block, by the block's name, in the order written. Read once, for a walk that goes from a card to its uses. */
+export function usesByBlock(definition: Definition): ReadonlyMap<string, readonly Use[]> {
+  const found = new Map<string, Use[]>();
+  for (const card of allCards(definition)) {
+    const read = (nodes: readonly CompositionNode[]): void => {
+      for (const node of nodes) {
+        if (node.use !== undefined) {
+          const uses = found.get(node.use);
+          if (uses === undefined) found.set(node.use, [{ node, card }]);
+          else uses.push({ node, card });
+        }
+        for (const [, children] of childLists(node)) read(children);
+      }
+    };
+    read(card.composition ?? []);
+  }
+  return found;
+}
+
+/**
+ * The one overlay at the root of a composition, when it has exactly one: placed with a handle, the composition is that overlay.
+ * The root may be another such composition, such as a dialog recipe wrapped to fix its words. `through` then holds those
+ * nodes, outermost first, and `overlay` is the overlay atom at the bottom.
+ */
+export function rootOverlayOf(definition: Definition, card: Card | undefined, known: Map<Card, RootOverlay | undefined> = new Map()): RootOverlay | undefined {
   if (card === undefined || card.kind !== 'composition' || isPage(card)) return undefined;
-  const roots = (card.composition ?? []).filter(node => node.use !== undefined && isOverlayCard(ownValue(definition.entries, node.use)));
-  return roots.length === 1 ? roots[0] : undefined;
+  return once(known, card, () => {
+    const roots = (card.composition ?? []).flatMap(node => {
+      const used = node.use === undefined ? undefined : ownValue(definition.entries, node.use);
+      if (used === undefined) return [];
+      if (isOverlayCard(used)) return [{ overlay: node, through: [] as readonly CompositionNode[] }];
+      const below = rootOverlayOf(definition, used, known);
+      return below === undefined ? [] : [{ overlay: below.overlay, through: [node, ...below.through] }];
+    });
+    return roots.length === 1 ? roots[0] : undefined;
+  });
+}
+
+interface RootOverlay {
+  readonly overlay: CompositionNode;
+  readonly through: readonly CompositionNode[];
 }
 
 /**
  * The overlays a card can open, close and ask about, by handle (0053): each overlay atom it places with a handle, and each
  * composition it places with a handle whose root is one overlay. With each, the node that is the overlay on the stack.
  */
-export function overlayHandles(definition: Definition, card: Card): ReadonlyMap<string, { readonly placed: CompositionNode; readonly overlay: CompositionNode }> {
-  const found = new Map<string, { placed: CompositionNode; overlay: CompositionNode }>();
+export function overlayHandles(definition: Definition, card: Card): ReadonlyMap<string, { readonly placed: CompositionNode; readonly overlay: CompositionNode; readonly through: readonly CompositionNode[] }> {
+  const found = new Map<string, { placed: CompositionNode; overlay: CompositionNode; through: readonly CompositionNode[] }>();
+  const known = new Map<Card, RootOverlay | undefined>();
   const walk = (nodes: readonly CompositionNode[]): void => {
     for (const node of nodes) {
       const used = node.use === undefined ? undefined : ownValue(definition.entries, node.use);
       if (typeof node.handle === 'string' && !found.has(node.handle)) {
-        const overlay = isOverlayCard(used) ? node : rootOverlayOf(definition, used);
-        if (overlay !== undefined) found.set(node.handle, { placed: node, overlay });
+        const root = isOverlayCard(used) ? { overlay: node, through: [] } : rootOverlayOf(definition, used, known);
+        if (root !== undefined) found.set(node.handle, { placed: node, ...root });
       }
       for (const [, children] of childLists(node)) walk(children);
     }
@@ -450,8 +506,9 @@ function shapeWord(schema: Schema): string {
     case 'string':
       return 'words';
     case 'number':
-    case 'integer':
       return 'a number';
+    case 'integer':
+      return 'a whole number (an integer)';
     default:
       return 'a value of its shape';
   }
@@ -469,19 +526,8 @@ function helperGives(scope: Scope, bind: Bind, helper: { readonly returns: Schem
     if (part === 'keys') return { type: 'array', items: { type: 'string' } };
     if (part === 'rows' && value !== undefined) return value;
   }
-  // `grouped` gives groups, each holding items of the list it was handed (0133), and a total of one field when it is asked for (0155).
-  if (bind.via === 'grouped' && value?.type === 'array') {
-    const summed = ownValue(bind.args ?? {}, 'total');
-    const total = summed !== undefined && summed !== '';
-    return { type: 'array', items: { type: 'object', properties: { key: { type: 'string' }, items: value, ...(total ? { total: { type: 'number' } } : {}) }, required: ['key', 'items', ...(total ? ['total'] : [])] } };
-  }
-  // `values` gives what one field holds across the list, each once. A field that is a list gives each of what is in it.
-  if (bind.via === 'values' && value?.type === 'array' && value.items !== undefined) {
-    const field = bind.args?.['field'];
-    const held = typeof field === 'string' && field !== '' ? ownValue(value.items.properties ?? {}, field) : value.items;
-    const item = held?.type === 'array' ? held.items : held;
-    if (item !== undefined && !isOpen(item)) return { type: 'array', items: item };
-  }
+  const regrouped = regroupedShape(bind, value);
+  if (regrouped !== undefined) return regrouped;
   if (helper.keepsShape !== true) return isOpen(helper.returns) ? undefined : helper.returns;
   return bind.via === 'plus' && value !== undefined ? plusGives(scope, bind.args ?? {}, value) : value;
 }
@@ -515,14 +561,6 @@ function plusGives(scope: Scope, args: Readonly<Record<string, unknown>>, value:
   return { type: !fraction && set.every(one => Number.isInteger(one)) ? 'integer' : 'number' };
 }
 
-/** What is wrong with what a bind hands over for a place of this shape. A shape the definition does not say is let by. */
-function handedIssues(scope: Scope, given: unknown, wanted: Schema, path: string): string[] {
-  if (!isBind(given)) return validate(given, wanted, path);
-  const shape = quietShape(scope, given);
-  if (shape === undefined || isOpen(shape) || (shape.type === 'array' && (shape.items === undefined || isOpen(shape.items)))) return [];
-  return provides(shape, wanted, path);
-}
-
 /**
  * IR311 for the helpers that keep the shape of their value (0069) and put something new into it: the item `toggled` adds,
  * the items `added` brings, and the field `with-field` sets. Each must fit the shape it goes into, or the answer would not
@@ -535,7 +573,8 @@ function checkKept(scope: Scope, bind: Bind, value: Schema, where: string, out: 
   };
   const hold = (arg: string, wanted: Schema): void => {
     if (!Object.hasOwn(args, arg)) return;
-    const issues = handedIssues(scope, ownValue(args, arg), wanted, arg);
+    // A group or a list written out may hold binds (0074), each read where it sits. A bind that leads nowhere is said already.
+    const issues = writtenIssues(scope, ownValue(args, arg), wanted, arg, `${where}.args.${arg}`, []);
     if (issues.length > 0) refuse(arg, `What is handed to the helper "${String(bind.via)}" does not fit "${bind.$bind}": ${plainIssues(issues)}.`, `Hand over a value of the shape "${bind.$bind}" holds.`);
   };
   if (bind.via === 'toggled' && value.items !== undefined) hold('item', value.items);

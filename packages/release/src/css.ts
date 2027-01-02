@@ -131,8 +131,9 @@ export { NO_RESET_ATTRIBUTE };
 const MARK_OF_A_CLASS = `:where([${ATOM_ATTRIBUTE}],[${ATOM_ATTRIBUTE}] *,&,& *)`;
 
 /**
- * Whether a selector names one of the product's own names outside `:not()`: a class with the `ir:` prefix, an `ir-` class or a
- * `data-ir` attribute. Only the atoms write those, so such a selector needs no mark to keep it to them (record 0219).
+ * Whether a selector names one of the product's own names outside `:not()`: a class with the `ir:` prefix, an `ir-` class, a
+ * `data-ir` attribute or an `ir-` element. Only the product writes those, so such a selector needs no mark to keep it to the
+ * atoms (record 0219).
  */
 function namesTheProducts(selector: string): boolean {
   let rest = selector;
@@ -140,7 +141,7 @@ function namesTheProducts(selector: string): boolean {
     last = rest;
     rest = rest.replace(/:not\((?:\\.|[^()\\]|\((?:\\.|[^()\\])*\))*\)/g, '');
   }
-  return /\.ir(?:\\:|-)|\[data-ir/.test(rest);
+  return /\.ir(?:\\:|-)|\[data-ir|(?:^|[\s>+~(,])ir-[a-z]/.test(rest);
 }
 
 /** A selector about the document. It keeps its mark and is not folded, so the gate reads it as written (`anchorProblems`). */
@@ -378,6 +379,50 @@ function withTailwindNamesRenamed(css: string): string {
     });
   }
   return root.toString();
+}
+
+/**
+ * Takes out each animation nothing plays, and each setting for one that nothing reads. `styles.css` has some for a company's own
+ * atoms, and those atoms are in a registry's sheet and not in a release's. `code` is the text of every atom the sheet is for, since
+ * an atom may play one from its script. A site's own build still gets them all, from `tailwind.css` (0284).
+ */
+export function withoutUnplayed(css: string, code: string): string {
+  const root = postcss.parse(css);
+  const said = new Set<string>(code.match(/[\w-]+/g) ?? []);
+  root.walkDecls(decl => {
+    for (const name of decl.value.match(/[\w-]+/g) ?? []) said.add(name);
+  });
+  root.walkAtRules('keyframes', at => {
+    if (at.params.startsWith('ir-') && !said.has(at.params)) at.remove();
+  });
+  const animated = new Set<string>();
+  root.walkAtRules('keyframes', at => at.walkDecls(decl => void animated.add(decl.prop)));
+  root.walkAtRules('property', at => {
+    if (at.params.startsWith('--ir-') && !said.has(at.params) && !animated.has(at.params)) at.remove();
+  });
+  root.walkDecls('--ir-spring', decl => {
+    if (said.has(decl.prop)) return;
+    const rule = decl.parent;
+    decl.remove();
+    if (rule?.nodes?.length === 0) rule.remove();
+  });
+  return root.toString();
+}
+
+/** A name only the sheet itself says: one Tailwind made (`--ir_…`), or one `styles.css` writes with two dashes (`--ir--…`). */
+const ONLY_THE_SHEETS = /--ir(?:_|--)[\w-]+/g;
+
+/**
+ * Writes each name only the sheet says as a short one, such as `--ir_a`. No atom, brand or page ever writes one, so nothing
+ * else has to know it: that is what the two dashes promise, and a test holds (0284).
+ */
+export function withShortNames(css: string): string {
+  const short = new Map<string, string>();
+  return css.replace(ONLY_THE_SHEETS, name => {
+    const known = short.get(name) ?? `--ir_${short.size.toString(36)}`;
+    short.set(name, known);
+    return known;
+  });
 }
 
 /** The Tailwind tests that every browser the product supports passes (Chrome 111, Firefox 128, Safari 16.4). */
@@ -704,6 +749,10 @@ export function folded(css: string): string {
   joinNeighbours(root);
   nestPrefixes(root);
   joinNeighbours(root);
+  // A prefixed twin is sometimes written twice in one rule. The same line said again later in it says nothing.
+  root.walkDecls(decl => {
+    for (let next = decl.next(); next?.type === 'decl'; next = next.next()) if (next.toString() === decl.toString()) return void decl.remove();
+  });
   // A space after a comma says nothing in a property's own value. In a custom property it is part of the value, so it stays.
   root.walkDecls(decl => {
     if (!decl.prop.startsWith('--') && !/["']/.test(decl.value)) decl.value = decl.value.replace(/, (?=[^)\s])/g, ',');
@@ -729,8 +778,9 @@ export async function blocksStylesheet(webSource: string, tags: readonly string[
   const compiler = await compile(withExtra, { base: webSource, onDependency: () => undefined });
   const scanner = new Scanner({ sources: compiler.sources.map(entry => ({ base: entry.base, pattern: entry.pattern, negated: entry.negated })) });
   const built = compiler.build(scanner.scan());
+  const code = scanner.files.filter(file => /\.[jt]sx?$/.test(file)).map(file => readFileSync(file, 'utf8')).join('\n');
   if (tags.length === 0) throw new Error("The atoms stylesheet needs the atoms' element names, so its rules can be kept to the atoms.");
-  const css = folded(scopedToBlocks(withoutLayers(optimize(built, { minify: true }).code), tags));
+  const css = withShortNames(folded(scopedToBlocks(withoutUnplayed(withoutLayers(optimize(built, { minify: true }).code), code), tags)));
   assertParses(css);
   return css;
 }
@@ -785,6 +835,8 @@ export function tailwindPreset(webSource: string): string {
  * each (#530): the sheet fell by 4,403 bytes to 227,676, and about 1.7 KB is left.
  * `folded` then made about 20 KB of room in a sheet of 229,159 bytes, with no change to the budget: it works on whatever
  * rules are added after.
+ * The sheet was 242,246 bytes once 18 changes had met in it, and no release could be built. It fell to 218,093 with the budget as
+ * it was: a look an atom writes as a set is one utility, and names and animations nobody else reads are short or left out (0284).
  */
 export const STYLESHEET_BUDGET = 224 * 1024;
 

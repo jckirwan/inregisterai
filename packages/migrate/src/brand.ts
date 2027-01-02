@@ -4,6 +4,7 @@ import { colourOf } from './draft.ts';
 import { plainPath } from './mui-theme.ts';
 import type { Raised, ThemeSetting } from './mui-theme.ts';
 import type { FindingsFile } from './findings.ts';
+import { wordsInRem } from './words-in-rem.ts';
 
 const DECLARATION = /^\s*(--[\w-]+)\s*:\s*([^{}]+)$/;
 const IMPORT = /@import\s+(?:url\(\s*)?["']?([^"')\s;]+)["']?\s*\)?[^;]*;/g;
@@ -228,5 +229,5 @@ export function draftBrand(tokens: ReadonlyMap<string, string>, typed: readonly 
     lines.push('', '/* Colours typed in with no name. Name each one for what it is for, then use it above. */');
     typed.forEach(([value, n], i) => lines.push(`/* --palette-draft-${i + 1}: ${plainPath(value)}; ${n} finding${n === 1 ? '' : 's'} */`));
   }
-  return `${lines.join('\n')}\n`;
+  return wordsInRem(`${lines.join('\n')}\n`);
 }

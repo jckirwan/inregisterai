@@ -1,0 +1,18 @@
+{
+  "name": "colour-entry",
+  "kind": "behaviour",
+  "purpose": "Makes a typed field hold a colour, or one channel of it, such as the red of three number fields or the opacity. The field shows the colour written as format says. What is typed is rewritten that way and raised as colour, and what is no colour is put back. Up and Down step a whole colour by one, and by sixteen with Shift. A field with a name sends what it shows. Give every field the same colour, such as a local value that each colour event sets.",
+  "aliases": ["colour-field-typed", "color-field", "channel-field", "colour-channel", "colour-notation"],
+  "targets": { "web": "../../packages/web/src/behaviours/colour-entry.ts" },
+  "attachesTo": ["input"],
+  "reads": {
+    "colour": { "type": "string", "required": true, "description": "The colour, as #336699, rgb(), hsl() or hsb()." },
+    "format": { "type": "string", "enum": ["hex", "hexa", "rgb", "rgba", "hsl", "hsla", "hsb", "hsba"], "description": "How the colour is written. A form ending in a holds the opacity. The default is hex." },
+    "channel": { "type": "string", "enum": ["hue", "saturation", "brightness", "lightness", "red", "green", "blue", "alpha"], "description": "The one channel the field holds, as a number: hue to 360, red, green and blue to 255, the rest to 100. Put it on a number-field with those ends. Left out, the field holds the whole colour." }
+  },
+  "raises": { "colour": { "value": "string" } },
+  "wcag": [
+    { "criterion": "2.1.1", "name": "Keyboard", "how": "It is typed, and Up and Down step it. Nothing needs a pointer." },
+    { "criterion": "3.3.2", "name": "Labels or Instructions", "how": "The field keeps its own label, which says what to type." }
+  ]
+}

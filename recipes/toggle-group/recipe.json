@@ -9,8 +9,8 @@
       "props": {
         "exclusive": "segmented of radios (pick-one); gap: radios, not buttons with aria-pressed",
         "value": "checked on the matching radio",
-        "ToggleButton aria-label": "word `label` on radio",
-        "non-exclusive": "row of toggle-button"
+        "non-exclusive": "row of toggle-button",
+        "ToggleButton.aria-label": "word `label` on radio"
       },
       "events": {
         "onChange": "on change on each radio"
@@ -31,14 +31,14 @@
       "page": "mui-bottom-navigation",
       "props": {
         "showLabels": "labels drawn by radio",
-        "BottomNavigationAction icon": "icon in radio content",
-        "value": "checked"
+        "value": "checked",
+        "BottomNavigationAction.icon": "icon in radio content"
       },
       "events": {
         "onChange": "on change"
       },
       "parity": {
-        "visual": 90.14,
+        "visual": 90.11,
         "behaviourDiffs": 1
       },
       "screenshots": {
@@ -48,7 +48,7 @@
     }
   ],
   "parity": {
-    "visual": 90.14,
+    "visual": 90.11,
     "behaviourDiffs": 1
   },
   "notes": "Measured by bun run parity with the two libraries' default light themes. Visual is the worst ink difference at 1280 wide, in percent (lower is closer). Behaviour diffs are the most keyboard and ARIA differences after each key of one walk."

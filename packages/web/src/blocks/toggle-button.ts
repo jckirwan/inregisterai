@@ -2,9 +2,10 @@ import { IrBlock, reflect } from './base.ts';
 import { describeBy, descriptionOf, spokenName } from './described.ts';
 import { Hold } from './hold.ts';
 import { drawIcon, stepIcon } from './icons.ts';
+import { ownToneClass } from './panel.ts';
 
 /**
- * `ir-toggle-button`: a button that stays pressed or not pressed. Props: `pressed`, `mark`, `density`, `disabled`, `wash`, `outline`, `iconalone`, `icon`, `iconsize`, `icontone`, `pressedtone`, `pressedwash`. Text slots: `label`, `reason`. Slot: `content` (its children). Children: `stable`.
+ * `ir-toggle-button`: a button that stays pressed or not pressed. Props: `pressed`, `mark`, `density`, `disabled`, `wash`, `outline`, `iconalone`, `icon`, `iconsize`, `icontone`, `pressedtone`, `pressedwash`, `chosentone`. Text slots: `label`, `reason`. Slot: `content` (its children). Children: `stable`.
  * Event: `change` with `{ value }`, which is true when it is now pressed.
  *
  * It draws a real `<button>` with `aria-pressed`, so a screen reader says which state it is in.
@@ -17,7 +18,7 @@ import { drawIcon, stepIcon } from './icons.ts';
  * of the brand's chosen one. `icontone` colours the symbol while not pressed, `pressedtone` while pressed.
  */
 export class IrToggleButton extends IrBlock {
-  static readonly observedAttributes = ['label', 'spokenlabel', 'description', 'pressed', 'mark', 'density', 'disabled', 'reason', 'tap', 'controlsize', 'wash', 'outline', 'iconalone', 'icon', 'iconsize', 'icontone', 'pressedtone', 'pressedwash', 'round', 'paddinginline', 'withform', 'restwash', 'pressededge', 'weight'] as const;
+  static readonly observedAttributes = ['label', 'spokenlabel', 'description', 'pressed', 'mark', 'density', 'disabled', 'reason', 'tap', 'controlsize', 'wash', 'outline', 'iconalone', 'icon', 'iconsize', 'icontone', 'pressedtone', 'pressedwash', 'chosentone', 'round', 'paddinginline', 'paddingblock', 'withform', 'restwash', 'pressededge', 'weight'] as const;
 
   declare label: string;
   declare pressed: string;
@@ -112,8 +113,8 @@ export class IrToggleButton extends IrBlock {
     const small = alone && compact ? 'ir:p-0 ir:min-w-(--control-height-compact)' : alone && this.scaleStep('tap', '') !== '' ? 'ir:p-0 ir:min-w-ir-tap' : undefined;
     const room = small ?? (compact ? 'ir:px-(--toggle-padding-inline-compact) ir:py-(--toggle-padding-block-compact)' : this.scaleStep('controlsize', '') === '' ? 'ir:px-ir-4 ir:py-ir-2' : 'ir:px-ir-button-x ir:py-ir-1');
     this.#button.className =
-      'ir:ir-focus ir:ir-frame-tier ir:ir-type-button ir:inline-flex ir:min-h-ir-tap ir:cursor-pointer ir:items-center ir:justify-center ir:gap-ir-2 ir:rounded-[var(--radius-button,var(--radius-control))] ir:bg-(--toggle-surface,var(--color-surface)) ir:text-center ir:text-ir-size-button ir:text-ir-ink ir:aria-pressed:ir-frame-pick ir:aria-pressed:bg-ir-chosen-surface ir:aria-pressed:ir-chosen-words ir:aria-pressed:ir-chosen-weight';
-    this.#button.classList.add(...room.split(' '), ...this.space(['paddinginline']).split(' ').filter(name => name !== ''));
+      'ir:ir-focus ir:ir-frame-tier ir:ir-type-button ir:inline-flex ir:min-h-ir-tap ir:cursor-pointer ir:items-center ir:justify-center ir:gap-ir-2 ir:rounded-[var(--radius-button,var(--radius-control))] ir:bg-(--toggle-surface,var(--color-surface)) ir:text-center ir:text-ir-size-button ir:text-ir-ink ir:aria-pressed:ir-frame-pick ir:aria-pressed:bg-ir-chosen-surface ir:ir-pick-pressed ir:aria-pressed:ir-chosen-weight';
+    this.#button.classList.add(...room.split(' '), ...this.space(['paddinginline', 'paddingblock']).split(' ').filter(name => name !== ''));
     this.#followForm();
     // A wash or an outline step, such as a variant gives, takes the place of the plain edge and surface. Its classes are outside the layers and so win.
     // With mark filled the symbol's shape says pressed, so they take the place of the chosen edge and fill too. With a tick they
@@ -123,7 +124,7 @@ export class IrToggleButton extends IrBlock {
     // `restwash` tints the button only while it is not pressed, so the pressed one keeps its own fill.
     const rest = pressed ? '' : this.scaleStep('restwash', '');
     const wash = own !== '' ? own : rest !== '' ? rest : this.scaleStep('wash', '');
-    if (own !== '' || (shape === 'filled' && wash !== '')) this.#button.classList.remove('ir:aria-pressed:bg-ir-chosen-surface', 'ir:aria-pressed:ir-chosen-words');
+    if (own !== '' || (shape === 'filled' && wash !== '')) this.#button.classList.remove('ir:aria-pressed:bg-ir-chosen-surface', 'ir:ir-pick-pressed');
     if (shape === 'filled' && this.scaleStep('outline', '') === 'none') this.#button.classList.remove('ir:aria-pressed:ir-frame-pick');
     // With no mark under a wash, the heavier pressed edge is what says pressed, so an outline step stays off the pressed one.
     const bare = pressed && shape === 'none' && this.scaleStep('wash', '') !== '';
@@ -133,7 +134,10 @@ export class IrToggleButton extends IrBlock {
     const outline = bare ? this.looks(['controlsize', 'round']) : edge !== '' ? `ir-outline-${edge} ${this.looks(['controlsize', 'round'])}` : this.looks(['outline', 'controlsize', 'round']);
     // `weight` is the words' weight while not pressed. A pressed one keeps the brand's chosen weight, so weight still tells them apart.
     const heavy = pressed ? '' : this.looks(['weight']);
-    this.#button.classList.add(...`${wash === '' ? '' : `ir-wash-${wash}`} ${outline} ${heavy}`.split(' ').filter(name => name !== ''));
+    this.#button.classList.add(...`${wash === '' ? '' : `ir-wash-${wash} ${ownToneClass(wash)}`} ${outline} ${heavy}`.split(' ').filter(name => name !== ''));
+    // `chosentone` fills the pressed button in a tone, with the surface colour for what is on it, as a chosen segment does.
+    const chosen = pressed ? this.scaleStep('chosentone', '') : '';
+    if (chosen !== '') this.#button.classList.add(`ir-ticktone-${chosen}`, 'ir:ir-chosen-toned');
     const words = document.createElement('span');
     words.textContent = this.getAttribute('label') ?? '';
     // With iconalone and something after the words, only that shows. The words stay as the name a screen reader says.
