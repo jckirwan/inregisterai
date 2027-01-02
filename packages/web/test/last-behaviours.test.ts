@@ -220,3 +220,26 @@ test('the mark of a navigation may follow the open button alone, past the link o
   expect(await run<number>(page, `Math.round(parseFloat(document.querySelector('ir-row').style.getPropertyValue('--ir-mark-w')) - document.querySelector('ir-row button').getBoundingClientRect().width)`)).toBe(0);
   await page.close();
 }, 30_000);
+
+test('a field of tags that can each be chosen and taken away is walked by its keys, and back to the field', async () => {
+  const page = await open('tags');
+  const field = page.getByRole('textbox', { name: 'Colours' });
+  await field.fill('Blue');
+  await page.keyboard.press('Enter');
+  await settle(page);
+  const row = (): Promise<string> => run(page, `(document.activeElement.closest('[role=row]')?.textContent ?? document.activeElement.localName).trim()`);
+  // Backspace in the empty field goes to the last tag, whichever held the stop before.
+  await page.keyboard.press('Backspace');
+  expect(await row()).toBe('Blue');
+  await page.keyboard.press('Space');
+  await settle(page);
+  expect(await page.getByRole('button', { name: 'Blue', exact: true }).getAttribute('aria-pressed')).toBe('true');
+  // Past the last tag and its two buttons is the field again.
+  for (const _ of [1, 2, 3]) await page.keyboard.press('ArrowRight');
+  expect(await row()).toBe('input');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('Delete');
+  await settle(page);
+  expect(await page.getByRole('row').count()).toBe(2);
+  await page.close();
+}, 30_000);

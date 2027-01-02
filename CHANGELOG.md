@@ -113,6 +113,7 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - Names round a radial plot are no longer cut, and radial rings past half a turn draw as rings.
 - `active-descendant` with `escapekeeps`: Escape where no choice fits what was typed puts the list away as Tab does, so the chosen words can be put back. It did nothing.
 - A press on the words that name a button over an `active-descendant` list puts focus on the button, as it does where the list is `pick-option`.
+- A field with `tag-entry` whose tags stand in a `grid-list`, such as `choice-tags`: Backspace goes to the last tag, and the arrow past the last one goes back to the field.
 
 ### Upgrading from 0.25.0
 

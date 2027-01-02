@@ -89,7 +89,12 @@ export const behaviour: Behaviour = {
       const across = orientation === 'horizontal';
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') go(all[at + (event.key === 'ArrowDown' ? 1 : -1)]?.element ?? row);
       else if (event.key === 'Home' || event.key === 'End') go(all[event.key === 'Home' ? 0 : all.length - 1]?.element);
-      else if (event.key === onward) go(inside[place + 1] ?? (across ? all[at + 1]?.element : undefined) ?? target);
+      else if (event.key === onward) {
+        const next = inside[place + 1] ?? (across ? all[at + 1]?.element : undefined);
+        // Past the last of rows side by side there is nothing here. What they stand in, such as a field of tags, may take the key.
+        if (next === undefined && across) return event.preventDefault();
+        go(next ?? target);
+      }
       else if (event.key === back) {
         const before = across && target === row ? all[at - 1]?.element : undefined;
         go(before !== undefined ? (controlsIn(before).at(-1) ?? before) : (inside[place - 1] ?? row));

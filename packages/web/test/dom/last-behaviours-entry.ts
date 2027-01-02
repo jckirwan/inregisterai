@@ -1,4 +1,5 @@
 /** The page `last-behaviours.test.ts` loads in a browser: one case at a time, picked by the address. */
+import choiceTags from '../../../../recipes/choice-tags/blocks/choice-tags.json';
 import { expandCardComposition } from '../../../definition/src/shorthand.ts';
 import { drawPage } from '../../src/render/render-page.ts';
 import { useDefinition } from '../../src/defaults.ts';
@@ -13,6 +14,18 @@ const cities = [option('ams', 'Amsterdam'), option('ath', 'Athens'), option('par
 
 /** The cards a case needs of its own. */
 const own = [
+  choiceTags,
+  {
+    name: 'x-chosen-tags',
+    level: 'block',
+    kind: 'composition',
+    purpose: 'A field of tags that can each be chosen and taken away.',
+    local: { tags: { shape: [{ key: 'string', label: 'string' }], start: [{ key: 'r', label: 'Red' }, { key: 'g', label: 'Green' }], purpose: 'Every tag.' } },
+    composition: [
+      { 'text-field': { name: 'tag', label: 'Colours', wraps: true, handle: 'field', behaviours: [{ 'tag-entry': { before: '@handle.tags' } }], 'on add': { set: { 'local.tags': { '@local.tags': 'added', with: '@event.items' } } },
+        start: [{ 'choice-tags': { handle: 'tags', entries: '@local.tags', label: 'Chosen colours', removelabel: 'Remove', removed: 'Removed', empty: 'None' } }] } },
+    ],
+  },
   {
     name: 'x-kept',
     level: 'block',
@@ -53,6 +66,7 @@ const own = [
 ];
 
 const cases: Record<string, unknown[]> = {
+  tags: [{ 'x-chosen-tags': {} }],
   kept: [{ 'x-kept': {} }],
   group: [{ row: { gap: 2, children: ['One', 'Two', 'Three'].map(label => ({ popover: { label, group: 'tools', body: [button(`${label} first`), button(`${label} last`)] } })) } }, button('After')],
   alone: [{ row: { gap: 2, children: ['One', 'Two'].map(label => ({ popover: { label, body: [button(`${label} first`)] } })) } }],

@@ -2,7 +2,7 @@
   "name": "choice-tags",
   "level": "block",
   "kind": "composition",
-  "purpose": "A set of tags, such as filters, where each one can be both chosen and taken away. Each tag is a button that stays pressed when chosen, joined to a button that takes it away. The whole set is one stop for the Tab key: the arrows go through the tags and their buttons, Space chooses and Delete or Backspace takes a tag away. With every tag gone it says so. It raises select with the chosen keys and remove with the key taken away and those left.",
+  "purpose": "A set of tags, such as filters, where each one can be both chosen and taken away. Each tag is a button that stays pressed when chosen, joined to a button that takes it away. The whole set is one stop for the Tab key: the arrows go through the tags and their buttons, Space chooses and Delete or Backspace takes a tag away. With every tag gone it says so. In the start of a text field with tag-entry, named in its before, it holds the field's own tags. It raises select with the chosen keys and remove with the key taken away and those left.",
   "aliases": [
     "selectable-removable-tags",
     "filter-tags",

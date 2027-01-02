@@ -2574,7 +2574,7 @@ Makes a one-line field gather several short entries, such as tags or addresses. 
 
 | Name | Kind | Needed | What it is |
 |---|---|---|---|
-| `before` | handle | no | The part that holds the entries taken so far, which Backspace in an empty field goes to. |
+| `before` | handle | no | The part that holds the entries taken so far, which Backspace in an empty field goes to. Entries that can be both chosen and taken away are the recipe choice-tags. |
 | `split` | string | no | The characters that end an entry, in place of the comma and the semicolon, such as " " for a space. A new line and a tab always end one in a paste. |
 | `leaving` | boolean | no | With true, what the person typed is taken as they leave the field too, so it is not lost. |
 | `closed` | boolean | no | With true nothing typed is taken, by a key, a paste or on leaving. The entries come from a list of choices. The keys that go to the entries still work. |
