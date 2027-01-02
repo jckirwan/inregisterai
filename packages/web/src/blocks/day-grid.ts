@@ -33,7 +33,7 @@ interface Month {
 
 /**
  * `ir-day-grid`: the days of a month, to pick one day, a first and a last, or several (0086, 0179). Props: `month`, `pick`,
- * `start`, `end`, `days`, `min`, `max`, `unavailable`, `tap`, `firstday`, `weekdaynames`, `outside`, `weekends`, `weeknumbers`,
+ * `start`, `end`, `days`, `min`, `max`, `unavailable`, `tap`, `firstday`, `weekdaynames`, `outside`, `weekends`, `weeknumbers`, `weekrows`,
  * `months`, `disabled`, `readonly`. Text slots: `startprompt`, `endprompt`, `weekheading`, `reason`. Events: `change` with
  * `{ start, end }`, or `{ days }` with several, and `month` with `{ month, previous, next, year, monthofyear }`.
  *
@@ -53,7 +53,7 @@ interface Month {
  * The cells are made once and written again, so focus and a pointer stay where they are as the month changes.
  */
 export class IrDayGrid extends IrBlock {
-  static readonly observedAttributes = ['month', 'pick', 'start', 'end', 'days', 'min', 'max', 'unavailable', 'tap', 'firstday', 'weekdaynames', 'outside', 'weekends', 'weeknumbers', 'months', 'disabled', 'readonly', 'reason', 'startprompt', 'endprompt', 'weekheading', 'unit', 'view', 'notes', 'promptunseen', 'fullwidth', 'firstquarter', 'secondquarter', 'thirdquarter', 'fourthquarter', 'unpick', 'error', 'contentdates', 'readypick'] as const;
+  static readonly observedAttributes = ['month', 'pick', 'start', 'end', 'days', 'min', 'max', 'unavailable', 'tap', 'firstday', 'weekdaynames', 'outside', 'weekends', 'weeknumbers', 'weekrows', 'months', 'disabled', 'readonly', 'reason', 'startprompt', 'endprompt', 'weekheading', 'unit', 'view', 'notes', 'promptunseen', 'fullwidth', 'firstquarter', 'secondquarter', 'thirdquarter', 'fourthquarter', 'unpick', 'error', 'contentdates', 'readypick'] as const;
 
   // It puts each block of the slot `content` in the cell of its day (0249).
   protected override readonly takesHeld = true;
@@ -535,6 +535,7 @@ export class IrDayGrid extends IrBlock {
     const off = this.flag('disabled');
     const fixed = this.flag('readonly');
     const outside = this.flag('outside');
+    const fitted = this.choice('weekrows', ['six', 'month'] as const, 'six') === 'month';
     const weekend = this.flag('weekends') ? weekendDays(language) : [];
     const first = this.#start;
     const form = this.choice('weekdaynames', ['short', 'narrow', 'two'] as const, 'short');
@@ -577,12 +578,16 @@ export class IrDayGrid extends IrBlock {
       page.cells.forEach((cell, index) => {
         const day = addDays(start, index - skipped);
         const inside = monthOf(day) === month;
+        // With `weekrows: month` a week with no day of the month takes no room. Six weeks are the default, so no month is taller than another.
+        const week0 = index - (index % DAYS);
+        const spare = fitted && week0 > skipped && monthOf(addDays(start, week0 - skipped)) !== month;
         // Days of the months either side are drawn when asked for, and with two months only at the outer ends, so none shows twice.
-        const drawn = inside || (outside && (index < skipped ? which === 0 : which === count - 1));
+        const drawn = inside || (outside && !spare && (index < skipped ? which === 0 : which === count - 1));
         if (index % DAYS === 0) {
           // A row with no day of the month keeps its height, so the grid is as tall in every month, and is not read out.
           const empty = !inside && index > skipped && !drawn;
-          pass(cell.parentElement as Element, 'aria-hidden', empty ? 'true' : undefined);
+          pass(cell.parentElement as Element, 'aria-hidden', empty && !spare ? 'true' : undefined);
+          (cell.parentElement as HTMLElement).hidden = spare;
           const number = page.weeks[index / DAYS];
           // The week is numbered by its Thursday, which every row of seven days has one of.
           if (number !== undefined) this.setText(number, empty ? '' : String(isoWeek(addDays(day, (4 - first + DAYS) % DAYS))));

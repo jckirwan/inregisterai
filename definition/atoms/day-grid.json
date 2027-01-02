@@ -72,6 +72,10 @@
       "type": "boolean",
       "description": "The days of the weekend, as the page's language and region have it, take the brand's --day-weekend-surface."
     },
+    "weekrows?": {
+      "enum": ["six", "month"],
+      "description": "How many weeks are drawn. Six, the default, whatever the month, so what stands under the grid does not move as the month changes. Month draws only the weeks that hold a day of the month, four to six of them."
+    },
     "weeknumbers?": { "type": "boolean", "description": "A first column gives each week's ISO 8601 number." },
     "months?": {
       "enum": ["1", "2"],

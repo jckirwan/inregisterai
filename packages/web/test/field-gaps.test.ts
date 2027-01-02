@@ -283,4 +283,16 @@ describe('room and size by a named step', () => {
     expect(tight).toBeLessThan(own);
     expect(loose).toBeGreaterThan(own);
   });
+
+  test('a grid of days draws six weeks, or only the weeks of its month', async () => {
+    await open(`show(...['six', 'month'].map(weekrows => block('day-grid', { id: weekrows, label: 'Days', month: '2026-02', firstday: 'sunday', outside: 'true', weekrows })));`);
+    const weeks = (id: string): Promise<number> => read(`[...document.querySelectorAll('#${id} tbody tr')].filter(one => one.getBoundingClientRect().height > 0).length`);
+    expect([await weeks('six'), await weeks('month')]).toEqual([6, 4]);
+    // A week that is not drawn holds no day to move to, and comes back with a longer month.
+    expect(await read<unknown>(`document.querySelectorAll('#month tr[hidden] [data-ir-day], #month tr[hidden] [tabindex]').length`)).toBe(0);
+    for (const [month, many] of [['2026-08', 6], ['2026-04', 5]] as const) {
+      await read(`document.querySelector('#month').setAttribute('month', '${month}')`);
+      expect(await weeks('month')).toBe(many);
+    }
+  });
 });

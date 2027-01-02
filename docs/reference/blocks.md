@@ -1205,6 +1205,7 @@ The days of one month, or two, to pick one day, a week, a first and a last, or s
 | `weekdaynames` | any | `short`, `narrow`, `two` | no | How the days of the week head the columns: short, the default, one letter, or two letters where the language's script can be cut so. A screen reader hears the whole name. |
 | `outside` | boolean |  | no | The empty places show the days of the months either side, drawn quieter. They can be picked, and the grid moves to their month. |
 | `weekends` | boolean |  | no | The days of the weekend, as the page's language and region have it, take the brand's --day-weekend-surface. |
+| `weekrows` | any | `six`, `month` | no | How many weeks are drawn. Six, the default, whatever the month, so what stands under the grid does not move as the month changes. Month draws only the weeks that hold a day of the month, four to six of them. |
 | `weeknumbers` | boolean |  | no | A first column gives each week's ISO 8601 number. |
 | `months` | any | `1`, `2` | no | How many months are shown side by side, 1 by default. They stack where there is no room. |
 | `disabled` | boolean |  | no | No day can be picked. The grid stays in the Tab order and says why, in its reason. |

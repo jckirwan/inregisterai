@@ -12,6 +12,7 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 
 **Fields and choices**
 
+- `day-grid` takes `weekrows: month`, which draws only the weeks its month has. Six weeks stay the default.
 - `field-label` takes a `leading` step, as `text` does.
 - Fields take `labeltone`. `text-field` takes `format: money` with `currency` and `format: percent`, and `disclose` may sit on it, so the field opens its own dialog, such as a calendar for a typed date ([0234](docs/decisions/0234-a-text-field-may-open-its-own-dialog.md)).
 - `listbox-select` takes `look`, `chips`, `framed` and a slot `end`, `button` takes `chips`, `row` takes `look: field`, `combobox` takes slots `start` and `end`, and `option` a slot `content`. `text-area` takes `signlook: tokens` ([0235](docs/decisions/0235-a-drawn-list-and-typed-words-take-more-of-a-fields-shape.md)).
