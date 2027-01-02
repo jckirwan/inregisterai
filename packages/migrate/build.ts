@@ -10,7 +10,7 @@ import { refuseMachinePaths } from '../../tools/machine-paths/machine-paths.ts';
 const here = import.meta.dir;
 const root = resolve(here, '..', '..');
 const out = resolve(process.argv[2] ?? join(here, 'dist'));
-const version = process.env['MIGRATE_VERSION'] ?? '0.3.1';
+const version = process.env['MIGRATE_VERSION'] ?? '0.4.0';
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, 'dist'), { recursive: true });
