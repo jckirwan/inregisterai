@@ -7,7 +7,7 @@ const EMPHASES = ['normal', 'picked', 'plain', 'dashed', 'overlay', 'menu', 'tip
 
 const EMPHASIS_CLASSES: Readonly<Record<(typeof EMPHASES)[number], string>> = {
   normal: 'ir:ir-frame-card ir:bg-ir-raised',
-  picked: 'ir:ir-frame-pick ir:bg-ir-chosen-surface ir:ir-chosen-card',
+  picked: 'ir:ir-frame-pick ir:bg-ir-chosen-surface ir:ir-chosen-words ir:ir-chosen-card',
   plain: 'ir:ir-frame-tier ir:bg-ir-surface',
   dashed: 'ir:ir-frame-dashed ir:bg-ir-surface',
   // A panel that opens over the page, such as a popover's: the overlay's edge and surface, its motion in the top layer, and the

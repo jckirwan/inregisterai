@@ -271,22 +271,13 @@
  * A picked card holds whole blocks. When the brand gives --chosen-text, what is in it is drawn as an inverse panel draws it:
  * words and edges in that colour, and every box it draws in the chosen fill. The boxes follow only when the words do, so
  * --ir-chosen-fill is mixed from none of --chosen-text and all of the fill, and is nothing while the words are unset. Tick
- * boxes and buttons keep their own pairs. Card and ticks: the floor on --chosen-text holds it against the fill.
+ * boxes and buttons keep their own pairs. Card and ticks: the floor on --chosen-text holds it against the fill. The card takes
+ * `ir-chosen-words` too, which says the words' colours once for every chosen control.
  */
 @utility ir-chosen-card {
-  color: var(--chosen-text);
   --ir-chosen-words: var(--chosen-text);
   --ir-chosen-fill: color-mix(in srgb, var(--chosen-text) 0%, var(--chosen-surface, var(--pick-surface)));
-  --ir--was-color-text: var(--color-text);
   --ir--was-focus-ring-color: var(--focus-ring-color);
-  --ir--was-color-muted: var(--color-muted);
-  --ir--was-color-secondary: var(--color-secondary);
-  --ir--was-color-accent: var(--color-accent);
-  --ir--was-color-action: var(--color-action);
-  --ir--was-color-action-hover: var(--color-action-hover);
-  --ir--was-color-danger: var(--color-danger);
-  --ir--was-color-success: var(--color-success);
-  --ir--was-color-warning: var(--color-warning);
   --ir--was-color-line: var(--color-line);
   --ir--was-color-line-strong: var(--color-line-strong);
   --ir--was-field-line: var(--field-line);
@@ -313,18 +304,8 @@
   --ir--was-disclosure-nested-tone: var(--disclosure-nested-tone);
   --ir--was-disclosure-icon-tone: var(--disclosure-icon-tone);
   & > * {
-    --color-text: var(--chosen-text, var(--ir--was-color-text));
-    --field-text: initial;
     /* The ring is held against the page's fills, not the card's, so on a filled card it takes the words' colour. */
     --focus-ring-color: var(--chosen-text, var(--ir--was-focus-ring-color));
-    --color-muted: var(--chosen-text, var(--ir--was-color-muted));
-    --color-secondary: var(--chosen-text, var(--ir--was-color-secondary));
-    --color-accent: var(--chosen-text, var(--ir--was-color-accent));
-    --color-action: var(--chosen-text, var(--ir--was-color-action));
-    --color-action-hover: var(--chosen-text, var(--ir--was-color-action-hover));
-    --color-danger: var(--chosen-text, var(--ir--was-color-danger));
-    --color-success: var(--chosen-text, var(--ir--was-color-success));
-    --color-warning: var(--chosen-text, var(--ir--was-color-warning));
     --color-line: var(--chosen-text, var(--ir--was-color-line));
     --color-line-strong: var(--chosen-text, var(--ir--was-color-line-strong));
     --field-line: var(--chosen-text, var(--ir--was-field-line));
@@ -1416,6 +1397,12 @@ ir-table[data-ir-atom] tr[tabindex]:focus-visible {
   opacity: 0;
 }
 
+/* A pressed toggle button. Beside the chip and the segments, so the sheet says their words' colours once, in one rule. */
+@utility ir-pick-pressed {
+  &[aria-pressed='true'] {
+    @apply ir:ir-chosen-words;
+  }
+}
 @utility ir-pick-filled {
   &:has(input:checked) {
     background-color: var(--chosen-surface, var(--pick-surface));
@@ -6127,6 +6114,38 @@ ir-stack[scrimstrength='strong'][wash='scrim'] {
   }
 }
 
+/* The fill of a grid's head, which ends where the line under it starts, so a see-through line is not drawn on it. */
+@utility ir-grid-head-fill {
+  background-image: linear-gradient(to top, transparent var(--table-head-line-width), var(--table-head-surface) var(--table-head-line-width));
+}
+/* A row's own tint over a cell that stays in place and has a fill of its own. */
+@utility ir-row-over {
+  background-image: linear-gradient(var(--ir-row-fill, transparent), var(--ir-row-fill, transparent));
+}
+/* Room at the end of a field for the symbol drawn over it. */
+@utility ir-room-symbol {
+  padding-inline-end: calc(var(--space-3) + var(--icon-size) + var(--space-2));
+}
+/* A symbol beside words that wrap stands level with their first line. */
+@utility ir-first-line {
+  margin-top: max(0px, calc((1lh - var(--icon-size)) / 2));
+}
+/* As many columns as fit at their least width, and never one wider than the page. */
+@utility ir-least-columns {
+  grid-template-columns: repeat(auto-fill, minmax(min(var(--ir-least-column), 100%), 1fr));
+}
+/* Segments hold only what can be picked, and the reason one cannot be. Anything else put among them is not drawn. */
+@utility ir-only-picks {
+  & > :not(ir-radio, ir-toggle-button, ir-button, [data-ir-reason]) {
+    display: none;
+  }
+}
+/* A side whose every link is its symbol alone is as narrow as they are. */
+@utility ir-side-folds {
+  &:has(ir-link[iconalone='true']):not(:has(ir-link:not([iconalone='true']))) {
+    width: var(--sidebar-folded-width, fit-content);
+  }
+}
 /* The rule under a grid's head, as the table's own background. */
 @utility ir-grid-head-rule {
   --tw-sort: forced-color-adjust;

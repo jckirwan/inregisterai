@@ -124,7 +124,7 @@ export class IrSelect extends IrField<HTMLSelectElement> {
     select.multiple = several;
     this.pass(select, 'size', several ? this.count('rows') : null);
     const size = this.looks(['size']);
-    select.className = `${size === '' ? FIELD_CLASSES : FIELD_CLASSES.replace('ir:text-ir-size-body', size)} ir:appearance-none ir:cursor-pointer ${this.labelPlace() === 'inside' || this.labelPlace() === 'within' ? 'ir:ir-select-empty' : 'ir:has-[option:checked:disabled]:text-ir-muted'} ir:pe-[calc(var(--space-3)+var(--icon-size)+var(--space-2))]`;
+    select.className = `${size === '' ? FIELD_CLASSES : FIELD_CLASSES.replace('ir:text-ir-size-body', size)} ir:appearance-none ir:cursor-pointer ${this.labelPlace() === 'inside' || this.labelPlace() === 'within' ? 'ir:ir-select-empty' : 'ir:has-[option:checked:disabled]:text-ir-muted'} ir:ir-room-symbol`;
     // A standing list is the browser's own, with no arrow and no room for one.
     if (several) select.className = `${size === '' ? FIELD_CLASSES : FIELD_CLASSES.replace('ir:text-ir-size-body', size)} ir:cursor-pointer`;
     // At a controlsize step the step's height is the field's, so the room above and below the words is not added to it (0206).

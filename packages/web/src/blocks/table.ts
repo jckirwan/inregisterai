@@ -31,7 +31,7 @@ const CELL = 'ir:border-b-(length:--rule-width) ir:border-solid ir:border-ir-lin
  * short of that rule.
  */
 const HEAD_FILL = 'ir:bg-[linear-gradient(var(--table-head-surface),var(--table-head-surface))]';
-const GRID_HEAD_FILL = 'ir:bg-[linear-gradient(to_top,transparent_var(--table-head-line-width),var(--table-head-surface)_var(--table-head-line-width))]';
+const GRID_HEAD_FILL = 'ir:ir-grid-head-fill';
 /** Which rules a plain table draws round its cells (0186). Rows is today's look: a rule under every row. */
 const LINES = ['rows', 'columns', 'both', 'none'] as const;
 const BETWEEN = 'ir:[&:not(:last-child)]:border-e-(length:--rule-width)';
@@ -88,7 +88,7 @@ const STUCK_HEAD = 'ir:sticky ir:top-(--ir-table-top) ir:ir-layer-sticky ir:bg-i
  * under it, and the row's tint over that. The head of such a column is over the other heads, which stay too.
  */
 const STAYS = ['ir:sticky ir:inset-s-0 ir:bg-ir-surface', 'ir:sticky ir:inset-s-(--ir-col-1) ir:bg-ir-surface'];
-const STAYS_CELL = 'ir:z-1 ir:bg-[linear-gradient(var(--ir-row-fill,transparent),var(--ir-row-fill,transparent))]';
+const STAYS_CELL = 'ir:z-1 ir:ir-row-over';
 const STAYS_HEAD = 'ir:z-11';
 /** A control past the columns that stay is scrolled clear of them when it takes focus (WCAG 2.4.11). */
 const CLEAR_SIDE = 'ir:[&_tbody_:is(a,button,input,select,textarea,summary,[tabindex])]:[scroll-margin-inline-start:var(--ir-table-cols,0px)]';

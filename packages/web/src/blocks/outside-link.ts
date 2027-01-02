@@ -40,7 +40,7 @@ function startAligned(classes: string): string {
 }
 
 /** The margin that stands a symbol in the middle of the first line of words. */
-const FIRST_LINE = 'ir:mt-[max(0px,calc((1lh-var(--icon-size))/2))]';
+const FIRST_LINE = 'ir:ir-first-line';
 
 /**
  * The button look at a density step, with the room `button` takes at that step: the step's own height, the brand's button

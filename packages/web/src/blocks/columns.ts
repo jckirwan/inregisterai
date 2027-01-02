@@ -12,7 +12,7 @@ const MIN_CLASSES: Readonly<Record<(typeof MINS)[number], string>> = {
 };
 
 /** As many columns as fit, each at least the step's width, and never wider than the room. */
-const LEAST = 'ir:grid-cols-[repeat(auto-fill,minmax(min(var(--ir-least-column),100%),1fr))]';
+const LEAST = 'ir:ir-least-columns';
 
 /** The splits of one of seven, the fifths, quarters, thirds and halves, the splits of a twelve column grid, and a side column of a set width at either end. */
 const PROPORTIONS = ['1:1', '1:2', '1:3', '1:4', '2:1', '3:1', '4:1', '3:9', '4:8', '5:7', '6:6', '7:5', '8:4', '9:3', '3:4', '4:3', 'side:rest', 'rest:side'] as const;

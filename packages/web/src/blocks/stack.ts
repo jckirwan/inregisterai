@@ -104,7 +104,7 @@ const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
   // it is hidden, such as its folded navigation, it is only as wide as what still shows. Side then drops the line; rail keeps it.
   // A rail is also that narrow while each of its links shows only its icon.
   side: `${SIDE} ir:[&:has(>[hidden])]:border-e-0`,
-  rail: `${SIDE} ${RAIL_CURRENT} ir:[&:has(ir-link[iconalone=true]):not(:has(ir-link:not([iconalone=true])))]:w-(--sidebar-folded-width,fit-content)`,
+  rail: `${SIDE} ${RAIL_CURRENT} ir:ir-side-folds`,
   menu: MENU_ROWS,
   'menu-ticks': `${MENU_ROWS} ir:ir-menu-ticks`,
   options: OPTION_ROWS,

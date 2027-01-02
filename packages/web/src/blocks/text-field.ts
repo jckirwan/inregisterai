@@ -9,7 +9,7 @@ import { suggestionsId } from './options.ts';
 import { focusedIn, rootOf } from './root.ts';
 
 /** Room at the end of a field that opens a list, so typed words never run under its arrow. */
-const ROOM = 'ir:pe-[calc(var(--space-3)+var(--icon-size)+var(--space-2))]';
+const ROOM = 'ir:ir-room-symbol';
 
 const IN_BOX = 'ir:min-w-0 ir:flex-1 ir:self-stretch ir:border-0 ir:bg-transparent ir:px-0 ir:outline-none ir:font-ir-body ir:text-ir-size-body ir:text-[color:var(--field-text,var(--color-text))] ir:py-ir-2';
 
