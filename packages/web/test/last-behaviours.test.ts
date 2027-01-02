@@ -188,3 +188,16 @@ test('a scroll bar shown on hover stays for a named time after the pointer has g
   expect(seen).toEqual({ 'At once': [true, false, false, false], Short: [true, true, false, false], Long: [true, true, true, false] });
   await page.close();
 }, 30_000);
+
+test('the mark of a navigation may follow the open button alone, past the link of the current page', async () => {
+  const page = await open('marked');
+  await settle(page);
+  const mark = (): Promise<string | null> => run(page, `document.querySelector('ir-row').getAttribute('data-ir-mark')`);
+  expect(await page.getByRole('link', { name: 'Here' }).getAttribute('aria-current')).toBe('page');
+  expect(await mark()).toBe(null);
+  await page.getByRole('button', { name: 'Start' }).click();
+  await settle(page);
+  expect(await mark()).toBe('line');
+  expect(await run<number>(page, `Math.round(parseFloat(document.querySelector('ir-row').style.getPropertyValue('--ir-mark-w')) - document.querySelector('ir-row button').getBoundingClientRect().width)`)).toBe(0);
+  await page.close();
+}, 30_000);

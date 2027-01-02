@@ -60,6 +60,19 @@ const cases: Record<string, unknown[]> = {
   letters: [{ 'listbox-select': { label: 'Town', placeholder: 'Pick', lettertakes: true, options: cities } }, { 'x-button-list': { letters: true } }],
   opens: [{ 'listbox-select': { label: 'Town', placeholder: 'Pick', options: cities } }],
   bars: [{ stack: { gap: 2, children: [['At once'], ['Short', 'short'], ['Long', 'long']].map(([label, stay]) => ({ 'scroll-box': { label, scrollbar: 'hover', ...(stay === undefined ? {} : { scrollbarstays: stay }), body: [{ text: { text: 'Words' } }] } })) } }],
+  labels: [{ stack: { gap: 3, children: [
+    { 'text-field': { name: 'a', label: 'Name', labelplace: 'beside' } },
+    { 'text-field': { name: 'b', label: 'Price', labelplace: 'beside', start: [{ text: { text: '$' } }] } },
+    { 'text-field': { name: 'c', label: 'Code', labelplace: 'beside', characters: 8 } },
+    { 'text-area': { name: 'd', field: 'd', label: 'Notes', labelplace: 'beside' } },
+    { select: { name: 'e', field: 'e', label: 'Town', labelplace: 'beside', options: cities } },
+    { 'number-field': { name: 'f', field: 'f', label: 'How many', labelplace: 'beside' } },
+    { 'date-field': { name: 'g', field: 'g', label: 'Day', labelplace: 'beside' } },
+    { 'time-field': { name: 'h', field: 'h', label: 'Hour', labelplace: 'beside' } },
+    { 'segment-field': { name: 'i', field: 'i', label: 'Date', emptylabel: 'empty', labelplace: 'beside' } },
+    { 'text-field': { name: 'j', label: 'Off', labelplace: 'beside', disabled: true, reason: 'Closed for now' } },
+  ] } }],
+  marked: [{ row: { gap: 3, behaviours: [{ 'slide-mark': { look: 'line', marks: 'open' } }], children: [{ link: { to: '/t', label: 'Here' } }, { 'nav-disclosure': { label: 'Start', links: [{ link: { to: '/b', label: 'There' } }] } }] } }],
   named: [{ 'x-button-list': {} }],
 };
 

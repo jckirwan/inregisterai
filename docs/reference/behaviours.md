@@ -2462,6 +2462,7 @@ One plate or line behind the chosen item of the atom, which slides to the next o
 | Name | Kind | Needed | What it is |
 |---|---|---|---|
 | `look` | `plate`, `line` | no | A plate behind the item, the default, or a line under it. |
+| `marks` | `chosen`, `open` | no | Which item it stands behind. Chosen, the default, is the current, chosen, pressed or open one, in that order. Open is only the one that is open, such as a button of a navigation whose panel is shown, where the current page's link stands in the same row. |
 
 **WCAG 2.2**
 
