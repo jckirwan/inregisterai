@@ -18,6 +18,7 @@ import type { AddedStep, Gap, Held } from './steps.ts';
 import { hsl } from './styles.ts';
 import type { StylesFile } from './styles.ts';
 import type { TapFit } from './tap.ts';
+import { wordsInRem } from '../words-in-rem.ts';
 
 /** The repository's own sample definition: the base brands a draft starts from when no other is named. */
 export const SAMPLE_DEFINITION = resolve(import.meta.dir, '..', '..', '..', '..', 'definition');
@@ -136,7 +137,7 @@ function brandCss(settings: ReadonlyMap<string, Setting>, palette: Readonly<Reco
     for (const s of group) lines.push(`${s.name}: ${s.value};`);
     lines.push('');
   }
-  return lines.join('\n');
+  return wordsInRem(lines.join('\n'));
 }
 
 function fontJson(font: FontDraft): unknown {

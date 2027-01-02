@@ -11,7 +11,7 @@ import { blockElementNames, blocksStylesheet } from '../../release/src/css.ts';
 /** Looks of a field (record 0117, issue 375), measured in Chromium with the brand's settings unset and set. */
 
 const ROOT = join(import.meta.dir, '..', '..', '..');
-const SET = { '--max-width-regular': '250px', '--text-small': '14px', '--button-size': '14px', '--small-leading': '1.43', '--reason-place': 'beside' };
+const SET = { '--max-width-regular': '250px', '--text-small': '0.875rem', '--button-size': '0.875rem', '--small-leading': '1.43', '--reason-place': 'beside' };
 
 let browser: Browser;
 let server: ReturnType<typeof Bun.serve>;

@@ -369,6 +369,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // The old card also builds a button and a text in its code, which no atom may (0128).
   'still-writes-passes.json': ['IR142', 'IR721', 'IR721'],
   'body-text-too-small.json': ['IR512'],
+  'words-in-px.json': ['IR549'],
   'picture-from-another-host.json': ['IR827'],
   'picture-typed-in.json': ['IR826'],
   'frame-host-with-a-wildcard.json': ['IR295'],

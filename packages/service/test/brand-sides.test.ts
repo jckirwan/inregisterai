@@ -53,7 +53,7 @@ describe('a dark side through the door (0130)', () => {
   test('refused changes write nothing', () => {
     const before = readFileSync(join(root, 'brands', 'a.dark.css'), 'utf8');
     expect(errors({ dark: { midnight: { '--color-scheme': 'dark' } } })).toContain('IR538');
-    expect(errors({ dark: { a: { '--heading-size': '40px' } } })).toContain('IR540');
+    expect(errors({ dark: { a: { '--heading-size': '2.5rem' } } })).toContain('IR540');
     expect(errors({ dark: { a: { '--color-surface': '#000;} body{color:red' } } }).length).toBeGreaterThan(0);
     expect(errors({ dark: { a: { '--color-nope': null } } }).length).toBe(1);
     expect(readFileSync(join(root, 'brands', 'a.dark.css'), 'utf8')).toBe(before);

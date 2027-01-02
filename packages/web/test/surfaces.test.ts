@@ -204,7 +204,7 @@ describe('a place for notices and for a bar that hugs', () => {
   for (const [pin, x, y] of [['bottom-end', 'end', 'bottom'], ['bottom', 'middle', 'bottom'], ['bottom-start', 'start', 'bottom'], ['top-end', 'end', 'top'], ['top', 'middle', 'top'], ['top-start', 'start', 'top'], ['start', 'start', 'middle'], ['end', 'end', 'middle']] as const) {
     test(`notices at ${pin}, a named distance from the edge`, async () => {
       const page = await open([stack([card([words('a')])], { look: 'notices', pin, offset: 5 })], 900);
-      const [found, gap] = [await box(page, 'ir-stack'), parseFloat(await page.$eval('[data-brand]', element => getComputedStyle(element).getPropertyValue('--space-5')))];
+      const [found, gap] = [await box(page, 'ir-stack'), parseFloat(await page.$eval('[data-brand]', element => getComputedStyle(element).getPropertyValue('--space-5'))) * 16];
       if (x === 'start') expect(found.x).toBeCloseTo(gap, 0);
       else if (x === 'end') expect(900 - found.x - found.width).toBeCloseTo(gap, 0);
       else expect(found.x + found.width / 2).toBeCloseTo(450, 0);
@@ -217,7 +217,7 @@ describe('a place for notices and for a bar that hugs', () => {
 
   test('a bar that hugs stands where at and offset say, and keeps that room', async () => {
     const page = await open([{ use: 'spacer', props: { size: 'fill' } }, { use: 'bar', props: { stick: 'bottom', hug: true, at: 'start', offset: 5 }, slots: { body: [{ use: 'button', text: { label: 'Help' } }] } }], 900);
-    const gap = parseFloat(await page.$eval('[data-brand]', element => getComputedStyle(element).getPropertyValue('--space-5')));
+    const gap = parseFloat(await page.$eval('[data-brand]', element => getComputedStyle(element).getPropertyValue('--space-5'))) * 16;
     const found = await box(page, 'ir-bar');
     expect(700 - found.y - found.height).toBeCloseTo(gap, 0);
     expect(found.x).toBeLessThan(100);
@@ -227,13 +227,16 @@ describe('a place for notices and for a bar that hugs', () => {
   });
 });
 
+/** A brand's size as a page draws it at 16px to the rem (0303). */
+const pixels = (size: string): number => parseFloat(size) * (size.trim().endsWith('rem') ? 16 : 1);
+
 describe('a window', () => {
   const win = (props: Record<string, unknown>) => ({ use: 'overlay', props: { open: true, label: 'w', ...props }, slots: { body: [words('a')] } });
 
   test('near the top stands below the edge at its own width', async () => {
     const page = await open([win({ place: 'top', width: 'small' })], 900);
     const found = await box(page, 'ir-overlay dialog');
-    const margin = parseFloat(await page.$eval('[data-brand]', element => getComputedStyle(element).getPropertyValue('--panel-margin')));
+    const margin = pixels(await page.$eval('[data-brand]', element => getComputedStyle(element).getPropertyValue('--panel-margin')));
     expect(found.y).toBeGreaterThanOrEqual(margin || 32);
     expect(found.y).toBeLessThan((margin || 32) + 8);
     await page.close();

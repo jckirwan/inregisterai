@@ -7,7 +7,7 @@
   },
   "brands": {
     "c": {
-      "--text-small": "11px"
+      "--text-small": "0.6875rem"
     }
   }
 }

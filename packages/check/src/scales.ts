@@ -19,6 +19,7 @@ import type { Card, Scope, Use } from './walk.ts';
  * IR512 a step is under the least size the scale allows (a compact control under 24px), or a brand sets the tap size or a
  *       floored type size under the product's least (LEAST_SETTINGS: 24px tap size, 14px body, 12px small), or in a way the check cannot read
  * IR510 a ramp scale's steps are out of order in a brand
+ * IR549 a size of words is written in px (0303)
  * IR526 (warning) words under 12px, which the site allows with `smallWords` in inregister.json (0082)
  * IR527 `smallWords` in inregister.json is written so it allows nothing: no reason, or no size under 12px
  * IR516 a step is not written in the unit its scale asks for (a line height in pixels, a letter spacing not in em)
@@ -178,6 +179,7 @@ function checkSteps(definition: Definition, out: Problem[]): void {
   for (const [id, tokens] of Object.entries(definition.brands)) {
     checkLeastSettings(id, tokens, definition, allowed, out);
     checkWords(id, tokens, definition, allowed, out);
+    checkWordUnits(id, tokens, definition, out);
     for (const [name, scale] of Object.entries(definition.scales)) {
       const file = `brands/${id}.css`;
       const missing = scale.steps.flatMap(step => (scale.suffixes ?? ['']).map(suffix => stepSetting(scale, step) + suffix)).filter(setting => resolveToken(setting, tokens, definition.sharedTokens) === undefined);
@@ -283,7 +285,7 @@ function checkWords(id: string, tokens: Readonly<Record<string, string>>, defini
     if (under.has(setting) && !held) {
       const least = allowed ?? LEAST_WORDS;
       if (leastPixels(value) === undefined) {
-        out.push(error('IR512', `In brand "${id}", ${setting} (${value}) cannot be read as a size, so the check cannot prove it is at least ${least}px, the smallest any text may be (record 0030).`, at, `Write ${setting} in px or rem, or as clamp() whose first value is in px or rem, at least ${least}px.`));
+        out.push(error('IR512', `In brand "${id}", ${setting} (${value}) cannot be read as a size, so the check cannot prove it is at least ${least}px, the smallest any text may be (record 0030).`, at, `Write ${setting} in rem, or as clamp() whose first value is in rem, at least ${inRem(least)}.`));
         continue;
       }
       if ((size as number) < least) {
@@ -305,6 +307,47 @@ function checkWords(id: string, tokens: Readonly<Record<string, string>>, defini
   }
 }
 
+/** Every setting that is the size of words: the steps of the size scale, the words of a control size, the floored words, and what says so itself. */
+export function wordSettings(definition: Pick<Definition, 'scales' | 'optionalSettings'>): ReadonlySet<string> {
+  const size = definition.scales['size'];
+  return new Set([
+    ...(size === undefined ? [] : size.steps.map(step => stepSetting(size, step))),
+    ...(definition.scales['controlsize']?.steps ?? []).map(step => `--controlsize-text-${String(step)}`),
+    ...Object.entries(LEAST_SETTINGS).filter(([, least]) => least.pixels !== 24).map(([setting]) => setting),
+    ...Object.entries(definition.optionalSettings).filter(([, setting]) => setting.words === true).map(([name]) => name),
+  ]);
+}
+
+/** A length above nothing written in px. */
+const IN_PX = /(?<![\w.-])(\d*\.?\d+)px(?![\w-])/g;
+
+/** A size in rem at 16px to the rem, which is exact for every size a brand writes. */
+const inRem = (pixels: number): string => `${Number((pixels / 16).toFixed(6))}rem`;
+
+/**
+ * IR549: words sized in px do not grow when a person sets larger words in their browser (0303). A `var()` is followed to where it
+ * ends; one that ends at another size of words is told there, once.
+ */
+function checkWordUnits(id: string, tokens: Readonly<Record<string, string>>, definition: Definition, out: Problem[]): void {
+  const words = wordSettings(definition);
+  const read = (name: string): string | undefined => ownValue(tokens, name) ?? ownValue(definition.sharedTokens, name);
+  const ends = (value: string, depth: number): string =>
+    value.replace(/var\(\s*(--[\w-]+)\s*(?:,([^()]*(?:\([^()]*\))?[^()]*))?\)/g, (all, name: string, fallback: string | undefined) => {
+      if (words.has(name) || depth > 7) return '';
+      const next = read(name) ?? fallback;
+      return next === undefined ? all : ends(next.trim(), depth + 1);
+    });
+  for (const setting of words) {
+    const written = read(setting)?.trim();
+    if (written === undefined) continue;
+    const full = ends(written, 0);
+    if (![...full.matchAll(IN_PX)].some(found => Number(found[1]) > 0)) continue;
+    const file = ownValue(tokens, setting) === undefined ? 'shared' : id;
+    const fixed = full.replace(IN_PX, (all, pixels: string) => (Number(pixels) > 0 ? inRem(Number(pixels)) : all));
+    out.push(error('IR549', `In brand "${id}", ${setting} is "${written}", a size of words in px, which does not grow when a person sets larger words in their browser (record 0303).`, `brands/${file}.css: ${setting}`, `Write ${fixed}.`));
+  }
+}
+
 /**
  * IR526: a heading of rank 4 is drawn at a share of the heading size, which may come to under 12px. A warning and never an
  * error: a brand with small headings may never use that rank, and one that passed before is not refused now.
@@ -314,13 +357,13 @@ function checkRank(id: string, value: string, size: number, at: string, out: Pro
   if (drawn >= LEAST_WORDS) return;
   const needed = Math.ceil((LEAST_WORDS / LEAST_RANK_SHARE) * 10) / 10;
   const said = `In brand "${id}", --heading-size (${value}) draws a heading of rank 4 at ${drawn}px, under ${LEAST_WORDS}px, which is hard to read for many people.`;
-  out.push(warning('IR526', said, at, `Make --heading-size at least ${needed}px, or use no heading of rank 4 in this brand.`));
+  out.push(warning('IR526', said, at, `Make --heading-size at least ${inRem(Math.ceil(needed))} (${Math.ceil(needed)}px), or use no heading of rank 4 in this brand.`));
 }
 
 /** IR512 for words under 12px, or under the size `smallWords` allows. */
 function tooSmall(id: string, setting: string, value: string, least: number, allowed: number | undefined, at: string): Problem {
   const why = allowed === undefined ? 'the smallest any text may be (record 0030)' : 'the smallest size "smallWords" in inregister.json allows';
-  const fix = allowed === undefined ? `Make ${setting} at least ${least}px.` : `Make ${setting} at least ${least}px, or lower "least" in "smallWords" if the smaller size is meant.`;
+  const fix = allowed === undefined ? `Make ${setting} at least ${inRem(least)} (${least}px).` : `Make ${setting} at least ${inRem(least)} (${least}px), or lower "least" in "smallWords" if the smaller size is meant.`;
   return error('IR512', `In brand "${id}", ${setting} (${value}) is under ${least}px, ${why}.`, at, fix);
 }
 
@@ -426,7 +469,7 @@ function checkLeast(id: string, name: string, scale: Scale, least: number, token
     const size = leastPixels(value);
     const at = `brands/${id}.css: ${setting}`;
     if (size === undefined) {
-      out.push(error('IR512', `In brand "${id}", step ${step} of the scale "${name}" (${value}) cannot be read as a size, so the check cannot prove it is at least ${least}px, the smallest a target may be (WCAG 2.2 AA 2.5.8, record 0029).`, at, `Write ${setting} in px or rem, or as clamp() whose first value is in px or rem, at least ${least}px.`));
+      out.push(error('IR512', `In brand "${id}", step ${step} of the scale "${name}" (${value}) cannot be read as a size, so the check cannot prove it is at least ${least}px, the smallest a target may be (WCAG 2.2 AA 2.5.8, record 0029).`, at, `Write ${setting} in rem, or as clamp() whose first value is in rem, at least ${inRem(least)}.`));
     } else if (size < least) {
       out.push(error('IR512', `In brand "${id}", step ${step} of the scale "${name}" (${value}) is under ${least}px, the smallest a target may be (WCAG 2.2 AA 2.5.8, record 0029).`, at, `Make ${setting} at least ${least}px.`));
     }
