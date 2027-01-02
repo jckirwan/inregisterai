@@ -705,10 +705,16 @@ One yes or no. With tone its ticked box is filled in that colour.
 | `byenter` | any | `sends`, `nothing` | no | What Enter does on it in a form. Sends is the browser's own way and the default. With nothing, Enter is ignored, and Space still ticks it. |
 | `wordstone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `chosentone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `chosenlook` | any | `fill`, `outline` | no | With look chip and a chosentone, how a chosen chip is drawn: filled in the tone, the default, or outlined, its edge and words in the tone and no fill. |
+| `chosenwash` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim`, `solid`, `info`, `pale`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8`, `faint`, `success-solid`, `warning-solid`, `danger-solid`, `info-solid`, `secondary-solid` | no |  |
 | `variant` | any | `shadcn.labelled` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `chosenlook` needs `chosentone`. It says how the tone is drawn.
+- `chosenlook` needs `look: chip`. Only a chip is outlined.
+- `chosenwash` needs `look: chip`. It fills a chosen chip.
+- `chosenwash` cannot go with `chosentone`. Both fill the chosen chip.
 - `description` cannot go with `labelunseen`. Words that are not drawn have no second line.
 - `controlsize` cannot go with `tap`. Both set how large the control is.
 - `controlsize` cannot go with `size`. Both set the size of the words.
@@ -3041,10 +3047,16 @@ One choice out of a few. Radios with the same name work as a set. With look card
 | `markpart` | any | `first`, `second` | no | With markicon, draws only that half of the symbol, so two radios side by side with no gap make one symbol with half steps. Each half is at least 24px wide. |
 | `wordstone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `chosentone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `chosenlook` | any | `fill`, `outline` | no | With look chip and a chosentone, how a chosen chip is drawn: filled in the tone, the default, or outlined, its edge and words in the tone and no fill. |
+| `chosenwash` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim`, `solid`, `info`, `pale`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8`, `faint`, `success-solid`, `warning-solid`, `danger-solid`, `info-solid`, `secondary-solid` | no |  |
 | `variant` | any | `shadcn.labelled` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `chosenlook` needs `chosentone`. It says how the tone is drawn.
+- `chosenlook` needs `look: chip`. Only a chip is outlined.
+- `chosenwash` needs `look: chip`. It fills a chosen chip.
+- `chosenwash` cannot go with `chosentone`. Both fill the chosen chip.
 - `controlsize` cannot go with `tap`. Both set how large the control is.
 - `controlsize` cannot go with `size`. Both set the size of the words.
 - `look: card` cannot go with `drawn`. A card draws its own dot or none, so there is no box to draw.
@@ -3320,7 +3332,7 @@ Places blocks side by side when there is room, and stacks them when there is not
 - `markerfill: surface` needs `raised`. On the page's surface only a raised segment stands off its track.
 - `bartone` needs `look: tabs`. It colours the bar of the chosen tab.
 - `barside` needs `look: tabs`. It moves the bar of the chosen tab.
-- `chosentone` needs `look: segments`. It colours the chosen segment.
+- `chosentone` needs `look: segments` or `look: tabs`. It colours the chosen segment, or the chosen tab of an underlined row.
 
 **Words**
 

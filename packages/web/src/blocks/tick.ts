@@ -276,7 +276,10 @@ export abstract class IrTick extends IrBlock {
     if (worded !== '') this.#words.classList.add(`ir-tone-${worded}`);
     // The chosen fill in a tone, on a chip or a filled card: the surface colour is its words', which every tone holds against.
     const chosen = this.scaleStep('chosentone', '');
-    if (chosen !== '' && label !== undefined) label.className = `${label.className} ir-ticktone-${chosen} ir:ir-chosen-toned`;
+    const outlined = pick === 'chip' && this.choice('chosenlook', ['fill', 'outline'] as const, 'fill') === 'outline';
+    if (chosen !== '' && label !== undefined) label.className = `${label.className} ir-ticktone-${chosen} ${outlined ? 'ir:ir-chip-outlined' : 'ir:ir-chosen-toned'}`;
+    const washed = this.scaleStep('chosenwash', '');
+    if (washed !== '' && label !== undefined) label.className = `${label.className} ir-chosenwash-${washed}`;
   }
 
   /** The symbol that stands for the box (`markicon`), empty while off and filled while on: a change of shape, not of colour alone. */
