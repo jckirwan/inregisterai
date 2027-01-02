@@ -15,6 +15,8 @@ export interface Around {
   readonly at: number;
   /** Its name stands for something the file imports. */
   readonly imported: boolean;
+  /** Whether it may be drawn as another component: it has an `as`, `component`, `render` or `asChild`, or a spread that may hold one. */
+  readonly posing: boolean;
   /** One of React's own that draws nothing and hands nothing on, such as `Fragment`. */
   readonly silent: boolean;
 }
@@ -27,6 +29,14 @@ export interface Element extends Omit<Around, 'inAttribute'> {
   readonly close?: { readonly at: number; readonly end: number };
   /** How many attributes it has, spreads too. */
   readonly attributes: number;
+  /** Whether it stands among the words and elements of another, where JSX drops room at the start and the end of a line. */
+  readonly child: boolean;
+}
+
+/** What a name stands for when it is the value a `useState` holds: what sets it, and the kind of literal it starts as. */
+export interface HeldState {
+  readonly setter: string;
+  readonly type: 'string' | 'boolean' | 'number';
 }
 
 export interface Tree {
@@ -39,8 +49,12 @@ export interface Tree {
   /** Why what draws the element may hand it to another component, out of sight of the elements around it. Undefined when it does not. */
   readonly handedOver: (element: Element) => string | undefined;
   readonly imports: readonly Import[];
-  /** The lines each import stands on, first and last, counted from 0. */
-  readonly importLines: readonly (readonly [number, number])[];
+  /** The state a name stands for at an element, when it is one that starts as a plain literal. */
+  readonly stateAt: (element: Element, name: string) => HeldState | undefined;
+  /** Whether a name stands for a function at an element: what sets a state, or one the file writes. */
+  readonly functionAt: (element: Element, name: string) => boolean;
+  /** What to change so that the imports of these names go, for each that nothing in the file stands for any more. */
+  readonly withoutImports: (names: ReadonlySet<string>) => readonly { readonly from: number; readonly to: number; readonly text: string }[];
   /** Why the file is not to be changed. What was read of it may be wrong. */
   readonly broken?: string;
 }
@@ -113,14 +127,20 @@ const IN_VALUE = 'It is held in a value, which may be drawn inside another compo
 const IN_FUNCTION = 'It is drawn by a function that is no component, whose answer may be handed to another component, so the use is left alone.';
 
 /** Follows what an element is part of, out to the component that draws it. */
-function handedOver(from: ts.Node): string | undefined {
+function handedOver(from: ts.Node, called: ReadonlySet<ts.Node>): string | undefined {
   let node = from;
+  /** It is in an object that no element around it takes. */
+  let inObject = false;
   for (let parent = node.parent; parent !== undefined; node = parent, parent = node.parent) {
+    if (ts.isObjectLiteralExpression(parent)) inObject = true;
+    else if (ts.isJsxElement(parent) || ts.isJsxSelfClosingElement(parent) || ts.isJsxFragment(parent)) inObject = false;
     if (ts.isReturnStatement(parent) || ts.isFunctionLike(parent)) {
       const made = ts.isReturnStatement(parent) ? up(parent, ts.isFunctionLike) : parent;
       if (!ts.isFunctionLike(made)) return undefined;
       // A default of a parameter is a value.
-      if (ts.isParameter(node)) return IN_VALUE;
+      if (ts.isParameter(node) || inObject) return IN_VALUE;
+      // What the file calls by hand gives its answer to whoever calls, whatever its name.
+      if (called.has(made)) return IN_FUNCTION;
       if (capital(made.name) || (ts.isMethodDeclaration(made) && ts.isClassLike(made.parent) && ts.isIdentifier(made.name) && made.name.text === 'render')) return undefined;
       if (made.name !== undefined || ts.isMethodDeclaration(made)) {
         // `export default function () {}` has no name and comes below.
@@ -150,7 +170,7 @@ function handedOver(from: ts.Node): string | undefined {
         parent = value;
         continue;
       }
-      if (ts.isVariableDeclaration(value.parent)) return capital(value.parent.name) ? undefined : wrapped ? IN_CALL : IN_FUNCTION;
+      if (ts.isVariableDeclaration(value.parent)) return capital(value.parent.name) && !called.has(value.parent) ? undefined : wrapped ? IN_CALL : IN_FUNCTION;
       if (ts.isExportAssignment(value.parent)) return undefined;
       if (ts.isJsxExpression(value.parent) && !wrapped) {
         parent = value;
@@ -170,7 +190,7 @@ function handedOver(from: ts.Node): string | undefined {
 }
 
 /** What a broken or unread file has: no element that can be trusted. */
-const nothing = (broken: string, imports: readonly Import[] = []): Tree => ({ elements: [], named: () => [], at: () => undefined, around: () => [], handedOver: () => undefined, imports, importLines: [], broken });
+const nothing = (broken: string, imports: readonly Import[] = []): Tree => ({ elements: [], named: () => [], at: () => undefined, around: () => [], handedOver: () => undefined, stateAt: () => undefined, functionAt: () => false, withoutImports: () => [], imports, broken });
 
 export function readTree(file: string, text: string): Tree {
   if (text.length > MOST_LONG) return nothing(`The file is longer than ${MOST_LONG} characters, so nothing in it is swapped.`);
@@ -188,10 +208,17 @@ function treeOf(file: string, text: string): Tree {
   const scopes: Scopes = new Map();
   const tags: (ts.JsxOpeningElement | ts.JsxSelfClosingElement)[] = [];
   const statements: ts.ImportDeclaration[] = [];
+  const names = new Map<string, ts.Identifier[]>();
+  const calls: ts.Identifier[] = [];
   each(source, node => {
     note(node, scopes);
     if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) tags.push(node);
     else if (ts.isImportDeclaration(node)) statements.push(node);
+    else if (ts.isIdentifier(node)) {
+      const same = names.get(node.text);
+      if (same === undefined) names.set(node.text, [node]);
+      else same.push(node);
+    } else if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) calls.push(node.expression);
   });
   statements.sort((a, b) => a.pos - b.pos);
   const imports = statements.flatMap(one => importOf(one));
@@ -206,6 +233,7 @@ function treeOf(file: string, text: string): Tree {
     }
     return undefined;
   };
+  const called = new Set(calls.flatMap(name => standsFor(name.text, name) ?? []));
   /** Whether a tag is one of React's own, by what its name stands for and not by the name. */
   const isSilent = (name: string, what: ts.Node | undefined): boolean => {
     const [first, member, more] = name.split('.') as [string, string | undefined, string | undefined];
@@ -233,6 +261,8 @@ function treeOf(file: string, text: string): Tree {
       attributes: tag.attributes.properties.length,
       imported: what !== undefined && isImport(what),
       silent: isSilent(name, what),
+      posing: tag.attributes.properties.some(one => ts.isJsxSpreadAttribute(one) || /^(?:as|component|render|asChild)$/.test(one.name.getText(source))),
+      child: ts.isJsxElement(whole.parent) || ts.isJsxFragment(whole.parent),
       ...(ts.isJsxElement(whole) ? { close: { at: whole.closingElement.getStart(source), end: whole.closingElement.end } } : {}),
     };
     nodes.set(element, whole);
@@ -252,14 +282,92 @@ function treeOf(file: string, text: string): Tree {
       for (let at = from.parent; at !== undefined; from = at, at = at.parent) {
         const one = byNode.get(at);
         // A tag that closes itself holds what is in its attributes. One with children holds those through its opening tag.
-        if (one !== undefined) out.unshift({ name: one.name, attrs: one.attrs, at: one.at, imported: one.imported, silent: one.silent, inAttribute: ts.isJsxAttributes(from) || ts.isJsxOpeningElement(from) });
+        if (one !== undefined) out.unshift({ name: one.name, attrs: one.attrs, at: one.at, imported: one.imported, silent: one.silent, posing: one.posing, inAttribute: ts.isJsxAttributes(from) || ts.isJsxOpeningElement(from) });
       }
       return out;
     },
-    handedOver: element => handedOver(nodes.get(element) as ts.Node),
+    handedOver: element => handedOver(nodes.get(element) as ts.Node, called),
+    stateAt: (element, name) => stateOf(standsFor(name, nodes.get(element) as ts.Node), setter => standsFor(setter, nodes.get(element) as ts.Node)),
+    functionAt: (element, name) => isFunction(standsFor(name, nodes.get(element) as ts.Node)),
+    withoutImports: unwanted => {
+      const unused = new Set([...unwanted].filter(name => !(names.get(name) ?? []).some(one => isUse(one) && isImport(standsFor(name, one) ?? source))));
+      return statements.flatMap(one => withoutNames(one, unused, source));
+    },
     imports,
-    importLines: statements.map(one => [source.getLineAndCharacterOfPosition(one.getStart(source)).line, source.getLineAndCharacterOfPosition(one.end).line] as const),
   };
+}
+
+/** Whether a name is written to use what it stands for, and not to name a member, a key or an import. What is not known counts as a use. */
+function isUse(name: ts.Identifier): boolean {
+  const { parent } = name;
+  if (isImport(parent)) return false;
+  if (ts.isPropertyAccessExpression(parent) || ts.isPropertyAssignment(parent) || ts.isJsxAttribute(parent) || ts.isMethodDeclaration(parent) || ts.isPropertyDeclaration(parent) || ts.isPropertySignature(parent)) return parent.name !== name;
+  if (ts.isQualifiedName(parent)) return parent.right !== name;
+  return !(ts.isBindingElement(parent) && parent.propertyName === name);
+}
+
+/** The `useState` a name is a part of, when it is one: its place in `[value, setValue]`, and the call. */
+function stateCall(what: ts.Node | undefined): { place: number; names: ts.ArrayBindingPattern; call: ts.CallExpression } | undefined {
+  if (what === undefined || !ts.isBindingElement(what) || what.initializer !== undefined || what.dotDotDotToken !== undefined || !ts.isArrayBindingPattern(what.parent)) return undefined;
+  const names = what.parent;
+  const made = names.parent;
+  if (!ts.isVariableDeclaration(made) || (made.parent.flags & ts.NodeFlags.Const) === 0 || made.initializer === undefined || !ts.isCallExpression(made.initializer) || calledOf(made.initializer) !== 'useState') return undefined;
+  return { place: names.elements.indexOf(what), names, call: made.initializer };
+}
+
+/** The state a name holds, when it starts as a plain literal and nothing says it may be more. `standsFor` says what the setter's name stands for there. */
+function stateOf(what: ts.Node | undefined, standsFor: (name: string) => ts.Node | undefined): HeldState | undefined {
+  const state = stateCall(what);
+  const setter = state?.names.elements[1];
+  const [start, ...more] = state?.call.arguments ?? [];
+  if (state?.place !== 0 || setter === undefined || !ts.isBindingElement(setter) || !ts.isIdentifier(setter.name) || standsFor(setter.name.text) !== setter || start === undefined || more.length > 0) return undefined;
+  const number = ts.isNumericLiteral(start) || (ts.isPrefixUnaryExpression(start) && start.operator === ts.SyntaxKind.MinusToken && ts.isNumericLiteral(start.operand));
+  const type = ts.isStringLiteral(start) ? 'string' : number ? 'number' : start.kind === ts.SyntaxKind.TrueKeyword || start.kind === ts.SyntaxKind.FalseKeyword ? 'boolean' : undefined;
+  const said = state.call.typeArguments?.[0]?.kind;
+  const fits = said === undefined || said === (type === 'string' ? ts.SyntaxKind.StringKeyword : type === 'number' ? ts.SyntaxKind.NumberKeyword : ts.SyntaxKind.BooleanKeyword);
+  return type === undefined || !fits ? undefined : { setter: setter.name.text, type };
+}
+
+function isFunction(what: ts.Node | undefined): boolean {
+  if (what === undefined) return false;
+  if (ts.isFunctionDeclaration(what) || stateCall(what)?.place === 1) return true;
+  if (!ts.isVariableDeclaration(what) || (what.parent.flags & ts.NodeFlags.Const) === 0 || what.initializer === undefined) return false;
+  const given = ts.isCallExpression(what.initializer) && calledOf(what.initializer) === 'useCallback' ? what.initializer.arguments[0] : what.initializer;
+  return given !== undefined && (ts.isArrowFunction(given) || ts.isFunctionExpression(given));
+}
+
+/** One import without some of its names, or none of it when they were all. */
+function withoutNames(one: ts.ImportDeclaration, unused: ReadonlySet<string>, source: ts.SourceFile): { from: number; to: number; text: string }[] {
+  const clause = one.importClause;
+  const bound = clause?.namedBindings;
+  if (clause === undefined) return [];
+  const goes = (name: ts.Identifier | undefined): boolean => name !== undefined && unused.has(name.text);
+  const listed = bound !== undefined && ts.isNamedImports(bound) ? [...bound.elements] : [];
+  const whole = bound !== undefined && ts.isNamespaceImport(bound) ? bound : undefined;
+  const kept = listed.filter(name => !goes(name.name));
+  if (!goes(clause.name) && !goes(whole?.name) && kept.length === listed.length) return [];
+  const { text } = source;
+  const at = one.getStart(source);
+  const rest = [
+    ...(clause.name === undefined || goes(clause.name) ? [] : [clause.name.text]),
+    ...(whole === undefined || goes(whole.name) ? [] : [whole.getText(source)]),
+    ...(kept.length === 0 ? [] : [`{ ${kept.map(name => name.getText(source)).join(', ')} }`]),
+  ];
+  if (rest.length === 0) {
+    // Code after it on its line moves to where the import stood.
+    const room = /^[ \t]*(?=[^\s])/.exec(text.slice(one.end, one.end + 200))?.[0].length ?? 0;
+    return [{ from: at, to: one.end + room, text: '' }];
+  }
+  const own = text.slice(at, one.end);
+  if (!/[\r\n]/.test(own) && !/\/[/*]/.test(text.slice(clause.getStart(source), clause.end))) return [{ from: clause.getStart(source), to: clause.end, text: `${clause.isTypeOnly ? 'type ' : ''}${rest.join(', ')}` }];
+  // Over several lines, a name on a line of its own goes with its line. Any other shape is left as it is.
+  return listed.flatMap(name => {
+    if (!goes(name.name)) return [];
+    const from = name.getStart(source);
+    const comma = /^[ \t]*,/.exec(text.slice(name.end, name.end + 40))?.[0].length ?? 0;
+    const alone = /(?:^|\n)[ \t]*$/.test(text.slice(Math.max(0, from - 200), from)) && /^[ \t]*\r?(?:\n|$)/.test(text.slice(name.end + comma, name.end + comma + 40));
+    return alone ? [{ from, to: name.end + comma, text: '' }] : [];
+  });
 }
 
 function importOf(one: ts.ImportDeclaration): Import[] {

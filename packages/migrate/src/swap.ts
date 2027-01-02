@@ -103,22 +103,6 @@ const numberOf = (value: string | undefined): number | undefined => {
   return m === null || m === undefined ? undefined : Number(m[1]);
 };
 
-/** What a file's `useState` of this name holds, and what sets it, or undefined unless exactly one starts as a plain literal. */
-function stateOf(text: string, name: string): { setter: string; type: 'string' | 'boolean' | 'number' } | undefined {
-  if (!PLAIN_NAME.test(name)) return undefined;
-  const re = new RegExp(`\\bconst\\s*\\[\\s*${escape(name)}\\s*(?:,\\s*([A-Za-z_$][\\w$]*)\\s*)?\\]\\s*=\\s*(?:React\\.)?useState(?:<(?:string|boolean|number)>)?\\(\\s*(true|false|-?\\d+(?:\\.\\d+)?|'[^'\\n]*'|"[^"\\n]*")\\s*\\)`, 'g');
-  const found = [...text.matchAll(re)];
-  const all = [...text.matchAll(new RegExp(`(?:const|let|var)\\s*(?:\\[\\s*)?${escape(name)}(?![\\w$])`, 'g'))];
-  const one = found.length === 1 && all.length === 1 ? found[0] : undefined;
-  if (one?.[1] === undefined) return undefined;
-  const start = one[2] as string;
-  return { setter: one[1], type: start === 'true' || start === 'false' ? 'boolean' : /^["']/.test(start) ? 'string' : 'number' };
-}
-
-/** Whether the file shows that the name is a function: a state setter, or one it declares itself. */
-const isFunction = (text: string, name: string): boolean =>
-  new RegExp(`\\bfunction\\s+${escape(name)}\\s*[(<]|\\bconst\\s+${escape(name)}\\s*=\\s*(?:useCallback\\(\\s*)?(?:async\\s*)?(?:\\([^()]*\\)|[A-Za-z_$][\\w$]*)\\s*=>|\\[\\s*[\\w$]+\\s*,\\s*${escape(name)}\\s*\\]\\s*=\\s*(?:React\\.)?useState`).test(text);
-
 const TEXT = String.raw`(?:'[^'\\\n]*'|"[^"\\\n]*")`;
 
 /** Elements that give no colour of their own to the words in them, and no list to the things in them. The MUI ones by the library's name. */
@@ -170,7 +154,7 @@ function mayTell(file: File, at: Element, groups: readonly string[], part: boole
     const own = known(file, one);
     const counts = file.given
       ? groups.includes(own) || (file.mui && TELLS.get(own)?.includes(use) === true)
-      : (/^[A-Z]/.test(one.name) || one.name.includes('.') || file.others.has(one.name)) && !one.silent && !(one.imported && (file.holders.has(one.name) || (part && (one.name === file.root || file.family.has(one.name)))));
+      : (/^[A-Z]/.test(one.name) || one.name.includes('.') || file.others.has(one.name)) && !one.silent && !(one.imported && ((file.holders.has(one.name) && !one.posing) || (part && (one.name === file.root || file.family.has(one.name)))));
     return counts ? [{ name: one.name, from: one.at }] : [];
   });
 }
@@ -203,20 +187,20 @@ const STRINGS = [
 ];
 
 /** A literal, or an expression that can only be a string, as it is written in braces. Undefined for anything that may be something else. */
-function certain(text: string, value: string | undefined): string | undefined {
+function certain(file: File, at: Element, value: string | undefined): string | undefined {
   const given = literal(value);
   // JSX reads `&amp;` as `&`, a string does not.
   if (given !== undefined) return /&#?\w+;/.test(given) ? undefined : `{${JSON.stringify(given)}}`;
   const plain = expression(value);
   if (plain === undefined) return undefined;
   const inside = plain.slice(1, -1).trim();
-  return STRINGS.some(re => re.test(inside)) || stateOf(text, inside)?.type === 'string' ? plain : undefined;
+  return STRINGS.some(re => re.test(inside)) || file.tree.stateAt(at, inside)?.type === 'string' ? plain : undefined;
 }
 
 const NOT_CERTAIN = 'is not certainly a string (it may be an element or nothing), so the use is left alone.';
 
 /** A handler in one of the exact forms, as it is written on the atom, or undefined. */
-function handled(file: File, map: SwapAttribute, value: string | undefined, element: string): { written: string; sets: string } | undefined {
+function handled(file: File, at: Element, map: SwapAttribute, value: string | undefined, element: string): { written: string; sets: string } | undefined {
   if (value === undefined || value.includes('\n')) return undefined;
   const inside = value.slice(1, -1).trim();
   if (map.handler === 'press') return /^(?:async\s*)?\(\s*\)\s*=>/.test(inside) && expression(value, true) !== undefined ? { written: value, sets: '' } : undefined;
@@ -229,7 +213,7 @@ function handled(file: File, map: SwapAttribute, value: string | undefined, elem
     return { written: `{${e} => ${m[3]}(${target}.value)}`, sets: m[3] as string };
   }
   const name = map.handler === 'value' ? /^([A-Za-z_$][\w$]*)$/.exec(inside)?.[1] : /^\(\s*[A-Za-z_$][\w$]*\s*,\s*([A-Za-z_$][\w$]*)\s*\)\s*=>\s*([A-Za-z_$][\w$]*)\(\s*\1\s*\)$/.exec(inside)?.[2];
-  return name !== undefined && isFunction(file.text, name) ? { written: `{e => ${name}(e.detail.value)}`, sets: name } : undefined;
+  return name !== undefined && file.tree.functionAt(at, name) ? { written: `{e => ${name}(e.detail.value)}`, sets: name } : undefined;
 }
 
 /** What rewriting one use needs to know about its file. */
@@ -291,7 +275,7 @@ function flagValue(value: string | undefined, watched: boolean): string | undefi
 }
 
 /** The attributes one element is written with, the elements its props become, and the reason when a prop does not map. */
-function mapProps(file: File, tag: Tag, rule: SwapRule, skip: string | undefined, gone: Set<string>): { out: string[]; inside: string[] } | { reason: string } {
+function mapProps(file: File, at: Element, tag: Tag, rule: SwapRule, skip: string | undefined, gone: Set<string>): { out: string[]; inside: string[] } | { reason: string } {
   const out: string[] = [];
   const inside: [string, string][] = [];
   const seen = new Set<string>();
@@ -312,24 +296,24 @@ function mapProps(file: File, tag: Tag, rule: SwapRule, skip: string | undefined
     if (map.handler !== undefined) {
       // Only React 19 listens for a custom element's own events. The native `input` event is heard by every version.
       if (map.handler !== 'input' && !((file.context.react ?? 0) >= 19)) return { reason: `${attr.name} moves to an event of the atom, which only React 19 hears, and this site does not say it has it, so the use is left alone.` };
-      const done = handled(file, map, attr.value, rule.tag === 'ir-text-area' ? 'HTMLTextAreaElement' : 'HTMLInputElement');
+      const done = handled(file, at, map, attr.value, rule.tag === 'ir-text-area' ? 'HTMLTextAreaElement' : 'HTMLInputElement');
       if (done === undefined) return { reason: `The ${attr.name} handler is not in a form the swap knows to keep working, so the use is left alone.` };
       out.push(`${map.to}=${done.written}`);
       continue;
     }
     if (map.state !== undefined) {
       const held = /^\{\s*([A-Za-z_$][\w$]*)\s*\}$/.exec(attr.value ?? '')?.[1];
-      const state = held === undefined ? undefined : stateOf(file.text, held);
+      const state = held === undefined ? undefined : file.tree.stateAt(at, held);
       const other = tag.attrs.find(a => a.name === map.state);
       const handler = own(rule.attributes, map.state);
-      const sets = other === undefined || handler === undefined ? undefined : handled(file, handler, other.value, 'HTMLInputElement')?.sets;
+      const sets = other === undefined || handler === undefined ? undefined : handled(file, at, handler, other.value, 'HTMLInputElement')?.sets;
       const type = map.flag === true ? 'boolean' : 'string';
       if (held === undefined || state === undefined || state.type !== type || sets !== state.setter) return { reason: `${attr.name} is a value the site holds. It moves only when it is a ${type} from useState that ${map.state} sets, so the use is left alone.` };
       out.push(map.flag === true ? `${map.to}={${held} ? 'true' : 'false'}` : `${map.to}={${held}}`);
       continue;
     }
     if (map.copy === true) {
-      const value = certain(file.text, attr.value);
+      const value = certain(file, at, attr.value);
       if (value === undefined) return { reason: `${attr.name} ${NOT_CERTAIN}` };
       // A plain string keeps the plain form, so the attribute reads as it was written.
       const given = literal(attr.value);
@@ -339,7 +323,7 @@ function mapProps(file: File, tag: Tag, rule: SwapRule, skip: string | undefined
     if (map.number === true) {
       const n = numberOf(attr.value);
       const held = /^\{\s*([A-Za-z_$][\w$]*)\s*\}$/.exec(attr.value ?? '')?.[1];
-      if (n === undefined && (held === undefined || stateOf(file.text, held)?.type !== 'number')) return { reason: `The value of ${attr.name} is not certainly a number, so the use is left alone.` };
+      if (n === undefined && (held === undefined || file.tree.stateAt(at, held)?.type !== 'number')) return { reason: `The value of ${attr.name} is not certainly a number, so the use is left alone.` };
       out.push(`${map.to}=${n === undefined ? attr.value : `{${n}}`}`, ...also);
       continue;
     }
@@ -351,7 +335,7 @@ function mapProps(file: File, tag: Tag, rule: SwapRule, skip: string | undefined
       continue;
     }
     if (map.child !== undefined) {
-      const value = certain(file.text, attr.value);
+      const value = certain(file, at, attr.value);
       if (value === undefined) return { reason: `${attr.name} ${NOT_CERTAIN}` };
       const fixed = Object.entries(map.child.set).map(([k, v]) => `${k}="${v}"`);
       inside.push([attr.name, open(map.child.tag, [...fixed, `${map.to}=${value}`], true)]);
@@ -407,21 +391,21 @@ function expression(value: string | undefined, test = false): string | undefined
 }
 
 /** The attribute a body of words, or of one value, becomes. */
-function wordsOf(file: File, rule: SwapRule, raw: string, gone: Set<string>): { attr: string } | { reason: string } {
-  let body = raw.trim();
+function wordsOf(file: File, at: Element, rule: SwapRule, raw: string, gone: Set<string>): { attr: string } | { reason: string } {
+  let body = trimmed(raw);
   const wrapper = /^<([A-Z][\w$.]*)\s*>([\s\S]*)<\/\1\s*>$/.exec(body);
   if (wrapper !== null && rule.unwrap?.includes(file.imported.get(wrapper[1] as string) ?? '') === true) {
     gone.add(wrapper[1] as string);
-    body = (wrapper[2] as string).trim();
+    body = trimmed(wrapper[2] as string);
   }
   if (body.startsWith('{')) {
-    const value = certain(file.text, body);
+    const value = certain(file, at, body);
     return value === undefined ? { reason: `The child ${NOT_CERTAIN}` } : { attr: `${rule.text}=${value}` };
   }
   if (/[<>{}]/.test(body)) return { reason: 'The child holds more than words or one value.' };
   // JSX reads `&amp;` as `&`, a string does not.
   if (/&#?\w+;/.test(body)) return { reason: 'The words hold a character written as an entity, so the use is left alone.' };
-  return { attr: `${rule.text}={${JSON.stringify(body.replace(/\s+/g, ' '))}}` };
+  return { attr: `${rule.text}={${JSON.stringify(body.replace(/[ \t\r\n]+/g, ' '))}}` };
 }
 
 /** The parts found between two places, each rewritten. A use of the same component inside is skipped: it is read by itself. */
@@ -446,7 +430,7 @@ function inParts(file: File, from: number, to: number, parts: Readonly<Record<st
 function onlyParts(file: File, from: number, to: number, rule: SwapRule, done: Done, lifted: string[]): string | undefined {
   const parts = rule.parts ?? {};
   const wrong = `The children are not exactly ${(rule.only ?? []).join(' then ')}, so the use is left alone.`;
-  const space = /(?:\s|\{\s*\/\*[\s\S]*?\*\/\s*\})*/y;
+  const space = /(?:[ \t\r\n]|\{\s*\/\*[\s\S]*?\*\/\s*\})*/y;
   let at = from;
   const skip = (): void => {
     space.lastIndex = at;
@@ -469,15 +453,15 @@ function onlyParts(file: File, from: number, to: number, rule: SwapRule, done: D
       if (reason !== undefined) return `${local}: ${reason}`;
     } else {
       // Its words move up to the element around it, and nothing of it stays.
-      const props = mapProps(file, tag, part, undefined, done.gone);
+      const props = mapProps(file, one, tag, part, undefined, done.gone);
       if ('reason' in props) return `${local}: ${props.reason}`;
       const body = close === undefined ? '' : file.text.slice(tag.end, close.at);
       lifted.push(...props.out);
       if (part.lift === true) {
-        if (body.trim() !== '') return `${local} holds something the recipe does not read.`;
+        if (trimmed(body) !== '') return `${local} holds something the recipe does not read.`;
       } else {
-        if (body.trim() === '') return `${local} has no words, and they are what names the control.`;
-        const words = wordsOf(file, part, body, done.gone);
+        if (trimmed(body) === '') return `${local} has no words, and they are what names the control.`;
+        const words = wordsOf(file, one, part, body, done.gone);
         if ('reason' in words) return `${local}: ${words.reason}`;
         lifted.push(words.attr);
       }
@@ -493,7 +477,7 @@ function onlyParts(file: File, from: number, to: number, rule: SwapRule, done: D
 /** Whether nothing but whole elements, space and comments stands between two places, so what is at each end shares a parent. */
 function siblings({ text, tree }: File, from: number, to: number): boolean {
   let at = from;
-  const space = /(?:\s|\{\s*\/\*[\s\S]*?\*\/\s*\})*/y;
+  const space = /(?:[ \t\r\n]|\{\s*\/\*[\s\S]*?\*\/\s*\})*/y;
   for (;;) {
     space.lastIndex = at;
     at += space.exec(text)?.[0].length ?? 0;
@@ -516,8 +500,8 @@ function sibling(file: File, at: number, tag: Tag, by: { component: string; to: 
   const close = file.tree.at(from)?.close;
   const own = file.tree.at(at)?.close?.end ?? tag.end;
   if (close === undefined || !(from < at ? siblings(file, close.end, at) : siblings(file, own, from))) return undefined;
-  const words = wordsOf(file, { tag: '', attributes: {}, text: by.to }, file.text.slice(head, close.at), done.gone);
-  if ('reason' in words || file.text.slice(head, close.at).trim() === '') return undefined;
+  const words = wordsOf(file, file.tree.at(at) as Element, { tag: '', attributes: {}, text: by.to }, file.text.slice(head, close.at), done.gone);
+  if ('reason' in words || trimmed(file.text.slice(head, close.at)) === '') return undefined;
   done.spans.push({ from, to: close.end, text: '' });
   done.gone.add(local);
   return words.attr;
@@ -547,7 +531,7 @@ function element(file: File, at: number, name: string, whole: SwapRule, parts: R
   }
   const needs = rule.needs;
   if (needs !== undefined && tag.attrs.find(a => a.name === needs.prop)?.value?.replace(/\s+/g, '') !== needs.value) return needs.why;
-  const props = mapProps(file, tag, rule, whole.choose?.prop, done.gone);
+  const props = mapProps(file, here, tag, rule, whole.choose?.prop, done.gone);
   if ('reason' in props) return props.reason;
   const { out, inside } = props;
   if (rule.inherits === true && !out.some(a => a.startsWith('tone=')) && !standsPlain(file, here)) return 'It takes the colour of what is around it, and the atom does not. What is around it here may give it one, so the use is left alone. A color prop the recipe maps would settle it.';
@@ -572,7 +556,7 @@ function element(file: File, at: number, name: string, whole: SwapRule, parts: R
     return undefined;
   }
   const close = here.close as NonNullable<Element['close']>;
-  if (inside.length > 0 && text.slice(tag.end, close.at).trim() !== '') return 'The use has both children and props that become children.';
+  if (inside.length > 0 && trimmed(text.slice(tag.end, close.at)) !== '') return 'The use has both children and props that become children.';
   if (rule.only !== undefined || rule.keep === true) {
     const lifted: string[] = [];
     if (rule.only !== undefined) {
@@ -595,7 +579,7 @@ function element(file: File, at: number, name: string, whole: SwapRule, parts: R
     done.spans.push({ from: at, to: tag.end, text: open(rule.tag, [...out, ...lifted], false) }, { from: close.at, to: close.end, text: `</${rule.tag}>` });
     return undefined;
   }
-  const body = text.slice(tag.end, close.at).trim();
+  const body = trimmed(text.slice(tag.end, close.at));
   const attrs = [...out];
   if (inside.length > 0) {
     done.spans.push({ from: at, to: close.end, text: `${open(rule.tag, attrs, false)}${inside.join('')}</${rule.tag}>` });
@@ -603,7 +587,7 @@ function element(file: File, at: number, name: string, whole: SwapRule, parts: R
   }
   if (body !== '') {
     if (rule.text === undefined) return 'The use has children, and the recipe says no attribute they map to.';
-    const words = wordsOf(file, rule, body, done.gone);
+    const words = wordsOf(file, here, rule, body, done.gone);
     if ('reason' in words) return words.reason;
     attrs.push(words.attr);
   }
@@ -618,36 +602,17 @@ const own = <T>(table: Readonly<Record<string, T>> | undefined, key: string): T 
 
 const escape = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** Takes `name` out of the import that brings it in, or the whole import when it was the only name. Left alone when anything else still uses it. */
-function dropImport(lines: readonly string[], imports: Tree['importLines'], name: string, edits: Map<number, string | null>): void {
-  const now = lines.map((l, i) => (edits.has(i + 1) ? (edits.get(i + 1) ?? '') : l));
-  const inImport = new Set(imports.flatMap(([from, to]) => Array.from({ length: to - from + 1 }, (_, i) => from + i)));
-  const rest = now.filter((_, i) => !inImport.has(i)).join('\n');
-  if (new RegExp(`(?<![\\w$.])${escape(name)}(?![\\w$])`).test(rest)) return;
-  const local = (n: string): string => n.split(/\s+as\s+/).pop() ?? n;
-  for (const [from, to] of imports) {
-    const statement = now.slice(from, to + 1).join('\n');
-    // `import * as Dialog from 'x'`, the whole module under one name.
-    if (from === to && /^\s*import\s+\*\s*as\s+([\w$]+)\s+from\s*(?:'[^']+'|"[^"]+");?\s*$/.exec(statement)?.[1] === name) {
-      edits.set(from + 1, null);
-      continue;
-    }
-    const m = /^(\s*import\s+(?:type\s+)?)(?:([\w$]+)\s*,?\s*)?(?:\{([^}]*)\})?(\s*from\s*(['"][^'"]+['"];?))\s*$/.exec(statement);
-    if (m === null) continue;
-    const names = (m[3] ?? '').split(',').map(n => n.trim()).filter(Boolean);
-    const fallback = m[2] === name ? undefined : m[2];
-    const kept = names.filter(n => local(n) !== name);
-    if (fallback === m[2] && kept.length === names.length) continue;
-    if (fallback === undefined && kept.length === 0) {
-      for (let i = from; i <= to; i++) edits.set(i + 1, null);
-    } else if (from === to) {
-      edits.set(from + 1, `${m[1]}${fallback ?? ''}${fallback !== undefined && kept.length > 0 ? ', ' : fallback !== undefined ? ' ' : ''}${kept.length > 0 ? `{ ${kept.join(', ')} }` : ''}${m[4]}`);
-    } else {
-      // A name on a line of its own goes with its line. Any other shape is left as it is.
-      const at = now.findIndex((l, i) => i >= from && i <= to && l.trim().replace(/,$/, '') === names.find(n => local(n) === name));
-      if (at >= 0) edits.set(at + 1, null);
-    }
+/** The room JSX reads as room: a space, a tab and a line break. A no-break space is a character like any other. */
+const trimmed = (words: string): string => words.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, '');
+
+/** The text with each span written, from the last to the first so that each place still holds. A span over several lines keeps their line ends, so the lines stay numbered as they were. */
+function writeSpans(text: string, spans: readonly Span[], after: (span: Span) => string = () => ''): string {
+  let next = text;
+  for (const one of [...spans].sort((a, b) => b.from - a.from)) {
+    const ends = (text.slice(one.from, one.to).match(/\r?\n/g) ?? []).join('');
+    next = `${next.slice(0, one.from)}${one.text}${ends === '' ? '' : after(one)}${ends}${next.slice(one.to)}`;
   }
+  return next;
 }
 
 /** Where each line starts. */
@@ -798,19 +763,22 @@ export function planSwaps(project: string, matches: readonly RecipeMatch[], cont
     }
     leftUses.push(...leftAt.filter(([at]) => !replacements.some(r => at >= r.from && at < r.to)).map(([, one]) => one));
     if (replacements.length === 0) continue;
-    // From the last to the first, so each offset still holds. A span of several lines keeps its newlines, so the lines stay numbered as they were.
-    let next = text;
     // A span inside another goes with it: the outer one was worked out on the text as it was.
     const outer = replacements.filter(r => !replacements.some(o => o !== r && o.from <= r.from && o.to >= r.to && o.to - o.from > r.to - r.from));
-    for (const r of [...outer].sort((a, b) => b.from - a.from)) next = `${next.slice(0, r.from)}${r.text}${'\n'.repeat(text.slice(r.from, r.to).split('\n').length - 1)}${next.slice(r.to)}`;
-    const after = next.split('\n');
+    const closes = new Map(tree.elements.flatMap(one => (one.close === undefined ? [] : [[one.close.at, one] as const])));
+    const swapped = writeSpans(text, outer, span => {
+      // The line ends kept come after what is written, and JSX drops the room at the start of a line, so a space there is written out.
+      const opens = tree.at(span.from);
+      const among = opens?.close !== undefined && span.to === opens.end ? true : (opens ?? closes.get(span.from))?.child;
+      return among === true && span.text !== '' && /^[ \t]+[^ \t\r\n]/.test(text.slice(span.to, span.to + 200)) ? "{' '}" : '';
+    });
+    // A member goes with the name in front of its dot. Which names nothing stands for now is asked of what is left.
+    const next = writeSpans(swapped, readTree(file, swapped).withoutImports(new Set([...gone].map(one => one.split('.')[0] as string))));
     const edits = new Map<number, string | null>();
-    after.forEach((line, i) => {
+    next.split('\n').forEach((line, i) => {
       if (line === original[i]) return;
       edits.set(i + 1, line.trim() === '' && (original[i] ?? '').trim() !== '' ? null : line);
     });
-    // A member goes with the name in front of its dot.
-    for (const name of new Set([...gone].map(one => one.split('.')[0] as string))) dropImport(after, tree.importLines, name, edits);
     changes.push({
       file,
       edits: [...edits].sort((a, b) => a[0] - b[0]).map(([line, to]) => ({ line, after: to, before: original[line - 1] ?? '' }) satisfies Edit & { before: string }),
