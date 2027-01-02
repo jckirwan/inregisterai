@@ -660,8 +660,8 @@
 @utility ir-days {
   table-layout: fixed;
   border-collapse: separate;
-  border-spacing: 0 var(--rule-width);
-  inline-size: calc(7 * max(var(--tap-min), var(--day-size, var(--field-height))));
+  border-spacing: var(--day-gap-inline, 0px) var(--day-gap-block, var(--rule-width));
+  inline-size: calc(7 * max(var(--tap-min), var(--day-size, var(--field-height))) + 8 * var(--day-gap-inline, 0px));
   max-inline-size: 100%;
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -763,13 +763,13 @@
  * written in the middle.
  */
 @utility ir-dial {
-  --ir-thumb: max(var(--slider-thumb, 24px), 24px);
+  --ir-thumb: max(var(--dial-thumb, var(--slider-thumb, 24px)), 24px);
   --ir--reach: calc(50% - var(--ir-thumb) / 2);
   position: relative;
   display: block;
   box-sizing: border-box;
   /* A width of its own, not a share of its holder's: in a row or an aligned stack the holder is as wide as what is in it. */
-  inline-size: calc(var(--space-1) * 56);
+  inline-size: var(--dial-size, calc(var(--space-1) * 56));
   max-inline-size: 100%;
   ir-dial[width] & {
     inline-size: 100%;
@@ -829,9 +829,21 @@
     pointer-events: none;
   }
   &[data-ir-dial='clock'] {
-    border: var(--rule-width) solid var(--color-line);
+    border: var(--rule-width) solid var(--dial-line, var(--color-line));
+    background-color: var(--dial-surface, transparent);
     & [data-ir-hand] {
       display: block;
+    }
+    /* The dot the hand turns on, where a brand gives it a size. */
+    & [data-ir-hand]::after {
+      content: '';
+      position: absolute;
+      inline-size: var(--dial-dot, 0px);
+      block-size: var(--dial-dot, 0px);
+      inset-block-start: calc(50% - var(--dial-dot, 0px) / 2);
+      inset-inline-start: calc(50% - var(--dial-dot, 0px) / 2);
+      border-radius: 50%;
+      background-color: var(--color-action);
     }
     & [data-ir-hand]::before {
       content: '';
@@ -850,7 +862,7 @@
       justify-content: center;
       background: var(--button-surface);
       color: var(--button-text);
-      font-weight: 600;
+      font-weight: var(--dial-chosen-weight, 600);
     }
     @media (forced-colors: active) {
       & [data-ir-thumb] {
@@ -878,7 +890,7 @@
   /* The face shows the focus of the range input inside it. */
   &:has(:focus-visible) {
     outline: var(--ir-focus-width, 2px) solid var(--ir-focus-colour, var(--color-text));
-    outline-offset: 2px;
+    outline-offset: var(--focus-ring-offset, 2px);
   }
   &[data-ir-off] {
     color: var(--color-disabled);
@@ -1028,7 +1040,7 @@
   &:focus-visible {
     /* Worked out here: the box that draws it is not the focused element, so it has no --ir-focus-width of its own. */
     outline: var(--focus-ring-width, var(--tier-border-width)) solid color-mix(in srgb, var(--focus-ring-color, var(--color-text)), var(--color-surface) var(--focus-ring-softness, 0%));
-    outline-offset: var(--space-1);
+    outline-offset: var(--focus-ring-offset, var(--space-1));
   }
 }
 
@@ -1380,7 +1392,7 @@ ir-table[data-ir-atom] tr[tabindex]:focus-visible {
   }
   &:has(input:focus-visible:not([data-ir-focus-quiet])) {
     outline: var(--ir-focus-width) solid var(--ir-focus-colour);
-    outline-offset: 2px;
+    outline-offset: var(--focus-ring-offset, 2px);
   }
 }
 
@@ -1430,7 +1442,7 @@ ir-table[data-ir-atom] tr[tabindex]:focus-visible {
   }
   &:has(> input:focus-visible:not([data-ir-focus-quiet])) {
     outline: var(--ir-focus-width) solid var(--ir-focus-colour);
-    outline-offset: 2px;
+    outline-offset: var(--focus-ring-offset, 2px);
   }
 }
 /* A chosen chip drawn outlined: no fill, its edge and words in the tone it was given, which stands on the page. */
@@ -1533,7 +1545,7 @@ ir-radio[upto="true"]:has(~ ir-radio input:checked) [data-ir-boxicon] > [data-ir
 }
 label[data-ir-symbol]:has(> input:focus-visible:not([data-ir-focus-quiet])) {
   outline: var(--ir-focus-width) solid var(--ir-focus-colour);
-  outline-offset: 2px;
+  outline-offset: var(--focus-ring-offset, 2px);
 }
 /* Under a mouse, a rating shows what a press would choose: every symbol up to the one pointed at. */
 @media (hover: hover) {
@@ -1769,11 +1781,11 @@ label[data-ir-symbol]:has(> input:focus-visible:not([data-ir-focus-quiet])) {
   }
   &:focus-visible:not([data-ir-focus-quiet])::-webkit-slider-thumb {
     outline: var(--ir-focus-width) solid var(--ir-focus-colour);
-    outline-offset: 2px;
+    outline-offset: var(--focus-ring-offset, 2px);
   }
   &:focus-visible:not([data-ir-focus-quiet])::-moz-range-thumb {
     outline: var(--ir-focus-width) solid var(--ir-focus-colour);
-    outline-offset: 2px;
+    outline-offset: var(--focus-ring-offset, 2px);
   }
   &:disabled {
     opacity: 0.5;
@@ -2840,14 +2852,14 @@ input[type='range'][data-ir-disabled] {
 [data-ir-field-box]:has([data-ir-framed]:focus-visible) {
   border-color: var(--color-line-strong);
   outline: var(--ir-focus-width) solid var(--ir-focus-colour);
-  outline-offset: var(--space-1);
+  outline-offset: var(--focus-ring-offset, var(--space-1));
 }
 
 [data-ir-field-box]:has([data-ir-framed][aria-invalid='true']) {
   border-color: var(--color-danger);
 }
 
-[data-ir-field-box]:has([data-ir-framed][data-ir-disabled]) {
+[data-ir-field-box]:where(:not([data-ir-code])):has([data-ir-framed][data-ir-disabled]) {
   border-style: dashed;
   border-color: var(--color-disabled);
   background-color: var(--color-surface);
@@ -3080,23 +3092,25 @@ select[aria-invalid='true']:is(.ir\:ir-frame-field, [data-ir-framed]):not(:has(o
   }
 }
 
-/* A tint behind a disabled field, under its dashed edge (`--field-disabled-tint`). */
+/* A tint behind a disabled field, under its dashed edge (`--field-disabled-tint`). A code in boxes has it in each box, not behind them all. */
 :is(input, textarea, select).ir\:ir-frame-field[data-ir-disabled][aria-disabled='true'],
-[data-ir-field-box]:has([data-ir-framed][data-ir-disabled]) {
+[data-ir-code] > .ir\:border-dashed,
+[data-ir-field-box]:where(:not([data-ir-code])):has([data-ir-framed][data-ir-disabled]) {
   background-color: color-mix(in srgb, var(--color-text) var(--field-disabled-tint, 0%), var(--color-surface));
 }
 
 /* A label `within` the box lifts over the typed words, so they start lower. */
 [labelplace='within'] :is(input, textarea, select):is(.ir\:ir-frame-field, [data-ir-framed]),
+[labelplace='within'] [data-ir-parts] {
+  padding-block: 1.25em 0;
+}
+
 /*
  * How wide the least a part of a date is, where the brand gives it a width of its own (`--segment-width`), never under 24px
  * (WCAG 2.2 AA 2.5.8). Unset, it is the tap size, a use's own tap step with it. Its height is the tap size, or the frame's.
  */
 ir-segment-field [data-ir-seg] {
   min-inline-size: max(24px, var(--segment-width, var(--tap-min)));
-}
-[labelplace='within'] [data-ir-parts] {
-  padding-block: 1.25em 0;
 }
 
 /*
@@ -3474,6 +3488,20 @@ ir-field-group[disabled='true'] .ir\:ir-tick-drawn[data-ir-disabled]:is(:checked
   }
 }
 
+/*
+ * Room at the end of the last line of cut words for the button that shows the rest (unfold-cut with `inline`, 0322). A float
+ * as tall as the cut words, which the lines above flow over, so only the last line stops short and the ellipsis falls before
+ * the button. The behaviour writes the mark and the button's width.
+ */
+[data-ir-more-room]::before {
+  content: '';
+  float: inline-end;
+  inline-size: var(--ir-more-width);
+  block-size: calc(var(--ir-lines) * 1lh);
+  margin-inline-start: 0.5ch;
+  shape-outside: inset(calc((var(--ir-lines) - 1) * 1lh) 0 0 0);
+}
+
 /* A line cut at its start: written from the other side, so the ellipsis falls where the line begins. The words keep their own order. */
 .ir-cut-start,
 .ir\:ir-cut-start {
@@ -3758,7 +3786,16 @@ ir-field-group[disabled='true'] .ir\:ir-tick-drawn[data-ir-disabled]:is(:checked
 @utility ir-tree-items {
   & [aria-selected='true'] {
     background-color: var(--tree-selected-surface, var(--highlight-surface));
-    font-weight: 600;
+    position: relative;
+    font-weight: var(--tree-selected-weight, 600);
+  }
+  /* A brand's bar down the chosen row, a border so forced colours keep it. With no colour set there is no border. */
+  & [aria-selected='true']::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    border-inline-start: 3px solid var(--tree-selected-mark);
   }
   & [aria-checked]::before {
     content: "";
@@ -3786,12 +3823,21 @@ ir-field-group[disabled='true'] .ir\:ir-tick-drawn[data-ir-disabled]:is(:checked
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: var(--row-height);
+  min-height: var(--ir-row, var(--row-height));
   padding-inline: var(--space-2);
   cursor: pointer;
   &[aria-selected='true'] {
     background-color: var(--tree-selected-surface, var(--highlight-surface));
-    font-weight: 600;
+    position: relative;
+    font-weight: var(--tree-selected-weight, 600);
+  }
+  /* The same bar as the tree of a stack has. */
+  &[aria-selected='true']::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    border-inline-start: 3px solid var(--tree-selected-mark);
   }
   &[aria-disabled='true'] {
     color: var(--color-muted);
@@ -3858,7 +3904,7 @@ ir-field-group[disabled='true'] .ir\:ir-tick-drawn[data-ir-disabled]:is(:checked
     position: relative;
     flex: none;
     align-self: stretch;
-    inline-size: var(--space-4);
+    inline-size: var(--ir-indent, var(--space-4));
   }
   & > [data-line='pass']::before,
   & > [data-line='tee']::before,
@@ -5296,13 +5342,13 @@ nav > ir-row > ir-link > .ir-nav-item:hover {
   [data-ir-reveal='hover'] {
     opacity: 0;
   }
+  /* A card does not reveal what is in a table it holds: there the row and the column head are the area. */
   :hover > [data-ir-reveal='hover'],
   :focus-within > [data-ir-reveal='hover'],
   tr:not(thead > tr):hover [data-ir-reveal='hover'],
   tr:not(thead > tr):focus-within [data-ir-reveal='hover'],
   th:hover [data-ir-reveal='hover'],
   th:focus-within [data-ir-reveal='hover'],
-  /* A card does not reveal what is in a table it holds: there the row and the column head are the area. */
   .ir\:ir-group:hover [data-ir-reveal='hover']:not(.ir\:ir-group table *),
   .ir\:ir-group:focus-within [data-ir-reveal='hover']:not(.ir\:ir-group table *),
   [data-ir-reveal='hover']:focus-within,
@@ -5449,7 +5495,7 @@ nav > ir-row > ir-link > .ir-nav-item:hover {
   &:focus-within {
     /* Worked out here: the box that draws it is not the focused element, so it has no --ir-focus-width of its own. */
     outline: var(--focus-ring-width, var(--tier-border-width)) solid color-mix(in srgb, var(--focus-ring-color, var(--color-text)), var(--color-surface) var(--focus-ring-softness, 0%));
-    outline-offset: var(--space-1);
+    outline-offset: var(--focus-ring-offset, var(--space-1));
   }
 }
 /*
@@ -6430,6 +6476,33 @@ ir-stack[scrimstrength='strong'][wash='scrim'] {
   & > :not(:last-child)::after {
     content: var(--ir-separator);
     color: var(--ir-separator-tone, var(--color-muted));
+  }
+}
+
+/*
+ * A link or a button only as tall as its words is a target of its own wherever it stands (WCAG 2.2, 2.5.8). It is never narrower
+ * than 24px, and where its line is shorter than that, room above and below keeps whatever comes next out of reach of its middle.
+ * The room is outside what is pressed. Between two parts of a column, and in a cell, what the column or the cell already leaves is
+ * taken off it, so only what is missing is added. `1lh` is the line of the link itself.
+ */
+@utility ir-words-target {
+  --ir-near: 0px;
+  min-width: var(--ir-target-least);
+  margin-block: max(0px, (var(--ir-target-least) - 1lh) / 2 - var(--ir-near));
+  :where(ir-stack:not([look]), ir-list:not([look], [across], [kind^='inline'])):where([class*='ir-gap-']) > * > & {
+    --ir-near: calc(var(--ir-gap) / 2);
+  }
+  :where(ir-stack, ir-list) > :first-child > & {
+    margin-top: max(0px, (var(--ir-target-least) - 1lh) / 2);
+  }
+  :where(ir-stack, ir-list) > :last-child > & {
+    margin-bottom: max(0px, (var(--ir-target-least) - 1lh) / 2);
+  }
+  :where(td) > * > & {
+    --ir-near: var(--table-cell-padding-block);
+  }
+  :where(td):where([class*='ir-gap-']) > * > & {
+    --ir-near: var(--ir-gap);
   }
 }
 

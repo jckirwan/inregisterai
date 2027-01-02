@@ -241,6 +241,110 @@ describe('a look for one use', () => {
     await page.context().close();
   });
 
+  test('a leading step on a tiny text wins over the line height of tiny words', async () => {
+    const tiny = (more: object = {}) => ({ text: { text: '@text.title', size: 'tiny', ...more } });
+    const page = await open([tiny(), tiny({ leading: 'tight' }), tiny({ leading: 'tight md:loose' }), { stack: { children: [tiny({ leading: 'tight' })] } }], { '--tiny-leading': '1.66', '--leading-tight': '1.2', '--leading-loose': '1.9' });
+    const seen = await page.$$eval('ir-text > *', all => all.map(one => parseFloat(getComputedStyle(one).lineHeight) / parseFloat(getComputedStyle(one).fontSize)));
+    [1.66, 1.2, 1.9, 1.2].forEach((want, at) => expect(seen[at]!).toBeCloseTo(want, 2));
+    await page.context().close();
+  });
+
+  test('the focus ring stands as far off as the brand says, and is never cut short or thinner', async () => {
+    const uses = [{ button: { label: 'SKU', 'on press': { close: 'win' } } }, { 'outside-link': { label: 'SKU', href: '/x' } }, { 'text-field': { name: 'a', label: 'SKU' } }, { checkbox: { name: 'b', label: 'SKU' } }, { radio: { name: 'c', value: 'x', label: 'SKU', look: 'card' } }, { overlay: { handle: 'win', label: 'SKU', body: [say] } }];
+    const read = async (brand: Readonly<Record<string, string>>) => {
+      const page = await open(uses, brand);
+      const out: string[][] = [];
+      for (let at = 0; at < 5; at += 1) {
+        await page.keyboard.press('Tab');
+        out.push(await page.evaluate(() => {
+          let one: Element | null = document.activeElement;
+          while (one !== null && getComputedStyle(one).outlineStyle !== 'solid') one = one.parentElement;
+          const style = one === null ? undefined : getComputedStyle(one);
+          return style === undefined ? [] : [style.outlineOffset, style.outlineWidth, style.outlineColor];
+        }));
+      }
+      await page.context().close();
+      return out;
+    };
+    const plain = await read({});
+    expect(plain.map(one => one[0])).toEqual(['4px', '4px', '4px', '4px', '2px']);
+    const close = await read({ '--focus-ring-offset': '0px' });
+    expect(close.map(one => one[0])).toEqual(['0px', '0px', '0px', '0px', '0px']);
+    expect(close.map(one => one.slice(1))).toEqual(plain.map(one => one.slice(1)));
+  });
+
+  test('a code in boxes that is off tints each box, and not the room between them', async () => {
+    const page = await open([{ 'text-field': { name: 'a', label: 'SKU', boxes: true, digits: true, invalid: 'SKU', maxlength: 4, disabled: true, reason: 'SKU', boxgap: 3 } }, { 'text-field': { name: 'b', label: 'SKU', disabled: true, reason: 'SKU' } }], { '--field-disabled-tint': '6%' });
+    const [plain] = await css(page, 'ir-text-field:last-of-type input', 'background-color');
+    expect(await css(page, 'ir-text-field:first-of-type :is([data-ir-code], [data-ir-code] > input, :has(> [data-ir-code]))', 'background-color')).toEqual(Array(await page.locator('ir-text-field:first-of-type :is([data-ir-code], [data-ir-code] > input, :has(> [data-ir-code]))').count()).fill('rgba(0, 0, 0, 0)'));
+    expect(await css(page, '[data-ir-code] > span', 'background-color')).toEqual([plain!, plain!, plain!, plain!]);
+    await page.context().close();
+  });
+
+  describe('links only as tall as their words keep what comes next out of reach of their middles', () => {
+    const LINE = { '--leading-tight': '1.1', '--trail-gap': '0px', '--table-cell-padding-block': '0px' };
+    const link = (more: object = {}) => ({ 'outside-link': { label: 'I', href: '/x', underline: 'none', reach: 'words', size: 'tiny', leading: 'tight', ...more } });
+    const many = (count: number) => Array.from({ length: count }, () => link());
+    /** The least room from the middle of a short link to another middle, and to the edge of any other control; the lines they stand on; and how tall the links are over their line. */
+    const measured = async (composition: readonly object[], width = 420) => {
+      const page = await open(composition, LINE);
+      await page.setViewportSize({ width, height: 800 });
+      const found = await page.evaluate(() => {
+        const boxes = [...document.querySelectorAll('a, button')].map(one => ({ box: one.getBoundingClientRect(), line: parseFloat(getComputedStyle(one).lineHeight), short: one.closest("[reach='words']") !== null }));
+        const short = boxes.filter(one => one.short).map(({ box, line }) => ({ x: box.left + box.width / 2, y: box.top + box.height / 2, over: Math.abs(box.height - line) }));
+        const others = boxes.filter(one => !one.short).map(one => one.box);
+        const between = short.flatMap((one, at) => short.slice(at + 1).map(two => Math.hypot(one.x - two.x, one.y - two.y)));
+        const edges = short.flatMap(one => others.map(box => Math.hypot(Math.max(box.left - one.x, 0, one.x - box.right), Math.max(box.top - one.y, 0, one.y - box.bottom))));
+        return { between: Math.min(...between), edge: Math.min(...edges), lines: new Set(short.map(one => Math.round(one.y))).size, over: Math.max(...short.map(one => one.over)) };
+      });
+      await page.context().close();
+      expect(found.over).toBeLessThan(1);
+      expect(found.lines).toBeGreaterThan(1);
+      expect(found.between).toBeGreaterThanOrEqual(23.95);
+      return found;
+    };
+    test('in a trail that wraps', async () => {
+      await measured([{ list: { look: 'trail', children: many(24) } }]);
+    });
+    test('in a stack, which adds only the room that is missing', async () => {
+      const close = await measured([{ stack: { gap: 0, children: many(4) } }]);
+      expect(close.between).toBeLessThan(24.5);
+      const part = await measured([{ stack: { gap: 1, children: many(4) } }]);
+      expect(part.between).toBeLessThan(24.5);
+      const far = await measured([{ stack: { gap: 4, children: many(4) } }]);
+      // The step and the line, and nothing more.
+      expect(far.between).toBeCloseTo(20 + 13 * 1.1, 0);
+    });
+    test('in a plain list', async () => {
+      await measured([{ list: { kind: 'bare', gap: 0, children: many(4) } }]);
+    });
+    test('in the rows of a table, with the brand\'s room in a cell and with its own', async () => {
+      for (const padding of [{}, { padding: 0 }, { paddingblock: 1 }]) await measured([{ table: { caption: 'SKU', ...padding, headers: [{ text: { text: 'SKU' } }], cells: many(3) } }]);
+    });
+    test('in a row that wraps', async () => {
+      await measured([{ row: { narrow: 'wrap', gap: 0, children: many(40) } }]);
+    });
+    test('with a control close above and close below', async () => {
+      const button = { button: { label: 'SKU' } };
+      const close = (...children: readonly object[]) => ({ stack: { gap: 0, children: [button, ...children, button] } });
+      for (const held of [[link()], [{ row: { gap: 0, children: [link()] } }], [{ stack: { gap: 4, children: [link(), link()] } }], [{ list: { look: 'trail', children: [link(), link()] } }]]) {
+        const found = await measured([close(...held), close(...held)]);
+        expect(found.edge).toBeGreaterThanOrEqual(11.95);
+      }
+    });
+  });
+
+  test('a window on a side may have its edge only where it faces the page', async () => {
+    const sides = ['end', 'start', 'bottom', 'top'];
+    const page = await open([...sides.map(side => ({ overlay: { handle: side, label: 'SKU', side, edge: 'strong', edgeside: 'page', body: [say] } })), { overlay: { handle: 'whole', label: 'SKU', side: 'end', edge: 'strong', body: [say] } }, { button: { label: 'SKU', 'on press': { open: 'end' } } }]);
+    const widths = (property: string) => css(page, 'dialog', property);
+    const [top, right, bottom, left] = [await widths('border-top-width'), await widths('border-right-width'), await widths('border-bottom-width'), await widths('border-left-width')];
+    const drawn = sides.map((_, at) => [top[at], right[at], bottom[at], left[at]].map(one => one !== '0px'));
+    expect(drawn).toEqual([[false, false, false, true], [false, true, false, false], [true, false, false, false], [false, false, true, false]]);
+    expect([top[4], right[4], bottom[4], left[4]].includes('0px')).toBe(false);
+    await page.context().close();
+  });
+
   test('a panel leaves its top line to what is above it', async () => {
     const page = await open([{ stack: { wash: 'muted', washedge: true, joinedabove: true, children: [say] } }]);
     expect([...(await css(page, 'ir-stack', 'border-top-width')), ...(await css(page, 'ir-stack', 'border-bottom-width'))]).toEqual(['0px', '1px']);

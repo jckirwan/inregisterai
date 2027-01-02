@@ -1,7 +1,7 @@
 {
   "name": "disclose",
   "kind": "behaviour",
-  "purpose": "Makes a button show and hide one part of the page. A press raises expand with the open value it asks for; the page sets open. It keeps the button's expanded state and its tie to the part true, and hides the part while it is closed. The part fades in with the brand's motion, and appears at once for a person who asked for less. It can ask once, when first drawn, to start folded or open, by a setting or by the screen's width, and then follows the person. With escape, Escape folds the open part and puts focus back on the button. It may also open under a resting pointer or on keyboard focus, and from a field beside it, never instead of the press. On a link the press follows the link, and a resting pointer and keyboard focus open the part, so the part may hold links and buttons of its own: put it straight after the link, with dismiss on it (the link as its besides) and focus-restore. On a text-field with no button, such as a typed date with a calendar, the field itself opens the part: a press in it, or the Down arrow, which goes into the part, or Alt with the Down arrow, which keeps focus in the field. The field is then heard as a combobox that opens a dialog. Give the part dismiss with the field in besides, and escape.",
+  "purpose": "Makes a button show and hide one part of the page. A press raises expand with the open value it asks for; the page sets open. It keeps the button's expanded state and its tie to the part true, and hides the part while it is closed. The part fades in with the brand's motion, and appears at once for a person who asked for less. It can ask once, when first drawn, to start folded or open, by a setting or by the screen's width, and then follows the person. With escape, Escape folds the open part and puts focus back on the button. It may also open under a resting pointer or on keyboard focus, and from a field beside it, never instead of the press. On a link the press follows the link, and a resting pointer and keyboard focus open the part, so the part may hold links and buttons of its own: put it straight after the link, with dismiss on it (the link as its besides) and focus-restore. On a text-field with no button, such as a typed date with a calendar, the field itself opens the part: a press in it, or the Down arrow, which goes into the part, or Alt with the Down arrow, which keeps focus in the field. The field is then heard as a combobox that opens a dialog. A read-only field opens nothing, unless picker says the part is how its value is chosen. Give the part dismiss with the field in besides, and escape.",
   "aliases": [
     "expand-collapse",
     "show-hide",
@@ -74,6 +74,10 @@
     "onfocus": {
       "type": "boolean",
       "description": "With true keyboard focus on the button also opens the part, and focus stays on the button."
+    },
+    "picker": {
+      "type": "boolean",
+      "description": "With true, on a text field or the from part, a read-only field opens the part too, because choosing there is how its value is set: a press, the Down arrow, Enter or Space. Left out, a read-only field opens nothing."
     },
     "from": {
       "type": "handle",

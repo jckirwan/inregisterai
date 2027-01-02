@@ -135,9 +135,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0133](0133-groups-any-of-and-a-search-over-several-fields.md) | Accepted, #399, built: a list may be grouped by a field, pass any one of its tests, and be searched in several fields. Replaces one line of 0074 | State: derivations |
 | [0134](0134-what-state-still-lacks-and-the-choices-it-needs.md) | Accepted, #399: what the State layer still lacked, and the record that builds each part | State: effects and timing, constraints, API, the gateway |
 | [0135](0135-pages-keep-their-own-routes-and-the-door-takes-out.md) | Accepted, #399, built: two pages may not share a route; the brands' stylesheet goes in parts; the maintainer takes out a brand or a step nothing uses; a clean-up of unused files. Replaces point 4 of 0127 | Components: page registry; State: WebSocket; UI config and brand: both registries |
-| [0136](0136-the-registry-gateway-could-keep-tokens-sealed.md) | Accepted, #399, not built: the registry's gateway could keep its tokens, sealed with the owner's key | State: the gateway |
 | [0136](0136-the-registry-gateway-could-keep-tokens-sealed.md) | Accepted, #399, built and off unless a key is set: the registry's gateway keeps its tokens in the store, sealed with the owner's key | State: the gateway |
-| [0137](0137-a-sites-atom-and-also-makes.md) | Accepted, #399, built, and waits for the maintainer: a site's own atom draws one new thing. It lists no whole atom in `alsoMakes`, and parts of one atom at most (IR723). Adds to 0128 | Components: atoms, the door |
 | [0137](0137-a-sites-atom-and-also-makes.md) | Accepted, #399, not built: what a site's own atom may list in `alsoMakes` | Components: atoms, the door |
 | [0138](0138-brand-lengths-on-steps.md) | Accepted, #491, built as a warning: a brand's typed length lands on a step | UI config and brand: base UI config |
 | [0139](0139-the-base-of-words-is-the-products.md) | Accepted, #399, built: the product ships its own base of words in English, Spanish and French, and a site's own word wins | Content, language and region: words and languages, messages |
@@ -266,6 +264,16 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0304](0304-one-state-of-a-control-may-take-a-tone.md) | Proposed: one state of a control may take a tone: a toned button under a pointer, a wrong box, a chosen chip or tab | UI config and brand, Components: atoms |
 | [0310](0310-a-plots-axes-take-the-brands-room-and-may-be-drawn.md) | Proposed: a brand sets the room a plot keeps for its axes, and a plot may draw axis lines, dash its grid and start at the axis | UI config and brand, Components: atoms |
 | [0311](0311-a-schedules-columns-and-events-take-steps.md) | Proposed: a schedule's columns, column heads and events take named steps, and a brand sets the height of its rows | UI config and brand, Components: atoms |
+| [0312](0312-a-calendars-numbers-names-and-room-take-steps.md) | Proposed: a calendar's day numbers and weekday names take a size, and a brand the room between days | UI config and brand, Components: atoms |
+| [0313](0313-a-trees-rows-take-steps.md) | Proposed: a tree's rows and label take named steps, and a brand the weight of the chosen row | UI config and brand, Components: atoms |
+| [0314](0314-a-clock-face-takes-the-brands-size-and-fill.md) | Proposed: a brand sets a clock face's size, thumb, middle dot, fill, ring and chosen weight | UI config and brand, Components: atoms |
+| [0315](0315-a-schedules-day-heads-week-number-and-today.md) | Proposed: a schedule heads a day on one line, numbers the week and takes the brand's today colours | Components: atoms, UI config and brand |
+| [0316](0316-a-tree-may-drop-its-arrow-and-end-after-the-words.md) | Proposed: a tree may drop its fold arrow and end a row after its words | Components: atoms |
+| [0320](0320-a-double-press-is-a-second-way-to-press-a-button.md) | Proposed: the `double-press` behaviour presses a button that is always there when a person presses twice on the atom | Components: behaviours |
+| [0321](0321-words-only-heard-are-no-paragraph.md) | Proposed: `text` with `unseen` is read aloud as before and is no paragraph of the page | Components: atoms |
+| [0322](0322-a-more-button-may-stand-in-the-last-line.md) | Proposed: with `inline`, the button of `unfold-cut` stands at the end of the last cut line, after the ellipsis | Components: behaviours |
+| [0323](0323-a-read-only-field-may-be-a-picker.md) | Proposed: with `picker`, `disclose` opens its part from a read-only field on a press, the Down arrow, Enter or Space | Components: behaviours |
+| [0324](0324-a-tilt-may-follow-the-device.md) | Proposed: with `device`, `tilt` turns its atom as the phone is turned, for decoration alone | Components: behaviours |
 
 ## Status
 

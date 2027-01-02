@@ -156,7 +156,7 @@ export class IrOutsideLink extends IrBlock {
     }
     // A button drawn as words alone is only as wide as its words, as `button` is.
     const bare = look === 'button' && this.scaleStep('emphasis', '') === 'text';
-    // With reach set to words it is only as tall as its words, held by the spacing exception the gate measures (0048).
+    // With reach set to words it is only as tall as its words, with room round it that keeps other targets out of reach (0048, WCAG 2.5.8).
     const short = look === 'link' && this.choice('reach', REACHES, 'tap') === 'words';
     const icon = this.getAttribute('icon') ?? '';
     // An icon alone in a frame of its own, drawn as `button` draws it (`iconframe`).
@@ -197,7 +197,7 @@ export class IrOutsideLink extends IrBlock {
     // A tone takes the place of the words' own colour.
     const base = !toned ? own : look === 'link' ? own.replace(' ir:text-ir-ink', '') : own.replace(' ir:text-ir-button-ink', '');
     const rounded = look === 'button' ? this.looks(['round', 'outline']) : '';
-    const drawn = `${rounded} ${short && !iconOnly ? base.replace(' ir:min-h-ir-tap', '') : base} ${look === 'button' ? this.emphasisClass() : ''} ${room} ${this.flag('cover') ? 'ir:ir-cover' : ''} ${look === 'button' && hover === 'action' ? '' : CARD_HOVER_CLASSES[hover]} ${steps}`;
+    const drawn = `${rounded} ${short && !iconOnly ? base.replace('ir:min-h-ir-tap', 'ir:ir-words-target') : base} ${look === 'button' ? this.emphasisClass() : ''} ${room} ${this.flag('cover') ? 'ir:ir-cover' : ''} ${look === 'button' && hover === 'action' ? '' : CARD_HOVER_CLASSES[hover]} ${steps}`;
     const start = !iconOnly && this.choice('align', ['center', 'start'] as const, 'center') === 'start';
     if (frame !== undefined) {
       const room = frame === 'square' ? 'ir:min-h-ir-tap ir:min-w-ir-tap ir:p-ir-2' : 'ir:min-h-ir-tap ir:px-ir-4 ir:py-ir-2';

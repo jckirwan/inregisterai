@@ -30,3 +30,26 @@ describe('the colours of a calendar day', () => {
     expect(set({ '--day-size': '20px' }).length).toBeGreaterThan(0);
   });
 });
+
+describe("a tree's chosen row", () => {
+  test('a weight under 600 needs the bar, and the bar must be seen', () => {
+    expect(codes(set({ '--tree-selected-weight': '500' }))).toEqual(['IR560']);
+    expect(set({ '--tree-selected-weight': '500', '--tree-selected-mark': '#111a34' })).toEqual([]);
+    expect(set({ '--tree-selected-weight': '700' })).toEqual([]);
+    expect(codes(set({ '--tree-selected-mark': '#fefefe' }))).toEqual(['IR505']);
+  });
+});
+
+describe("today's circle in a schedule", () => {
+  test('its number is readable and the circle is seen', () => {
+    expect(set({ '--schedule-today-surface': '#1f4fa8', '--schedule-today-text': '#ffffff' })).toEqual([]);
+    expect(codes(set({ '--schedule-today-surface': '#eeeeee' }))).toContain('IR505');
+  });
+});
+
+describe('a clock face with a fill', () => {
+  test('its numbers and its hand must be seen on it', () => {
+    expect(set({ '--dial-surface': '#eeeeee' })).toEqual([]);
+    expect(codes(set({ '--dial-surface': '#222222' }))).toContain('IR505');
+  });
+});

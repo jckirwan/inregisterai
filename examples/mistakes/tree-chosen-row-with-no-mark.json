@@ -1,0 +1,8 @@
+{
+  "story": "A brand drew a tree's chosen row in the usual weight, to match another tree. Only its pale fill then said it was chosen.",
+  "brands": {
+    "a": {
+      "--tree-selected-weight": "400"
+    }
+  }
+}

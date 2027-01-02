@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A behaviour draws nothing and does one thing (record 0053). A composition attaches it to an atom with a `behaviours` list on the node, and two on one atom run in the order written. It writes only the ARIA its card names, onto the atom's control, its items, or a part a read points at. One key and one ARIA attribute have one owner on an atom (IR152). This definition has 97 behaviours.
+A behaviour draws nothing and does one thing (record 0053). A composition attaches it to an atom with a `behaviours` list on the node, and two on one atom run in the order written. It writes only the ARIA its card names, onto the atom's control, its items, or a part a read points at. One key and one ARIA attribute have one owner on an atom (IR152). This definition has 98 behaviours.
 
 ```json
 { "overlay": { "open": "@props.open", "behaviours": [{ "dismiss": { "active": "@props.open" } }, { "trap-focus": { "active": "@props.open" } }], "on dismiss": "dialog.close" } }
@@ -20,8 +20,9 @@ A behaviour draws nothing and does one thing (record 0053). A composition attach
 | [count-left](#count-left) | Says how many more characters fit in a field. It raises count when the page is first drawn and each time the words change, with how many are used and left, whether few are left, and how many are too many. It stops nobody from typing on, so a person can paste, see how much is too much, and cut it down. |
 | [dialog-role](#dialog-role) | Makes the atom a dialog that does not hold the page, such as the panel a popover opens, so a screen reader says what it is and what names it. It is named by the button that opens it, and focus may rest on it when it holds nothing to press. It moves no focus itself: put focus-restore with into beside it. With alert it is an alert dialog, a question that waits for its answer, such as a note in a corner of the screen: name it with title and give focus-restore with into, so focus goes to it. |
 | [dictate](#dictate) | Makes a button write what a person says into a field. A press starts the browser's own speech recognition, which asks for the microphone, and another press or Escape stops it. Words go in at the caret. It raises listening, heard with each run of words, and failed when the browser could not listen. Where the browser has no speech recognition the button is not shown. Nothing is heard before a press. Some browsers send the sound to their maker to turn it into words, so say so where that matters. |
-| [disclose](#disclose) | Makes a button show and hide one part of the page. A press raises expand with the open value it asks for; the page sets open. It keeps the button's expanded state and its tie to the part true, and hides the part while it is closed. The part fades in with the brand's motion, and appears at once for a person who asked for less. It can ask once, when first drawn, to start folded or open, by a setting or by the screen's width, and then follows the person. With escape, Escape folds the open part and puts focus back on the button. It may also open under a resting pointer or on keyboard focus, and from a field beside it, never instead of the press. On a link the press follows the link, and a resting pointer and keyboard focus open the part, so the part may hold links and buttons of its own: put it straight after the link, with dismiss on it (the link as its besides) and focus-restore. On a text-field with no button, such as a typed date with a calendar, the field itself opens the part: a press in it, or the Down arrow, which goes into the part, or Alt with the Down arrow, which keeps focus in the field. The field is then heard as a combobox that opens a dialog. Give the part dismiss with the field in besides, and escape. |
+| [disclose](#disclose) | Makes a button show and hide one part of the page. A press raises expand with the open value it asks for; the page sets open. It keeps the button's expanded state and its tie to the part true, and hides the part while it is closed. The part fades in with the brand's motion, and appears at once for a person who asked for less. It can ask once, when first drawn, to start folded or open, by a setting or by the screen's width, and then follows the person. With escape, Escape folds the open part and puts focus back on the button. It may also open under a resting pointer or on keyboard focus, and from a field beside it, never instead of the press. On a link the press follows the link, and a resting pointer and keyboard focus open the part, so the part may hold links and buttons of its own: put it straight after the link, with dismiss on it (the link as its besides) and focus-restore. On a text-field with no button, such as a typed date with a calendar, the field itself opens the part: a press in it, or the Down arrow, which goes into the part, or Alt with the Down arrow, which keeps focus in the field. The field is then heard as a combobox that opens a dialog. A read-only field opens nothing, unless picker says the part is how its value is chosen. Give the part dismiss with the field in besides, and escape. |
 | [dismiss](#dismiss) | Lets a person put away what the atom shows, with Escape or a press outside it. A panel opened by a button, named in besides, is also put away when focus leaves both. It closes nothing itself: it raises dismiss, and the page sets the value that shows the atom back to false. On the browser's own modal window it holds the browser's own close, so the page stays the one owner of whether it is open. A part that sits beside what opened it, as a submenu does, is put away by the arrow toward the start too. |
+| [double-press](#double-press) | A second, quicker way to what a button beside the words does, such as a double press on a table cell that starts editing it. A double press on the atom presses the button it reads, so there is one action and one state. A double press on a button, a link or a field inside the atom is left to that control. The button is always there, so the keyboard and a person who presses once reach the same thing. |
 | [drop-files](#drop-files) | Files let go over the atom, or pasted while focus is in it, are given to the file field "field" points at, which tells the page as if they had been chosen there. The field takes as many as it would by itself and only the kinds it accepts, and refused says how many were left out. It raises over as a file is carried over the atom and as it leaves, and fits says whether the field takes what is carried, judged by its kind alone. With words, text let go over the atom or pasted on it raises words. With kinds, an item that is neither a file nor words, such as a card of the page's own, raises item with its kind and what it holds. A file let go beside it does not open in place of the page. |
 | [edit-keys](#edit-keys) | For a field that takes the place of the words it changes. It takes focus as it comes, with its words chosen. Enter raises save with the words, or Control with Enter in a field of several lines, and Escape raises giveup. It also sits on a select or a date field, so Escape gives up that editor too. When the field goes, focus goes back to the button that began it. |
 | [field-helper](#field-helper) | For a button that helps a field, such as one that clears it, opens its list or steps its number. The button is taken out of the Tab order because a key does the same from the field, and a press leaves focus in the field. With repeat it presses again and again while held. |
@@ -94,14 +95,14 @@ A behaviour draws nothing and does one thing (record 0053). A composition attach
 | [tell-pointed](#tell-pointed) | Raises point with the value of the choice under the pointer or in keyboard focus, such as one star of a rating, so the composition can show a note for it. Hover and focus are told alike. With neither, the value is empty. It sits on a part that holds the choices. |
 | [tick-all](#tick-all) | Makes a checkbox stand for every box in a part of the page, such as ticks placed by a grid or in several cards. It is ticked when all of them are, mixed when some are, and a press gives every one its answer. Each raises its own change, as if the person had pressed it. A box that is off or read only is left as it is. |
 | [tick-range](#tick-range) | Shift with a press on a box, or with Space on it, gives every box between it and the last one pressed the same answer, in the rows of a table or a list. Each box in between raises its own change, as if the person had pressed it, so the page keeps one way of knowing what is ticked. The box in a table's header that ticks every row is left out. Without Shift nothing changes. |
-| [tilt](#tilt) | The atom turns a little toward a mouse or pen over it and lies flat again as it leaves, with a soft light if asked. Decoration only. |
+| [tilt](#tilt) | The atom turns a little toward a mouse or pen over it and lies flat again as it leaves, with a soft light if asked. Decoration only. With device it turns as the phone is turned too. |
 | [time-left](#time-left) | Runs a clock down while active: for a number of seconds, or to a moment. Or it counts up from a moment. It raises tick each second with the seconds left and passed, warn once when few are left, and done when none are. It holds while "paused". It begins again from the top when "round" changes, which is how a person is given more time. A tab in the background, or a computer that slept, comes back to the time that is really left. |
 | [timed-dismiss](#timed-dismiss) | Asks to put the atom away after the brand's --notice-time, by raising dismiss with the reason time, while active. The clock stops while the pointer is over the atom, focus is inside it or the window is not the one in use, and goes on with the time that was left after, so a person reading it, or about to press something in it, is never cut off. It closes nothing itself: the page sets active back to false. The time is a time to read, not motion, so it is the same for a person who asked for less motion. It needs a way to put the atom away by hand beside it, such as a close button. stay gives it longer, by a named step, or until it is closed; of, when it changes, begins the time again. paused holds the clock. With counted it raises tick with the seconds left and in all, so a bar or a ring can run down. |
 | [toolbar-role](#toolbar-role) | Makes the atom a named toolbar. Every control in it, those in a row or a stack placed inside it too, is one stop for the Tab key: the arrows move between them, Home and End go to the ends, and the ends wrap round. A row or stack inside is a group, and each divider a separator a screen reader meets. A field that takes typing keeps its own arrows and its own stop, and a menu's list keeps its own keys. To name a group of controls, put them in an option-group with direction row and a label. Space presses a link in it, as it presses a button. |
 | [trap-focus](#trap-focus) | While active, keeps the keyboard inside the atom and puts the rest of the page out of reach. On the browser's own modal window the browser does most of it; Tab and Shift+Tab then go round inside instead of leaving for the browser's own controls. Elsewhere it marks the rest of the page inert and the atom modal. It needs a way out beside it. |
 | [tree-keys](#tree-keys) | Makes the buttons and links inside the atom one tree, with one stop for the Tab key. A button that folds a part, as disclose makes one, is a branch, and what is in its part is one level down. Up and Down go through what is shown, Home and End to the ends, a letter to the next one that starts with it. The arrow toward the end opens a folded branch or goes into an open one, and the arrow toward the start folds an open branch or goes to the branch it is in. A key folds by pressing the branch's button, so the page answers it as it answers a press. A row that holds more than one control, such as a button with a link, another button or a field, is itself the tree item: its first button names it, and the others are not items. In a row of a link and a button that folds, drawn as its icon alone, the link names the item and Enter follows it, and Space and the arrows fold. With select the tree keeps which items are selected, one or many. With tick it keeps which are ticked, and ticking a branch ticks all that is in it that is not disabled; a branch is ticked when all that can be ticked in it is. An item's value is its button's value, or its words. |
 | [type-ahead](#type-ahead) | Typing a letter while on one of the atom's items moves to the next item whose words start with what has been typed. Letters typed close together add up, so typing "ed" finds "Edit"; the same letter again goes on to the next item that starts with it. Rows that take focus have it as a setting, typeahead: on grid-list for a list, and on grid-cells with rows for a table. |
-| [unfold-cut](#unfold-cut) | Makes a button unfold a part that cuts its words or content, such as a text clamped to a few lines or a stack folded at a height (foldheight), and draws the button only while something is cut. A press raises expand with the open value it asks for; the page sets open. It keeps the button's expanded state and its tie to the part true. Focus that reaches what is folded away asks to open it. |
+| [unfold-cut](#unfold-cut) | Makes a button unfold a part that cuts its words or content, such as a text clamped to a few lines or a stack folded at a height (foldheight), and draws the button only while something is cut. A press raises expand with the open value it asks for; the page sets open. It keeps the button's expanded state and its tie to the part true. Focus that reaches what is folded away asks to open it. With inline, the button stands in the last line of clamped words, after the ellipsis, while they are cut. |
 | [unpick-file](#unpick-file) | A press on a button takes one chosen file out of a file field, and the field tells the page as if the others had been chosen. Focus goes to the field, since the button goes with its file. |
 | [watch-in-view](#watch-in-view) | Tells the page when the atom comes into view, as enter, and goes out of it, as leave, such as the end of a list or the mark before the unread messages. With pinned it also tells when a bar that holds to an edge is held there, as pin. It draws and moves nothing. Keep a button for what it starts, so nothing depends on scrolling. |
 | [watch-value](#watch-value) | Raises seen, with the value, each time a value is another than before, so a composition sets a value of its own from one the page hands it, such as a preset. With start it is raised once too when the atom wakes in the browser, and never in a page drawn on a server, so a part can be left out of the server's HTML and drawn after. |
@@ -415,7 +416,7 @@ Makes a button write what a person says into a field. A press starts the browser
 
 ## disclose
 
-Makes a button show and hide one part of the page. A press raises expand with the open value it asks for; the page sets open. It keeps the button's expanded state and its tie to the part true, and hides the part while it is closed. The part fades in with the brand's motion, and appears at once for a person who asked for less. It can ask once, when first drawn, to start folded or open, by a setting or by the screen's width, and then follows the person. With escape, Escape folds the open part and puts focus back on the button. It may also open under a resting pointer or on keyboard focus, and from a field beside it, never instead of the press. On a link the press follows the link, and a resting pointer and keyboard focus open the part, so the part may hold links and buttons of its own: put it straight after the link, with dismiss on it (the link as its besides) and focus-restore. On a text-field with no button, such as a typed date with a calendar, the field itself opens the part: a press in it, or the Down arrow, which goes into the part, or Alt with the Down arrow, which keeps focus in the field. The field is then heard as a combobox that opens a dialog. Give the part dismiss with the field in besides, and escape.
+Makes a button show and hide one part of the page. A press raises expand with the open value it asks for; the page sets open. It keeps the button's expanded state and its tie to the part true, and hides the part while it is closed. The part fades in with the brand's motion, and appears at once for a person who asked for less. It can ask once, when first drawn, to start folded or open, by a setting or by the screen's width, and then follows the person. With escape, Escape folds the open part and puts focus back on the button. It may also open under a resting pointer or on keyboard focus, and from a field beside it, never instead of the press. On a link the press follows the link, and a resting pointer and keyboard focus open the part, so the part may hold links and buttons of its own: put it straight after the link, with dismiss on it (the link as its besides) and focus-restore. On a text-field with no button, such as a typed date with a calendar, the field itself opens the part: a press in it, or the Down arrow, which goes into the part, or Alt with the Down arrow, which keeps focus in the field. The field is then heard as a combobox that opens a dialog. A read-only field opens nothing, unless picker says the part is how its value is chosen. Give the part dismiss with the field in besides, and escape.
 
 - **Other names:** `expand-collapse`, `show-hide`, `toggle-section`
 - **Defined in:** `definition/behaviours/disclose.json`
@@ -438,6 +439,7 @@ Makes a button show and hide one part of the page. A press raises expand with th
 | `escape` | boolean | no | Escape in the open part, or on the button, asks to fold it and puts focus back on the button. |
 | `hover` | boolean | no | With true a mouse that rests on the button for the brand's --tip-wait also opens the part, and it goes again once the mouse has left both and focus is not in them. A press and the keyboard work as before. |
 | `onfocus` | boolean | no | With true keyboard focus on the button also opens the part, and focus stays on the button. |
+| `picker` | boolean | no | With true, on a text field or the from part, a read-only field opens the part too, because choosing there is how its value is set: a press, the Down arrow, Enter or Space. Left out, a read-only field opens nothing. |
 | `from` | handle | no | A second part that opens it, such as a text or date field beside the button, as @handle.name: a press in its field, or Alt with the Down arrow there. The button stays the control a screen reader hears. Give dismiss a besides that holds both. |
 | `fromfocus` | boolean | no | With true, focus coming into the from part opens it too, such as a panel of a field a person tabs to. |
 
@@ -499,6 +501,27 @@ Lets a person put away what the atom shows, with Escape or a press outside it. A
 | 2.4.11 Focus Not Obscured (Minimum) | A panel opened by a button is put away when focus leaves it, so it never lies over what has focus. |  |
 | 1.4.13 Content on Hover or Focus | What it shows can be put away without moving the pointer or focus. |  |
 | 2.4.3 Focus Order | With a group, a panel a person has just left is still there when they go back to it with Shift and Tab. |  |
+
+## double-press
+
+A second, quicker way to what a button beside the words does, such as a double press on a table cell that starts editing it. A double press on the atom presses the button it reads, so there is one action and one state. A double press on a button, a link or a field inside the atom is left to that control. The button is always there, so the keyboard and a person who presses once reach the same thing.
+
+- **Other names:** `double-click`, `dblclick`, `double-click-to-edit`
+- **Defined in:** `definition/behaviours/double-press.json`
+- **Gestures:** double-press
+
+**Reads**
+
+| Name | Kind | Needed | What it is |
+|---|---|---|---|
+| `button` | handle | yes | The button that does the same with one press, which is always there. |
+
+**WCAG 2.2**
+
+| Criterion | How | Needs beside it |
+|---|---|---|
+| 2.1.1 Keyboard | The button it reads does the same from the keyboard. | The button it reads, reached with Tab and pressed with Enter or Space. |
+| 2.5.1 Pointer Gestures | A double press is never the only way. | The button it reads, which does the same with one press. |
 
 ## drop-files
 
@@ -2683,7 +2706,7 @@ Shift with a press on a box, or with Space on it, gives every box between it and
 
 ## tilt
 
-The atom turns a little toward a mouse or pen over it and lies flat again as it leaves, with a soft light if asked. Decoration only.
+The atom turns a little toward a mouse or pen over it and lies flat again as it leaves, with a soft light if asked. Decoration only. With device it turns as the phone is turned too.
 
 - **Other names:** `parallax-tilt`, `hover-tilt`
 - **Defined in:** `definition/behaviours/tilt.json`
@@ -2695,12 +2718,14 @@ The atom turns a little toward a mouse or pen over it and lies flat again as it 
 |---|---|---|---|
 | `amount` | `slight`, `regular` | no | How far it turns. Left out, regular. |
 | `glare` | boolean | no | A soft light follows the pointer. |
+| `device` | boolean | no | With true it turns as the phone or tablet is turned, from where it was first held. Decoration only: put nothing on it that a person must turn the device to see. Where a browser wants leave to read the motion, it is asked at a press on the atom. A person who asked for less motion sees it flat; bind this to a switch to let them turn it off on the page. |
 | `depth` | boolean | no | What the atom holds stands out from it, each part further than the one before, so they shift as it turns. No glare is drawn with it. |
 
 **WCAG 2.2**
 
 | Criterion | How | Needs beside it |
 |---|---|---|
+| 2.5.4 Motion Actuation | Turning the device only moves the decoration. Nothing is done or shown by it. |  |
 | 2.3.3 Animation from Interactions | It does not move for a person who asked for less motion, and nothing depends on it. |  |
 | 2.1.1 Keyboard | Nothing is shown, said or done by it, so a keyboard misses nothing. |  |
 
@@ -2908,7 +2933,7 @@ Typing a letter while on one of the atom's items moves to the next item whose wo
 
 ## unfold-cut
 
-Makes a button unfold a part that cuts its words or content, such as a text clamped to a few lines or a stack folded at a height (foldheight), and draws the button only while something is cut. A press raises expand with the open value it asks for; the page sets open. It keeps the button's expanded state and its tie to the part true. Focus that reaches what is folded away asks to open it.
+Makes a button unfold a part that cuts its words or content, such as a text clamped to a few lines or a stack folded at a height (foldheight), and draws the button only while something is cut. A press raises expand with the open value it asks for; the page sets open. It keeps the button's expanded state and its tie to the part true. Focus that reaches what is folded away asks to open it. With inline, the button stands in the last line of clamped words, after the ellipsis, while they are cut.
 
 - **Other names:** `show-more`, `read-more`, `spoiler`, `expandable-text`, `see-more`
 - **Defined in:** `definition/behaviours/unfold-cut.json`
@@ -2921,6 +2946,7 @@ Makes a button unfold a part that cuts its words or content, such as a text clam
 |---|---|---|---|
 | `open` | boolean | yes | Whether the part is unfolded. |
 | `panel` | handle | yes | The part that cuts, or holds what cuts, as @handle.name. |
+| `inline` | boolean | no | With true the button stands at the end of the last clamped line, after the ellipsis, as a "more" in the words. Open, it stands where it was put. Use a short word and a text button, and put it straight after the words. It does nothing for a box folded at a height. |
 
 **Raises**
 

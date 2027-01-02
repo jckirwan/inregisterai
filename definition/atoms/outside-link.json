@@ -115,7 +115,7 @@
     "leading?": "scale:leading per screen",
     "reach?": {
       "enum": ["tap", "words"],
-      "description": "How tall the link is. Tap keeps the tap height. Words makes it only as tall as its words, such as a name in a long table whose rows should not grow. That may be under 24px: WCAG 2.2 allows it only when a 24px circle round it touches no other target (2.5.8), and the WCAG gate measures that on every page. Tap is the default."
+      "description": "How tall the link is. Tap keeps the tap height. Words makes it only as tall as its words, such as a name in a long table whose rows should not grow. Where its line is under 24px, unseen room above and below keeps other targets out of reach, as WCAG 2.2 asks (2.5.8). Tap is the default."
     },
     "tap?": "scale:tap",
     "disabled?": {

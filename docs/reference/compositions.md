@@ -570,6 +570,10 @@ A month of days with a button either side to change the month, to pick one day, 
 | `contentdates` | list of string |  | no | The day of each block in the slot content, in the same order. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `titlerank` | any | `2`, `3`, `4`, `5`, `6` | no | Writes the month's title as a heading of this rank, so a screen reader finds it among the page's headings. Left out, it is not a heading. |
+| `daysize` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `headsize` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `headweight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
+| `titleweight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
@@ -3485,6 +3489,7 @@ The steps of a task as markers a person can press: each a number and its words, 
 | `chosentone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `thickness` | any | `hairline`, `thin`, `regular`, `thick`, `heavy` | no |  |
 | `labelplace` | any | `beside`, `below` | no | Where each step's words sit. Below puts the number above its words. The default is beside. |
+| `equal` | boolean |  | no | The steps share the width of their place, and the line between two takes what their words leave, as a linear stepper has it. |
 | `overflow` | any | `wrap`, `scroll` | no | What happens when the steps do not fit on one line. The default is wrap. |
 
 **Words**

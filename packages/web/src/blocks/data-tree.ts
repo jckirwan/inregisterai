@@ -45,8 +45,8 @@ export class IrDataTree extends IrBlock {
     return !this.#is('drop');
   }
   static readonly observedAttributes = [
-    'tracking', 'iconsize', 'label', 'items', 'data', 'longrows', 'layout', 'select', 'selected', 'tick', 'ticked', 'open', 'foldby', 'openon', 'move', 'lines', 'find', 'first', 'last',
-    'drop', 'search', 'shows', 'endrows', 'name', 'required', 'readonly', 'disabled', 'reason', 'maxwidth', 'fullwidth', 'boxheight', 'density',
+    'noarrow', 'endplace', 'tracking', 'iconsize', 'label', 'items', 'data', 'longrows', 'layout', 'select', 'selected', 'tick', 'ticked', 'open', 'foldby', 'openon', 'move', 'lines', 'find', 'first', 'last',
+    'drop', 'search', 'shows', 'endrows', 'name', 'required', 'readonly', 'disabled', 'reason', 'maxwidth', 'fullwidth', 'boxheight', 'density', 'size', 'labelsize', 'indent', 'tap',
     'choosebranch', 'depth', 'rename', 'renamelabel', 'renamebutton', 'removelabel', 'removed', 'expandicon', 'collapseicon',
     'branchicon', 'openicon', 'leaficon', 'aftericon', 'arrowicon', 'look', 'labelunseen', 'placeholder', 'clear', 'hint', 'moved', 'loading', 'none', 'outside',
   ] as const;
@@ -165,7 +165,7 @@ export class IrDataTree extends IrBlock {
     }
     delete this.dataset['irMissing'];
     const drop = this.#is('drop');
-    this.paint(`ir:flex ir:flex-col ir:gap-ir-1 ir:min-w-0 ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ${this.looks(['tracking'])} ${fieldLook(this)} ${reaches(this.space(['maxwidth']), this.#is('fullwidth'))}`);
+    this.paint(`ir:flex ir:flex-col ir:gap-ir-1 ir:min-w-0 ir:font-ir-body ${this.looks(['size']) || 'ir:text-ir-size-body'} ir:text-ir-ink ${this.looks(['tracking'])} ${fieldLook(this)} ${reaches(this.space(['maxwidth']), this.#is('fullwidth'))}`);
     // What a server drew from rows handed to it is left until they are handed over here, and so is one with ends until it is
     // said which rows they are for.
     if (this.#parts.size === 0 && ((this.items === '' && this.data === '' && this.querySelector('[role="treeitem"]') !== null) || (this.querySelector('[data-ir-end] > *') !== null && listIn(this.endrows).length === 0)) && this.leftToDrawer()) return;
@@ -175,7 +175,15 @@ export class IrDataTree extends IrBlock {
 
     const name = this.#part('label', 'span');
     name.id = `${this.#id}-label`;
-    name.className = this.#is('labelunseen') ? 'ir:sr-only' : 'ir:text-ir-size-small ir:font-medium';
+    const titled = this.scaleStep('labelsize', '');
+    name.className = this.#is('labelunseen') ? 'ir:sr-only' : `${titled === '' ? 'ir:text-ir-size-small' : `ir-size-${titled}`} ir:font-medium`;
+    // Carried as the atom's own variables, which the rows' rules read.
+    const indent = this.scaleStep('indent', '');
+    const tap = this.scaleStep('tap', '');
+    if (indent !== '') this.style.setProperty('--ir-indent', `var(--space-${indent})`);
+    else this.style.removeProperty('--ir-indent');
+    if (tap !== '') this.style.setProperty('--ir-row', `var(--tap-${tap})`);
+    else this.style.removeProperty('--ir-row');
     // The words, and after them at most the mark of a required field.
     const [words, ...rest] = name.childNodes;
     if (words?.nodeType !== 3 || words.textContent !== label || rest.length > 1 || rest.some(node => !(node instanceof Element && node.hasAttribute('data-ir-required')))) name.textContent = label;
@@ -503,7 +511,7 @@ export class IrDataTree extends IrBlock {
       // is taken over, and every other goes.
       const made = document.createElement('span');
       made.setAttribute('data-ir-end', '');
-      made.className = 'ir:flex ir:items-center ir:gap-ir-2 ir:ms-auto ir:ps-ir-2';
+      made.className = `ir:flex ir:items-center ir:gap-ir-2 ir:ps-ir-2${this.#says('endplace') === 'words' ? '' : ' ir:ms-auto'}`;
       const ends = [...row.querySelectorAll<HTMLElement>(':scope > [data-ir-end]')];
       const ours = this.#ends.get(value);
       const drawn = this.#endValues.includes(value) ? ends.find(one => one.localName === 'span' && one.getAttributeNames().length === 2 && one.getAttribute('data-ir-end') === '' && one.getAttribute('class') === made.className) : undefined;
@@ -580,8 +588,8 @@ export class IrDataTree extends IrBlock {
         row.append(guide);
       }
       // Before the box: the arrow, turned down when open.
-      const arrow = mark('arrow', branch ? this.#arrow(open) : undefined);
-      row.append(arrow);
+      // With `noarrow` the branch's own symbols say whether it is open, and no room is kept for an arrow.
+      if (!this.#is('noarrow')) row.append(mark('arrow', branch ? this.#arrow(open) : undefined));
     }
     if (states !== undefined) row.append(mark('box'));
     const icon = this.#says(branch ? (open && this.#says('openicon') !== '' ? 'openicon' : 'branchicon') : 'leaficon');

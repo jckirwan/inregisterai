@@ -1,7 +1,7 @@
 {
   "name": "tilt",
   "kind": "behaviour",
-  "purpose": "The atom turns a little toward a mouse or pen over it and lies flat again as it leaves, with a soft light if asked. Decoration only.",
+  "purpose": "The atom turns a little toward a mouse or pen over it and lies flat again as it leaves, with a soft light if asked. Decoration only. With device it turns as the phone is turned too.",
   "aliases": [
     "parallax-tilt",
     "hover-tilt"
@@ -25,12 +25,21 @@
       "type": "boolean",
       "description": "A soft light follows the pointer."
     },
+    "device": {
+      "type": "boolean",
+      "description": "With true it turns as the phone or tablet is turned, from where it was first held. Decoration only: put nothing on it that a person must turn the device to see. Where a browser wants leave to read the motion, it is asked at a press on the atom. A person who asked for less motion sees it flat; bind this to a switch to let them turn it off on the page."
+    },
     "depth": {
       "type": "boolean",
       "description": "What the atom holds stands out from it, each part further than the one before, so they shift as it turns. No glare is drawn with it."
     }
   },
   "wcag": [
+    {
+      "criterion": "2.5.4",
+      "name": "Motion Actuation",
+      "how": "Turning the device only moves the decoration. Nothing is done or shown by it."
+    },
     {
       "criterion": "2.3.3",
       "name": "Animation from Interactions",

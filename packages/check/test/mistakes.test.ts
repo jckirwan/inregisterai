@@ -341,6 +341,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'tap-step-too-small.json': ['IR512'],
   // A brand made for one part: a near copy of brand a, put round a badge with brand-section (0059).
   'brand-per-part.json': ['IR240'],
+  'tree-chosen-row-with-no-mark.json': ['IR560'],
   'brand-per-part-by-value.json': ['IR241'],
   'shadow-step-not-set.json': ['IR501', 'IR501'],
   'tap-step-not-on-scale.json': ['IR105'],
@@ -443,6 +444,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'table-with-no-headers.json': ['IR247'],
   'table-groups-that-do-not-fit.json': ['IR248'],
   'table-windowed-with-levels.json': ['IR373'],
+  'short-links-that-overlap.json': ['IR374'],
   'two-pictures-in-one-link.json': ['IR219'],
   'image-told-to-link.json': ['IR105', 'IR105', 'IR105'],
   // Outlets that pick the page's blocks for one item (0057).

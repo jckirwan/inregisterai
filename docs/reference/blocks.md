@@ -454,7 +454,7 @@ Starts an action when pressed. A search button with a key hint is a card with ma
 | `iconsize` | any | `tiny`, `small`, `small-5`, `small-75`, `regular`, `regular-5`, `large`, `huge` | no |  |
 | `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `cardhover` | any | `none`, `nudge` | no | What the button's icon does when the card it sits in is hovered or something in it has focus. With nudge the icon slides a little toward the reading end, by the brand's nudge, and the words stay still. The move does not run for a person who asked for less motion. The default is none. |
-| `reach` | any | `tap`, `words` | no | How tall a text button is. Tap keeps the tap height. Words makes it only as tall as its words, which may be under 24px: WCAG 2.2 allows that only when a 24px circle round it touches no other target (2.5.8), and the WCAG gate measures that on every page. Only for the text emphasis, with no density and no tap. Tap is the default. |
+| `reach` | any | `tap`, `words` | no | How tall a text button is. Tap keeps the tap height. Words makes it only as tall as its words, and where its line is under 24px, unseen room above and below keeps other targets out of reach, as WCAG 2.2 asks (2.5.8). Only for the text emphasis, with no density and no tap. Tap is the default. |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason: beside it, or for a button drawn as its icon alone, such as a pager's end arrow, in a box shown on focus, under a pointer or on a touch press. Not for a save under way: while the action a press runs is running, the button waits by itself. For a pager's arrows on the first and last page, use the pagination recipe with keepends, which needs no reason. |
 | `dashed` | boolean |  | no | Draws a second button's edge dashed, in its edge colour, such as a button that adds another item. Only for the secondary emphasis. |
 | `padded` | boolean |  | no | Gives a text button the room round its words that the brand's buttons have, so a button drawn as a link lines up with the buttons beside it. Only for the text emphasis. |
@@ -1036,6 +1036,8 @@ A tree of any depth drawn from nested data or a data value, as rows or as column
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
 | `fullwidth` | boolean |  | no |  |
 | `boxheight` | any | `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl`, `full` | no |  |
+| `noarrow` | boolean |  | no | No arrow is drawn before a branch. Its two symbols, branchicon and openicon, say whether it is open, so both are needed. |
+| `endplace` | any | `end`, `words` | no | Where the block at a row's end stands: at the far end, the default, or right after the row's words. |
 | `labelunseen` | boolean |  | no | The label is read and not shown. |
 | `iconsize` | any | `tiny`, `small`, `small-5`, `small-75`, `regular`, `regular-5`, `large`, `huge` | no |  |
 | `branchicon` | string (icon) |  | no |  |
@@ -1046,9 +1048,17 @@ A tree of any depth drawn from nested data or a data value, as rows or as column
 | `aftericon` | string (icon) |  | no |  |
 | `arrowicon` | string (icon) |  | no |  |
 | `look` | any | `outlined`, `filled`, `underlined`, `bare` | no | The field's own look, in place of the brand's, as a select takes it. |
+| `size` | string | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no | The size of the words of the rows. |
+| `labelsize` | string | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no | The size of the tree's own label. |
+| `indent` | string | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no | How wide the step in for each level is, beside the row's own gap. |
+| `tap` | string | `compact`, `roomy` | no | The least height of a row, never under 24px. Left out, the brand's row height. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `noarrow` needs `branchicon`. A closed branch must still look like one.
+- `noarrow` needs `openicon`. An open branch must look open.
+- `noarrow` cannot go with `foldby`. There is no arrow to fold by.
+- `endplace` needs `endrows`. It places the block at a row's end.
 - `endrows` cannot go with `drop`. In a field the keys stay on the field, so a control in a row could not be reached.
 - `data` cannot go with `items`. The rows come from one of the two.
 - `tick` cannot go with `select`, unless `foldby: arrow`. A press on a row does one thing. With foldby arrow the words choose, the box ticks and the arrow folds, so a tree on the page may have both.
@@ -1237,6 +1247,8 @@ The days of one month, or two, to pick one day, a week, a first and a last, or s
 | `unpick` | boolean |  | no | A second press on the picked day, week or period takes the pick away, and change is raised with an empty start. |
 | `contentdates` | list of string |  | no | The day of each block in the slot content, in the same order, such as ["2026-12-07", "2026-12-09"]. A day may be named more than once, and holds each of its blocks. |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `size` | string | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no | The size of the days' numbers, and of the months, quarters and years where those are picked. |
+| `headsize` | string | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no | The size of the names of the weekdays. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
@@ -2157,7 +2169,7 @@ Goes to another page.
 | `badgeplace` | any | `end`, `words`, `start` | no | Where the count sits: at the end of the line, as in a side navigation, right after the words, or before them. The default is end. |
 | `badgetone` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim`, `solid`, `info`, `pale`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8`, `faint`, `success-solid`, `warning-solid`, `danger-solid`, `info-solid`, `secondary-solid` | no |  |
 | `tap` | any | `compact`, `roomy` | no |  |
-| `reach` | any | `tap`, `words` | no | How tall the link is. Tap keeps the tap height. Words makes it only as tall as its words, such as a name in a long table whose rows should not grow. That may be under 24px: WCAG 2.2 allows it only when a 24px circle round it touches no other target (2.5.8), and the WCAG gate measures that on every page. Tap is the default. |
+| `reach` | any | `tap`, `words` | no | How tall the link is. Tap keeps the tap height. Words makes it only as tall as its words, such as a name in a long table whose rows should not grow. Where its line is under 24px, unseen room above and below keeps other targets out of reach, as WCAG 2.2 asks (2.5.8). Tap is the default. |
 | `disabled` | boolean |  | no | The link cannot be followed. It is still said as a link, stays in the Tab order and says why, in its reason. |
 | `underline` | any | `line`, `hover`, `none` | no | Whether a line stands under the words: always (line, the default), only under a pointer and the keyboard (hover), or never (none). A link that stands alone, such as a card's title or a link of a navigation, may drop its line. Among words on one line, such as beside a text in a row, it keeps it unless its weight is bold or heavy (WCAG 1.4.1, IR197). |
 | `currentmark` | any | `bar`, `line`, `fill`, `solid`, `underline`, `beside` | no | How the current one (aria-current) is marked: bar, a bar down its start edge; line, a line under it, at the foot of the link; underline, a line under the words themselves; beside, a bar before the link, outside it; fill, a fill and heavier words; solid, the action colour filled behind the words. The brand's --current-mark-width says how thick a line or bar is, and --current-mark-offset how far underline and beside stand from the words. Each takes the colours of a navigation's current item. |
@@ -2577,7 +2589,7 @@ Goes to an address on another site, or to one this site serves that has no page 
 | `current` | boolean |  | no | This link is where the person is, such as a page this site serves that has no page in the definition. It is said as the current page (aria-current) and marked as currentmark says. |
 | `currentmark` | any | `bar`, `line`, `fill`, `solid`, `underline`, `beside` | no | How the current link is marked, as on link. Line is the default where current is true. |
 | `leading` | any | `tight`, `snug`, `normal`, `loose`, or one per screen such as `"5 lg:6"` | no |  |
-| `reach` | any | `tap`, `words` | no | How tall the link is. Tap keeps the tap height. Words makes it only as tall as its words, such as a name in a long table whose rows should not grow. That may be under 24px: WCAG 2.2 allows it only when a 24px circle round it touches no other target (2.5.8), and the WCAG gate measures that on every page. Tap is the default. |
+| `reach` | any | `tap`, `words` | no | How tall the link is. Tap keeps the tap height. Words makes it only as tall as its words, such as a name in a long table whose rows should not grow. Where its line is under 24px, unseen room above and below keeps other targets out of reach, as WCAG 2.2 asks (2.5.8). Tap is the default. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `disabled` | boolean |  | no | The link cannot be followed. It is still said as a link, stays in the Tab order and says why, in its reason. |
 
@@ -2664,6 +2676,7 @@ The browser's own modal window, drawn once and kept, with three parts for what i
 | `round` | any | `none`, `small`, `medium`, `control`, `card`, `round` | no |  |
 | `shadow` | any | `none`, `low`, `raised`, `floating`, `top` | no |  |
 | `edge` | any | `card`, `line`, `strong`, `none` | no | The edge round it. Card is the brand's card edge and shadow. Line is a thin edge in the brand's line colour. Strong is the card's edge in the brand's strong line colour, with the card's shadow. None draws no edge. The default is card. |
+| `edgeside` | any | `all`, `page` | no | Where the edge of an overlay on a side is drawn. All is every side. Page is only the side that faces the page, across from the one it stands on, as a drawer that touches the edge of the screen often has. The default is all. |
 | `backdropblur` | any | `none`, `soft`, `strong` | no |  |
 | `toppaddingend` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `toppaddinginlineend` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
@@ -2686,6 +2699,11 @@ The browser's own modal window, drawn once and kept, with three parts for what i
 - `width: full` cannot go with `place`. An overlay at the full width fills the screen, so it has no place to move to.
 - `drawback` needs `giveway`. It draws back as it gives way, so it must give way.
 - `drawback` needs `side`. A centred window draws back as it gives way already.
+- `edgeside` needs `side`. Only an overlay on a side has one side that faces the page.
+- `edgeside: page` cannot go with `float`. One that floats shows the page all round it.
+- `edgeside: page` cannot go with `bare`. A bare window has no edge.
+- `edgeside: page` cannot go with `edge: none`. With no edge there is none to place.
+- `edgeside: page` cannot go with `width: full`. An overlay at the full width fills the screen, so no side of it faces the page.
 - `float` needs `side`. Only an overlay on a side stands against an edge to float off.
 - `width: full` cannot go with `float`. An overlay at the full width fills the screen edge to edge.
 - `backdrop: none` cannot go with `edge: none`. With nothing behind it dimmed, a window with no edge cannot be told from the page.
@@ -3376,7 +3394,8 @@ Events on a grid of time, by their start and end, over one to seven days or over
 | `span` | any | `week`, `fortnight`, `month` | no | How many days the days view shows: seven from start, the default, fourteen from start, or the whole month of start. |
 | `now` | boolean |  | no | A line at the present time, by the clock of the person's machine. |
 | `hourcycle` | any | `12`, `24` | no | A 12 hour clock with a part for before and after noon, or 24 hours. Left out, the page's region decides. |
-| `headlook` | any | `plain`, `number` | no | How the column heads of the time view are drawn. Number sets the day's number large under its weekday, filled in a circle on today. |
+| `headlook` | any | `plain`, `number`, `line` | no | How the column heads of the time view are drawn. Number sets the day's number large under its weekday, filled in a circle on today. Line sets the weekday and the number on one line, such as Mon 15. |
+| `weeknumbers` | boolean |  | no | The number of the week, counted from Monday as ISO 8601 does, at the corner of the time view. |
 | `boxheight` | any | `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl`, `full` | no |  |
 | `cut` | boolean |  | no | Each event's title and time are one line each, cut where they do not fit. The whole of both is shown under the pointer and in focus, and a screen reader always has it. |
 | `hourheight` | any | `regular`, `large`, `xlarge` | no | How tall an hour is, and a row of a timeline. Large gives a one hour event room for its two lines. |
@@ -3402,6 +3421,7 @@ Events on a grid of time, by their start and end, over one to seven days or over
 - `boxheight` needs `view: month`. Only the weeks of a month share a height. An hour takes its height from size.
 - `span` needs `view: days`. Only the days view has a span of days.
 - `headlook` cannot go with `view: timeline` or `view: days` or `view: month`. Only the time view has column heads.
+- `weeknumbers` cannot go with `view: timeline` or `view: days` or `view: month`. Only the time view has a corner for it.
 - `columngap` cannot go with `view: timeline` or `view: days` or `view: month`. Only the time view has columns side by side.
 - `headsize` cannot go with `view: timeline` or `view: days`. Only the time view and a month have these column heads.
 - `headweight` cannot go with `view: timeline` or `view: days`. Only the time view and a month have these column heads.
@@ -4165,7 +4185,7 @@ A line or paragraph of text.
 | `numbers` | any | `tabular`, `proportional` | no |  |
 | `struck` | boolean |  | no | Draws the words struck through, for words that no longer hold, such as an old price. Give strucklabel with it: a screen reader hears those words first. |
 | `measure` | any | `narrow`, `regular`, `wide`, `none` | no |  |
-| `unseen` | boolean |  | no | The words are read aloud by a screen reader and not drawn, for a control that a person knows by its look, such as an icon or a slider with nothing beside it. The words are still required. |
+| `unseen` | boolean |  | no | The words are read aloud by a screen reader and not drawn, and are no paragraph, for a control that a person knows by its look, such as an icon or a slider with nothing beside it. The words are still required. |
 | `keeplines` | boolean |  | no | With clamp, keeps room for that many lines when the words fill fewer, so titles or summaries in a row of cards line up. |
 | `reserve` | boolean |  | no | Keeps one line of the text's own line height when its words are empty, such as a change a card has not got, so a row of cards stays even. While it is empty it is hidden from a screen reader. Use it in place of a word of only spaces, which the check refuses (IR218). |
 | `wrap` | any | `wrap`, `balance`, `pretty` | no | How the lines break. Balance makes them about as long as each other, pretty avoids a last line of one word, and wrap fills each line before the next. |

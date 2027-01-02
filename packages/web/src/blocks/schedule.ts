@@ -1,5 +1,5 @@
 import { IrBlock, reflect } from './base.ts';
-import { firstWeekday, weekendDays } from './dates.ts';
+import { firstWeekday, isoWeek, weekendDays } from './dates.ts';
 import { drawIcon } from './icons.ts';
 import { listOf, type Row } from './plot-data.ts';
 import { focusedIn } from './root.ts';
@@ -126,7 +126,7 @@ export class IrSchedule extends IrBlock {
   protected override get ownTurn(): boolean {
     return true;
   }
-  static readonly observedAttributes = ['label', 'events', 'start', 'days', 'resources', 'from', 'to', 'step', 'edit', 'hint', 'tint', 'view', 'span', 'now', 'hourcycle', 'headlook', 'hourheight', 'follows', 'boxheight', 'cut', 'firstday', 'weekends', 'daypress', 'allday', 'resourcehead', 'columngap', 'headsize', 'headweight', 'eventsize', 'eventweight', 'eventround', 'eventpadding', 'notime', 'headtone', 'headrule', 'weekrows', 'dayalign'] as const;
+  static readonly observedAttributes = ['weeknumbers', 'label', 'events', 'start', 'days', 'resources', 'from', 'to', 'step', 'edit', 'hint', 'tint', 'view', 'span', 'now', 'hourcycle', 'headlook', 'hourheight', 'follows', 'boxheight', 'cut', 'firstday', 'weekends', 'daypress', 'allday', 'resourcehead', 'columngap', 'headsize', 'headweight', 'eventsize', 'eventweight', 'eventround', 'eventpadding', 'notime', 'headtone', 'headrule', 'weekrows', 'dayalign'] as const;
 
   declare label: string;
   declare events: unknown;
@@ -442,8 +442,22 @@ export class IrSchedule extends IrBlock {
         const cell = document.createElement('div');
         cell.className = at === 0 ? 'ir:shrink-0' : 'ir:min-w-0 ir:text-center ir:ir-clamp-1';
         cell.style.setProperty(at === 0 ? 'inline-size' : 'flex', at === 0 ? corner : '1 1 0');
-        if (column === undefined) return cell;
-        if (this.getAttribute('headlook') === 'number' && column.resource === '') {
+        if (column === undefined) {
+          if (this.flag('weeknumbers') && columns[0] !== undefined) {
+            cell.textContent = String(isoWeek(dayText(columns[0].base)));
+            cell.className += ' ir:text-center ir:self-center';
+          }
+          return cell;
+        }
+        const look = this.getAttribute('headlook');
+        if (look === 'line' && column.resource === '') {
+          cell.className = 'ir:min-w-0 ir:flex ir:items-center ir:justify-center ir:gap-ir-1';
+          const weekday = document.createElement('span');
+          weekday.textContent = new Intl.DateTimeFormat(this.locale(), { weekday: 'short', timeZone: 'UTC' }).format(column.base * 60_000);
+          const number = this.#number(column.base);
+          number.classList.remove('ir:text-ir-size-heading');
+          cell.append(weekday, number);
+        } else if (look === 'number' && column.resource === '') {
           cell.className = 'ir:min-w-0 ir:flex ir:flex-col ir:items-center';
           const weekday = document.createElement('span');
           weekday.textContent = new Intl.DateTimeFormat(this.locale(), { weekday: 'short', timeZone: 'UTC' }).format(column.base * 60_000);
@@ -642,8 +656,8 @@ export class IrSchedule extends IrBlock {
     number.className = 'ir:inline-flex ir:items-center ir:justify-center ir:min-w-ir-tap ir:aspect-square ir:rounded-full ir:text-ir-size-heading';
     if (day === floorDay(clockNow())) {
       number.dataset['irToday'] = '';
-      number.style.setProperty('background', 'var(--color-text)');
-      number.style.setProperty('color', 'var(--color-surface)');
+      number.style.setProperty('background', 'var(--schedule-today-surface, var(--color-text))');
+      number.style.setProperty('color', 'var(--schedule-today-text, var(--color-surface))');
     }
     number.textContent = new Intl.DateTimeFormat(this.locale(), { day: 'numeric', timeZone: 'UTC' }).format(day * 60_000);
     return number;
@@ -659,7 +673,7 @@ export class IrSchedule extends IrBlock {
     const today = day === floorDay(clockNow());
     number.className = `ir:inline-flex ir:items-center ir:justify-center ir:aspect-square ir:rounded-full ir:px-ir-1${press ? ' ir:pointer-events-auto ir:cursor-pointer ir:ir-focus' : ''}`;
     number.toggleAttribute('data-ir-today', today);
-    for (const [name, value] of [['background', 'var(--color-text)'], ['color', 'var(--color-surface)']] as const) {
+    for (const [name, value] of [['background', 'var(--schedule-today-surface, var(--color-text))'], ['color', 'var(--schedule-today-text, var(--color-surface))']] as const) {
       if (today) number.style.setProperty(name, value);
       else number.style.removeProperty(name);
     }
