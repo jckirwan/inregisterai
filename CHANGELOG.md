@@ -125,6 +125,8 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - `file-field` drawn `plain` is as tall as the brand's fields and its words are the body size. They were small, in the room of a button it does not draw.
 - A field's description, and the label of every kind of field, take `--small-leading`.
 - A filled button may have a fully clear edge (`--button-border-color: transparent`, and the same for each kind and state). Its fill is then held at 3 to 1 in the edge's place (IR505).
+- What a waiting `layer` covers stays out of reach when a page a server drew wakes. It could be pressed and reached by the keyboard again.
+- A head in the body or the foot of a table keeps no id but its own when a saved page wakes.
 - A card's own setting may hold a value for each screen size, such as `"down md:along"`, and hand it to a setting that changes with the screen, such as `direction` on `row`. It was refused (IR105).
 - A card whose `slots` is not a list is told so (IR184) wherever another card places it. The check stopped with an error.
 - Radios drawn as cards in a `joined` row stand in one frame. Each kept its own round corners.
