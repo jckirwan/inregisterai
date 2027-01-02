@@ -165,6 +165,7 @@ These came with a composition that needed them. Most say what a part is, for a s
 | Behaviour `grid-list` | Rows with their own controls are one stop for Tab, and a row says whether it is selected ([0197](0197-lists-say-more-and-take-more-keys.md)) |
 | Behaviour `unfold-cut` | A button unfolds cut words or content, and is drawn only when something is cut ([0210](0210-text-code-marks-and-an-editor.md)) |
 | Behaviour `tell-pointed` | A note for the choice pointed at or in focus, in the recipe `noted-stars` ([0214](0214-fields-and-choices-second-round.md)) |
+| Behaviour `double-press` | A double press on a part presses one of its buttons, such as a cell's Edit ([0320](0320-a-double-press-is-a-second-way-to-press-a-button.md)) |
 
 ## Consequences
 
