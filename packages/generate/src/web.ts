@@ -39,10 +39,10 @@ export function webSettingName(name: string): string {
  * changes nothing: `--icon-set` picks which set's icons are shown, `--font-synthesis` is written as `font-synthesis`,
  * `--letter-smoothing` as the two properties browsers have for it,
  * `--card-border-image` is written with the address of the image it names,
- * `--reason-place` and `--required-mark` are written as what the stylesheet reads for them, and
+ * `--reason-place`, `--required-mark` and `--button-open-look` with its like are written as what the stylesheet reads for them, and
  * `--field-parts` and `--choice-row` are written as what their own rules read, and `--print-margin` is the page's `@page` margin. Every other setting is changed live under its live name (`webSettingName`).
  */
-export const BUILT_SETTINGS: readonly string[] = ['--icon-set', '--font-synthesis', '--letter-smoothing', '--card-border-image', '--print-margin', '--reason-place', '--required-mark', '--tap-min-coarse', '--field-parts', '--choice-row'];
+export const BUILT_SETTINGS: readonly string[] = ['--icon-set', '--font-synthesis', '--letter-smoothing', '--card-border-image', '--print-margin', '--reason-place', '--required-mark', '--tap-min-coarse', '--field-parts', '--choice-row', '--button-open-look', '--button-secondary-open-look', '--button-quiet-open-look', '--button-danger-open-look', '--button-success-open-look', '--button-warning-open-look', '--button-bare-open-look'];
 
 /** A value as the generated stylesheet writes it: every `var(--font-*)` it reads is the prefixed name. */
 export function webSettingValue(value: string): string {
@@ -540,7 +540,7 @@ function brandPartsWith(definition: Definition, fontBase: string, measure: Measu
   if (pictures !== '') add('pictures', inBlocksLayer(pictures));
   // The button states read what the emphasis classes set, so their defaults come first and the classes win over them.
   const steps = scaleRules(definition);
-  if (steps !== '') add('steps', inBlocksLayer(`${buttonStateRules(definition.scales['tone'], someOnRequest(definition))}${areaToneRules(definition)}${ownLookRules(definition)}${bareWordRules(definition)}${smallLeadingRules(definition)}${smallTrackingRules(definition)}${fieldPartsRules(definition)}${choiceRowRules(definition)}${handedSteps(definition)}${steps}`));
+  if (steps !== '') add('steps', inBlocksLayer(`${buttonStateRules(definition.scales['tone'], someOnRequest(definition))}${areaToneRules(definition)}${openLookRules(definition)}${ownLookRules(definition)}${bareWordRules(definition)}${smallLeadingRules(definition)}${smallTrackingRules(definition)}${fieldPartsRules(definition)}${choiceRowRules(definition)}${handedSteps(definition)}${steps}`));
   add('canvas', canvasRules(definition));
   if (dark !== '') add('dark', dark);
   // After the dark sides, so a reader who asks for both gets both.
@@ -786,6 +786,39 @@ function ownLookRules(definition: Definition): string {
   ].join('\n');
 }
 
+/** What a button of one kind draws while what it opens is open, in one brand: its own look under a pointer, or pressed. */
+function openLook(definition: Definition, id: string, setting: string): 'hover' | 'press' | undefined {
+  const value = resolveToken(`${setting}-open-look`, definition.brands[id] ?? {}, definition.sharedTokens)?.trim();
+  return value === 'hover' || value === 'press' ? value : undefined;
+}
+
+/**
+ * A button whose menu, popover or panel is open (`aria-expanded`) may hold the fill, words and edge its kind has under a pointer
+ * or pressed (0298). Nothing is written for a kind no brand asks it of. Its own class picks the button, so no other element is
+ * looked at, and what is asked of its surroundings is asked only while it is open. Pressing it shows the press as ever. A menu
+ * bar's buttons have a fill of their own for this (0199).
+ */
+function openLookRules(definition: Definition): string {
+  const { manifest } = definition;
+  const emphasis = definition.scales['emphasis'];
+  if (emphasis === undefined) return '';
+  return emphasis.steps
+    .map(String)
+    .flatMap(kind =>
+      (['hover', 'press'] as const).flatMap(look => {
+        const asking = manifest.brands.filter(id => openLook(definition, id, stepSetting(emphasis, kind)) === look);
+        const button = kind === 'primary' ? ':is(.ir-emphasis-primary,:not([class*="ir-emphasis-"]))' : `.ir-emphasis-${kind}`;
+        const bar = kind === 'text' ? ',[role="menubar"] *' : '';
+        const drawn = Object.entries(BUTTON_STATE_PARTS).map(([part, property]) => `${property}:var(--ir-button-${look}-${part})`).join(';');
+        const rule = (gate: string, outside: string): string => `${gate}:is(.ir-frame-button,.ir\\:ir-frame-button)${button}[aria-expanded="true"]:where(:not(:active:not([aria-disabled="true"])${bar}${outside})){${drawn}}\n`;
+        if (asking.length === manifest.brands.length) return [rule('', '')];
+        // A part in another brand inside this one is not asked for.
+        return asking.map(id => rule(`:where(${brandGates(manifest.defaultBrand, id).join(',')}) `, `,[data-brand="${id}"] [data-brand]:not([data-brand="${id}"]) *${id === manifest.defaultBrand ? `,:root:not([data-brand]) [data-brand]:not([data-brand="${id}"]) *` : ''}`));
+      }),
+    )
+    .join('');
+}
+
 /**
  * On a bare overlay, and in the corner of any (0275), what it holds takes the scrim's words colour, and a button with no fill of its own is no exception: its
  * brand's words are made for the page, and are black on the scrim. A brand that fills such a button keeps its words on that fill.
@@ -797,15 +830,25 @@ function bareWordRules(definition: Definition): string {
   if (emphasis === undefined) return '';
   // The same states the emphasis is drawn in, so each takes the scrim's words only where its own fill lets the scrim through.
   const pressed = ':active:not([aria-disabled="true"])';
-  const states = { '': `:not(:hover,${pressed})`, '-hover': `:hover:not(${pressed})`, '-press': pressed };
   return ['text', 'secondary', 'quiet']
     .flatMap(kind =>
-      Object.entries(states).flatMap(([state, when]) => {
-        const through = manifest.brands.filter(id => letsAreaThrough(`${stepSetting(emphasis, kind)}${state}`, name => resolveToken(name, brands[id] ?? {}, sharedTokens)));
-        if (through.length === 0) return [];
-        const at = `:where(${when})`;
-        const gates = through.length === manifest.brands.length ? [''] : through.map(id => `:where(${brandGates(manifest.defaultBrand, id).join(',')}) `);
-        return gates.map(gate => `${gate}.ir-bare :is(.ir-frame-button,.ir\\:ir-frame-button).ir-emphasis-${kind}${at}:not(.ir-own-look,[class*="ir-tone-"],[class*="ir-wash-"]){color:var(--ir-area-words)}\n`);
+      // Each look a brand gives an open button: nothing of its own, as under a pointer, or as pressed (0298).
+      [undefined, 'hover', 'press'].flatMap(look => {
+        const asking = manifest.brands.filter(id => openLook(definition, id, stepSetting(emphasis, kind)) === look);
+        if (asking.length === 0) return [];
+        const open = '[aria-expanded="true"]';
+        const states = [
+          ['', `:not(:hover,${pressed}${look === undefined ? '' : `,${open}`})`],
+          ['-hover', look === undefined ? `:hover:not(${pressed})` : look === 'hover' ? `:is(:hover,${open}):not(${pressed})` : `:hover:not(${pressed},${open})`],
+          ['-press', look === 'press' ? `:is(${pressed},${open})` : pressed],
+        ] as const;
+        return states.flatMap(([state, when]) => {
+          const through = asking.filter(id => letsAreaThrough(`${stepSetting(emphasis, kind)}${state}`, name => resolveToken(name, brands[id] ?? {}, sharedTokens)));
+          if (through.length === 0) return [];
+          const at = `:where(${when})`;
+          const gates = through.length === manifest.brands.length ? [''] : through.map(id => `:where(${brandGates(manifest.defaultBrand, id).join(',')}) `);
+          return gates.map(gate => `${gate}.ir-bare :is(.ir-frame-button,.ir\\:ir-frame-button).ir-emphasis-${kind}${at}:not(.ir-own-look,[class*="ir-tone-"],[class*="ir-wash-"]){color:var(--ir-area-words)}\n`);
+        });
       }),
     )
     .join('');

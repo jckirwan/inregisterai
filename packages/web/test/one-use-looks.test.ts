@@ -144,6 +144,47 @@ describe('a look for one use', () => {
     expect(under.map(one => one.slice(1))).toEqual(inside.map(one => one.slice(1)));
   });
 
+  test('an open button holds the look it has under a pointer, or pressed, where the brand says so (0298)', async () => {
+    const looks = { primary: {}, secondary: {}, quiet: {}, danger: {}, text: {}, toned: { emphasis: 'quiet', tone: 'muted' }, washed: { wash: 'info' }, inheriting: { emphasis: 'text', inheritink: true }, field: { emphasis: 'secondary', fieldheight: true, look: 'filled' } };
+    const all = Object.entries(looks).map(([name, more]) => ({ button: { label: 'SKU', emphasis: name, 'on press': { close: 'win' }, ...more } })).map(({ button }) => ({ button: ['washed'].includes(button.emphasis) ? { ...button, emphasis: 'primary' } : button }));
+    const uses = [{ overlay: { handle: 'win', label: 'SKU', bare: true, backdrop: 'scrim', body: all.slice(0, 5) } }, { button: { label: 'SKU', handle: 'opener', 'on press': { open: 'win' } } }, ...all, { stack: { surface: 'inverse', children: all.slice(0, 5) } }];
+    // A quiet button with no fill at rest and one under a pointer, as a menu's button often is.
+    const own = { '--button-quiet-surface': 'transparent', '--button-quiet-hover-surface': '#e5e5e5', '--button-quiet-hover-text': '#171717', '--button-quiet-press-surface': '#d4d4d4', '--button-quiet-press-text': '#171717', '--inverse-quiet-text': '#ffffff' };
+    for (const look of ['none', 'hover', 'press'] as const) {
+      const page = await open(uses, { ...own, '--button-open-look': look, '--button-danger-open-look': 'none' });
+      await page.addStyleTag({ content: '*{transition:none!important}' });
+      const check = async (selector: string, kinds: readonly string[]) => {
+        const held = page.locator(selector);
+        expect(await held.count()).toBe(kinds.length);
+        for (let at = 0; at < kinds.length; at += 1) {
+          const one = held.nth(at);
+          const seen = () => one.evaluate(box => ['background-color', 'color', 'border-top-color'].map(name => getComputedStyle(box).getPropertyValue(name)));
+          const as = async (state: 'none' | 'hover' | 'press') => {
+            await page.mouse.move(1190, 790);
+            if (state !== 'none') await one.hover();
+            if (state === 'press') await page.mouse.down();
+            const got = await seen();
+            await page.mouse.move(1190, 790);
+            if (state === 'press') await page.mouse.up();
+            return got;
+          };
+          const want = await as(kinds[at] === 'danger' ? 'none' : look);
+          const pressed = await as('press');
+          await one.evaluate(box => box.setAttribute('aria-expanded', 'true'));
+          expect([look, selector, kinds[at], ...(await as('none'))]).toEqual([look, selector, kinds[at]!, ...want]);
+          expect([look, selector, kinds[at], 'press', ...(await as('press'))]).toEqual([look, selector, kinds[at]!, 'press', ...pressed]);
+          await one.evaluate(box => box.removeAttribute('aria-expanded'));
+        }
+      };
+      const names = Object.keys(looks);
+      await check('ir-button:not(dialog *, ir-stack *) button:not([id*=opener])', ['opener', ...names]);
+      await check('ir-stack ir-button button', names.slice(0, 5));
+      await page.locator('ir-button:not(dialog *, ir-stack *) button').first().click();
+      await check('dialog ir-button button', names.slice(0, 5));
+      await page.context().close();
+    }
+  }, 120_000);
+
   test('a panel leaves its top line to what is above it', async () => {
     const page = await open([{ stack: { wash: 'muted', washedge: true, joinedabove: true, children: [say] } }]);
     expect([...(await css(page, 'ir-stack', 'border-top-width')), ...(await css(page, 'ir-stack', 'border-bottom-width'))]).toEqual(['0px', '1px']);
