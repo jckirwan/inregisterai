@@ -33,7 +33,7 @@ interface Month {
 
 /**
  * `ir-day-grid`: the days of a month, to pick one day, a first and a last, or several (0086, 0179). Props: `month`, `pick`,
- * `start`, `end`, `days`, `min`, `max`, `unavailable`, `tap`, `firstday`, `weekdaynames`, `outside`, `weekends`, `weeknumbers`, `weekrows`,
+ * `start`, `end`, `days`, `min`, `max`, `unavailable`, `tap`, `firstday`, `weekdaynames`, `outside`, `weekends`, `weeknumbers`, `weekrows`, `headweight`, `headtone`,
  * `months`, `disabled`, `readonly`. Text slots: `startprompt`, `endprompt`, `weekheading`, `reason`. Events: `change` with
  * `{ start, end }`, or `{ days }` with several, and `month` with `{ month, previous, next, year, monthofyear }`.
  *
@@ -53,7 +53,7 @@ interface Month {
  * The cells are made once and written again, so focus and a pointer stay where they are as the month changes.
  */
 export class IrDayGrid extends IrBlock {
-  static readonly observedAttributes = ['month', 'pick', 'start', 'end', 'days', 'min', 'max', 'unavailable', 'tap', 'firstday', 'weekdaynames', 'outside', 'weekends', 'weeknumbers', 'weekrows', 'months', 'disabled', 'readonly', 'reason', 'startprompt', 'endprompt', 'weekheading', 'unit', 'view', 'notes', 'promptunseen', 'fullwidth', 'firstquarter', 'secondquarter', 'thirdquarter', 'fourthquarter', 'unpick', 'error', 'contentdates', 'readypick'] as const;
+  static readonly observedAttributes = ['headweight', 'headtone', 'month', 'pick', 'start', 'end', 'days', 'min', 'max', 'unavailable', 'tap', 'firstday', 'weekdaynames', 'outside', 'weekends', 'weeknumbers', 'weekrows', 'months', 'disabled', 'readonly', 'reason', 'startprompt', 'endprompt', 'weekheading', 'unit', 'view', 'notes', 'promptunseen', 'fullwidth', 'firstquarter', 'secondquarter', 'thirdquarter', 'fourthquarter', 'unpick', 'error', 'contentdates', 'readypick'] as const;
 
   // It puts each block of the slot `content` in the cell of its day (0249).
   protected override readonly takesHeld = true;
@@ -565,9 +565,13 @@ export class IrDayGrid extends IrBlock {
         pass(page.corner, 'aria-label', word);
         pass(page.corner, 'abbr', word);
       }
+      // The names of the weekdays take a weight and a tone of their own.
+      const [weight, tone] = [this.scaleStep('headweight', ''), this.scaleStep('headtone', '')];
+      const looks = `ir:text-ir-size-small ${tone === '' ? 'ir:text-ir-muted' : `ir-tone-${tone}`}${weight === '' ? '' : ` ir-weight-${weight}`}`;
       names.forEach(({ short, long, day }, index) => {
         const head = page.heads[index];
         if (head === undefined) return;
+        if (head.className !== looks) head.className = looks;
         pass(head, 'abbr', long);
         pass(head, 'aria-label', long);
         pass(head, 'data-ir-weekend', weekend.includes(day) ? 'true' : undefined);

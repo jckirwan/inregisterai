@@ -122,6 +122,7 @@
 --heading-3-tracking: -0.005em;
 --heading-4-tracking: -0.005em;
 --font-synthesis: none;
+--letter-smoothing: antialiased;
 --icon-size-tiny: 15px;
 --toggle-hover-tint: 2%;
 --chosen-surface: #FDFDFE;
@@ -360,6 +361,7 @@
 --placeholder-height: 38px;
 --link-underline-offset: auto;
 --link-line-colour: var(--color-action);
+--link-line-width: from-font;
 --trail-gap: 9px;
 --trail-current-weight: 600;
 --tab-padding-block: 5px;

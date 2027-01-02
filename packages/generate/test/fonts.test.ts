@@ -112,6 +112,16 @@ describe('the font rules', () => {
     expect(generate(extra).filter(file => file.path.endsWith('.woff2')).length).toBe(generate(SAMPLE).filter(file => file.path.endsWith('.woff2')).length);
   });
 
+  test('letters are smoothed once, on the brand that asks, and nothing is written otherwise', () => {
+    expect(css).not.toContain('font-smoothing');
+    const smoothed = (value: string): string => brandStylesheet({ ...SAMPLE, brands: { ...SAMPLE.brands, b: { ...SAMPLE.brands['b'], '--letter-smoothing': value } } });
+    const sheet = smoothed('antialiased');
+    expect(sheet.match(/-webkit-font-smoothing: antialiased;/g)).toHaveLength(1);
+    expect(sheet.match(/-moz-osx-font-smoothing: grayscale;/g)).toHaveLength(1);
+    expect(sheet.indexOf('-webkit-font-smoothing')).toBeGreaterThan(sheet.indexOf('/* Brand b'));
+    expect(smoothed('auto')).not.toContain('font-smoothing');
+  });
+
   test('font-synthesis is left to the site unless a brand asks', () => {
     expect(css).not.toMatch(/(^|[^-])font-synthesis:/m);
     const asks: Definition = { ...SAMPLE, brands: { ...SAMPLE.brands, b: { ...SAMPLE.brands['b'], '--font-synthesis': 'none' } } };

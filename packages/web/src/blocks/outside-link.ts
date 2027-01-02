@@ -29,7 +29,7 @@ function padding(emphasis: string): { readonly across: string; readonly down: st
 }
 
 /** The line under a link's words: the brand's rule width and line colour, set below the words by a step of space. */
-const UNDERLINE = 'ir:underline ir:decoration-(length:--rule-width) ir:decoration-(color:--link-line-colour) ir:underline-offset-(--link-underline-offset)';
+const UNDERLINE = 'ir:underline ir:decoration-(length:--link-line-width) ir:decoration-(color:--link-line-colour) ir:underline-offset-(--link-underline-offset)';
 
 /**
  * With `align: start` the link is a grid of one row, so words that wrap start at the start and a symbol can sit beside the first

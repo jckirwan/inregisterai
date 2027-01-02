@@ -22,6 +22,13 @@
   },
   "brands": {
     "chip": {
+      "--letter-smoothing": "auto",
+      "--link-line-width": "var(--rule-width)",
+      "--scrollbar-stay-short": "600ms",
+      "--scrollbar-stay-long": "1500ms",
+      "--icon-size-regular-5": "calc((var(--icon-size) + var(--icon-size-large)) / 2)",
+      "--small-tracking": "initial",
+      "--field-label-width": "10rem",
       "--words-fill": "none",
       "--words-fill-ink": "currentColor",
       "--code-keyword": "var(--color-action)",
@@ -678,6 +685,13 @@
       "--day-content-height": "initial"
     },
     "pill": {
+      "--letter-smoothing": "auto",
+      "--link-line-width": "var(--rule-width)",
+      "--scrollbar-stay-short": "600ms",
+      "--scrollbar-stay-long": "1500ms",
+      "--icon-size-regular-5": "calc((var(--icon-size) + var(--icon-size-large)) / 2)",
+      "--small-tracking": "initial",
+      "--field-label-width": "10rem",
       "--words-fill": "none",
       "--words-fill-ink": "currentColor",
       "--code-keyword": "var(--color-action)",
@@ -1334,6 +1348,13 @@
       "--day-content-height": "initial"
     },
     "tab-strip": {
+      "--letter-smoothing": "auto",
+      "--link-line-width": "var(--rule-width)",
+      "--scrollbar-stay-short": "600ms",
+      "--scrollbar-stay-long": "1500ms",
+      "--icon-size-regular-5": "calc((var(--icon-size) + var(--icon-size-large)) / 2)",
+      "--small-tracking": "initial",
+      "--field-label-width": "10rem",
       "--words-fill": "none",
       "--words-fill-ink": "currentColor",
       "--code-keyword": "var(--color-action)",
@@ -1990,6 +2011,13 @@
       "--day-content-height": "initial"
     },
     "modal": {
+      "--letter-smoothing": "auto",
+      "--link-line-width": "var(--rule-width)",
+      "--scrollbar-stay-short": "600ms",
+      "--scrollbar-stay-long": "1500ms",
+      "--icon-size-regular-5": "calc((var(--icon-size) + var(--icon-size-large)) / 2)",
+      "--small-tracking": "initial",
+      "--field-label-width": "10rem",
       "--words-fill": "none",
       "--words-fill-ink": "currentColor",
       "--code-keyword": "var(--color-action)",

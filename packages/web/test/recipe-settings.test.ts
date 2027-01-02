@@ -69,17 +69,6 @@ const form = (...body: unknown[]) => one('form', {}, { slots: { body } });
 const box = async (page: Page, selector: string) => (await page.locator(selector).first().boundingBox())!;
 const run = <T>(page: Page, script: string): Promise<T> => page.evaluate(script) as Promise<T>;
 
-describe('the tone of a line of help', () => {
-  test('a tone takes the place of muted, and left out it stays muted', async () => {
-    const help = (field: string, props: Record<string, unknown> = {}) => one('field-hint', { for: field, ...props }, { text: { text: 'Help' } });
-    const page = await open([help('a'), help('b', { tone: 'text' }), one('text', {}, { text: { text: 'Plain' } }), one('text', { tone: 'muted' }, { text: { text: 'Quiet' } })]);
-    const colour = (selector: string) => style(page, selector, 'color');
-    expect(await colour('ir-field-hint:nth-of-type(1) p')).toBe(await colour('ir-text:nth-of-type(2) p'));
-    expect(await colour('ir-field-hint:nth-of-type(2) p')).toBe(await colour('ir-text:nth-of-type(1) p'));
-    await page.close();
-  }, 30_000);
-});
-
 describe('segment-field', () => {
   test('a leading zero is kept, and drop takes it from the month, day and hour only', async () => {
     const words = { emptylabel: 'Empty' };

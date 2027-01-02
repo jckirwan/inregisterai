@@ -297,4 +297,33 @@ describe('room by a step on one use', () => {
     for (const one of unset) expect(one).toBe('normal');
     expect(icon).toBeLessThan(whole);
   }, 30_000);
+
+  test('a hint takes a tone, an option a weight, and the names of the weekdays both', async () => {
+    const page = await open([
+      one('field-hint', { for: 'x', tone: 'text' }, { text: { text: 'Help' } }),
+      one('stack', { look: 'options' }, { slots: { items: [one('option', { value: 'a', weight: 'bold' }, { text: { label: 'A' } })] } }),
+      one('day-grid', { headweight: 'bold', headtone: 'text' }, { text: { label: 'Days' } }),
+      one('text', { tone: 'text' }, { text: { value: 'Plain' } }),
+    ], { brands: 'a' });
+    const [hint, weekday, plain, option] = await page.evaluate(() => ['ir-field-hint p', 'ir-day-grid th', 'ir-text p', 'ir-option'].map(one => { const { color, fontWeight } = getComputedStyle(document.querySelector(one)!); return { color, fontWeight }; }));
+    expect(hint!.color).toBe(plain!.color);
+    expect(weekday).toEqual({ color: plain!.color, fontWeight: '700' });
+    expect(option!.fontWeight).toBe('700');
+    await page.close();
+  }, 30_000);
+
+  test('the line under a link is as thick as the rule, or as the brand leaves to the typeface', async () => {
+    const body = [one('link', { to: '/' }, { text: { label: 'Go' } })];
+    const thick = async (sheet?: string) => {
+      const page = await open(body, { brands: 'a' });
+      if (sheet !== undefined) await page.addStyleTag({ content: sheet });
+      const width = await page.$eval('ir-link a', each => getComputedStyle(each).textDecorationThickness);
+      const rule = await page.$eval('ir-link a', each => getComputedStyle(each).getPropertyValue('--rule-width').trim());
+      await page.close();
+      return [width, rule];
+    };
+    const [width, rule] = await thick();
+    expect(width).toBe(rule!);
+    expect((await thick('ir-link { --link-line-width: from-font }'))[0]).toBe('from-font');
+  }, 30_000);
 });

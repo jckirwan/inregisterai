@@ -249,6 +249,11 @@
     "source?": { "type": "string", "description": "The field in each row that names where its flow starts." },
     "target?": { "type": "string", "description": "The field in each row that names where its flow ends." },
     "tracking?": "scale:tracking",
+    "iconsize?": {
+      "type": "string",
+      "scale": "icon",
+      "description": "How large each mark in the key is. The default is the size of the key's words."
+    },
     "maxwidth?": "scale:maxwidth",
     "within?": {
       "type": "string",

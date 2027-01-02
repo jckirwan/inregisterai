@@ -763,6 +763,15 @@
     "least": "-0.1em",
     "most": "0.5em"
   },
+  "--letter-smoothing": {
+    "purpose": "How the edges of letters are smoothed. antialiased draws them a little thinner, in the browsers that take it (on a Mac or an iPhone). Everything in the brand follows it, the words in a drawing too. auto, the default, writes nothing, so the site's own choice stands.",
+    "default": "auto",
+    "kind": "keyword",
+    "values": [
+      "auto",
+      "antialiased"
+    ]
+  },
   "--font-synthesis": {
     "purpose": "Whether the browser may draw a bold or an italic the font does not have, as a CSS font-synthesis value: none, or any of weight, style, small-caps and position. auto, the default, writes nothing, so the site's own choice stands.",
     "default": "auto",
@@ -2421,6 +2430,18 @@
     "step": "1px",
     "values": [
       "auto"
+    ]
+  },
+  "--link-line-width": {
+    "purpose": "How thick the line under a link is: on link, outside-link and links in rich text. A length such as 1px, or auto or from-font to leave it to the browser or the typeface, which draw a thicker line under larger words. The default is the brand's rule width.",
+    "default": "var(--rule-width)",
+    "kind": "length",
+    "least": "0.5px",
+    "most": "32px",
+    "step": "0.5px",
+    "values": [
+      "auto",
+      "from-font"
     ]
   },
   "--link-line-colour": {

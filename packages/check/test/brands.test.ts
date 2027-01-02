@@ -66,6 +66,13 @@ describe('the page backdrop (#132)', () => {
   });
 });
 
+test('letter smoothing takes auto or antialiased and nothing else (IR536)', () => {
+  const told = (value: string) => codes(checkWith(d => { brand(d, 'a')['--letter-smoothing'] = value; }));
+  expect(told('auto')).toEqual([]);
+  expect(told('antialiased')).toEqual([]);
+  for (const value of ['grayscale', 'none', 'antialiased; color: red']) expect(told(value)).toContain('IR536');
+});
+
 describe('font-synthesis is a value the stylesheet can write (IR517)', () => {
   test('refuses a word font-synthesis does not know', () => {
     const problems = checkWith(d => { brand(d, 'a')['--font-synthesis'] = 'bold'; });

@@ -659,7 +659,7 @@
   max-inline-size: 100%;
   text-align: center;
   font-variant-numeric: tabular-nums;
-  & th {
+  & :where(th) {
     padding: 0 0 var(--space-1);
     font-weight: 400;
     text-align: center;

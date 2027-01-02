@@ -74,7 +74,7 @@ export class IrPlot extends IrBlock {
   protected override get ownTurn(): boolean {
     return true;
   }
-  static readonly observedAttributes = ['tracking', 'label', 'rows', 'x', 'series', 'lines', 'look', 'across', 'bare', 'xkind', 'kind', 'currency', 'endkind', 'endcurrency', 'min', 'max', 'minheight', ...NAMES, ...LINES, 'xname', 'middle', 'size', ...SETTINGS] as const;
+  static readonly observedAttributes = ['iconsize', 'tracking', 'label', 'rows', 'x', 'series', 'lines', 'look', 'across', 'bare', 'xkind', 'kind', 'currency', 'endkind', 'endcurrency', 'min', 'max', 'minheight', ...NAMES, ...LINES, 'xname', 'middle', 'size', ...SETTINGS] as const;
 
   declare label: string;
   declare rows: unknown;
@@ -613,8 +613,12 @@ export class IrPlot extends IrBlock {
 
   #swatch(): SVGSVGElement {
     const swatch = shape('svg', { viewBox: '-8 -8 16 16', fill: 'none', focusable: 'false' });
-    swatch.style.setProperty('inline-size', '1em');
-    swatch.style.setProperty('block-size', '1em');
+    const step = this.scaleStep('iconsize', '');
+    if (step !== '') swatch.classList.add(`ir-iconsize-${step}`);
+    else {
+      swatch.style.setProperty('inline-size', '1em');
+      swatch.style.setProperty('block-size', '1em');
+    }
     return swatch;
   }
 

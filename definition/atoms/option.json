@@ -20,6 +20,7 @@
     },
     "tracking?": "scale:tracking",
     "size?": "scale:size",
+    "weight?": "scale:weight",
     "disabled?": {
       "type": "boolean",
       "description": "The choice cannot be picked. It is still reached with the arrow keys and read, and says why in its reason. In a select, the browser's list shows the reason after the words."

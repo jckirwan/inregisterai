@@ -11,8 +11,8 @@ export class IrFieldHint extends IrNote {
   protected override readonly noteKind = 'hint';
   protected override get drawnAs(): string {
     const size = this.looks(['size']);
-    const tone = this.scaleStep('tone', '');
-    return `ir:font-ir-body ${size === '' ? 'ir:text-ir-size-small' : size} ${tone === '' ? 'ir:text-ir-muted' : `ir-tone-${tone}`}`;
+    const tone = this.looks(['tone']);
+    return `ir:font-ir-body ${size === '' ? 'ir:text-ir-size-small' : size} ${tone === '' ? 'ir:text-ir-muted' : tone}`;
   }
 }
 
