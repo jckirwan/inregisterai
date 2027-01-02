@@ -3499,6 +3499,7 @@ A date, a time, or both, typed part by part in the brand's own look, with one ed
 | `hourplaceholder` | plain | no | Shown in an empty hour part, such as "hh". Left out, dashes. |
 | `minuteplaceholder` | plain | no | Shown in an empty minute part, such as "mm". Left out, dashes. |
 | `secondplaceholder` | plain | no | Shown in an empty second part, such as "ss". Left out, dashes. |
+| `periodplaceholder` | plain | no | Shown in an empty part for before or after noon, such as "am". Left out, dashes. |
 | `emptylabel` | plain | yes | What a screen reader says for a part with nothing in it, such as "Empty". |
 | `startlabel` | plain | no | The name of the first end of a range, such as "Start". Needed with range. |
 | `endlabel` | plain | no | The name of the last end of a range, such as "End". Needed with range. |

@@ -145,6 +145,11 @@
       "required": false,
       "purpose": "Shown in an empty second part, such as \"ss\". Left out, dashes."
     },
+    "periodplaceholder": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Shown in an empty part for before or after noon, such as \"am\". Left out, dashes."
+    },
     "emptylabel": {
       "shape": "plain",
       "required": true,

@@ -52,7 +52,7 @@ interface End {
  * own kind, so a form, `required`, `min` and `max` work as with `date-field`.
  */
 export class IrSegmentField extends IrBlock {
-  static readonly observedAttributes = ['tracking', 'field', 'name', 'value', 'holds', 'range', 'end', 'endname', 'order', 'hourcycle', 'seconds', 'step', 'min', 'max', 'required', 'disabled', 'readonly', 'reason', 'tap', 'maxwidth', 'fullwidth', 'look', 'size', 'emptylabel', 'startlabel', 'endlabel', 'separator', 'leadingzero', 'yearplaceholder', 'monthplaceholder', 'dayplaceholder', 'hourplaceholder', 'minuteplaceholder', 'secondplaceholder', 'label', 'labelplace', 'endlook', 'endsnamed', 'divider'] as const;
+  static readonly observedAttributes = ['tracking', 'field', 'name', 'value', 'holds', 'range', 'end', 'endname', 'order', 'hourcycle', 'seconds', 'step', 'min', 'max', 'required', 'disabled', 'readonly', 'reason', 'tap', 'maxwidth', 'fullwidth', 'look', 'size', 'emptylabel', 'startlabel', 'endlabel', 'separator', 'leadingzero', 'yearplaceholder', 'monthplaceholder', 'dayplaceholder', 'hourplaceholder', 'minuteplaceholder', 'secondplaceholder', 'periodplaceholder', 'label', 'labelplace', 'endlook', 'endsnamed', 'divider'] as const;
 
   /** Makes what the language's words for a date come from before the field wakes, in a turn of its own (0147). Nothing is written. */
   static ahead(drawn: Element): void {
@@ -401,7 +401,7 @@ export class IrSegmentField extends IrBlock {
     const locale = this.locale();
     if (part === 'period') {
       const at = new Date(Date.UTC(2000, 0, 1, value === 1 ? 13 : 1));
-      return value === undefined ? BLANK + BLANK : (new Intl.DateTimeFormat(locale, { hour: 'numeric', hourCycle: 'h12', timeZone: 'UTC' }).formatToParts(at).find(one => one.type === 'dayPeriod')?.value ?? '');
+      return value === undefined ? this.getAttribute('periodplaceholder') || BLANK + BLANK : (new Intl.DateTimeFormat(locale, { hour: 'numeric', hourCycle: 'h12', timeZone: 'UTC' }).formatToParts(at).find(one => one.type === 'dayPeriod')?.value ?? '');
     }
     if (value === undefined) return this.getAttribute(`${part}placeholder`) || BLANK.repeat(part === 'year' ? 4 : 2);
     // Minutes and seconds keep their zero, since 9:5 is no time.

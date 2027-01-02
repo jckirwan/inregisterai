@@ -217,3 +217,12 @@ describe('the tiny step of the size scale', () => {
     await page.close();
   }, 30_000);
 });
+
+describe('the empty part for before or after noon', () => {
+  test('shows dashes, or the placeholder words', async () => {
+    const field = (name: string, text: Record<string, string>) => one('segment-field', { name, field: name, holds: 'time', hourcycle: '12' }, { text: { emptylabel: 'Empty', ...text } });
+    const page = await open([field('a', {}), field('b', { periodplaceholder: 'am' })]);
+    expect(await page.$$eval('[data-ir-seg=period]', all => all.map(one => one.textContent))).toEqual(['--', 'am']);
+    await page.close();
+  }, 30_000);
+});
