@@ -93,10 +93,15 @@ export class IrScrollBox extends IrBlock {
    * asks adds nothing to the stylesheet. Not while it holds the focus, whose ring a mask would fade, nor in forced colours.
    */
   readonly #sides = (): void => {
+    // With no fade the box is not measured, since asking its widths has the browser lay the page out.
+    if (this.scaleStep('fade', '') === '') {
+      if (this.style.maskImage !== '') this.style.removeProperty('mask-image');
+      return;
+    }
     const most = this.scrollWidth - this.clientWidth;
     const rtl = most > 1 && getComputedStyle(this).direction === 'rtl';
     const from = Math.abs(this.scrollLeft);
-    const off = this.scaleStep('fade', '') === '' || most <= 1 || this.matches(':focus-within') || (typeof matchMedia === 'function' && matchMedia('(forced-colors: active)').matches);
+    const off = most <= 1 || this.matches(':focus-within') || (typeof matchMedia === 'function' && matchMedia('(forced-colors: active)').matches);
     const before = !off && from > 1;
     const after = !off && from < most - 1;
     const [left, right] = rtl ? [after, before] : [before, after];

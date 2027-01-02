@@ -396,7 +396,12 @@ export class IrDayGrid extends IrBlock {
     const shown = this.#shown;
     const numbered = shown === 'day' && this.flag('weeknumbers');
     const shape = `${shown} ${this.#count} ${numbered}`;
-    if (shape === this.#shape) return;
+    if (shape === this.#shape) {
+      // The words' size may have changed, which makes no new table.
+      const look = this.#tableLook();
+      for (const { table } of this.#months) if (table.className !== look) table.className = look;
+      return;
+    }
     this.#shape = shape;
     // A table there is takes the new rows itself, so the grid a person is reading is not thrown away as the level changes.
     const tables = this.#months.map(one => one.table);
@@ -405,10 +410,14 @@ export class IrDayGrid extends IrBlock {
     this.#row?.replaceChildren(...this.#months.map(one => one.table));
   }
 
+  #tableLook(): string {
+    return `ir:ir-days ir:font-ir-body ${this.looks(['size']) || 'ir:text-ir-size-body'} ir:text-ir-ink`;
+  }
+
   #month(numbered: boolean, captioned: boolean, kept?: HTMLTableElement): Month {
     const table = kept ?? document.createElement('table');
     table.replaceChildren();
-    table.className = `ir:ir-days ir:font-ir-body ${this.looks(['size']) || 'ir:text-ir-size-body'} ir:text-ir-ink`;
+    table.className = this.#tableLook();
     table.setAttribute('role', 'grid');
     // Two months side by side each say which they are, to the eye. The table's name says it to a screen reader.
     const caption = captioned ? document.createElement('caption') : undefined;
@@ -458,7 +467,7 @@ export class IrDayGrid extends IrBlock {
   #periods(unit: Period, kept?: HTMLTableElement): Month {
     const table = kept ?? document.createElement('table');
     table.replaceChildren();
-    table.className = `ir:ir-days ir:font-ir-body ${this.looks(['size']) || 'ir:text-ir-size-body'} ir:text-ir-ink`;
+    table.className = this.#tableLook();
     table.setAttribute('role', 'grid');
     const body = document.createElement('tbody');
     const { size } = PERIODS[unit];
