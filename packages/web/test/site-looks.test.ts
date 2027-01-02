@@ -77,3 +77,19 @@ describe('the required mark before the words (0327)', () => {
     expect((await drawn({ '--required-mark-place': 'middle' })).problems.join('\n')).toContain('--required-mark-place');
   });
 });
+
+describe('an avatar that follows its size step (0328)', () => {
+  const widths = async (brand?: Record<string, string>): Promise<number[]> => {
+    const one = (more: object): object => ({ avatar: { name: 'Ada Lovelace', fromname: true, ...more } });
+    const { page } = await h.open([one({ size: 'small' }), one({ size: 'heading' }), one({}), one({ size: 'heading', boxwidth: 'xs' })], brand === undefined ? {} : { brand });
+    return page.locator('ir-avatar > span').evaluateAll(all => all.map(each => Math.round(each.getBoundingClientRect().width)));
+  };
+
+  test('the circle follows the step, and left unset every circle is one width', async () => {
+    const [small, heading, none, box] = await widths({ '--avatar-fit': '2.5' });
+    expect(heading as number).toBeGreaterThan((small as number) + 8);
+    const plain = await widths();
+    expect(plain.slice(0, 3)).toEqual([none as number, none as number, none as number]);
+    expect(box).toBe(32);
+  });
+});

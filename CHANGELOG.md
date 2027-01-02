@@ -15,6 +15,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - A brand may give a chosen table row its own fill and words, with `--row-chosen-surface` and `--row-chosen-text`. A bar marks the row, and the check holds the words at 4.5 to 1.
 - A brand may set `--overlay-radius`, the corners of a dialog, a drawer or a sheet that face the page.
 - A brand may set `--required-mark-place: start`, which stands the required mark before the words of every field's label.
+- A brand may set `--avatar-fit`, and an avatar with a `size` step is then a circle that many times its letters wide.
 - `unfold-cut` takes `inline`: while the words are cut, its button stands at the end of the last line, after the ellipsis.
 - `text` with `unseen` is no paragraph, so hidden words are only words.
 - `disclose` takes `picker`: a read-only field whose value is chosen in the part opens it, as a date nobody types does.

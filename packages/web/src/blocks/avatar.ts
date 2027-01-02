@@ -19,6 +19,12 @@ function letters(word: string, language: string): string[] {
 const FRAME = 'ir:shrink-0';
 
 /**
+ * The brand's own size, or with a `size` step and `--avatar-fit` so many times that step's letters, so the circle follows the step
+ * (0328). Unset, `--ir-avatar-fit` is invalid and the fallback stands.
+ */
+const FITTED = 'ir:[--ir-avatar-fit:calc(var(--avatar-fit)*1em)] ir:size-[var(--ir-avatar-fit,var(--avatar-size))]';
+
+/**
  * `ir-avatar`: a person's picture, or their initials. Props: `src`, `fill`, `round`, `width`, `size`, `weight`, `outline`, `ring`, `icon`, `fromname`, `late`, `image`, a registered picture. Text slots: `name` (required), `initials`.
  *
  * The name is what a screen reader says. With no name nothing is drawn. With no picture, or a picture that
@@ -50,10 +56,10 @@ export class IrAvatar extends IrBlock {
   /** The wait before the stand-in of a late avatar, let go when the picture comes or the block is drawn again. */
   #wait: ReturnType<typeof setTimeout> | undefined;
 
-  /** The size and corner of the picture: the brand's avatar, unless a step of `width` or `round` is given. */
+  /** The size and corner of the picture: the brand's avatar, or one fitted to its `size` step, unless a step of `width`, `boxwidth` or `round` says. */
   #frame(): string {
     const own = this.space(['boxwidth']);
-    return `${FRAME} ${own !== '' ? `ir:aspect-square ${own}` : this.hasAttribute('width') ? `ir:aspect-square ${this.looks(['width'])}` : 'ir:size-ir-avatar'} ${this.hasAttribute('round') ? this.looks(['round']) : 'ir:rounded-ir-avatar'}`;
+    return `${FRAME} ${own !== '' ? `ir:aspect-square ${own}` : this.hasAttribute('width') ? `ir:aspect-square ${this.looks(['width'])}` : this.hasAttribute('size') ? `${FITTED} ${this.looks(['size'])}` : 'ir:size-ir-avatar'} ${this.hasAttribute('round') ? this.looks(['round']) : 'ir:rounded-ir-avatar'}`;
   }
 
   /** The one element that is the avatar to a screen reader, made once and kept (0053). A picture or the initials go inside it. */
