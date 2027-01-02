@@ -185,6 +185,25 @@ describe('a look for one use', () => {
     }
   }, 120_000);
 
+  test('the words of a button take the line height the brand gives them, or the typeface its own', async () => {
+    const uses = [{ button: { label: 'SKU', emphasis: 'quiet', density: 'compact', 'on press': { close: 'win' } } }, { button: { label: 'SKU', size: 'small', 'on press': { close: 'win' } } }, { 'outside-link': { label: 'SKU', href: '/x', look: 'button' } }, { button: { label: 'SKU', leading: 'loose', 'on press': { close: 'win' } } }, { overlay: { handle: 'win', label: 'SKU', body: [say] } }];
+    const read = async (brand: Readonly<Record<string, string>>) => {
+      const page = await open(uses, brand);
+      const out = await page.$$eval(':is(ir-button button, ir-outside-link a)', all => all.map(one => [getComputedStyle(one).lineHeight, parseFloat(getComputedStyle(one).lineHeight) / parseFloat(getComputedStyle(one).fontSize), one.getBoundingClientRect().height] as const));
+      await page.context().close();
+      return out;
+    };
+    const plain = await read({});
+    expect((await read({ '--small-leading': '1.3', '--button-leading': 'initial' })).slice(0, 1).map(one => one[1])).toEqual([1.3]);
+    const normal = await read({ '--button-leading': 'normal', '--small-leading': '1.3' });
+    expect(normal.slice(0, 3).map(one => one[0])).toEqual(['normal', 'normal', 'normal']);
+    const set = await read({ '--button-leading': '1.25' });
+    for (const one of set.slice(0, 3)) expect(one[1]).toBeCloseTo(1.25, 2);
+    // Its own step wins, and no button gets lower than its height setting holds it.
+    expect([normal[3], set[3]]).toEqual([plain[3], plain[3]]);
+    for (const all of [normal, set]) for (const [at, one] of all.entries()) expect(one[2]).toBeGreaterThanOrEqual(Math.min(plain[at]![2], at === 0 ? 24 : 44));
+  });
+
   test('a panel leaves its top line to what is above it', async () => {
     const page = await open([{ stack: { wash: 'muted', washedge: true, joinedabove: true, children: [say] } }]);
     expect([...(await css(page, 'ir-stack', 'border-top-width')), ...(await css(page, 'ir-stack', 'border-bottom-width'))]).toEqual(['0px', '1px']);

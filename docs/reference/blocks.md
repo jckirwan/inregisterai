@@ -1883,6 +1883,7 @@ Marks words as found or important. With find or terms it draws a whole text and 
 | `washes` | list of any |  | no | A colour of its own for each of terms, in the same order. A term with none takes wash. |
 | `noaccents` | boolean |  | no | Finds a word whether it is written with its accents or without, so cafe finds the word with an accent too. |
 | `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `leading` | any | `tight`, `snug`, `normal`, `loose` | no |  |
 | `wash` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim`, `solid`, `info`, `pale`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8`, `faint`, `success-solid`, `warning-solid`, `danger-solid`, `info-solid`, `secondary-solid` | no |  |
 | `find` | string |  | no | A phrase to find in the text, without regard to capitals. The whole text is drawn and each place it stands is marked. |
 | `terms` | list of string |  | no | Words or phrases to find in the text and mark, as find does for one. |
@@ -1968,6 +1969,7 @@ A registered picture or logo, drawn by its name, or a picture whose address and 
 | `ratio` | any | `square`, `wide`, `classic`, `tall`, `portrait` | no |  |
 | `round` | any | `none`, `small`, `medium`, `control`, `card`, `round` | no |  |
 | `width` | any | `icon`, `avatar`, `thumb`, `card`, `full` | no |  |
+| `iconsize` | any | `tiny`, `small`, `small-5`, `small-75`, `regular`, `regular-5`, `large`, `huge` | no |  |
 | `maxheight` | any | `short`, `regular`, `tall` | no |  |
 | `place` | any | `center`, `top`, `bottom`, `start`, `end`, `top-start`, `top-end`, `bottom-start`, `bottom-end` | no | Where the picture sits in its box. A picture with a ratio, a width or a height cap is placed inside its frame, such as top for a screenshot cut from the top. A picture that keeps its own shape moves to the start, middle or end of its line, such as end for a logo in a corner. Start and end follow the reading direction. |
 | `ring` | any | `none`, `thin`, `thick` | no |  |
@@ -1984,6 +1986,12 @@ A registered picture or logo, drawn by its name, or a picture whose address and 
 - `stretch` cannot go with `maxheight`. A stretched picture takes its height from what is beside it, so a cap of its own would fight it.
 - `stretch` cannot go with `fitscreen`. One fills its line and the other fits the screen, so only one of them can.
 - `turn: quarter` or `turn: three-quarters` needs `ratio`. A quarter turn swaps the picture's sides, so it needs a shape that holds it.
+- `iconsize` cannot go with `width`. It draws a square at a size of the icon scale, so it takes no other size.
+- `iconsize` cannot go with `boxwidth`. It draws a square at a size of the icon scale, so it takes no other size.
+- `iconsize` cannot go with `boxheight`. It draws a square at a size of the icon scale, so it takes no other size.
+- `iconsize` cannot go with `ratio`. It draws a square at a size of the icon scale, so it takes no other size.
+- `iconsize` cannot go with `stretch`. It draws a square at a size of the icon scale, so it takes no other size.
+- `iconsize` cannot go with `fitscreen`. It draws a square at a size of the icon scale, so it takes no other size.
 - `boxwidth` cannot go with `width`. Both say how wide the picture is, so only one of them can.
 - `boxheight` cannot go with `maxheight`. Both say how tall the picture is, so only one of them can.
 - `boxheight` cannot go with `ratio`. A ratio gives the picture its height from its width, so a height of its own would fight it.
@@ -2656,6 +2664,8 @@ The browser's own modal window, drawn once and kept, with three parts for what i
 | `shadow` | any | `none`, `low`, `raised`, `floating`, `top` | no |  |
 | `edge` | any | `card`, `line`, `strong`, `none` | no | The edge round it. Card is the brand's card edge and shadow. Line is a thin edge in the brand's line colour. Strong is the card's edge in the brand's strong line colour, with the card's shadow. None draws no edge. The default is card. |
 | `backdropblur` | any | `none`, `soft`, `strong` | no |  |
+| `toppaddingend` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
+| `toppaddinginlineend` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `labelledby` | string |  | no | The id of the heading inside that names it, by that heading's handle: "@handle.title". Give this or a label (IR149). |
 | `describedby` | string |  | no | The id of the words inside that describe it, by their handle: "@handle.description". A screen reader says them after its name. Words that are not drawn leave it undescribed. |
 | `alert` | boolean |  | no | With true it is an alert window (role alertdialog): a question the person must answer before going on, such as whether to delete something. A screen reader says so as it opens. |

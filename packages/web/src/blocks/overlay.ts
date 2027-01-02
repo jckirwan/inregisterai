@@ -234,7 +234,7 @@ export class IrOverlay extends IrBlock {
   protected override readonly drawsOnConnect = true;
   protected override readonly handsOn = true;
 
-  static readonly observedAttributes = ['open', 'width', 'height', 'size', 'padding', 'round', 'edge', 'backdropblur', 'label', 'labelledby', 'stacking', 'hug', 'scrolling', 'resettabs', 'side', 'motion', 'surface', 'alert', 'describedby', 'firstfocus', 'shadow', 'footerbar', 'place', 'float', 'backdrop', 'modal', 'bare', 'giveway', 'drawback'] as const;
+  static readonly observedAttributes = ['open', 'width', 'height', 'size', 'padding', 'round', 'edge', 'backdropblur', 'label', 'labelledby', 'stacking', 'hug', 'scrolling', 'resettabs', 'side', 'motion', 'surface', 'alert', 'describedby', 'firstfocus', 'shadow', 'footerbar', 'place', 'float', 'backdrop', 'modal', 'bare', 'giveway', 'drawback', 'toppaddingend', 'toppaddinginlineend'] as const;
 
   declare open: string;
   declare width: string;
@@ -402,7 +402,10 @@ export class IrOverlay extends IrBlock {
     // A window with no surface has nothing to hide what scrolls under a part that stays, so its parts scroll with it.
     const bare = this.flag('bare');
     parts.top.hidden = !topShown;
-    parts.top.className = `${TOP} ${scrollsBody || bare ? '' : STICKY_TOP} ${room} ${none ? '' : TOP_MEETS}`.replace(/\s+/g, ' ').trim();
+    // The top's own room below it and at the end of its lines, such as beside a close button, in place of the shared step.
+    const below = this.scaleStep('toppaddingend', '');
+    const after = this.scaleStep('toppaddinginlineend', '');
+    parts.top.className = `${TOP} ${scrollsBody || bare ? '' : STICKY_TOP} ${room} ${none || below !== '' ? '' : TOP_MEETS} ${below === '' ? '' : `ir-paddingend-${below}`} ${after === '' ? '' : `ir-paddinginlineend-${after}`}`.replace(/\s+/g, ' ').trim();
     const body = parts.body;
     body.className = `${scrollsBody ? `${SCROLL_BODY} ${topShown ? '' : BODY_AT_TOP} ${footerEmpty ? BODY_AT_END : ''}` : BODY} ${room} ${topShown && !none ? BODY_UNDER_TOP : ''} ${tall && !scrollsBody ? 'ir:grow' : ''}`.replace(/\s+/g, ' ').trim();
     if (scrollsBody) {

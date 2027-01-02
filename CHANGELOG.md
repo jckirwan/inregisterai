@@ -10,6 +10,9 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 - `segment-field` takes `leadingzero: drop`, which writes a month, a day or an hour under ten with no zero before it.
 - A brand may set `--field-parts: inside`, so a button or a part of a date in a field's frame gives up the frame's edges and the frame keeps `--field-height`. Never under 24px.
+- `image` takes `iconsize`, a square at a step of the icon scale, such as a small flag or swatch.
+- `highlight` takes `leading`, as `text` does. A brand may set `--table-caption-gap`, the room between a table and its caption.
+- `overlay` takes `toppaddingend` and `toppaddinginlineend`, room below its top and at the end of its top's lines.
 - A brand may set `--field-text`, the colour of what is typed or chosen in a field, held to 4.5 to 1 on the field.
 - A brand may set `--segment-width`, the least width of a part of a date, never under 24px. `segment-field` takes `labeltone`, as the other fields do.
 - `segment-field` takes `periodplaceholder`, the words in an empty part for before or after noon.
@@ -145,6 +148,7 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - `file-field` drawn `plain` is as tall as the brand's fields and its words are the body size. They were small, in the room of a button it does not draw.
 - A field's description, and the label of every kind of field, take `--small-leading`.
 - A filled button may have a fully clear edge (`--button-border-color: transparent`, and the same for each kind and state). Its fill is then held at 3 to 1 in the edge's place (IR505).
+- Brand setting `--button-leading`: the line height of the words on a button, as a number, or `normal` to leave it to the typeface.
 - A button may hold its look under a pointer, or pressed, while the menu, popover or panel it opens is open: `--button-open-look`, and one for each kind, such as `--button-quiet-open-look`.
 - A brand may run a button's fill under its edge with `--button-fill-box: border-box`. It always stopped inside, so a clear edge showed a thin ring of the page.
 - A button with no fill of its own, in the `corner` of an `overlay`, is drawn in the scrim's words. It kept the words it has on the page, which could be black on black. The check now reads a button there as it does elsewhere on a scrim (IR528).
