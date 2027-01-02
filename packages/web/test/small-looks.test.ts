@@ -146,11 +146,16 @@ describe('small looks of the controls (issue 369)', () => {
         row.style.display = 'flex';
         row.append(block);
         const line = Number.parseFloat(getComputedStyle(block.firstElementChild!).lineHeight);
-        return [Math.abs(block.getBoundingClientRect().height - line) < 0.1, block.getBoundingClientRect().height >= 24];
+        // What is pressed is as tall as its line (0048). Since no target may come within 24px of another's middle (WCAG 2.5.8), the
+        // block round it has the missing room, which is no part of the link.
+        const pressed = block.firstElementChild!.getBoundingClientRect().height;
+        const room = block.getBoundingClientRect().height;
+        const same = (one: number, other: number) => Math.abs(one - other) < 0.1;
+        return [same(pressed, line), pressed >= 24, same(room, 24)];
       };
       return ['link', 'outside-link'].map(tag => [link(tag, 'words'), link(tag, '')]);
     });
-    expect(heights).toEqual([[[true, false], [false, true]], [[true, false], [false, true]]]);
+    expect(heights).toEqual([[[true, false, true], [false, true, false]], [[true, false, true], [false, true, false]]]);
     await page.close();
   });
 
