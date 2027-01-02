@@ -266,6 +266,8 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0310](0310-a-plots-axes-take-the-brands-room-and-may-be-drawn.md) | Proposed: a brand sets the room a plot keeps for its axes, and a plot may draw axis lines, dash its grid and start at the axis | UI config and brand, Components: atoms |
 | [0311](0311-a-schedules-columns-and-events-take-steps.md) | Proposed: a schedule's columns, column heads and events take named steps, and a brand sets the height of its rows | UI config and brand, Components: atoms |
 | [0320](0320-a-double-press-is-a-second-way-to-press-a-button.md) | Proposed: the `double-press` behaviour presses a button that is always there when a person presses twice on the atom | Components: behaviours |
+| [0321](0321-words-only-heard-are-no-paragraph.md) | Proposed: `text` with `unseen` is read aloud as before and is no paragraph of the page | Components: atoms |
+| [0322](0322-a-more-button-may-stand-in-the-last-line.md) | Proposed: with `inline`, the button of `unfold-cut` stands at the end of the last cut line, after the ellipsis | Components: behaviours |
 
 ## Status
 
