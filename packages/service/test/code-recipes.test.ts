@@ -19,7 +19,7 @@ afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 
 describe('every recipe folder is held to the shape of its kind', () => {
   const CARD_FIELDS = ['name', 'matches', 'parity', 'reason', 'notes', 'uses', 'wiring'];
-  const CARD_MATCH_FIELDS = ['library', 'component', 'importFrom', 'page', 'props', 'events', 'parity', 'reason', 'screenshots', 'swap'];
+  const CARD_MATCH_FIELDS = ['library', 'libraryName', 'tag', 'other', 'component', 'importFrom', 'page', 'props', 'events', 'parity', 'reason', 'screenshots', 'swap'];
   const folders = [join(ROOT, 'recipes'), FIXTURES].flatMap(root => readdirSync(root, { withFileTypes: true }).filter(entry => entry.isDirectory()).map(entry => [entry.name, join(root, entry.name)] as const));
 
   test.each(folders)('%s', (name, folder) => {
