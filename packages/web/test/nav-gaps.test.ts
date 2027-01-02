@@ -128,7 +128,7 @@ describe('a tree branch that is a link', () => {
 
 describe('buttons and page links', () => {
   test('a use rounds, edges and fills its own page buttons, and asks how many show', async () => {
-    const page = await open([{ use: 'pagination-buttons', props: { count: 20, current: 10, siblings: 2, boundaries: 2, corner: 'round', pageframe: true, chosentone: 'action' }, text: { label: 'Pages', previous: 'Previous', next: 'Next', gap: '…' } }]);
+    const page = await open([{ use: 'pagination-buttons', props: { count: 20, current: 10, siblings: 2, boundaries: 2, round: 'round', pageframe: true, chosentone: 'action' }, text: { label: 'Pages', previous: 'Previous', next: 'Next', gap: '…' } }]);
     expect(await page.locator('ir-list button').allTextContents()).toEqual(['Previous', '1', '2', '8', '9', '10', '11', '12', '19', '20', 'Next']);
     const looks = await page.evaluate(() => {
       const of = (one: Element) => getComputedStyle(one);

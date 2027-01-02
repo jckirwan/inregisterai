@@ -393,7 +393,8 @@ describe('asks and messages', () => {
     await tick();
     await t.layer.run({ action: 'write', args: { name: 'a-work' } });
     world.cookie = 'b';
-    page.dispatchEvent(new Event('visibilitychange'));
+    // A test file that ran before in this process may have left the server's document, whose `Event` the process's own target refuses.
+    page.dispatchEvent(new MessageEvent('visibilitychange'));
     await tick();
     expect([t.who(), t.name()]).toEqual(['b', '']);
     t.layer.close();

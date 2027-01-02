@@ -769,7 +769,6 @@
       ],
       "aria-label": [
        [
-        "description",
         "label"
        ]
       ],
@@ -2436,6 +2435,7 @@
       "aria-current": "plain",
       "aria-describedby": "id",
       "aria-disabled": "plain",
+      "aria-label": "words",
       "class": "classes",
       "data-ir-disabled": "plain",
       "data-ir-off": "plain",
@@ -2556,6 +2556,11 @@
         "waiting"
        ]
       ],
+      "aria-label": [
+       [
+        "spokenlabel"
+       ]
+      ],
       "role": [
        [
         "disabled"
@@ -2565,6 +2570,12 @@
        [
         "disabled"
        ]
+      ]
+     },
+     "from": {
+      "aria-label": [
+       "label",
+       "spokenlabel"
       ]
      }
     },

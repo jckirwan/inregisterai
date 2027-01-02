@@ -9,6 +9,10 @@ export interface Mix { props: Record<string, unknown>; text: Record<string, stri
 
 /** Values no code holds, so where one comes out says what an attribute holds. */
 export const WORDS = 'Zqwords';
+
+/** Words for each text an atom takes. A spoken name holds the words shown, as it must (WCAG 2.5.3), or the atom leaves it out. */
+export const sampleWords = (card: BlockCard): Record<string, string> =>
+  Object.fromEntries(Object.keys(card.text ?? {}).map(name => [name, name === 'spokenlabel' ? `${WORDS} label ${name}` : `${WORDS} ${name}`]));
 const ADDRESS = 'https://pictures.example.com/zq-address.png';
 export const ID = 'zq';
 /** How many mixes of settings each atom is drawn with, beside one at a time and all at once. */
@@ -72,7 +76,7 @@ function valuesOf(lists: Readonly<Record<string, readonly string[]>>, name: stri
 export const mixesOf = (definition: WebDefinition) => function* (card: Pick<BlockCard, 'name' | 'props' | 'text'>): Generator<Mix> {
   const lists = listOf(definition);
   const shapes = Object.entries(card.props?.properties ?? {}).map(([name, shape]) => [name, valuesOf(lists, name, shape)] as const).filter(([, values]) => values.length > 0);
-  const text = Object.fromEntries(Object.keys(card.text ?? {}).map(name => [name, `${WORDS} ${name}`]));
+  const text = sampleWords(card);
   const least = Object.fromEntries(shapes.filter(([name]) => card.props?.required?.includes(name) === true).map(([name, values]) => [name, values[0]]));
   yield { props: least, text };
   yield { props: least, text: {} };
@@ -99,7 +103,7 @@ export const screenMixesOf = (definition: WebDefinition) => function* (card: Pic
   const all = Object.entries(card.props?.properties ?? {});
   const changing = all.filter(([, shape]) => shape.responsive === true);
   if (changing.length === 0) return;
-  const text = Object.fromEntries(Object.keys(card.text ?? {}).map(name => [name, `${WORDS} ${name}`]));
+  const text = sampleWords(card);
   const least = Object.fromEntries(all.filter(([name]) => card.props?.required?.includes(name) === true).map(([name, shape]) => [name, valuesOf(lists, name, shape)[0]]));
   const turned = (values: readonly unknown[], by: number): string => [values[by], ...BREAKPOINT_NAMES.map((size, at) => `${size}:${String(values[(by + at + 1) % values.length])}`)].join(' ');
   // A step of a scale is one word in the list, so one turn says it. A place is written out, so each has its turn.
