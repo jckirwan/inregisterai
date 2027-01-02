@@ -111,7 +111,8 @@ describe('the page backdrop apart from the frame, a grain, the canvas and select
       expect(backdrop.slice(at, backdrop.indexOf('}', backdrop.indexOf('&::before', at)) + 1)).toContain('content: none');
     }
     // The grain is a picture written by the product: no script, no event, and nothing fetched from elsewhere.
-    const picture = backdrop.slice(backdrop.indexOf('mask-image:'), backdrop.indexOf('\n', backdrop.indexOf('mask-image:')));
+    const picture = backdrop.slice(backdrop.indexOf('--ir--grain:'), backdrop.indexOf('\n', backdrop.indexOf('--ir--grain:')));
+    expect(backdrop).toContain('mask-image: var(--ir--grain);');
     expect(picture).toContain('url("data:image/svg+xml,');
     expect(decodeURIComponent(picture)).not.toMatch(/script|\son[a-z]+=|href|https?:\/\/(?!www\.w3\.org\/2000\/svg')/i);
     // It sits under every word on the page.

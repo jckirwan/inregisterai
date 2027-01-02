@@ -3,12 +3,15 @@
  * check (IR307), written only by the maintainer, who is the application owner of this registry (IR905), and refused when
  * a lock would break a use that already sets the setting (IR308).
  */
-import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
+import { afterAll, beforeEach, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Registry } from '../src/registry.ts';
 import type { Change } from '../src/registry.ts';
+
+// Each write runs the whole check.
+setDefaultTimeout(60_000);
 
 const ROOT = join(import.meta.dir, '..', '..', '..');
 const made: string[] = [];

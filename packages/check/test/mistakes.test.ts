@@ -74,7 +74,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'wash-gradient-end-unreadable.json': ['IR505', 'IR505'],
   // Each floor that sits on the page is measured again where the glows meet: here the edge of a disabled control and accent words.
   'backdrop-too-strong.json': ['IR505', 'IR505'],
-  'scrim-too-weak.json': ['IR505'],
+  'scrim-too-weak.json': ['IR505', 'IR505', 'IR505'],
   'backdrop-not-a-colour.json': ['IR518', 'IR518', 'IR518'],
   // Each floor on the page is measured where brand A's dark grain is strongest, on the bare page and on its glows.
   // Brand A's more contrast side is measured on the grain too, where two more colours fall under 7 (0130).
@@ -194,7 +194,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'answer-runs-into-the-address.json': ['IR661'],
   'visitor-value-in-a-plain-slice.json': ['IR670'],
   'visitor-mark-with-no-session.json': ['IR671'],
-  'too-much-to-follow.json': ['IR672'],
+  'too-much-to-follow.json': ['IR197', 'IR672'],
   'call-with-a-method-also-says-it-reads.json': ['IR673'],
   'call-with-no-path-and-no-api.json': ['IR673'],
   'address-shared-across-tabs.json': ['IR662'],
