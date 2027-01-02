@@ -68,3 +68,16 @@ export async function joinCoreChunks(at: string, apart: (file: string) => boolea
   for (const file of [entry, ...inside]) rmSync(file);
   writeFileSync(join(folder, name), text);
 }
+
+/** Stops a release whose files load each other: one of them would read a class before it is made, and nothing would be drawn. */
+export function refuseCircles(folder: string): void {
+  const imports = importsOf(folder, [...new Glob('**/*.js').scanSync(folder)].sort());
+  const done = new Set<string>();
+  const walk = (file: string, way: readonly string[]): void => {
+    if (way.includes(file)) throw new Error(`No release was made: these files load each other: ${[...way.slice(way.indexOf(file)), file].join(' -> ')}`);
+    if (done.has(file)) return;
+    for (const needed of imports.get(file) ?? []) walk(needed, [...way, file]);
+    done.add(file);
+  };
+  for (const file of imports.keys()) walk(file, []);
+}

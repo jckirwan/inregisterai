@@ -18,6 +18,7 @@
  *
  * The sample definition must pass the check first. A release is never made from a definition that fails.
  */
+import './steady-bun.ts';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { HELPER_FILES, elementExport, loadDefinition } from '@inregister/definition';
@@ -29,7 +30,7 @@ import { OLD_STYLESHEET_FILE, RELEASE, STYLESHEET_FILE, libraryFiles, productBlo
 import { holdFolder } from './hold-folder.ts';
 import { renameReservedPrivateNames } from './private-names.ts';
 import { readme } from './readme.ts';
-import { joinCoreChunks } from './join-chunks.ts';
+import { joinCoreChunks, refuseCircles } from './join-chunks.ts';
 import { copyRecipes } from './recipes.ts';
 import { keepTopLevelNamesApart } from './top-level-names.ts';
 import { inBrowser } from './in-browser/plugin.ts';
@@ -243,6 +244,7 @@ const web = await Bun.build({
 });
 if (!web.success) throw new AggregateError(web.logs, 'The web runtime did not build.');
 await joinCoreChunks(join(out, 'web'), file => file === 'mui.js' || file.startsWith('helpers/'));
+refuseCircles(join(out, 'web'));
 
 // 2a1. `web/editor.js`, one piece of its own: an editor's page asks for nothing else. Built with the rest, it would take along
 //      the chunk of helpers the parts loaded on first use share (0170).
