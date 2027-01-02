@@ -51,6 +51,14 @@ describe('a tick in a tone', () => {
     test(`IR505 on ${place}`, () => expect(fails(nodes, settings)).toContain(surface));
   }
 
+  test('a data colour is held on a wash only where a tick in it stands there', () => {
+    const settings = { '--data-2': '#c77700', '--data-2-text': '#000000', '--wash-danger': '#c77700' };
+    const apart = [inside('stack', { wash: 'danger' }, tick('action')), tick('data-2')];
+    expect(fails(apart, settings).join(' ')).not.toContain('--data-2');
+    const under = on([inside('stack', { wash: 'danger' }, tick('data-2'))], settings);
+    expect(under.some(one => one.where.includes('--data-2') && one.where.includes('--wash-danger'))).toBe(true);
+  });
+
   test('the disabled grey is held too: the sample footer bar is too close to it', () => {
     expect(fails([tick('disabled')], {})).toContain('brands/a.css: --color-disabled on --footer-surface');
   });
