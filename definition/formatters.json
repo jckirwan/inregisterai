@@ -537,7 +537,7 @@
     ]
   },
   "clock": {
-    "purpose": "A length of time in seconds, written as a clock does: \"1:02:03\", or \"02:03\" under an hour.",
+    "purpose": "A length of time in seconds, written as a clock does: \"1:02:03\", or \"02:03\" under an hour. A formatter of your own with keephour writes \"0:02:03\", so a running time keeps its width.",
     "kind": "duration",
     "unit": "seconds",
     "clock": true,

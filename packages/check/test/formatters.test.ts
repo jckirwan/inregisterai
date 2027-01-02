@@ -47,6 +47,8 @@ describe('formatters (0067)', () => {
     expect(codes(withFormatter('price', { kind: 'money', currency: 'dollars' }))).toEqual(['IR315']);
     expect(codes(withFormatter('time', { kind: 'duration', unit: 'days' as NonNullable<Formatter['unit']> }))).toEqual(['IR315']);
     expect(codes(withFormatter('place', { kind: 'ordinal' }))).toContain('IR315');
+    expect(codes(withFormatter('run', { kind: 'duration', clock: true, keephour: true }))).toEqual([]);
+    expect(codes(withFormatter('run', { kind: 'duration', keephour: true }))).toEqual(['IR315']);
     expect(codes(withFormatter('whole', { kind: 'number', cases: [] }))).toEqual(['IR315']);
     expect(codes(withFormatter('whole', { kind: 'number', cases: [{ value: 1, language: 'not a language', gives: '1' }] }))).toEqual(['IR315']);
   });

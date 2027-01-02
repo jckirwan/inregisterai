@@ -68,6 +68,7 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 
 - `plot` takes `shade: bands`, `barfill: soft`, `rowheight`, `narrow` and `mark` for a bullet chart, `nokey` and `fallfill: hatched` ([0261](docs/decisions/0261-a-plot-lists-marks-bands-and-hatches.md)).
 - QR codes take a tone, a ground and an error level. Watermarks take a second line, an angle and a picture. Recipes `marked-code` and `moment-clock`. Carousel slides follow a drag, the compare slider can sit on the pictures, and `zoom-picture` takes `turn` and `flip` ([0232](docs/decisions/0232-what-a-picture-or-mark-may-be-asked-for.md)).
+- A `duration` formatter written as a clock takes `keephour`: `0:02:03` under an hour, so a running time keeps its width.
 
 **The check and the guards**
 
