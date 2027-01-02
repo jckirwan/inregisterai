@@ -418,7 +418,7 @@ Makes a button write what a person says into a field. A press starts the browser
 
 Makes a button show and hide one part of the page. A press raises expand with the open value it asks for; the page sets open. It keeps the button's expanded state and its tie to the part true, and hides the part while it is closed. The part fades in with the brand's motion, and appears at once for a person who asked for less. It can ask once, when first drawn, to start folded or open, by a setting or by the screen's width, and then follows the person. With escape, Escape folds the open part and puts focus back on the button. It may also open under a resting pointer or on keyboard focus, and from a field beside it, never instead of the press. On a link the press follows the link, and a resting pointer and keyboard focus open the part, so the part may hold links and buttons of its own: put it straight after the link, with dismiss on it (the link as its besides) and focus-restore. On a text-field with no button, such as a typed date with a calendar, the field itself opens the part: a press in it, or the Down arrow, which goes into the part, or Alt with the Down arrow, which keeps focus in the field. The field is then heard as a combobox that opens a dialog. A read-only field opens nothing, unless picker says the part is how its value is chosen. Give the part dismiss with the field in besides, and escape.
 
-- **Other names:** `expand-collapse`, `show-hide`, `toggle-section`
+- **Other names:** `expand-collapse`, `show-hide`, `toggle-section`, `read-only-date-field`
 - **Defined in:** `definition/behaviours/disclose.json`
 - **Sits on:** an atom whose control is `button` or `a` or `text-field`
 - **Keys:** `Escape`
@@ -2219,7 +2219,7 @@ Makes a scroll box a strip that scrolls sideways, as a row of pictures or cards 
 
 Brings one part, or one item of a list, into view when the page names another: a saved place when first drawn, a new turn near the top, or a message a person asked to go to. A box that scrolls is all that moves; any other atom moves the page. Focus stays where it is. With keeps, what is being read stays put when items are added above it. With peek, a new turn stands near the top with the end of the one above showing.
 
-- **Other names:** `scroll-into-view`, `jump-to-message`, `scroll-anchoring`, `restore-scroll`
+- **Other names:** `scroll-into-view`, `jump-to-message`, `scroll-anchoring`, `restore-scroll`, `load-older-messages`, `keep-scroll-position`
 - **Defined in:** `definition/behaviours/scroll-to.json`
 - **Works over:** the blocks in its atom's slots, each known by its key
 
@@ -2408,7 +2408,7 @@ A press on the button opens the device's own way to share a link, this page's un
 
 Gives a button a keyboard shortcut, such as Ctrl or Command K to open a search. The keys press the button from anywhere on the page, so the shortcut does what the button does and nothing more. It holds Mod, Control, Alt or Meta, or is a function key from F1 to F12, so a character typed on its own does nothing, unless within names a part: then one character, an arrow, Home, End, Page Up or Page Down works while focus is inside it. With Mod, Control or Meta it also works while a person types in a field, but for the keys a field uses itself (A, C, V, X, Y, Z, B, I, U, the arrows, Backspace, Delete and Enter) and a key the field has taken; with Alt alone it leaves a field be. The same keys close the dialog or drawer the button opened. Behind any other dialog or drawer it does nothing. It tells assistive tools the keys.
 
-- **Other names:** `keyboard-shortcut`, `hotkey`, `keybinding`, `command-k`, `accelerator`, `aria-keyshortcuts`
+- **Other names:** `keyboard-shortcut`, `hotkey`, `keybinding`, `command-k`, `accelerator`, `aria-keyshortcuts`, `answer-keys`, `letter-keys`
 - **Defined in:** `definition/behaviours/shortcut.json`
 - **Sits on:** an atom whose control is `button` or `input`
 

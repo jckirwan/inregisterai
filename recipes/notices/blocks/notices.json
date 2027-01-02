@@ -3,7 +3,7 @@
   "level": "block",
   "kind": "composition",
   "purpose": "Short notes stacked in a corner of the screen, drawn from a list the page keeps in shared state, so any part of the site can raise one with its own words, change it and close it. It shows the first few, as many as limit, and the rest wait their turn. Each note goes by itself after a time, which waits while the pointer is over it or focus is in it and begins again when its message changes; a note may stay longer or until it is closed. Each has a close button. A screen reader says a note politely as it arrives, without moving focus. A note that must be answered is an alert or a dialog. The page hears close with the note's key, from its close button or its time, and takes the note out of the list; it hears act with the key when a note's own button is pressed.",
-  "aliases": ["toaster", "toast-stack", "notification-list", "snackbar-queue"],
+  "aliases": ["toaster", "toast-stack", "notification-list", "snackbar-queue", "promise-toast"],
   "props": {
     "notes": {
       "type": "array",

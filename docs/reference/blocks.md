@@ -994,7 +994,7 @@ A tree of any depth drawn from nested data or a data value, as rows or as column
 
 - **Level:** atom
 - **Web element:** `<ir-data-tree>`, exported as `IrDataTree`
-- **Other names:** `tree-select`, `cascader`, `column-browser`, `rich-tree-view`, `tree-rename`, `json-viewer`, `tree-grid`, `nested-data`, `miller-columns`
+- **Other names:** `tree-select`, `cascader`, `column-browser`, `rich-tree-view`, `tree-rename`, `json-viewer`, `tree-grid`, `nested-data`, `miller-columns`, `checkbox-tree`
 - **Drawn by:** web
 - **Can be dragged to:** move rows. Without dragging: `move`
 - **Control:** `<div>`, made once and kept
@@ -2088,7 +2088,7 @@ Draws blocks on top of each other in one place, such as a Sale badge on the corn
 
 - **Level:** atom
 - **Web element:** `<ir-layer>`, exported as `IrLayer`
-- **Other names:** `zstack`, `picture-fills-layer`, `full-screen-picture`, `stack-on-top`, `stack-over`, `badge-on-photo`, `sale-badge`, `corner-badge`, `status-dot-on-avatar`, `caption-bar`, `full-width-caption`, `button-on-cover`, `scrim`, `overlay-on-image`, `text-over-image`, `hero-image`
+- **Other names:** `zstack`, `picture-fills-layer`, `full-screen-picture`, `stack-on-top`, `stack-over`, `badge-on-photo`, `sale-badge`, `corner-badge`, `status-dot-on-avatar`, `caption-bar`, `full-width-caption`, `button-on-cover`, `scrim`, `overlay-on-image`, `text-over-image`, `hero-image`, `loading-overlay`, `fullscreen-loader`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
 - **Defined in:** `definition/atoms/layer.json`
@@ -2653,7 +2653,7 @@ The browser's own modal window, drawn once and kept, with three parts for what i
 
 - **Level:** atom
 - **Web element:** `<ir-overlay>`, exported as `IrOverlay`
-- **Other names:** `modal-surface`, `top-layer`, `dialog-element`, `overlay-stack`
+- **Other names:** `modal-surface`, `top-layer`, `dialog-element`, `overlay-stack`, `non-modal-window`, `sheet-pushes-page-back`
 - **Drawn by:** web
 - **Control:** `<dialog>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
@@ -2776,7 +2776,7 @@ A chart: figures drawn as bars, lines, areas and points on one or two axes, as t
 
 - **Level:** atom
 - **Web element:** `<ir-plot>`, exported as `IrPlot`
-- **Other names:** `chart`, `graph`, `bar-chart`, `line-chart`, `area-chart`, `scatter-chart`, `bubble-chart`, `pie-chart`, `donut-chart`, `sparkline`, `heatmap`, `candlestick-chart`, `range-bar`, `bullet-chart`, `reference-line`, `radar-chart`, `treemap`, `heat-map`, `radial-bar-chart`, `funnel-chart`, `pyramid-chart`, `waffle-chart`, `map`, `geo-chart`, `sankey-chart`, `matrix-chart`, `sunburst-chart`
+- **Other names:** `chart`, `graph`, `bar-chart`, `line-chart`, `area-chart`, `scatter-chart`, `bubble-chart`, `pie-chart`, `donut-chart`, `sparkline`, `heatmap`, `candlestick-chart`, `range-bar`, `bullet-chart`, `reference-line`, `radar-chart`, `treemap`, `heat-map`, `radial-bar-chart`, `funnel-chart`, `pyramid-chart`, `waffle-chart`, `map`, `geo-chart`, `sankey-chart`, `matrix-chart`, `sunburst-chart`, `bar-list`
 - **Drawn by:** web
 - **Can be dragged to:** move along the rows of a zoomed plot. Without dragging: `zoom`
 - **Control:** `<div>`, made once and kept
@@ -3372,7 +3372,7 @@ Events on a grid of time, by their start and end, over one to seven days or over
 
 - **Level:** atom
 - **Web element:** `<ir-schedule>`, exported as `IrSchedule`
-- **Other names:** `scheduler`, `event-calendar`, `day-view`, `week-view`, `resource-view`, `time-grid`, `agenda`, `gantt`, `all-day-row`, `current-time-line`, `resource-timeline`, `resource-tree`, `weekends`
+- **Other names:** `scheduler`, `event-calendar`, `day-view`, `week-view`, `resource-view`, `time-grid`, `agenda`, `gantt`, `all-day-row`, `current-time-line`, `resource-timeline`, `resource-tree`, `weekends`, `staff-planner`, `room-planner`, `shift-planner`
 - **Drawn by:** web
 - **Can be dragged to:** move, lengthen and make events. Without dragging: `edit`
 - **Control:** `<div>`, made once and kept

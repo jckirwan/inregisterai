@@ -30,7 +30,8 @@
     "geo-chart",
     "sankey-chart",
     "matrix-chart",
-    "sunburst-chart"
+    "sunburst-chart",
+    "bar-list"
   ],
   "targets": { "web": "../../packages/web/src/blocks/plot.ts" },
   "control": "div",

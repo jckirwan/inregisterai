@@ -16,7 +16,10 @@
     "current-time-line",
     "resource-timeline",
     "resource-tree",
-    "weekends"
+    "weekends",
+    "staff-planner",
+    "room-planner",
+    "shift-planner"
   ],
   "targets": { "web": "../../packages/web/src/blocks/schedule.ts" },
   "alsoMakes": {

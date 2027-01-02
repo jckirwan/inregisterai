@@ -3,7 +3,7 @@
   "level": "block",
   "kind": "composition",
   "purpose": "Pick one option from a long fixed list by searching it: a button shows the chosen words and opens a panel with a search field over the list. Only what is in the list can be picked. It may stand in the start of a text field, with labelunseen, as a search box inside a list at the field's edge. The arrow keys move through the list from the search field, Enter takes the choice and Escape closes the panel. It raises change with the value. It is made of a text, a button, a card, a text field and a stack with the options look, with the disclose, anchor-position, dismiss, focus-restore, filter and active-descendant behaviours.",
-  "aliases": ["searchable-listbox", "country-picker", "combobox-button"],
+  "aliases": ["searchable-listbox", "country-picker", "combobox-button", "dial-code-picker", "picker-in-a-field"],
   "props": {
     "name": { "type": "string", "description": "The name the typed search words are held under." },
     "value?": {

@@ -8,8 +8,7 @@
     "keybinding",
     "command-k",
     "accelerator",
-    "aria-keyshortcuts"
-  ],
+    "aria-keyshortcuts", "answer-keys", "letter-keys"],
   "targets": {
     "web": "../../packages/web/src/behaviours/shortcut.ts"
   },
