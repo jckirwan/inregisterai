@@ -42,7 +42,7 @@ export function webSettingName(name: string): string {
  * `--reason-place`, `--required-mark` and `--button-open-look` with its like are written as what the stylesheet reads for them, and
  * `--field-parts` and `--choice-row` are written as what their own rules read, and `--print-margin` is the page's `@page` margin. Every other setting is changed live under its live name (`webSettingName`).
  */
-export const BUILT_SETTINGS: readonly string[] = ['--icon-set', '--font-synthesis', '--letter-smoothing', '--card-border-image', '--print-margin', '--reason-place', '--required-mark', '--tap-min-coarse', '--field-parts', '--choice-row', '--button-open-look', '--button-secondary-open-look', '--button-quiet-open-look', '--button-danger-open-look', '--button-success-open-look', '--button-warning-open-look', '--button-bare-open-look'];
+export const BUILT_SETTINGS: readonly string[] = ['--icon-set', '--font-synthesis', '--letter-smoothing', '--card-border-image', '--print-margin', '--reason-place', '--required-mark', '--tap-min-coarse', '--field-parts', '--choice-row', '--button-tone-hover', '--button-open-look', '--button-secondary-open-look', '--button-quiet-open-look', '--button-danger-open-look', '--button-success-open-look', '--button-warning-open-look', '--button-bare-open-look'];
 
 /** A value as the generated stylesheet writes it: every `var(--font-*)` it reads is the prefixed name. */
 export function webSettingValue(value: string): string {
@@ -176,7 +176,7 @@ const ON_REQUEST_RULES: readonly string[] = [
 const REASON_FIELDS = ':is(ir-text-field:not([expands],[labelplace=inside],[labelplace=raised]),ir-number-field,ir-date-field,ir-time-field,ir-text-area):not([labelplace=beside]):has(>[data-ir-reason]):not([hidden])';
 
 /** The small words whose line height a brand sets: what names a field or is said about it, and what is on a button. */
-const SMALL_WORDS = ':where(ir-field-label,ir-text-field,ir-text-area,ir-number-field,ir-date-field,ir-time-field,ir-select)>label,span:where([data-ir-description]),:where(ir-field-hint,ir-field-error)>p,:where(ir-field-group>fieldset)>legend,span:where([data-ir-reason]),:where(ir-button,ir-toggle-button):where(:not([size]))>button,:where(ir-outside-link[look=button]:not([size]))>a';
+const SMALL_WORDS = ':where(ir-field-label,ir-text-field,ir-text-area,ir-number-field,ir-date-field,ir-time-field,ir-select,ir-segment-field,ir-file-field)>label,:where(ir-segment-field)>span:where([role=alert]),:where(ir-rich-text-editor)>div:where(.ir\\:text-ir-size-small),span:where([data-ir-description]),:where(ir-field-hint,ir-field-error)>p,:where(ir-field-group>fieldset)>legend,span:where([data-ir-reason]),:where(ir-button,ir-toggle-button):where(:not([size]))>button,:where(ir-outside-link[look=button]:not([size]))>a';
 
 /**
  * The line height of small words (`--small-leading`), written only when a brand sets it, so a brand that does not has not one
@@ -187,6 +187,72 @@ function smallLeadingRules(definition: Definition): string {
   return set ? `${SMALL_WORDS}{line-height:var(--small-leading,inherit)}\n` : '';
 }
 
+/** The selectors that hold a rule to the brands that ask for it: none where every brand does. */
+function askedGates(definition: Definition, asks: (id: string) => boolean): string[] {
+  const { brands, defaultBrand } = definition.manifest;
+  const asking = brands.filter(asks);
+  return asking.length === brands.length ? [''] : asking.map(id => `:where(${brandGates(defaultBrand, id).join(',')}) `);
+}
+
+/** A toned button keeps its tone under a pointer and pressed (`--button-tone-hover: tone`), on the fill it has at rest (0303). */
+function toneHoverRules(definition: Definition): string {
+  const tones = definition.scales['tone'];
+  if (tones === undefined) return '';
+  const held = ':is(:hover,:active):not([aria-disabled="true"])';
+  return askedGates(definition, id => setting(definition, id, '--button-tone-hover')?.trim() === 'tone')
+    .flatMap(gate =>
+      ['secondary', 'quiet', 'text'].flatMap(kind =>
+        tones.steps.map(String).map(step => `${gate}:is(.ir-frame-button,.ir\\:ir-frame-button).ir-emphasis-${kind}.ir-tone-${step}${held}{color:var(${webSettingName(stepSetting(tones, step))});background-color:var(--button-${kind}-surface);border-color:${kind === 'secondary' ? 'currentColor' : `var(--button-${kind}-border-color)`}}\n`),
+      ),
+    )
+    .join('');
+}
+
+/** A box that is wrong and not ticked takes the brand's fill for it (`--tick-wrong-box-surface`). */
+function wrongBoxRules(definition: Definition): string {
+  return askedGates(definition, id => (setting(definition, id, '--tick-wrong-box-surface')?.trim() ?? 'initial') !== 'initial')
+    .map(gate => `${gate}.ir\\:ir-tick-drawn[aria-invalid="true"]:not(:checked,[type="checkbox"]:indeterminate){background-color:var(--tick-wrong-box-surface)}\n`)
+    .join('');
+}
+
+/** A chosen chip filled with a wash (`chosenwash`), in the wash's own words colour. */
+function chosenWashRules(definition: Definition): string {
+  const washes = definition.scales['wash'];
+  if (washes === undefined || !writes(definition, 'chosenwash')) return '';
+  return washes.steps
+    .map(String)
+    .filter(step => step !== 'clear')
+    .map(step => {
+      const fill = webSettingName(stepSetting(washes, step));
+      return `.ir-chosenwash-${step}:has(>input:checked){background-color:var(${fill}${step === 'scrim' ? '-color' : ''});color:var(${fill}-text)}\n.ir-chosenwash-${step}:has(>input:checked)>*{color:inherit}\n`;
+    })
+    .join('');
+}
+
+/**
+ * The chosen tab of an underlined row in a tone of its own (`chosentone`). It stands on the page, with no fill, where every tone
+ * is held readable, and a dark area or a picked card keeps its own words.
+ */
+function chosenTabRules(definition: Definition): string {
+  const tones = definition.scales['tone'];
+  if (tones === undefined || !writes(definition, 'chosentone')) return '';
+  return tones.steps
+    .map(String)
+    .map(step => `ir-row[look="tabs"][chosentone="${step}"]:where(:not(:is([style*="--pick-surface:"],.ir\\:ir-area,.ir\\:ir-chosen-card) *)){--ir-tab-line-fill:transparent;--ir-tab-words:var(${webSettingName(stepSetting(tones, step))})}\n`)
+    .join('');
+}
+
+/**
+ * The line height of a field's own label (`--label-leading`), written only when a brand sets it, after the rule for small words
+ * and of its weight. A label in small words falls back to theirs, and one in the body size to what is round it.
+ */
+function labelLeadingRules(definition: Definition): string {
+  if (!definition.manifest.brands.some(id => (setting(definition, id, '--label-leading')?.trim() ?? 'initial') !== 'initial')) return '';
+  const label = ':where(ir-field-label,ir-text-field,ir-text-area,ir-number-field,ir-date-field,ir-time-field,ir-select,ir-segment-field,ir-colour-field,ir-gradient-field,ir-file-field,ir-rich-text-editor)>label,:where(ir-field-group>fieldset)>legend';
+  const small = label.replace(/>(label|legend)/g, '>$1:where(.ir\\:text-ir-size-small)');
+  return `${label}{line-height:var(--label-leading,inherit)}\n${small}{line-height:var(--label-leading,var(--small-leading,inherit))}\n`;
+}
+
 /**
  * The line height of a button's words (`--button-leading`), written only when a brand sets it. It weighs what the rule for small
  * words does and comes after it, and falls back to it, so a brand that leaves this one unset keeps what it had.
@@ -195,6 +261,27 @@ function buttonLeadingRules(definition: Definition): string {
   if (!definition.manifest.brands.some(id => (setting(definition, id, '--button-leading')?.trim() ?? 'initial') !== 'initial')) return '';
   const words = (size: string): string => `:where(ir-button,ir-toggle-button):where(${size})>button:where(.ir-type-button,.ir\\:ir-type-button),:where(ir-outside-link[look=button]):where(${size})>a`;
   return `${words('[size]')}{line-height:var(--button-leading,inherit)}\n${words(':not([size])')}{line-height:var(--button-leading,var(--small-leading,inherit))}\n`;
+}
+
+/**
+ * The room above and below a row of a side navigation (`--side-item-room-block`), written only when a brand sets it. A row is a
+ * line of its words with that room, and 24px at the least. Where a brand leaves it unset the sum reads nothing, and each row
+ * falls back to the height it had. A button of a brand that asks for larger targets by touch keeps them there. Every rule is found
+ * by the link, the button or the heading itself.
+ */
+function sideRoomRules(definition: Definition): string {
+  const asks = (name: string): boolean => definition.manifest.brands.some(id => (setting(definition, id, name)?.trim() ?? 'initial') !== 'initial');
+  if (!asks('--side-item-room-block')) return '';
+  const side = 'ir-region[look="side"][look]';
+  const row = (least: string, room: string): string => `{min-height:var(--ir-side-row,var(${least}));padding-block:var(--side-item-room-block,${room})}`;
+  const button = `${side} ir-button[emphasis="text"]:not([density],[tap],[reach],[padded],[fieldheight],[iconframe],[iconalone],[paddingblock],[paddinginline])>button${row('--tap-min', 'var(--space-2)')}`;
+  return [
+    `${side}{--ir-side-row:max(var(--ir-target-least),1lh + var(--side-item-room-block)*2)}`,
+    `${side} :not([tap],[look=button])>a${row('--row-height', '0px')}`,
+    `${side} :is(h1,h2,h3,h4,h5,h6)${row('--group-label-height', '0px')}`,
+    asks('--tap-min-coarse') ? `@media not all and (pointer:coarse){${button}}` : button,
+    '',
+  ].join('\n');
 }
 
 /**
@@ -224,8 +311,8 @@ function smallTrackingRules(definition: Definition): string {
   const all = [
     ...(small ? [`:where(.ir\\:text-ir-size-small:not(.ir\\:font-ir-code))${smallSpaced('inherit')}`] : []),
     ...(steps.length > 0 ? rules() : []),
-    // Under a text's own body leading and any leading step on one block.
-    ...(set('--tiny-leading') ? ['.ir-size-tiny:not([class*=":ir-size-"]){line-height:var(--tiny-leading,var(--body-leading,inherit))}'] : []),
+    // Over a text's own body leading. A text with a leading step of its own keeps that.
+    ...(set('--tiny-leading') ? ['.ir-size-tiny:not([class*=":ir-size-"],[class*="ir-leading-"]){line-height:var(--tiny-leading,var(--body-leading,inherit))}'] : []),
   ];
   return all.length === 0 ? '' : [...all, ''].join('\n');
 }
@@ -556,10 +643,16 @@ function brandPartsWith(definition: Definition, fontBase: string, measure: Measu
       buttonStateRules(definition.scales['tone'], someOnRequest(definition)),
       areaToneRules(definition),
       openLookRules(definition),
+      toneHoverRules(definition),
+      wrongBoxRules(definition),
+      chosenWashRules(definition),
+      chosenTabRules(definition),
       ownLookRules(definition),
       bareWordRules(definition),
       smallLeadingRules(definition),
+      labelLeadingRules(definition),
       buttonLeadingRules(definition),
+      sideRoomRules(definition),
       smallTrackingRules(definition),
       fieldPartsRules(definition),
       choiceRowRules(definition),

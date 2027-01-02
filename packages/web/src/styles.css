@@ -861,6 +861,10 @@
       }
     }
   }
+  /* The handle of a ring of hues shows the hue it stands on, which the ring's code hands it. */
+  &[data-ir-dial='hues'] [data-ir-thumb] {
+    background-color: var(--slider-thumb-surface, var(--color-surface));
+  }
   &[data-ir-dial='hues']::before {
     border: 0;
     background: conic-gradient(in hsl longer hue, hsl(0 90% 50%), hsl(360 90% 50%));
@@ -874,7 +878,7 @@
   /* The face shows the focus of the range input inside it. */
   &:has(:focus-visible) {
     outline: var(--ir-focus-width, 2px) solid var(--ir-focus-colour, var(--color-text));
-    outline-offset: 2px;
+    outline-offset: var(--focus-ring-offset, 2px);
   }
   &[data-ir-off] {
     color: var(--color-disabled);
@@ -1024,7 +1028,7 @@
   &:focus-visible {
     /* Worked out here: the box that draws it is not the focused element, so it has no --ir-focus-width of its own. */
     outline: var(--focus-ring-width, var(--tier-border-width)) solid color-mix(in srgb, var(--focus-ring-color, var(--color-text)), var(--color-surface) var(--focus-ring-softness, 0%));
-    outline-offset: var(--space-1);
+    outline-offset: var(--focus-ring-offset, var(--space-1));
   }
 }
 
@@ -1376,7 +1380,7 @@ ir-table[data-ir-atom] tr[tabindex]:focus-visible {
   }
   &:has(input:focus-visible:not([data-ir-focus-quiet])) {
     outline: var(--ir-focus-width) solid var(--ir-focus-colour);
-    outline-offset: 2px;
+    outline-offset: var(--focus-ring-offset, 2px);
   }
 }
 
@@ -1426,7 +1430,18 @@ ir-table[data-ir-atom] tr[tabindex]:focus-visible {
   }
   &:has(> input:focus-visible:not([data-ir-focus-quiet])) {
     outline: var(--ir-focus-width) solid var(--ir-focus-colour);
-    outline-offset: 2px;
+    outline-offset: var(--focus-ring-offset, 2px);
+  }
+}
+/* A chosen chip drawn outlined: no fill, its edge and words in the tone it was given, which stands on the page. */
+@utility ir-chip-outlined {
+  &:has(> input:checked) {
+    background-color: transparent;
+    border-color: var(--color-action);
+    color: var(--color-action);
+    & > * {
+      color: inherit;
+    }
   }
 }
 @utility ir-pick-swatch {
@@ -1518,7 +1533,7 @@ ir-radio[upto="true"]:has(~ ir-radio input:checked) [data-ir-boxicon] > [data-ir
 }
 label[data-ir-symbol]:has(> input:focus-visible:not([data-ir-focus-quiet])) {
   outline: var(--ir-focus-width) solid var(--ir-focus-colour);
-  outline-offset: 2px;
+  outline-offset: var(--focus-ring-offset, 2px);
 }
 /* Under a mouse, a rating shows what a press would choose: every symbol up to the one pointed at. */
 @media (hover: hover) {
@@ -1754,11 +1769,11 @@ label[data-ir-symbol]:has(> input:focus-visible:not([data-ir-focus-quiet])) {
   }
   &:focus-visible:not([data-ir-focus-quiet])::-webkit-slider-thumb {
     outline: var(--ir-focus-width) solid var(--ir-focus-colour);
-    outline-offset: 2px;
+    outline-offset: var(--focus-ring-offset, 2px);
   }
   &:focus-visible:not([data-ir-focus-quiet])::-moz-range-thumb {
     outline: var(--ir-focus-width) solid var(--ir-focus-colour);
-    outline-offset: 2px;
+    outline-offset: var(--focus-ring-offset, 2px);
   }
   &:disabled {
     opacity: 0.5;
@@ -2825,14 +2840,14 @@ input[type='range'][data-ir-disabled] {
 [data-ir-field-box]:has([data-ir-framed]:focus-visible) {
   border-color: var(--color-line-strong);
   outline: var(--ir-focus-width) solid var(--ir-focus-colour);
-  outline-offset: var(--space-1);
+  outline-offset: var(--focus-ring-offset, var(--space-1));
 }
 
 [data-ir-field-box]:has([data-ir-framed][aria-invalid='true']) {
   border-color: var(--color-danger);
 }
 
-[data-ir-field-box]:has([data-ir-framed][data-ir-disabled]) {
+[data-ir-field-box]:where(:not([data-ir-code])):has([data-ir-framed][data-ir-disabled]) {
   border-style: dashed;
   border-color: var(--color-disabled);
   background-color: var(--color-surface);
@@ -3065,9 +3080,10 @@ select[aria-invalid='true']:is(.ir\:ir-frame-field, [data-ir-framed]):not(:has(o
   }
 }
 
-/* A tint behind a disabled field, under its dashed edge (`--field-disabled-tint`). */
+/* A tint behind a disabled field, under its dashed edge (`--field-disabled-tint`). A code in boxes has it in each box, not behind them all. */
 :is(input, textarea, select).ir\:ir-frame-field[data-ir-disabled][aria-disabled='true'],
-[data-ir-field-box]:has([data-ir-framed][data-ir-disabled]) {
+[data-ir-code] > .ir\:border-dashed,
+[data-ir-field-box]:where(:not([data-ir-code])):has([data-ir-framed][data-ir-disabled]) {
   background-color: color-mix(in srgb, var(--color-text) var(--field-disabled-tint, 0%), var(--color-surface));
 }
 
@@ -5444,7 +5460,7 @@ nav > ir-row > ir-link > .ir-nav-item:hover {
   &:focus-within {
     /* Worked out here: the box that draws it is not the focused element, so it has no --ir-focus-width of its own. */
     outline: var(--focus-ring-width, var(--tier-border-width)) solid color-mix(in srgb, var(--focus-ring-color, var(--color-text)), var(--color-surface) var(--focus-ring-softness, 0%));
-    outline-offset: var(--space-1);
+    outline-offset: var(--focus-ring-offset, var(--space-1));
   }
 }
 /*

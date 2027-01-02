@@ -66,6 +66,7 @@
     },
     "size?": "scale:size",
     "weight?": "scale:weight",
+    "tracking?": "scale:tracking",
     "face?": "scale:face",
     "case?": {
       "enum": ["none", "upper", "lower", "title"],

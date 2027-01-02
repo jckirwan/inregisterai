@@ -305,3 +305,9 @@ describe('brands', () => {
     expect(codes(problems)).toEqual(['IR507', 'IR507', 'IR507']);
   });
 });
+
+test('a focus ring is never told to stand over its control, or further off than it has room (IR536)', () => {
+  const told = (value: string) => codes(checkWith(d => { brand(d, 'a')['--focus-ring-offset'] = value; }));
+  for (const value of ['0px', '2px', '4px']) expect(told(value)).toEqual([]);
+  for (const value of ['-2px', '12px']) expect(told(value)).not.toEqual([]);
+});

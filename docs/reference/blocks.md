@@ -71,7 +71,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [quote](#quote) | atom | A quotation, with its source. |
 | [radio](#radio) | atom | One choice out of a few. Radios with the same name work as a set. With look card it is a card to pick, such as a theme with a small picture of it above its name. With tone its chosen circle is in that colour (a card draws no circle). With look chip it is a round filled chip, with look swatch a bare swatch, and with markicon a symbol such as a star. |
 | [ratio-box](#ratio-box) | atom | Keeps a fixed shape, such as 16 by 9. |
-| [region](#region) | atom | A named part of a page: header, navigation, main, side, footer, search, or a section of its own, such as a panel of filters. With look bar, its links are a header's, the current one with a line under it in the action colour. With look side, its links are rows of a side navigation, the current one with a fill, its words and a mark down its start side, each a brand setting (--nav-current-surface, -text, -mark; in a dark side bar --inverse-nav-current-surface and -mark). A link with no tone takes --side-link-text at rest, and --inverse-side-link-text in a dark side bar. The room inside a row is --side-item-room, and between its icon and words --side-item-gap. A side bar or a drawer of links uses it. paddingstart is room above what is inside and paddingend room below it; the sides are paddinginline. |
+| [region](#region) | atom | A named part of a page: header, navigation, main, side, footer, search, or a section of its own, such as a panel of filters. With look bar, its links are a header's, the current one with a line under it in the action colour. With look side, its links are rows of a side navigation, the current one with a fill, its words and a mark down its start side, each a brand setting (--nav-current-surface, -text, -mark; in a dark side bar --inverse-nav-current-surface and -mark). A link with no tone takes --side-link-text at rest, and --inverse-side-link-text in a dark side bar. The room inside a row is --side-item-room at its sides and --side-item-room-block above and below, and between its icon and words --side-item-gap. A side bar or a drawer of links uses it. paddingstart is room above what is inside and paddingend room below it; the sides are paddinginline. |
 | [rich-text](#rich-text) | atom | Paragraphs, headings, lists, quotations, code, rules, tables and pictures, with bold, emphasis, links, marks and line breaks, drawn from structured content, never from markup. It is also how a link sits among words, such as a line agreeing to terms: one paragraph whose parts carry the links, so each language puts them in its own order, and in a stack with align center it is centred. Its pictures may share one look: a backing, room round them, a corner and an edge. With tone every word takes one step of the brand's tones, such as muted for a note, and a link in it keeps its line, so it still reads as a link. |
 | [rich-text-editor](#rich-text-editor) | atom | A box for formatted text: paragraphs, headings, lists, quotations and code, with bold, emphasis, links and other marks. Its value is the structured value rich-text draws, never markup, and pasted or dropped content is taken as plain text. Put buttons with the format-text behaviour in a toolbar above it. |
 | [row](#row) | atom | Places blocks side by side when there is room, and stacks them when there is not. A row on a wide screen that is a stack on a phone is narrow stack: below 24rem of its own width each item takes a full line. With overlap small pictures sit partly over each other, such as the people on a task. paddingstart is room above what is inside and paddingend room below it; the sides are paddinginline. |
@@ -705,10 +705,16 @@ One yes or no. With tone its ticked box is filled in that colour.
 | `byenter` | any | `sends`, `nothing` | no | What Enter does on it in a form. Sends is the browser's own way and the default. With nothing, Enter is ignored, and Space still ticks it. |
 | `wordstone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `chosentone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `chosenlook` | any | `fill`, `outline` | no | With look chip and a chosentone, how a chosen chip is drawn: filled in the tone, the default, or outlined, its edge and words in the tone and no fill. |
+| `chosenwash` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim`, `solid`, `info`, `pale`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8`, `faint`, `success-solid`, `warning-solid`, `danger-solid`, `info-solid`, `secondary-solid` | no |  |
 | `variant` | any | `shadcn.labelled` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `chosenlook` needs `chosentone`. It says how the tone is drawn.
+- `chosenlook` needs `look: chip`. Only a chip is outlined.
+- `chosenwash` needs `look: chip`. It fills a chosen chip.
+- `chosenwash` cannot go with `chosentone`. Both fill the chosen chip.
 - `description` cannot go with `labelunseen`. Words that are not drawn have no second line.
 - `controlsize` cannot go with `tap`. Both set how large the control is.
 - `controlsize` cannot go with `size`. Both set the size of the words.
@@ -2561,6 +2567,7 @@ Goes to an address on another site, or to one this site serves that has no page 
 | `opens` | any | `here`, `new` | no | Where the link opens. Here, the default, is this window. New is a new window or tab: the link carries rel noopener noreferrer, a screen reader hears the newwindowlabel words after its name, and a block that shows icons draws the brand's new window symbol after its words. It needs newwindowlabel. |
 | `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `weight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
+| `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
 | `case` | any | `none`, `upper`, `lower`, `title` | no | How the letters are drawn. The words stay as written for a screen reader. |
 | `underline` | any | `line`, `hover`, `none` | no | Whether a line stands under the words: always (line, the default), only under a pointer and the keyboard (hover), or never (none). A link that stands alone, such as a card's title or a link of a navigation, may drop its line. Among words on one line, such as beside a text in a row, it keeps it unless its weight is bold or heavy (WCAG 1.4.1, IR197). The button look has no line. |
@@ -3046,10 +3053,16 @@ One choice out of a few. Radios with the same name work as a set. With look card
 | `markpart` | any | `first`, `second` | no | With markicon, draws only that half of the symbol, so two radios side by side with no gap make one symbol with half steps. Each half is at least 24px wide. |
 | `wordstone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `chosentone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `chosenlook` | any | `fill`, `outline` | no | With look chip and a chosentone, how a chosen chip is drawn: filled in the tone, the default, or outlined, its edge and words in the tone and no fill. |
+| `chosenwash` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim`, `solid`, `info`, `pale`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8`, `faint`, `success-solid`, `warning-solid`, `danger-solid`, `info-solid`, `secondary-solid` | no |  |
 | `variant` | any | `shadcn.labelled` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `chosenlook` needs `chosentone`. It says how the tone is drawn.
+- `chosenlook` needs `look: chip`. Only a chip is outlined.
+- `chosenwash` needs `look: chip`. It fills a chosen chip.
+- `chosenwash` cannot go with `chosentone`. Both fill the chosen chip.
 - `controlsize` cannot go with `tap`. Both set how large the control is.
 - `controlsize` cannot go with `size`. Both set the size of the words.
 - `look: card` cannot go with `drawn`. A card draws its own dot or none, so there is no box to draw.
@@ -3109,7 +3122,7 @@ Keeps a fixed shape, such as 16 by 9.
 
 ### region
 
-A named part of a page: header, navigation, main, side, footer, search, or a section of its own, such as a panel of filters. With look bar, its links are a header's, the current one with a line under it in the action colour. With look side, its links are rows of a side navigation, the current one with a fill, its words and a mark down its start side, each a brand setting (--nav-current-surface, -text, -mark; in a dark side bar --inverse-nav-current-surface and -mark). A link with no tone takes --side-link-text at rest, and --inverse-side-link-text in a dark side bar. The room inside a row is --side-item-room, and between its icon and words --side-item-gap. A side bar or a drawer of links uses it. paddingstart is room above what is inside and paddingend room below it; the sides are paddinginline.
+A named part of a page: header, navigation, main, side, footer, search, or a section of its own, such as a panel of filters. With look bar, its links are a header's, the current one with a line under it in the action colour. With look side, its links are rows of a side navigation, the current one with a fill, its words and a mark down its start side, each a brand setting (--nav-current-surface, -text, -mark; in a dark side bar --inverse-nav-current-surface and -mark). A link with no tone takes --side-link-text at rest, and --inverse-side-link-text in a dark side bar. The room inside a row is --side-item-room at its sides and --side-item-room-block above and below, and between its icon and words --side-item-gap. A side bar or a drawer of links uses it. paddingstart is room above what is inside and paddingend room below it; the sides are paddinginline.
 
 - **Level:** atom
 - **Web element:** `<ir-region>`, exported as `IrRegion`
@@ -3325,7 +3338,7 @@ Places blocks side by side when there is room, and stacks them when there is not
 - `markerfill: surface` needs `raised`. On the page's surface only a raised segment stands off its track.
 - `bartone` needs `look: tabs`. It colours the bar of the chosen tab.
 - `barside` needs `look: tabs`. It moves the bar of the chosen tab.
-- `chosentone` needs `look: segments`. It colours the chosen segment.
+- `chosentone` needs `look: segments` or `look: tabs`. It colours the chosen segment, or the chosen tab of an underlined row.
 
 **Words**
 

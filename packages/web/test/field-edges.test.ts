@@ -189,6 +189,16 @@ describe('small words (--small-leading, --small-tracking)', () => {
     await page.close();
   }, 30_000);
 
+  test('the label and the error of a field made of parts, a file field and an editor take the line height too', async () => {
+    const page = await open([form(one('segment-field', { name: 'a', field: 'a', holds: 'date' }, { text: { label: 'Day' } }), one('file-field', { name: 'b', field: 'b' }, { text: { label: 'File' } }), one('rich-text-editor', { name: 'c', field: 'c' }, { text: { label: 'Note' } }))], { brands: 'set' });
+    // An error is in the page from the start, empty until it is needed.
+    const seen = await page.$$eval(':is(ir-segment-field, ir-file-field, ir-rich-text-editor) > :is(label, span[role=alert], div[class*="text-ir-size-small"])', all => all.map(one => [one.parentElement!.localName, one.localName, parseFloat(getComputedStyle(one).lineHeight).toFixed(2)]));
+    expect(new Set(seen.map(([name]) => name)).size).toBe(3);
+    expect(seen.filter(([, , line]) => line !== '20.02')).toEqual([]);
+    expect(seen.some(([, name]) => name === 'span')).toBe(true);
+    await page.close();
+  }, 30_000);
+
   test('small text is spaced by it at the screen sizes where it is small, and a tracking step, body words and code are not', async () => {
     const text = (props: Record<string, unknown>) => one('text', props, { text: { text: 'Words' } });
     const body = [text({ size: 'small' }), text({ size: 'small', tracking: 'wide' }), text({}), text({ size: 'small md:body' }), text({ size: 'body md:small' }), one('inline-code', {}, { text: { code: 'x' } })];

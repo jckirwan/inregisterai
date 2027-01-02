@@ -35,7 +35,7 @@ export const behaviour: Behaviour = {
     };
     const ring = (): void => {
       const knob = line?.firstElementChild as HTMLElement | null | undefined;
-      if (knob) set(knob, { outline: input.matches(':focus-visible') ? 'var(--ir-focus-width, 2px) solid var(--ir-focus-colour, var(--color-text))' : 'none', 'outline-offset': '2px' });
+      if (knob) set(knob, { outline: input.matches(':focus-visible') ? 'var(--ir-focus-width, 2px) solid var(--ir-focus-colour, var(--color-text))' : 'none', 'outline-offset': 'var(--focus-ring-offset, 2px)' });
     };
     // Classes place it, so that saved HTML may hold them: the sheet has each.
     const drawLine = (): void => {
