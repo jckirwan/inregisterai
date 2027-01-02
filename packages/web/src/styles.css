@@ -2832,7 +2832,7 @@ input[type='range'][data-ir-disabled] {
   border-color: var(--color-danger);
 }
 
-[data-ir-field-box]:has([data-ir-framed][data-ir-disabled]) {
+[data-ir-field-box]:where(:not([data-ir-code])):has([data-ir-framed][data-ir-disabled]) {
   border-style: dashed;
   border-color: var(--color-disabled);
   background-color: var(--color-surface);
@@ -3065,9 +3065,10 @@ select[aria-invalid='true']:is(.ir\:ir-frame-field, [data-ir-framed]):not(:has(o
   }
 }
 
-/* A tint behind a disabled field, under its dashed edge (`--field-disabled-tint`). */
+/* A tint behind a disabled field, under its dashed edge (`--field-disabled-tint`). A code in boxes has it in each box, not behind them all. */
 :is(input, textarea, select).ir\:ir-frame-field[data-ir-disabled][aria-disabled='true'],
-[data-ir-field-box]:has([data-ir-framed][data-ir-disabled]) {
+[data-ir-code] > .ir\:border-dashed,
+[data-ir-field-box]:where(:not([data-ir-code])):has([data-ir-framed][data-ir-disabled]) {
   background-color: color-mix(in srgb, var(--color-text) var(--field-disabled-tint, 0%), var(--color-surface));
 }
 

@@ -273,6 +273,14 @@ describe('a look for one use', () => {
     expect(close.map(one => one.slice(1))).toEqual(plain.map(one => one.slice(1)));
   });
 
+  test('a code in boxes that is off tints each box, and not the room between them', async () => {
+    const page = await open([{ 'text-field': { name: 'a', label: 'SKU', boxes: true, digits: true, invalid: 'SKU', maxlength: 4, disabled: true, reason: 'SKU', boxgap: 3 } }, { 'text-field': { name: 'b', label: 'SKU', disabled: true, reason: 'SKU' } }], { '--field-disabled-tint': '6%' });
+    const [plain] = await css(page, 'ir-text-field:last-of-type input', 'background-color');
+    expect(await css(page, 'ir-text-field:first-of-type :is([data-ir-code], [data-ir-code] > input, :has(> [data-ir-code]))', 'background-color')).toEqual(Array(await page.locator('ir-text-field:first-of-type :is([data-ir-code], [data-ir-code] > input, :has(> [data-ir-code]))').count()).fill('rgba(0, 0, 0, 0)'));
+    expect(await css(page, '[data-ir-code] > span', 'background-color')).toEqual([plain!, plain!, plain!, plain!]);
+    await page.context().close();
+  });
+
   test('a panel leaves its top line to what is above it', async () => {
     const page = await open([{ stack: { wash: 'muted', washedge: true, joinedabove: true, children: [say] } }]);
     expect([...(await css(page, 'ir-stack', 'border-top-width')), ...(await css(page, 'ir-stack', 'border-bottom-width'))]).toEqual(['0px', '1px']);
