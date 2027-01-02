@@ -38,6 +38,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - A month of a `schedule` takes `weekrows`, `headtone`, `headrule` and `dayalign`, and `headsize` and `headweight`. A brand may set `--schedule-week-height` and `--schedule-head-height`.
 - `day-grid` takes `size` and `headsize`, and the `calendar` recipe `daysize`, `headsize`, `headweight` and `titleweight`. A brand may set `--day-gap-inline` and `--day-gap-block`.
 - `data-tree` takes `size`, `labelsize`, `indent` and `tap`. A brand may set `--tree-selected-weight` and `--tree-selected-mark`, a bar down the chosen row. A weight under 600 needs the bar (IR560).
+- `data-tree` takes `noarrow` and `endplace`.
 - A brand may set `--dial-size`, `--dial-thumb`, `--dial-dot`, `--dial-surface`, `--dial-line` and `--dial-chosen-weight` for a dial's clock face.
 - `schedule` takes `headlook: line` and `weeknumbers`, and a brand may set `--schedule-today-surface` and `--schedule-today-text`.
 

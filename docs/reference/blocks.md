@@ -1036,6 +1036,8 @@ A tree of any depth drawn from nested data or a data value, as rows or as column
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
 | `fullwidth` | boolean |  | no |  |
 | `boxheight` | any | `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl`, `full` | no |  |
+| `noarrow` | boolean |  | no | No arrow is drawn before a branch. Its two symbols, branchicon and openicon, say whether it is open, so both are needed. |
+| `endplace` | any | `end`, `words` | no | Where the block at a row's end stands: at the far end, the default, or right after the row's words. |
 | `labelunseen` | boolean |  | no | The label is read and not shown. |
 | `iconsize` | any | `tiny`, `small`, `small-5`, `small-75`, `regular`, `regular-5`, `large`, `huge` | no |  |
 | `branchicon` | string (icon) |  | no |  |
@@ -1053,6 +1055,10 @@ A tree of any depth drawn from nested data or a data value, as rows or as column
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `noarrow` needs `branchicon`. A closed branch must still look like one.
+- `noarrow` needs `openicon`. An open branch must look open.
+- `noarrow` cannot go with `foldby`. There is no arrow to fold by.
+- `endplace` needs `endrows`. It places the block at a row's end.
 - `endrows` cannot go with `drop`. In a field the keys stay on the field, so a control in a row could not be reached.
 - `data` cannot go with `items`. The rows come from one of the two.
 - `tick` cannot go with `select`, unless `foldby: arrow`. A press on a row does one thing. With foldby arrow the words choose, the box ticks and the arrow folds, so a tree on the page may have both.
