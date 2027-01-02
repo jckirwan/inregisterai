@@ -44,6 +44,14 @@ describe('a button on a ground (0270)', () => {
     await page.close();
   });
 
+  test('a link in a trail is as tall as a row, and as its words where it reaches no further', async () => {
+    const link = (id: string, reach: string): string => `<li><ir-link id="${id}" ${reach}><a href="#" style="display:inline-flex;line-height:17px;font-size:12px">Go</a></ir-link></li>`;
+    const page = await draw(`<ul class="ir:ir-trail" style="--row-height:32px">${link('row', '')}${link('words', 'reach="words"')}</ul>`);
+    const tall = (id: string): Promise<number> => page.$eval(`#${id} a`, one => one.getBoundingClientRect().height);
+    expect([await tall('row'), await tall('words')]).toEqual([32, 17]);
+    await page.close();
+  });
+
   test('the current page button keeps its fill under the pointer', async () => {
     const page = await draw(`<ul class="ir:ir-pages"><li id="here">${button('ir-emphasis-text ir-quiet', '3').replace('<button', '<button aria-current="page"')}</li></ul>`);
     await page.hover('#here button');

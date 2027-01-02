@@ -95,6 +95,7 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - An open disclosure with a fill (`filled`, `filled-summary`, `nested`) can be read in a filled area, on an inverse panel and in a picked card. Its words were white on a pale grey there. So can a chosen tree row in a brand that sets `--tree-selected-surface`, and a box with a pale wash in a picked card.
 - The chosen row of a `data-tree` takes `--tree-selected-surface`.
 - Two settings a use hands to a composition from one value of its own are no longer refused when they can never hold together (IR136), such as a `look` and a `tone` picked by the same `variant`.
+- A link with `reach: words` in a list with the trail look is as tall as its words.
 - The current page button keeps its fill under a pointer, and a button with no fill on a bare overlay takes the scrim's words colour.
 - A page's handle reaches a window that is a composition of a composition, however many wrap it, and `resize-parts` and `move-panel` work on one.
 - A button with `when` and `otherwise` passes the check again, and the share-bar recipe no longer clashes with `copy-button`.

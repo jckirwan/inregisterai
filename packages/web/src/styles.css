@@ -6314,8 +6314,11 @@ ir-stack[scrimstrength='strong'][wash='scrim'] {
 @utility ir-trail {
   --tw-sort: forced-color-adjust;
   column-gap: var(--trail-gap);
-  & a {
+  /* A link that reaches as far as its words says so itself, and is no taller. */
+  & a:not(:where([reach='words'] > *)) {
     min-height: var(--row-height);
+  }
+  & a {
     color: var(--color-muted);
     @apply ir:ir-motion-colour;
   }
