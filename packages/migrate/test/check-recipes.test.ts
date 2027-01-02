@@ -76,6 +76,12 @@ test('a blocks that is no folder, and a recipe that is a link, are said', () => 
   ]);
 });
 
+test('a name with an underscore is one component, one part and one prop of a part', () => {
+  const swap = { tag: 'ir-card', keep: true, attributes: {}, parts: { UNSTABLE_ToastTitle: { tag: 'ir-text', text: 'text', attributes: {} } } };
+  const root = put({ 'a/recipe.json': { name: 'a', matches: [{ ...ok, component: 'UNSTABLE_Toast', swap, props: { 'UNSTABLE_ToastTitle.size': 'size' } }, { ...ok, component: 'UNSAFE_PortalProvider' }] } });
+  expect(checkRecipes(root)).toMatchObject({ matches: 2, rules: 1, problems: [] });
+});
+
 describe('the command', () => {
   const run = (...args: string[]): { code: number; out: string } => {
     const done = Bun.spawnSync(['bun', join(ROOT, 'packages/migrate/src/cli.ts'), 'recipes', ...args], { cwd: put({}) });

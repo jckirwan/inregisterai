@@ -37,6 +37,8 @@ export interface SwapRule {
   readonly fill?: readonly string[];
   /** A sibling that names this element by its `id`, such as shadcn's `Label`: its words become the attribute, and it goes. */
   readonly labelledBy?: { readonly component: string; readonly to: string };
+  /** The components it must stand in, at any depth, since it reads one around it, such as a radio its group. Without one in its file it stays. */
+  readonly group?: readonly string[];
   /** A prop the use must write with exactly this value, such as `decorative={false}`, and why it stays without it. */
   readonly needs?: { readonly prop: string; readonly value: string; readonly why: string };
   /** The library's component takes the colour around it and the atom does not, so it moves only with its own colour or among plain elements. */
@@ -92,7 +94,7 @@ const PROP = /^[A-Za-z][\w-]*$/;
 /** A value as the source writes it, which may hold dots, such as `text.secondary`. */
 const SOURCE = /^(?!__proto__$)[\w.-]+$/;
 /** A part by the library's name for it, which may be a member, such as `Tabs.List`. */
-const PART = /^[A-Z][A-Za-z0-9]*(?:\.[A-Z][A-Za-z0-9]*)*$/;
+const PART = /^[A-Z][A-Za-z0-9_]*(?:\.[A-Z][A-Za-z0-9_]*)*$/;
 const HANDLERS: readonly string[] = ['input', 'value', 'second', 'press'];
 /** Attributes that would put the site's words in the page as code or markup, or that no block takes. */
 const NEVER = /^(?:innerhtml|outerhtml|srcdoc|dangerouslysetinnerhtml|style|class|classname|ref|is|children)$/i;
@@ -222,6 +224,7 @@ function ruleOf(raw: unknown, variants: unknown, at: string, deep: number): Swap
   const requires = r['requires'] === undefined ? undefined : list(r['requires'], ATTR, `${at}.requires`, 'a plain attribute name');
   const fill = r['fill'] === undefined ? undefined : list(r['fill'], ATTR, `${at}.fill`, 'a plain attribute name').map(name => attrOf(name, `${at}.fill`));
   const by = r['labelledBy'] === undefined ? undefined : fields(r['labelledBy'], `${at}.labelledBy`);
+  const group = r['group'] === undefined ? undefined : list(r['group'], PART, `${at}.group`, 'the plain name of a component');
   const needs = r['needs'] === undefined ? undefined : fields(r['needs'], `${at}.needs`);
   return {
     tag,
@@ -238,6 +241,7 @@ function ruleOf(raw: unknown, variants: unknown, at: string, deep: number): Swap
     ...(fill === undefined ? {} : { fill }),
     ...(by === undefined ? {} : { labelledBy: { component: plain(by['component'], PART, `${at}.labelledBy.component`, 'the plain name of a component'), to: attrOf(by['to'], `${at}.labelledBy.to`) } }),
     ...(unwrap === undefined ? {} : { unwrap }),
+    ...(group === undefined ? {} : { group }),
     ...(text === undefined ? {} : { text }),
     ...(r['keep'] === true ? { keep: true } : {}),
     ...(choose === undefined ? {} : { choose }),

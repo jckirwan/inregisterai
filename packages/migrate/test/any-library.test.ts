@@ -245,22 +245,115 @@ describe('what stands around a use, at any depth', () => {
   });
 });
 
-describe('what is no use of the library', () => {
+describe('what may be handed on out of sight', () => {
+  const from = "import { Button, Form } from '@acme/ui';\n";
+  test.each([
+    ['a typed component around it', '', '<Form<V>><Form.Item<V> name="a"><Button>Go</Button></Form.Item></Form>', 'Form.Item is around it'],
+    ['createElement', '', "React.createElement(Form.Item, { name: 'a' }, <Button>Go</Button>)", 'handed to a call'],
+    ['cloneElement', '', '<div>{React.cloneElement(<Button>Go</Button>, { kind: v })}</div>', 'handed to a call'],
+    ['a call of a call', '', '<div>{getFieldDecorator("email")(<Button>Go</Button>)}</div>', 'handed to a call'],
+    ['a variable', 'const field = <Button>Go</Button>;\n', '<Form.Item>{field}</Form.Item>', 'held in a value'],
+    ['a list in a variable', 'const all = [{ cell: <Button>Go</Button> }];\n', '<Form.Item>{all[0].cell}</Form.Item>', 'held in a value'],
+    ['a local function', 'const field = () => <Button>Go</Button>;\n', '<Form.Item>{field()}</Form.Item>', 'a function that is no component'],
+    ['a function that returns it', 'function field() { if (x) { return <Button>Go</Button>; } return null; }\n', '<Form.Item>{field()}</Form.Item>', 'a function that is no component'],
+    ['a memo of a value', 'const field = useMemo(() => <Button>Go</Button>, []);\n', '<Form.Item>{field}</Form.Item>', 'handed to a call'],
+    ['a member called Fragment', 'const { Item: Fragment } = Form;\n', '<Fragment><Button>Go</Button></Fragment>', 'Fragment is around it'],
+  ])('%s', (_name, before, element, why) => {
+    const source = `${from}${before}export const A = () => ${element};\n`;
+    const { text, left } = swap(source);
+    expect(text).toBe(source);
+    expect(left.join()).toContain(why);
+  });
+  test.each([
+    ['a list drawn by map', 'export const A = () => <ul>{all.map(one => <li key={one}><Button>Go</Button></li>)}</ul>;'],
+    ['a component wrapped by a call', 'export const A = memo(forwardRef((p, ref) => <Button>Go</Button>));'],
+    ['a component with a name inside a call', 'export const a = memo(function A() { return <Button>Go</Button>; });'],
+    ['a default export', 'export default () => <Button>Go</Button>;'],
+    ['a class', 'class A extends Component { render() { return <Button>Go</Button>; } }'],
+    ['a render call', 'createRoot(root).render(<Button>Go</Button>);'],
+    ['Fragment and Suspense of React', "import React, { Fragment as F, Suspense } from 'react';\nexport const A = () => <F><React.StrictMode><Suspense fallback={null}><Button>Go</Button></Suspense></React.StrictMode></F>;"],
+  ])('%s hands nothing on', (_name, code) => {
+    expect(swap(`${from}${code}\n`).text).toContain('<ir-button label={"Go"} />');
+  });
+  test('MUI: a typed group around a radio', () => {
+    const source = "import { Radio, RadioGroup } from '@mui/material';\nexport const A = () => <RadioGroup<string> value={v}><div><Radio /></div></RadioGroup>;\n";
+    expect(swapWith(source, { library: 'mui', component: 'Radio', importFrom: '@mui/material/Radio', swap: { tag: 'ir-radio', attributes: {} } }).text).toBe(source);
+  });
+  test('a component whose rule names its group stays where no group stands', () => {
+    const rule = { library: 'kit', component: 'UNSTABLE_Radio', importFrom: 'kit', swap: { tag: 'ir-radio', attributes: {}, group: ['Radio_Group'] } };
+    const { left } = swapWith("import { UNSTABLE_Radio } from 'kit';\nexport const Choice = () => <UNSTABLE_Radio />;\n", rule);
+    expect(left).toEqual(['UNSTABLE_Radio: It reads the Radio_Group around it, and none stands around it in this file, so the use is left alone.']);
+  });
+});
+
+describe('what is a use, and of what', () => {
   const line = "import { Button } from '@acme/ui';\n";
   test.each([
     ['a line comment', '// <Button>Go</Button>\n', 0],
-    ['a block comment', 'const a = <p>{/* <Button>Go</Button> */}</p>;\n', 0],
-    ['a template string', 'const a = `<Button>Go</Button>`;\n', 1],
-    ['a parameter of the same name', 'const a = ({ Button }: P) => <Button>Go</Button>;\n', 1],
-    ['a plain parameter of the same name', 'function a(Button: P) { return <Button>Go</Button>; }\n', 1],
-    ['a value of the same name inside a function', 'function a() { const { Button } = kit; return <Button>Go</Button>; }\n', 1],
-  ])('%s is left alone', (_name, code, said) => {
+    ['a block comment', 'export const A = () => <p>{/* <Button>Go</Button> */}</p>;\n', 0],
+    ['a template string', 'const a = `<Button>Go</Button>`;\n', 0],
+    ['a parameter', 'const A = ({ Button }: P) => <Button>Go</Button>;\n', 1],
+    ['a plain parameter', 'function A(Button: P) { return <Button>Go</Button>; }\n', 1],
+    ['a value inside a function', 'function A() { const { Button } = kit; return <Button>Go</Button>; }\n', 1],
+    ['a method', 'export const c = { cell({ Button }) { return <Button>Go</Button>; } };\n', 1],
+    ['a method of a class', 'class X { render(Button) { return <Button>Go</Button>; } }\n', 1],
+    ['the second of two', 'export function A() { let a, Button = X; return <Button>Go</Button>; }\n', 1],
+    ['the last of many', `export function A({ ${'someLongName, '.repeat(40)}Button }) { return <Button>Go</Button>; }\n`, 1],
+    ['one behind a default with a bracket', "export const A = ({ title = 'a) b', Button = X }) => <Button>Go</Button>;\n", 1],
+    ['a var further down', 'export function A() { if (x) { var Button = X; } return <Button>Go</Button>; }\n', 1],
+    ['a catch', 'export function A() { try { go(); } catch (Button) { return <Button>Go</Button>; } }\n', 1],
+  ])('%s is none of the library', (_name, code, said) => {
     const { text, left } = swap(line + code);
     expect(text).toBe(line + code);
     expect(left).toHaveLength(said);
+    for (const one of left) expect(one).toContain("something of the file's own here");
   });
-  test('a use in a template string\'s own code, after a glob, and beside an if is real', () => {
-    for (const code of ['const a = `x${f(<Button>Go</Button>)}`;\n', 'const a = <p><input accept="image/*" /><Button>Go</Button></p>;\n', 'if (x === Button) { a = <Button>Go</Button>; }\n']) expect(swap(line + code).text).toContain('<ir-button');
+  test.each([
+    ['a pattern with a comment mark', 'const g = /[/*]/;\nexport const A = () => <div><Button>Go</Button></div>;\n/** end */\n'],
+    ['globs in the words', 'export const A = () => <div><code>src /**</code><Button>Go</Button><code>x **/ y</code></div>;\n'],
+    ['a line of words that starts as a comment', 'export const A = () => <div>\n  // <Button>Go</Button>\n</div>;\n'],
+    ['a closing tag in a comment', 'export const A = () => <div>{/* </div> </Button> */}<Button>Go</Button></div>;\n'],
+    ['the name given away elsewhere in the file', 'const B = ({ Button }) => <i />;\nexport const A = () => <div><Button>Go</Button></div>;\n'],
+    ['an import under a comment with a glob', "// src/**\nexport const A = () => <div><Button>Go</Button></div>;\n"],
+  ])('%s does not hide a real one', (_name, code) => {
+    expect(swap(line + code)).toMatchObject({ text: expect.stringContaining('<ir-button label={"Go"} />'), left: [] });
+  });
+  test('a closing tag in a comment or in quotes is not where a use ends', () => {
+    const { text } = swap("import { Card } from '@acme/ui';\nexport const A = () => <Card>{/* </Card> */}<div title=\"</Card>\">a</div></Card>;\n");
+    expect(text).toBe("import { Card } from '@acme/ui';\nexport const A = () => <ir-card>{/* </Card> */}<div title=\"</Card>\">a</div></ir-card>;\n");
+  });
+  test('an import written in a sample stays', () => {
+    const { text } = swap(`${line}const s = \`\n${line}\`;\nexport const A = () => <div><Button>Go</Button></div>;\n`);
+    expect(text).toContain(`const s = \`\n${line}\``);
+  });
+});
+
+describe('a file that cannot be read for certain', () => {
+  const line = "import { Button } from '@acme/ui';\n";
+  const took = (source: string): { ms: number; left: string[]; same: boolean } => {
+    const start = performance.now();
+    const { text, left } = swap(line + source);
+    return { ms: performance.now() - start, left, same: text === line + source };
+  };
+  test('a syntax error', () => {
+    const { left, same } = took('export const A = () => <div><Button>Go</Button>;\n');
+    expect(same).toBe(true);
+    expect(left).toHaveLength(1);
+    expect(left[0]).toMatch(/^Button: The file has a syntax error at line \d+, so nothing in it is swapped\.$/);
+  });
+  test('a very long one', () => {
+    expect(took(`export const A = () => <div><Button>Go</Button></div>;\n//${'x'.repeat(1_000_000)}`).left[0]).toContain('longer than');
+  });
+  test('a very deep one', () => {
+    expect(took(`export const A = () => ${'<b>'.repeat(60_000)}<Button>Go</Button>${'</b>'.repeat(60_000)};\n`).left[0]).toContain('nested too deep');
+  });
+  test.each([
+    ['many escaped quotes', '\\"'.repeat(50_000)],
+    ['many escaped quotes in a string', `const a = "${'\\"'.repeat(50_000)}";\nexport const A = () => <div><Button>Go</Button></div>;\n`],
+    ['many comments', '/**/<Button/>'.repeat(25_000)],
+    ['many comments in an element', `export const A = () => <div>${'{/**/}<Button/>'.repeat(3000)}</div>;\n`],
+  ])('%s', (_name, source) => {
+    expect(took(source).ms).toBeLessThan(3000);
   });
 });
 
@@ -339,7 +432,7 @@ describe('an odd recipes folder stops nothing', () => {
     expect(readMatches(join(root, 'a', 'blocks'))).toEqual([]);
   });
   test('a reason with a character that steers a terminal is refused', () => {
-    for (const odd of ['\u009b', '\u202e', '\u0085', '\u2066', '\u200f']) expect(readMatches(put({ 'x/recipe.json': recipe('x', { library: 'acme', component: 'Button', importFrom: '@acme/ui', swap: { leave: `a${odd}b` } }) }))[0]?.swap).toBeUndefined();
+    for (const odd of ['\u061c', '\u009b', '\u202e', '\u0085', '\u2066', '\u200f']) expect(readMatches(put({ 'x/recipe.json': recipe('x', { library: 'acme', component: 'Button', importFrom: '@acme/ui', swap: { leave: `a${odd}b` } }) }))[0]?.swap).toBeUndefined();
   });
 });
 

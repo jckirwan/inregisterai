@@ -55,7 +55,7 @@ export interface RecipeFolder {
 const FOLDER = /^[A-Za-z0-9@_][\w@.-]*$/;
 const NAME = /^[A-Za-z0-9][\w-]*$/;
 const LIBRARY = /^[\w@][\w @./+&-]{0,59}$/;
-const COMPONENT = /^[A-Za-z][A-Za-z0-9]*(?:\.[A-Za-z][A-Za-z0-9]*)*$/;
+const COMPONENT = /^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)*$/;
 /** A package on npm, or a path inside one. */
 const MODULE = /^(?:@[\w-][\w.-]*\/)?[A-Za-z0-9_][\w.-]*(?:\/[\w.-]+)*$/;
 const TAG = /^[a-z][a-z0-9]*(?:(?:-|\.|::?)[a-z0-9]+)+$/;

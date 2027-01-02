@@ -258,7 +258,14 @@ A use with a class (`className`, `cn()`), `sx`, `style`, a spread, or a value th
 - A MUI radio group, button group, toggle group or form control stands around it at any depth, and it is a component that listens to that.
 - In a library other than shadcn/ui and MUI, a component stands around it at any depth, the library's or the site's own, unless that one is swapped too or the recipe's rule for it keeps its children (`keep`). Such a library is also held to the stricter of the two rules below for what is inside: a class, or a bare element with a look of its own, keeps the component.
 - In a library other than shadcn/ui and MUI, it comes from a path the recipe does not name, such as `@acme/ui/icons`. It is on the to-do list with the recipe's name.
-- It stands in a template string, or the file gives its name to something else too, such as a parameter.
+- Its name there is something of the file's own, such as a parameter or a variable of that name.
+- In a library other than shadcn/ui and MUI, it is handed on out of sight: it is an argument of a call such as `cloneElement`, the value of a variable, or drawn by a function that is no component, such as a `cell` of a table's columns. A list drawn with `map` and a `render` call are fine.
+- Its file has a syntax error, is longer than a million characters, or is nested too deep to read. Then nothing in the file is swapped.
+
+One thing is not seen. A component of the site's own may draw a library's control, and stand inside a group or a form item in another place or file. The swap reads one file at a time, so it does not know of the group. Look at such components by hand, or name the group in the recipe's rule with `group`: then a control with no group around it in its own file stays, and the command says so.
+
+More that stays:
+
 - A shadcn `Separator` that does not say `decorative={false}`: it is decoration, and `ir-divider` is announced.
 - A MUI `Divider` whose file does not show it stands in no list, since in a list or menu it is a list item.
 - MUI `Typography` takes the colour around it and `ir-text` does not. It moves when its `color` maps, or when everything around it in the file is a plain element with no class or colour.

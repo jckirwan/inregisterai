@@ -4,6 +4,7 @@
  * Only names are matched. Nothing about how a library looks is read from here: a site's own theme is its own.
  */
 import { importsIn } from './imports.ts';
+import type { Import } from './imports.ts';
 import { packageOf, shadcnFile } from './recipe-matches.ts';
 import type { RecipeMatch } from './recipe-matches.ts';
 import { partsOf } from './swap-rule.ts';
@@ -100,15 +101,30 @@ export function standsFor(use: LibraryUse, match: RecipeMatch): 0 | 1 | 2 {
 /** A name a component may have. Hooks, helpers and constants are none, unless a recipe names one. */
 const isComponent = (name: string): boolean => /^[A-Z]/.test(name) && !/^[A-Z][A-Z0-9_]+$/.test(name);
 
-/** The members a file writes as elements, such as `<Tabs.List>`, by the name in front of the first dot. */
-function membersIn(source: string): ReadonlyMap<string, ReadonlySet<string>> {
+/** The names a file writes as elements, read from its text. A name in angle brackets may also be a type's argument. */
+const tagsIn = (source: string): Set<string> => new Set([...source.matchAll(/<([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)(?=[\s/<>])/g)].map(m => m[1] as string));
+/** The members among them, such as `Tabs.List`, by the name in front of the first dot. */
+function membersOf(tags: ReadonlySet<string>): ReadonlyMap<string, ReadonlySet<string>> {
   const out = new Map<string, Set<string>>();
-  for (const m of source.matchAll(/<([A-Za-z_$][\w$]*)((?:\.[A-Za-z_$][\w$]*)+)(?=[\s/>])/g)) {
-    const of = out.get(m[1] as string) ?? new Set<string>();
-    of.add((m[2] as string).slice(1));
-    out.set(m[1] as string, of);
+  for (const tag of tags) {
+    const dot = tag.indexOf('.');
+    if (dot < 0) continue;
+    const of = out.get(tag.slice(0, dot)) ?? new Set<string>();
+    of.add(tag.slice(dot + 1));
+    out.set(tag.slice(0, dot), of);
   }
   return out;
+}
+
+/** What a parser read of a file, where one did. */
+export interface ReadSource {
+  readonly imports: readonly Import[];
+  /** The names it writes as elements. */
+  readonly tags?: ReadonlySet<string>;
+}
+/** Whether a file's text names anything the recipes speak of, so that no other is parsed. */
+export function mayUse(source: string, matches: readonly RecipeMatch[]): boolean {
+  return source.includes('<') && (source.includes('components/ui/') || source.includes(MUI) || [...packagesOf(matches).keys()].some(name => source.includes(name)));
 }
 
 /** The library's name for a member of a whole module: `Button` of `<Acme.Button>`, or `Dialog.Root` of `<Dialog.Root>` where the module is the dialog. */
@@ -123,13 +139,14 @@ function memberOf(known: Known, module: string, whole: string, member: string): 
 
 /**
  * The library components one source file imports. shadcn/ui is a file under `components/ui/`, whatever alias stands in front. Any
- * other library is a package, or a path inside one, that a recipe names.
+ * other library is a package, or a path inside one, that a recipe names. The file's text is read, unless a parser already did.
  */
-export function libraryUsesIn(file: string, source: string, matches: readonly RecipeMatch[] = []): LibraryUse[] {
+export function libraryUsesIn(file: string, source: string, matches: readonly RecipeMatch[] = [], read?: ReadSource): LibraryUse[] {
   const out: LibraryUse[] = [];
   const packages = packagesOf(matches);
+  let tags: ReadonlySet<string> | undefined;
   let members: ReadonlyMap<string, ReadonlySet<string>> | undefined;
-  for (const one of importsIn(source)) {
+  for (const one of read?.imports ?? importsIn(source)) {
     const { module } = one;
     const from = packageOf(module);
     const given = shadcnFile(module) !== undefined ? 'shadcn' : from === MUI ? 'mui' : undefined;
@@ -151,13 +168,14 @@ export function libraryUsesIn(file: string, source: string, matches: readonly Re
       const name = module === from ? ([...known.names].map(stem).find(base => base === one.fallback) ?? named(last) ?? one.fallback) : (named(last) ?? last);
       names.set(one.fallback, name);
     }
-    members ??= membersIn(source);
+    tags ??= read?.tags ?? tagsIn(source);
+    members ??= membersOf(tags);
     const found = new Map<string, string>();
     for (const [local, name] of names) {
       const inside = members.get(local) ?? new Set<string>();
       for (const member of inside) found.set(`${local}.${member}`, `${name}.${member}`);
       // A name used only for its members, as in `<Accordion.Root>`, is no component itself.
-      if (inside.size === 0 || new RegExp(`<${local.replace(/\$/g, '\\$')}(?=[\\s/>])`).test(source)) found.set(local, name);
+      if (inside.size === 0 || tags.has(local)) found.set(local, name);
     }
     if (one.whole !== undefined) for (const member of members.get(one.whole) ?? []) found.set(`${one.whole}.${member}`, memberOf(known, module, one.whole, member));
     for (const [local, name] of found) {

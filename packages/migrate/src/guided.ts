@@ -25,12 +25,12 @@ import { filesUnder, findReleases, importSourceFolders, isCss, isInside, isSourc
 import type { ProjectConfig } from './project.ts';
 import { drawable, findTokenFiles, holdsFiles, readSite, rescan, SCAN_VERSION, uncommitted } from './site.ts';
 import type { Site } from './site.ts';
-import { planSwaps, reactMajor } from './swap.ts';
+import { reactMajor } from './react-major.ts';
 import { serverFramework } from './server-drawn.ts';
 import { canWrite, plain, reasonOf, writeInside } from './safe.ts';
 import { brandStylesheet, canFollow, installRelease, lacksLooks, mountFolder, mountTargets, planMount, registryAddress, watchInstall, writeMount } from './mount.ts';
 import type { Mount, MountPlan } from './mount.ts';
-import type { SwapLeft } from './swap.ts';
+import type { planSwaps, SwapLeft } from './swap.ts';
 
 export interface GuidedOptions {
   readonly root: string;
@@ -145,7 +145,7 @@ function draftInto(site: Site, options: GuidedOptions, scratch: string, out: str
 }
 
 /** Works out every change on a copy of the site's own files, so nothing here can touch the site. */
-function plan(site: Site, options: GuidedOptions, out: string, scratch: string): Plan {
+function plan(site: Site, options: GuidedOptions, out: string, scratch: string, swaps: typeof planSwaps): Plan {
   const { root } = site;
   const config = readProjectConfig(root);
   const pristine = join(scratch, 'site');
@@ -195,7 +195,7 @@ function plan(site: Site, options: GuidedOptions, out: string, scratch: string):
   // The copy has no package.json, so the React version, and whether a server draws the site, are read from the site.
   const react = reactMajor(resolve(root, site.scanned));
   const context = { brand: spaces, server: serverFramework(resolve(root, site.scanned)), ...(react === undefined ? {} : { react }) };
-  const everything = planSwaps(source, matches, context);
+  const everything = swaps(source, matches, context);
   const fixed = read();
   const restore = (): void => {
     for (const [path, text] of fixed) writeFileSync(path, text);
@@ -208,7 +208,7 @@ function plan(site: Site, options: GuidedOptions, out: string, scratch: string):
   /** The changes when the site can draw what `draws` says it can. */
   const withSwaps = (draws: (tag: string) => boolean, connects = false): Changes => {
     const ready = matches.map(match => (swapping && tagsOf(match).every(draws) ? match : (({ swap: _, ...rest }) => rest)(match)));
-    writeFixes(source, planSwaps(source, ready, context));
+    writeFixes(source, swaps(source, ready, context));
     if (connects) for (const edit of connect.edits) writeFileSync(edit.path, edit.after);
     const after = read();
     const moved = new Map<string, number>();
@@ -435,14 +435,16 @@ export async function runGuided(options: GuidedOptions): Promise<number> {
     if (files.length > 0) say(`${files.join(' and ')} ${files.length === 1 ? 'was' : 'were'} changed by adding the release, and ${files.length === 1 ? 'is' : 'are'} left that way.`);
   };
   try {
-    const planned = plan(site, options, out, scratch);
+    // The swap brings a parser with it, which is large, so it is loaded only here.
+    const { planSwaps: swaps } = await import('./swap.ts');
+    const planned = plan(site, options, out, scratch, swaps);
     let result = planned;
     const reports = join(root, 'drift-scan');
     // Line numbers are those of the files as they are now, so the uses left alone are read from the site each time.
     let applied = false;
     const todo = (findings: Site['findings']): void => {
       const source = join(root, site.scanned);
-      const swapLeft = (result.swapping ? planSwaps(source, readMatches(options.recipes), { brand: filesUnder(source, isCss) }).leftUses : []).map(l => ({ ...l, file: site.scanned === '' ? l.file : `${site.scanned}/${l.file}` }));
+      const swapLeft = (result.swapping ? swaps(source, readMatches(options.recipes), { brand: filesUnder(source, isCss) }).leftUses : []).map(l => ({ ...l, file: site.scanned === '' ? l.file : `${site.scanned}/${l.file}` }));
       writeTodo(root, reports, leftToDoFiles({ findings, swapLeft, noRule: result.noRule, fixLeft: result.fix.left, held: result.held, draft: holdsFiles(out) ? out : undefined, scanned: site.scanned, recipes: options.recipes, connected: connectedFor(result, applied), ...(result.dark ? { dark: true } : {}) }));
     };
     for (const line of summary(site, result, writesDraft, out, options.swap === true)) say(line);
