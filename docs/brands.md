@@ -167,7 +167,7 @@ Two looks of a field are settings, not a new block. A filled field is `--field-s
 
 One field may differ from the rest with its own `look`: `outlined`, `filled` or `underlined`, on `text-field`, `text-area`, `number-field`, `date-field`, `time-field` and `select`. Filled takes `--field-filled-surface`, a light tint by default, with a line under it. Every floor a field is held to holds on each look a page draws (IR505). Unset, the brand draws the field. `text-field`, `text-area` and `select` may also be `bare`, with no edge and no fill at rest. A field to type in then needs a `placeholder`, so an empty one can be seen ([0117](decisions/0117-looks-of-a-field-with-less-drawn.md)).
 
-`--tap-min` is the least size of anything pressed. Each brand picks its own, at 24px or more: 24 by 24 CSS px is the WCAG 2.2 AA floor (2.5.8). The sample keeps 44px, the AAA size, in every brand. The check refuses a brand under 24px (IR512), and the WCAG gate measures every target at the brand's own size and again at 24px, where a smaller target passes only by the spacing exception ([0029](decisions/0029-tap-targets-the-aa-floor-and-a-brand-choice.md)).
+`--tap-min` is the least size of anything pressed. Each brand picks its own, at 24px or more: 24 by 24 CSS px is the WCAG 2.2 AA floor (2.5.8). The sample keeps 2.75rem (44px), the AAA size, in every brand. The check refuses a brand under 24px (IR512), and the WCAG gate measures every target at the brand's own size and again at 24px, where a smaller target passes only by the spacing exception ([0029](decisions/0029-tap-targets-the-aa-floor-and-a-brand-choice.md)).
 
 **Two button looks for one use.** `dashed: true` draws a second button's edge dashed, at least `--rule-width` thick, for an action such as adding another item. `padded: true` gives a `text` button the room the brand's buttons have (`--button-padding-inline` and `--button-padding-block`, and the button height), so a button drawn as a link lines up with the buttons beside it. A variant may name either.
 
@@ -179,7 +179,7 @@ The brand's `--tap-min` is the common case. When one use of a pressed block need
 { "button": { "tap": "roomy", "label": "@content.samples.button" } }
 ```
 
-- **The steps** are `compact` and `roomy`. Each reads a brand setting, `--tap-compact` and `--tap-roomy` (optional, 32px and 56px by default), so each brand gives each step its own value.
+- **The steps** are `compact` and `roomy`. Each reads a brand setting, `--tap-compact` and `--tap-roomy` (optional, 2rem and 3.5rem by default, which are 32px and 56px), so each brand gives each step its own value.
 - **The floor holds for every step.** No step may be under 24px in any brand, and a step must be written in px or rem, or as `clamp()` whose first value is one, so the check can read it (IR512, the same rule as `--tap-min`). Roomy may not be smaller than compact (IR510). A brand that leaves a step out is refused (IR501).
 - **Only a step.** A use that names a step not on the scale is refused (IR105), and a typed-in size such as `48px` is refused with the steps in the fix (IR125).
 - **Unset, nothing changes.** A use with no `tap` reads the brand's `--tap-min`, as before.
@@ -189,6 +189,8 @@ The brand's `--tap-min` is the common case. When one use of a pressed block need
 - **How it is drawn.** The step is a class on the block, `.ir-tap-roomy{--tap-min:var(--tap-roomy)}`, so everything the block draws that reads `--tap-min` takes the step. `density` still sets how tall a control is drawn; `tap` sets the least size of the target.
 - **Not both on one use.** `density` and `tap` both set a least height on the same control, so with both the order of the CSS would decide which one shows. Each card that takes both has a `together` rule saying they fight, so the check refuses a use that sets both (IR136): pick one.
 
+**Write sizes in rem.** Words, the room between things and the sizes of controls, icons and marks are in rem, so a person who sets larger words in their browser gets larger words, and the room to go with them. 16px is 1rem, so 15px is 0.9375rem. Keep px for lines, edges, focus rings, corners, shadows, blur and small motion ([0303](decisions/0303-a-brands-sizes-are-in-rem.md)).
+
 Every type step is a brand setting ([0030](decisions/0030-brands-set-their-own-type-sizes.md)). The floors: body text is at least 14px and small text at least 12px (IR512, and see [words under 12px](#words-under-12px)), the steps never shrink as they go up, so no step is under small (IR510), and every text colour is readable at 4.5 to 1 at every size (IR505), with no lower bar for large text. Write a floored size in px or rem, or as `clamp()` whose first value is one, so the check can read it.
 
 ### Words under 12px
@@ -196,7 +198,7 @@ Every type step is a brand setting ([0030](decisions/0030-brands-set-their-own-t
 Words under 12px are refused (IR512), so a typing slip fails. A site that wants a few smaller words says so in its own `inregister.json`, with a reason ([0082](decisions/0082-a-site-may-choose-words-under-12px.md)):
 
 ```json
-"smallWords": { "least": "10px", "reason": "Second lines on a dense screen." }
+"smallWords": { "least": "0.625rem", "reason": "Second lines on a dense screen." }
 ```
 
 The check then warns (IR526) once for each brand and setting under 12px, and refuses nothing for it. Under `least` is still an error. Body text (14px), target sizes and contrast do not move.
@@ -212,9 +214,9 @@ To have 10px, 11px and 12px words together, keep `small` at 12px and add steps u
 In every brand file:
 
 ```css
---text-micro: 10px;
---text-mini: 11px;
---text-small: 12px;
+--text-micro: 0.625rem;
+--text-mini: 0.6875rem;
+--text-small: 0.75rem;
 ```
 
 A `text` or a `badge` then takes `size: micro`. A table cell holds its own blocks, so give the `text` in the cell the size. A badge, a tag or a tooltip's words are also brand settings of their own (`--text-badge`, `--text-tag`, `--tip-size`), for every use at once.

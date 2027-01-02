@@ -70,7 +70,7 @@
   },
   "--tap-min": {
     "purpose": "The least width and height of anything a person presses: a button, a field, a tab, a menu item. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029). The default, 44px, is the larger AAA size (2.5.5).",
-    "default": "44px",
+    "default": "2.75rem",
     "kind": "length",
     "least": "0px",
     "most": "160px",
@@ -86,11 +86,11 @@
   },
   "--tap-compact": {
     "purpose": "The least width and height of a pressed block whose use names the compact step of the tap scale, for a dense row of controls. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029), and it may not be larger than the roomy step.",
-    "default": "32px"
+    "default": "2rem"
   },
   "--tap-roomy": {
     "purpose": "The least width and height of a pressed block whose use names the roomy step of the tap scale, for a target that must be easy to hit. It may not be under 24px, and it may not be smaller than the compact step.",
-    "default": "56px"
+    "default": "3.5rem"
   },
   "--media-height-short": {
     "purpose": "The most a picture given the short step of the mediaheight scale may be tall before it is cut. It may not be taller than the regular step.",
@@ -165,11 +165,11 @@
   },
   "--text-small": {
     "purpose": "The size of the small step of the size scale: fine print, captions, hints and badges. It may not be under 12px (record 0030) unless the site allows small words (0082). It may not be larger than body text.",
-    "default": "13px"
+    "default": "0.8125rem"
   },
   "--text-body": {
     "purpose": "The size of body text, the body step of the size scale, read by text, rich-text, list and every block that holds running words. It may not be under 14px (record 0030).",
-    "default": "15px"
+    "default": "0.9375rem"
   },
   "--text-lede": {
     "purpose": "The size of text set as a lede: the opening lines of a page or a section. The default is a third larger than body text.",
@@ -292,7 +292,7 @@
   },
   "--space-1": {
     "purpose": "Space step 1 of the space scale: the room a block puts between or inside things when a page names step 1. Steps must not shrink as they go up.",
-    "default": "4px"
+    "default": "0.25rem"
   },
   "--space-1-5": {
     "purpose": "Space step 1-5 of the space scale, between steps 1 and 2, for a close layout. A length such as 6px. The default is half way between them.",
@@ -300,7 +300,7 @@
   },
   "--space-2": {
     "purpose": "Space step 2 of the space scale: the room a block puts between or inside things when a page names step 2. Steps must not shrink as they go up.",
-    "default": "8px"
+    "default": "0.5rem"
   },
   "--space-2-5": {
     "purpose": "Space step 2-5 of the space scale, between steps 2 and 3, for a close layout. A length such as 12px. The default is half way between them.",
@@ -308,7 +308,7 @@
   },
   "--space-3": {
     "purpose": "Space step 3 of the space scale: the room a block puts between or inside things when a page names step 3. Steps must not shrink as they go up.",
-    "default": "14px"
+    "default": "0.875rem"
   },
   "--space-3-5": {
     "purpose": "Space step 3-5 of the space scale, between steps 3 and 4, for a close layout. A length such as 16px. The default is half way between them.",
@@ -316,7 +316,7 @@
   },
   "--space-4": {
     "purpose": "Space step 4 of the space scale: the room a block puts between or inside things when a page names step 4. Steps must not shrink as they go up.",
-    "default": "20px"
+    "default": "1.25rem"
   },
   "--space-4-5": {
     "purpose": "Space step 4-5 of the space scale, between steps 4 and 5, for a close layout. A length such as 24px. The default is half way between them.",
@@ -324,19 +324,19 @@
   },
   "--space-5": {
     "purpose": "Space step 5 of the space scale: the room a block puts between or inside things when a page names step 5. Steps must not shrink as they go up.",
-    "default": "32px"
+    "default": "2rem"
   },
   "--space-6": {
     "purpose": "Space step 6 of the space scale: the room a block puts between or inside things when a page names step 6. Steps must not shrink as they go up.",
-    "default": "48px"
+    "default": "3rem"
   },
   "--space-7": {
     "purpose": "Space step 7 of the space scale: the room a block puts between or inside things when a page names step 7. Steps must not shrink as they go up.",
-    "default": "64px"
+    "default": "4rem"
   },
   "--space-8": {
     "purpose": "Space step 8 of the space scale: the room a block puts between or inside things when a page names step 8. Steps must not shrink as they go up.",
-    "default": "96px"
+    "default": "6rem"
   },
   "--section-gap": {
     "purpose": "The room between the sections of a stack with the sections look, such as the parts of a page, in place of a gap per use. It is one value for the whole brand, so every page keeps the same rhythm. The default is space step 6.",
@@ -392,7 +392,7 @@
   },
   "--control-height-compact": {
     "purpose": "The least height of a control at the compact density step, for dense forms and tables. It may not be under 24px (WCAG 2.5.8).",
-    "default": "32px"
+    "default": "2rem"
   },
   "--button-height": {
     "purpose": "The least height of a button with no density step, so a brand can draw its buttons shorter or taller than its fields, such as a 32px button. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029). A use given a tap step takes that step's size instead. The default is the tap size.",
@@ -510,7 +510,7 @@
   },
   "--control-height-roomy": {
     "purpose": "The least height of a control at the roomy density step, for a large button or field. It may not be smaller than the regular step.",
-    "default": "56px"
+    "default": "3.5rem"
   },
   "--tick-mark-width": {
     "purpose": "The width of the line that draws the tick in a ticked checkbox drawn from the brand's settings. A small length such as 2px. It is drawn in the button text colour on the action colour.",
@@ -522,7 +522,7 @@
   },
   "--tick-size": {
     "purpose": "How wide and tall the box of a checkbox or a radio is. The row it sits in keeps the tap height, so the target stays as large. The default is 20px.",
-    "default": "20px",
+    "default": "1.25rem",
     "kind": "length",
     "least": "0px",
     "most": "160px",
@@ -908,7 +908,7 @@
   },
   "--icon-size-tiny": {
     "purpose": "How big a symbol is at the tiny step of the icon scale, for a mark in a long list. It may not be larger than the small step.",
-    "default": "14px"
+    "default": "0.875rem"
   },
   "--toggle-hover-tint": {
     "purpose": "How much of a toggle button's own words colour fills it while a pointer is on it, such as 8%. 0%, the default, draws none. The words and symbols must stay readable on it.",
@@ -1728,7 +1728,7 @@
   },
   "--icon-size": {
     "purpose": "How big a symbol is when its use names no size: the regular step of the icon scale. A brand that draws its symbols at 16px or 24px sets its own.",
-    "default": "20px"
+    "default": "1.25rem"
   },
   "--row-height": {
     "purpose": "The least height of a row of links or choices: a menu item, a nav link, a crumb, a page number. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029).",
@@ -3079,7 +3079,7 @@
   },
   "--controlsize-small": {
     "purpose": "The height of a control given controlsize small: a button, a toggle or a tab, and the row of a checkbox, radio or switch. It may not be under 24px (WCAG 2.2 AA 2.5.8).",
-    "default": "32px"
+    "default": "2rem"
   },
   "--controlsize-text-small": {
     "purpose": "The size of the words of a control given controlsize small.",
@@ -3091,7 +3091,7 @@
   },
   "--controlsize-mark-small": {
     "purpose": "How wide and tall the box of a control given controlsize small is, when it is a checkbox or a radio.",
-    "default": "16px",
+    "default": "1rem",
     "kind": "length",
     "least": "0px",
     "most": "160px",
@@ -3123,7 +3123,7 @@
   },
   "--controlsize-icon-small": {
     "purpose": "How big a symbol of a control given controlsize small is.",
-    "default": "16px",
+    "default": "1rem",
     "kind": "length",
     "least": "0px",
     "most": "160px",
@@ -3143,7 +3143,7 @@
   },
   "--controlsize-mark-large": {
     "purpose": "How wide and tall the box of a control given controlsize large is, when it is a checkbox or a radio.",
-    "default": "24px",
+    "default": "1.5rem",
     "kind": "length",
     "least": "0px",
     "most": "160px",
@@ -3175,7 +3175,7 @@
   },
   "--controlsize-icon-large": {
     "purpose": "How big a symbol of a control given controlsize large is.",
-    "default": "24px",
+    "default": "1.5rem",
     "kind": "length",
     "least": "0px",
     "most": "160px",

@@ -560,7 +560,7 @@ A call to action that is taller than the other buttons is `"density": "roomy"` o
 Pages turned by buttons are the `pagination-buttons` recipe, and links with addresses are `pagination-pages`. The brand sizes them for page buttons alone, so no second brand and no `brand-section` is needed: `--pages-size` (24px or more), `--pages-radius`, `--pages-icon-size` and `--pages-padding-inline`. The arrows take the same size as the numbers. With `"arrows": "icon-only"` a small `--pages-padding-inline`, such as space step 1, keeps them square.
 
 ```css
---pages-size: 26px;
+--pages-size: 1.625rem;
 --pages-radius: 999px;
 --pages-icon-size: 0.875rem;
 --pages-padding-inline: var(--space-1);
