@@ -555,7 +555,7 @@ export const CASES: Readonly<Record<string, AtomCase>> = {
     slow: true,
     base: { ...table, text: { caption: 'A table' } },
     when: {
-      headless: { props: { rowheadercolumns: '1' }, slots: { headers: [], cells: [text('Name'), text('Ann')] }, values: [2] },
+      columncount: { props: { rowheadercolumns: '1' }, slots: { headers: [], cells: [text('Name'), text('Ann')] }, values: [2] },
       rowheadercolumns: { values: ['1 2'] },
       numeric: { values: ['2'] },
       stretch: { slots: { headers: [text('Name')], cells: [use('button', {}, { label: 'Go' })] } , values: ['1'] },

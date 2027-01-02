@@ -6,7 +6,7 @@ import { allCards, walkCard } from './walk.ts';
 /**
  * Tables that could not be drawn as written (0186).
  *
- * IR247 a `table` puts nothing in `headers` and has no `headless`, so it has no columns and draws nothing
+ * IR247 a `table` puts nothing in `headers` and has no `columncount`, so it has no columns and draws nothing
  * IR248 `groupspans`, the `groups` slot and the column heads do not fit each other
  */
 export function checkTables(definition: Definition): Problem[] {
@@ -17,7 +17,7 @@ export function checkTables(definition: Definition): Problem[] {
       if (node.use !== 'table') return;
       const heads = node.slots?.['headers'] ?? [];
       // A table with no column heads says how many columns it has (0253).
-      if (heads.length === 0 && node.props?.['headless'] !== undefined) return;
+      if (heads.length === 0 && node.props?.['columncount'] !== undefined) return;
       if (heads.length === 0) {
         out.push(error('IR247', `A "table" in "${card.name}" has no headers, so it draws nothing.`, `${where}.slots`, 'Put one block for each column in its "headers" slot.'));
         return;

@@ -26,11 +26,11 @@ function page(props: Readonly<Record<string, unknown>>, slots: Readonly<Record<s
 
 describe('a table with no column heads (0253)', () => {
   test('passes with its number of columns and its row headers', () => {
-    expect(page({ headless: 2, rowheadercolumns: '1' }, { cells: [words, words] })).toEqual([]);
+    expect(page({ columncount: 2, rowheadercolumns: '1' }, { cells: [words, words] })).toEqual([]);
   });
 
   test('IR136 without row headers, IR247 with neither heads nor a number of columns', () => {
-    expect(page({ headless: 2 }, { cells: [words, words] })).toEqual(['IR136']);
+    expect(page({ columncount: 2 }, { cells: [words, words] })).toEqual(['IR136']);
     expect(page({}, { cells: [words] })).toEqual(['IR247']);
   });
 });
