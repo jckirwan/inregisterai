@@ -467,6 +467,7 @@ Starts an action when pressed. A search button with a key hint is a card with ma
 | `expands` | boolean |  | no | Marks a button that opens a box beside it, such as the panel of a popover. It is only as wide as its words, with a small arrow after them that turns over while the box is open. With maxwidth it is that wide, such as a search button of a set width in a bar, and the brand sets the width of each step. |
 | `arrow` | any | `show`, `none` | no | Whether a button that opens a box beside it draws the small arrow after its words. Show is the default. With none the button is as wide as its words only, and a screen reader still hears that it opens something and whether it is open. |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
+| `boxwidth` | any | `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl`, `full` | no |  |
 | `shadow` | any | `none`, `low`, `raised`, `floating`, `top` | no |  |
 | `nowrap` | boolean |  | no | Keeps the label on one line and keeps the button its own width, so a button beside a block that grows is not squeezed until its words break. Without it the words wrap when the room is short. |
 | `align` | any | `center`, `start` | no | Where the words sit across the button. Center is the default. Start sets them at the start, as the row of a list does. |
@@ -486,6 +487,7 @@ Starts an action when pressed. A search button with a key hint is a card with ma
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `boxwidth` cannot go with `maxwidth`. Both say how wide it is.
 - `inheritink` needs `emphasis: text`. Only a button with no box can take the colour round it. A filled button has a fill and words of its own.
 - `inheritink` cannot go with `tone`. Both set the colour of the words.
 - `inheritink` cannot go with `icontone`. Both set the colour of the icon.
@@ -3512,6 +3514,7 @@ Pick one from a list. To start with nothing chosen and no words, give value "" a
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
+| `boxwidth` | any | `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl`, `full` | no |  |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
 | `fullwidth` | boolean |  | no | The field takes its whole maxwidth step in a row too, such as a 250px filter beside a button. Without it a field in a row is only as wide as what it holds, and maxwidth is only the most it may be. It still gets narrower where the row does. |
 | `look` | any | `outlined`, `filled`, `underlined`, `bare` | no | This field's own look, in place of the brand's. Outlined has a line all round, filled has the brand's --field-filled-surface and a line under it, underlined has only the line under it. Bare has no edge and no fill at rest, for a composer inside a panel or a small list of choices in a line of words. The edge comes back under a pointer, in use and for an error. |
@@ -3524,6 +3527,7 @@ Pick one from a list. To start with nothing chosen and no words, give value "" a
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `boxwidth` cannot go with `maxwidth`. Both say how wide it is.
 - `labeltone` needs `label`. It colours the field's own label, so there must be one.
 - `chosen` needs `multiple`. One choice is given as value.
 - `rows` needs `multiple`. A list that drops down shows as many as fit.

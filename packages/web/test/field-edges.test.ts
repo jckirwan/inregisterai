@@ -206,3 +206,27 @@ describe('small words (--small-leading, --small-tracking)', () => {
     await plain.close();
   }, 30_000);
 });
+
+test('a drawn select is as wide as a step, and its list as wide as it or as its words', async () => {
+  const pick = (props: Record<string, unknown>) => [one('listbox-select', props, { text: { label: 'Fruit', placeholder: 'Pick' }, slots: { options: [option('A name much longer than the button it is under')] } })];
+  const widths = async (props: Record<string, unknown>) => {
+    const page = await open(pick(props), { brands: 'set' });
+    await page.click('button');
+    await page.waitForSelector('ir-card:popover-open');
+    await page.waitForTimeout(300);
+    const seen = [(await box(page, 'button')).width, (await box(page, 'ir-card')).width];
+    await page.close();
+    return seen as [number, number];
+  };
+  expect(await widths({ maxwidth: 'regular' })).toEqual([250, 250]);
+  expect(await widths({ boxwidth: 'sm' })).toEqual([120, 120]);
+  const [drawn, list] = await widths({ boxwidth: 'sm', listwidth: 'words' });
+  expect(drawn).toBe(120);
+  expect(list).toBeGreaterThan(250);
+  // The browser's own select and a plain button take the step too, in a row as well.
+  const page = await open([one('row', {}, { slots: { items: [one('select', { name: 'a', field: 'a', boxwidth: 'sm' }, { text: { label: 'A' }, slots: { options: [option('B')] } }), button('Go', { boxwidth: 'sm' }), button('Go')] } })], { brands: 'set' });
+  const [select, wide, own] = await page.$$eval('select, button', all => all.map(each => each.getBoundingClientRect().width));
+  expect([select, wide]).toEqual([120, 120]);
+  expect(own).toBeLessThan(120);
+  await page.close();
+}, 60_000);

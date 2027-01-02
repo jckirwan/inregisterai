@@ -1,4 +1,4 @@
-import { inline } from './inline.ts';
+import { holdWidth, inline } from './inline.ts';
 import type { Adds } from '../contract/fields.ts';
 import { badgeSteps, BADGE_LOOK } from './badge.ts';
 import { describeBy, descriptionOf, spokenName } from './described.ts';
@@ -86,7 +86,7 @@ const MOVES = ['up', 'down'] as const;
  * `data-ir-opens`, and one a composition uses to open a box, such as a popover's, has the setting `expands`. Either adds a small arrow after its words and sizes it to its words, and the arrow turns over while the box is open.
  */
 export class IrButton extends IrBlock {
-  static readonly observedAttributes = ['chips', 'field', 'iconframe', 'move', 'label', 'spokenlabel', 'description', 'waiting', 'name', 'value', 'resets', 'density', 'emphasis', 'size', 'weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'case', 'icon', 'iconplace', 'iconsize', 'icontone', 'cardhover', 'reach', 'submits', 'disabled', 'reason', 'tap', 'controlsize', 'expands', 'maxwidth', 'iconalone', 'shadow', 'fieldheight', 'arrow', 'arrowicon', 'nowrap', 'align', 'gap', 'paddinginline', 'paddingblock', 'leading', 'dashed', 'padded', 'badgecount', 'badgelabel', 'badgetone', 'done', 'donelabel', 'cover', 'round', 'hint', 'hintlook', 'arrowplace', 'leastwidth', 'look', 'waitingplace', 'current', 'currentmark', 'fullwidth', 'motion', 'controls', 'inheritink', 'ownlook'] as const;
+  static readonly observedAttributes = ['boxwidth', 'chips', 'field', 'iconframe', 'move', 'label', 'spokenlabel', 'description', 'waiting', 'name', 'value', 'resets', 'density', 'emphasis', 'size', 'weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'case', 'icon', 'iconplace', 'iconsize', 'icontone', 'cardhover', 'reach', 'submits', 'disabled', 'reason', 'tap', 'controlsize', 'expands', 'maxwidth', 'iconalone', 'shadow', 'fieldheight', 'arrow', 'arrowicon', 'nowrap', 'align', 'gap', 'paddinginline', 'paddingblock', 'leading', 'dashed', 'padded', 'badgecount', 'badgelabel', 'badgetone', 'done', 'donelabel', 'cover', 'round', 'hint', 'hintlook', 'arrowplace', 'leastwidth', 'look', 'waitingplace', 'current', 'currentmark', 'fullwidth', 'motion', 'controls', 'inheritink', 'ownlook'] as const;
 
   /** A list, so it is handed in as one and never written as an attribute. */
   declare chips: unknown;
@@ -242,6 +242,7 @@ export class IrButton extends IrBlock {
     this.#hold.outside(this.flag('waiting'), first && this.getAttribute('waitingplace') === 'beside');
     this.#draw();
     this.#least();
+    holdWidth(this, this.space(['boxwidth']));
     this.#mark();
     this.#carry();
   }
@@ -324,7 +325,7 @@ export class IrButton extends IrBlock {
     const opens = this.hasAttribute('data-ir-opens') || this.flag('expands');
     // A button that opens something hugs its words, unless it is given a width step: then it is that wide, never wider than its place.
     // A button of words alone takes the width too when its arrow is asked to the far end, such as a group's row in a side bar.
-    const wide = opens && (!bare || this.choice('arrowplace', ['words', 'end'] as const, 'words') === 'end') && this.scaleStep('maxwidth', '') !== '';
+    const wide = (opens && (!bare || this.choice('arrowplace', ['words', 'end'] as const, 'words') === 'end') && this.scaleStep('maxwidth', '') !== '') || this.scaleStep('boxwidth', '') !== '';
     const full = this.flag('fullwidth');
     this.paint(`${wide || full ? 'ir:block ir:w-full' : opens || bare ? 'ir:inline-block' : 'ir:block'} ${this.flag('nowrap') ? 'ir:shrink-0' : ''} ${this.space(['maxwidth'])}`);
     // The button is made once, with its listener, and kept: a redraw puts the same one back (0053).
@@ -440,7 +441,7 @@ export class IrButton extends IrBlock {
       if (!bare) arrow.classList.add('ir:-me-[var(--arrow-outset)]');
       // Given a width, the arrow rests at the far end and the words at the start.
       // Asked for at the far end, such as a submenu's chevron in a row of a menu, it goes there too.
-      if (this.scaleStep('maxwidth', '') !== '' || (this.choice('arrowplace', ['words', 'end'] as const, 'words') === 'end' && hint === '')) arrow.classList.add('ir:ms-auto');
+      if (this.scaleStep('maxwidth', '') !== '' || this.scaleStep('boxwidth', '') !== '' || (this.choice('arrowplace', ['words', 'end'] as const, 'words') === 'end' && hint === '')) arrow.classList.add('ir:ms-auto');
       // The room between the words and the arrow is the brand's `--arrow-gap`. The button's own gap is already between them, so the
       // arrow adds only the difference, which is nothing while the brand keeps the default (the second space step).
       else if (this.scaleStep('gap', '') === '') arrow.classList.add(ARROW_GAP);

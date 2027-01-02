@@ -147,6 +147,7 @@
       "description": "Whether a button that opens a box beside it draws the small arrow after its words. Show is the default. With none the button is as wide as its words only, and a screen reader still hears that it opens something and whether it is open."
     },
     "maxwidth?": "scale:maxwidth",
+    "boxwidth?": "scale:extent",
     "shadow?": "scale:shadow",
     "nowrap?": {
       "type": "boolean",
@@ -198,6 +199,7 @@
     }
   },
   "together": [
+    { "if": "boxwidth", "refuses": "maxwidth", "why": "Both say how wide it is." },
     {
       "if": "inheritink",
       "needs": { "emphasis": "text" },

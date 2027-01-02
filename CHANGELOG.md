@@ -15,6 +15,7 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - `option-group` takes `ruleabove`, a line that parts it from the group before. `stack` takes `paddinginlinestart` and `paddinginlineend`, room at one side of its lines.
 - The icon scale has a step `regular-5` between `regular` and `large` (`--icon-size-regular-5`), half way between them unless the brand says another, such as 24px between 16px and 32px. So has every `iconsize`, and the `size` of `busy`.
 - `day-grid` takes `weekrows: month`, which draws only the weeks its month has. Six weeks stay the default.
+- `button`, `select` and `listbox-select` take `boxwidth`, a step of the extent scale, so one use has a width of its own and the list of a drawn select is as wide. `listbox-select` takes `listwidth: words`, a list as wide as its longest option.
 - Brand setting `--small-tracking`: the letter spacing of every word drawn small, as `--small-leading` is their line height.
 - `field-label` takes a `leading` step, as `text` does.
 - Fields take `labeltone`. `text-field` takes `format: money` with `currency` and `format: percent`, and `disclose` may sit on it, so the field opens its own dialog, such as a calendar for a typed date ([0234](docs/decisions/0234-a-text-field-may-open-its-own-dialog.md)).

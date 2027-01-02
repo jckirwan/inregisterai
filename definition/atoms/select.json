@@ -39,6 +39,7 @@
     },
     "tap?": "scale:tap",
     "maxwidth?": "scale:maxwidth",
+    "boxwidth?": "scale:extent",
     "size?": "scale:size per screen",
     "fullwidth?": {
       "type": "boolean",
@@ -66,6 +67,7 @@
     }
   },
   "together": [
+    { "if": "boxwidth", "refuses": "maxwidth", "why": "Both say how wide it is." },
     { "if": "labeltone", "needs": "label", "why": "It colours the field's own label, so there must be one." },
     { "if": "chosen", "needs": "multiple", "why": "One choice is given as value." },
     { "if": "rows", "needs": "multiple", "why": "A list that drops down shows as many as fit." },

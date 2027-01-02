@@ -133,6 +133,8 @@ export const WRITES: Readonly<Record<string, readonly string[]>> = {
   'ir-row': ['style:inline-size', 'style:max-inline-size', 'style:block-size', 'style:min-block-size'],
   'ir-brand-section': ['data-brand'],
   'ir-card': ['role', 'aria-label', 'aria-labelledby', 'style:inline-size', 'style:min-inline-size', 'style:min-block-size', 'style:max-inline-size'],
+  'ir-button': ['style:inline-size', 'style:max-inline-size'],
+  'ir-select': ['style:inline-size', 'style:max-inline-size'],
   'ir-columns': ['style:grid-template-columns'],
   'ir-disclosure': ['open'],
   'ir-list': ['role', 'aria-labelledby', 'style:counter-reset'],
