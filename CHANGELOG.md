@@ -4,62 +4,9 @@ What changed in each release of InRegisterAi: the definition format, the check, 
 
 The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.ts`. Before 1.0, a change that breaks a site raises the minor version.
 
-## Unreleased
-
-### Fixed
-
-- A button no longer warns that it left out its `spokenlabel` while a page changes its words and its spoken name together.
-
-### Added
-
-- A brand may give a chosen table row its own fill and words, with `--row-chosen-surface` and `--row-chosen-text`. A bar marks the row, and the check holds the words at 4.5 to 1.
-- A brand may set `--overlay-radius`, the corners of a dialog, a drawer or a sheet that face the page.
-- A brand may set `--required-mark-place: start`, which stands the required mark before the words of every field's label.
-- A brand may set `--avatar-fit`, and an avatar with a `size` step is then a circle that many times its letters wide.
-- `resize-parts` takes `onrelease`: a drag moves only the handle, and the parts take the size when it is let go.
-- `segment-field`: the setting `end`, the end of a range, is now `endvalue`, since the slot `end` has that name. The check says so. The `change` event still gives `end`.
-- A card's `tone` takes `action`. A button takes `showlabel`, which draws its words beside its picture, and `arrow: still`. A badge takes `iconplace: end`.
-- `unfold-cut` takes `inline`: while the words are cut, its button stands at the end of the last line, after the ellipsis.
-- `text` with `unseen` is no paragraph, so hidden words are only words.
-- `disclose` takes `picker`: a read-only field whose value is chosen in the part opens it, as a date nobody types does.
-- The `step-marker` recipe takes `equal`: a linear stepper whose lines share the width.
-- `tilt` takes `device`: the atom turns as the phone is turned, for decoration alone.
-- A behaviour `double-press` presses the button it reads when a person presses twice on the atom, such as a table cell that starts editing. The button stays the keyboard's and the single press's way.
-- `segment-field` takes `leadingzero: drop`, which writes a month, a day or an hour under ten with no zero before it.
-- A brand may set `--field-parts: inside`, so a button or a part of a date in a field's frame gives up the frame's edges and the frame keeps `--field-height`. Never under 24px.
-- The product's own sizes for words, room, controls, icons and marks are in rem, at the same size, so they follow the size a person sets in their browser.
-- The check refuses a size of words written in px (IR549) and gives the rem value to write. A brand with one must change it. `migrate` drafts them in rem.
-- One state of a control may take a tone: `--button-tone-hover`, `--tick-wrong-box-surface`, `chosenlook` and `chosenwash` on a chip, and `chosentone` on underlined tabs. The handle of a ring of hues shows its hue again.
-- A brand may set `--label-leading`, the line height of a field's own label, a number or `normal`.
-- `image` takes `iconsize`, a square at a step of the icon scale, such as a small flag or swatch.
-- `highlight` takes `leading`, as `text` does. A brand may set `--table-caption-gap`, the room between a table and its caption.
-- `overlay` takes `toppaddingend` and `toppaddinginlineend`, room below its top and at the end of its top's lines.
-- A brand may set `--field-text`, the colour of what is typed or chosen in a field, held to 4.5 to 1 on the field.
-- A brand may set `--segment-width`, the least width of a part of a date, never under 24px. `segment-field` takes `labeltone`, as the other fields do.
-- `segment-field` takes `periodplaceholder`, the words in an empty part for before or after noon.
-- The size scale has a step `tiny` under `small`, for every setting that takes a size. A brand sets it with `--text-tiny`, `--tiny-tracking` and `--tiny-leading`, never under 12px. Left out, it draws as small.
-- A brand may set `--disclosure-summary-height-open`, the height of a disclosure's summary while it is open.
-- `colour-area` takes `boxwidth`, `ratio` for its square and `valueplace: beside`. A brand may set `--colour-knob` and `--colour-strip-height`.
-- A brand may set `--choice-row: words`, so the row of a checkbox, a radio or a switch is as tall as its box and words. A press still counts within 24px of height.
-- `list` takes `weight`, how heavy the words of its rows are, its steps among them. Left out, each row keeps its own.
-- `plot` takes `axisline`, `griddash` and `flush`. A brand may set `--plot-room-start`, `--plot-room-end`, `--plot-room-top` and `--plot-room-bottom`, the room a plot keeps for its axes.
-- `schedule` takes `columngap`, `headsize`, `headweight`, `eventsize`, `eventweight`, `eventround`, `eventpadding` and `notime`. A brand may set `--schedule-row-height`, never under 24px.
-- A month of a `schedule` takes `weekrows`, `headtone`, `headrule` and `dayalign`, and `headsize` and `headweight`. A brand may set `--schedule-week-height` and `--schedule-head-height`.
-- `day-grid` takes `size` and `headsize`, and the `calendar` recipe `daysize`, `headsize`, `headweight` and `titleweight`. A brand may set `--day-gap-inline` and `--day-gap-block`.
-- `data-tree` takes `size`, `labelsize`, `indent` and `tap`. A brand may set `--tree-selected-weight` and `--tree-selected-mark`, a bar down the chosen row. A weight under 600 needs the bar (IR560).
-- `file-field` takes `iconsize`, and `busy` takes `fill`, a data colour.
-- The `date-range` recipe takes `months` and `panelwidth`. Two months stand side by side in a wide panel. In a `popover`, `panelwidth: wide` already does it.
-- With `fade`, a `scroll-box` that scrolls sideways fades at each side that has more.
-- `day-grid` takes `perrow`, such as years three to a row.
-- A `plot` series takes `fallfill: solid`: a solid fall beside a hollow rise.
-- `data-tree` takes `arrow: none` and `endplace`.
-- `option-list` and `pick-option` take `chosenat: top`, so a column of hours can open with the chosen one first.
-- A brand may set `--dial-size`, `--dial-thumb`, `--dial-dot`, `--dial-surface`, `--dial-line` and `--dial-chosen-weight` for a dial's clock face.
-- `schedule` takes `headlook: line` and `weeknumbers`, and a brand may set `--schedule-today-surface` and `--schedule-today-text`.
-
 ## 0.26.0 - 2027-01-02
 
-A release's core no longer holds every behaviour, so a page loads far less. The rest is what rebuilding other libraries' components showed was missing or broken in 0.25.0. Each new decision record, [0222](docs/decisions/0222-settings-are-refused-only-where-they-can-hold-together.md) to 0285, says what is left out, and why.
+A release's core no longer holds every behaviour, so a page loads far less. The rest is what rebuilding other libraries' components showed was missing or broken in 0.25.0. Each new decision record, [0222](docs/decisions/0222-settings-are-refused-only-where-they-can-hold-together.md) to 0338, says what is left out, and why.
 
 ### Added
 
@@ -143,6 +90,50 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - Every setting of every atom is drawn with and without it, and a setting that changes nothing fails ([0224](docs/decisions/0224-every-setting-is-drawn-with-and-without.md)).
 - `bun run size` holds the download of the core, the stylesheet and a typical page.
 - A recipe may match a component of any library, by its package or by its tag in a template, and the migration tool uses it. `migrate recipes <folder>` says what it would ignore ([0285](docs/decisions/0285-what-a-library-is-comes-from-the-recipes.md)). In a `recipe.json`, a key of `props` or `events` is one prop, and `other` holds the rest.
+- A brand may give a chosen table row its own fill and words, with `--row-chosen-surface` and `--row-chosen-text`. A bar marks the row, and the check holds the words at 4.5 to 1.
+- A brand may set `--overlay-radius`, the corners of a dialog, a drawer or a sheet that face the page.
+- A brand may set `--required-mark-place: start`, which stands the required mark before the words of every field's label.
+- A brand may set `--avatar-fit`, and an avatar with a `size` step is then a circle that many times its letters wide.
+- `resize-parts` takes `onrelease`: a drag moves only the handle, and the parts take the size when it is let go.
+- `segment-field`: the setting `end`, the end of a range, is now `endvalue`, since the slot `end` has that name. The check says so. The `change` event still gives `end`.
+- A card's `tone` takes `action`. A button takes `showlabel`, which draws its words beside its picture, and `arrow: still`. A badge takes `iconplace: end`.
+- `unfold-cut` takes `inline`: while the words are cut, its button stands at the end of the last line, after the ellipsis.
+- `text` with `unseen` is no paragraph, so hidden words are only words.
+- `disclose` takes `picker`: a read-only field whose value is chosen in the part opens it, as a date nobody types does.
+- The `step-marker` recipe takes `equal`: a linear stepper whose lines share the width.
+- `tilt` takes `device`: the atom turns as the phone is turned, for decoration alone.
+- A behaviour `double-press` presses the button it reads when a person presses twice on the atom, such as a table cell that starts editing. The button stays the keyboard's and the single press's way.
+- `segment-field` takes `leadingzero: drop`, which writes a month, a day or an hour under ten with no zero before it.
+- A brand may set `--field-parts: inside`, so a button or a part of a date in a field's frame gives up the frame's edges and the frame keeps `--field-height`. Never under 24px.
+- The product's own sizes for words, room, controls, icons and marks are in rem, at the same size, so they follow the size a person sets in their browser.
+- The check refuses a size of words written in px (IR549) and gives the rem value to write. A brand with one must change it. `migrate` drafts them in rem.
+- One state of a control may take a tone: `--button-tone-hover`, `--tick-wrong-box-surface`, `chosenlook` and `chosenwash` on a chip, and `chosentone` on underlined tabs. The handle of a ring of hues shows its hue again.
+- A brand may set `--label-leading`, the line height of a field's own label, a number or `normal`.
+- `image` takes `iconsize`, a square at a step of the icon scale, such as a small flag or swatch.
+- `highlight` takes `leading`, as `text` does. A brand may set `--table-caption-gap`, the room between a table and its caption.
+- `overlay` takes `toppaddingend` and `toppaddinginlineend`, room below its top and at the end of its top's lines.
+- A brand may set `--field-text`, the colour of what is typed or chosen in a field, held to 4.5 to 1 on the field.
+- A brand may set `--segment-width`, the least width of a part of a date, never under 24px. `segment-field` takes `labeltone`, as the other fields do.
+- `segment-field` takes `periodplaceholder`, the words in an empty part for before or after noon.
+- The size scale has a step `tiny` under `small`, for every setting that takes a size. A brand sets it with `--text-tiny`, `--tiny-tracking` and `--tiny-leading`, never under 12px. Left out, it draws as small.
+- A brand may set `--disclosure-summary-height-open`, the height of a disclosure's summary while it is open.
+- `colour-area` takes `boxwidth`, `ratio` for its square and `valueplace: beside`. A brand may set `--colour-knob` and `--colour-strip-height`.
+- A brand may set `--choice-row: words`, so the row of a checkbox, a radio or a switch is as tall as its box and words. A press still counts within 24px of height.
+- `list` takes `weight`, how heavy the words of its rows are, its steps among them. Left out, each row keeps its own.
+- `plot` takes `axisline`, `griddash` and `flush`. A brand may set `--plot-room-start`, `--plot-room-end`, `--plot-room-top` and `--plot-room-bottom`, the room a plot keeps for its axes.
+- `schedule` takes `columngap`, `headsize`, `headweight`, `eventsize`, `eventweight`, `eventround`, `eventpadding` and `notime`. A brand may set `--schedule-row-height`, never under 24px.
+- A month of a `schedule` takes `weekrows`, `headtone`, `headrule` and `dayalign`, and `headsize` and `headweight`. A brand may set `--schedule-week-height` and `--schedule-head-height`.
+- `day-grid` takes `size` and `headsize`, and the `calendar` recipe `daysize`, `headsize`, `headweight` and `titleweight`. A brand may set `--day-gap-inline` and `--day-gap-block`.
+- `data-tree` takes `size`, `labelsize`, `indent` and `tap`. A brand may set `--tree-selected-weight` and `--tree-selected-mark`, a bar down the chosen row. A weight under 600 needs the bar (IR560).
+- `file-field` takes `iconsize`, and `busy` takes `fill`, a data colour.
+- The `date-range` recipe takes `months` and `panelwidth`. Two months stand side by side in a wide panel. In a `popover`, `panelwidth: wide` already does it.
+- With `fade`, a `scroll-box` that scrolls sideways fades at each side that has more.
+- `day-grid` takes `perrow`, such as years three to a row.
+- A `plot` series takes `fallfill: solid`: a solid fall beside a hollow rise.
+- `data-tree` takes `arrow: none` and `endplace`.
+- `option-list` and `pick-option` take `chosenat: top`, so a column of hours can open with the chosen one first.
+- A brand may set `--dial-size`, `--dial-thumb`, `--dial-dot`, `--dial-surface`, `--dial-line` and `--dial-chosen-weight` for a dial's clock face.
+- `schedule` takes `headlook: line` and `weeknumbers`, and a brand may set `--schedule-today-surface` and `--schedule-today-text`.
 
 ### Changed
 
@@ -210,11 +201,16 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - A press on the words that name a button over an `active-descendant` list puts focus on the button, as it does where the list is `pick-option`.
 - A field with `tag-entry` whose tags stand in a `grid-list`, such as `choice-tags`: Backspace goes to the last tag, and the arrow past the last one goes back to the field.
 - A standing list of options in a popover, such as an `option-list` of hours in a `scroll-box`, opens with the chosen one in view.
+- A button no longer warns that it left out its `spokenlabel` while a page changes its words and its spoken name together.
 
 ### Upgrading from 0.25.0
 
 - Run `generate` again. Without it a behaviour your page names is loaded when first needed, and a page that uses a helper for dates, groups, page lists or words shows nothing in its place for a moment ([0284](docs/decisions/0284-the-first-load-holds-only-what-a-page-needs.md)).
 - Draw saved HTML again. HTML saved by an older release has the older class names, so some looks are missing from it until then.
+- Write a brand's sizes of words in rem. One in px is refused (IR549), and the message gives the value to write: 16px is `1rem`. Room, edges and heights may stay in px.
+- On a `segment-field`, write `endvalue` where you wrote `end`.
+- Copy the `helpers.json` cards of the product's own helpers again if your definition keeps copies. An old copy is refused (IR319).
+- The size scale has a new step, `tiny`, under `small`. A size step of your own placed `before: small` is now over `tiny`. If its value is smaller, place it `before: tiny` (IR510).
 - A mistake in what you give `followRegistry` is now said in the console and not thrown.
 - A `match` answer that is not a step of its scale is now refused. It passed before and drew the default.
 - A link drawn as a button in a filled area is now read for contrast (IR528), so an unreadable one that passed before is refused.

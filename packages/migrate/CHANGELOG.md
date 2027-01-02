@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.0 - Unreleased
+## 0.4.0 - 2027-01-02
 
 For release 0.26.0 of InRegisterAi.
 
