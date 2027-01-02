@@ -6,6 +6,7 @@ export { BASE_WORDS, ownWords, withBaseWords } from './words.ts';
 export type { LayeredWords } from './words.ts';
 export type { BaseConfig } from './base.ts';
 export { BASE_ICON_SET, loadDefinition, variantKey, variantKeys, withVariantSettings, wordArea } from './load.ts';
+export { regroupedShape } from './list-shapes.ts';
 export { BLOCK_ICONS, brandIconSet, canonicalIcon, findIcon, iconUses, iconsUsed, settingsWith, splitIconName } from './icons.ts';
 export { iconsMeant } from './icon-meanings.ts';
 export { ownValue } from './own.ts';
