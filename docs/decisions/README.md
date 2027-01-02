@@ -252,6 +252,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0282](0282-index-holds-the-behaviours-a-typical-page-uses.md) | Proposed: `web/index.js` holds the behaviours a typical page uses and loads the others when named | Components: behaviours |
 | [0283](0283-a-colour-chip-shows-a-gradient.md) | Proposed: a colour chip shows a gradient from its stops | Components: atoms |
 | [0284](0284-the-first-load-holds-only-what-a-page-needs.md) | Proposed: a set of looks is one utility, and seldom used helpers and following are loaded when a page uses them | Components: atoms, releases |
+| [0295](0295-room-may-differ-at-the-two-sides-of-a-line.md) | Proposed: `stack` takes `paddinginlinestart` and `paddinginlineend`, room at one side of a line, in place of the last line of 0102 | UI config and brand, Components: atoms |
 
 ## Status
 
