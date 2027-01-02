@@ -2094,6 +2094,13 @@
       "normal"
     ]
   },
+  "--avatar-fit": {
+    "purpose": "How wide an avatar with a size step is, as a number of times the size of its letters, such as 2.4. The circle then follows the step, apart from the widths of cards. A width or boxwidth on a use wins. The default, initial, leaves it unset: every avatar is --avatar-size.",
+    "default": "initial",
+    "kind": "number",
+    "least": "2",
+    "most": "8"
+  },
   "--avatar-border-width": {
     "purpose": "How thick the edge of an avatar is, drawn in the edge colour a use picks (outline). The default is 0px, no edge. A faint edge is a mark, not the only cue: the initials or the picture say what it is.",
     "default": "0px",
