@@ -2955,6 +2955,38 @@
     "most": "999px",
     "step": "1px"
   },
+  "--plot-room-start": {
+    "purpose": "The room a plot on axes keeps before the side axis, where its figures are written, such as 48px. Left unset, as much as its words ask for.",
+    "default": "initial",
+    "kind": "length",
+    "least": "0px",
+    "most": "200px",
+    "step": "1px"
+  },
+  "--plot-room-end": {
+    "purpose": "The room a plot on axes keeps after the far end of the axis along the bottom, such as 48px. Left unset, as much as its words ask for.",
+    "default": "initial",
+    "kind": "length",
+    "least": "0px",
+    "most": "200px",
+    "step": "1px"
+  },
+  "--plot-room-top": {
+    "purpose": "The room a plot on axes keeps over the plot, such as 48px. Left unset, as much as its words ask for.",
+    "default": "initial",
+    "kind": "length",
+    "least": "0px",
+    "most": "200px",
+    "step": "1px"
+  },
+  "--plot-room-bottom": {
+    "purpose": "The room a plot on axes keeps under the plot, where the labels along the bottom are written, such as 48px. Left unset, as much as its words ask for.",
+    "default": "initial",
+    "kind": "length",
+    "least": "0px",
+    "most": "200px",
+    "step": "1px"
+  },
   "--controlsize-small": {
     "purpose": "The height of a control given controlsize small: a button, a toggle or a tab, and the row of a checkbox, radio or switch. It may not be under 24px (WCAG 2.2 AA 2.5.8).",
     "default": "32px"

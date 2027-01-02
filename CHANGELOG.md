@@ -16,6 +16,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - `colour-area` takes `boxwidth`, `ratio` for its square and `valueplace: beside`. A brand may set `--colour-knob` and `--colour-strip-height`.
 - A brand may set `--choice-row: words`, so the row of a checkbox, a radio or a switch is as tall as its box and words. A press still counts within 24px of height.
 - `list` takes `weight`, how heavy the words of its rows are, its steps among them. Left out, each row keeps its own.
+- `plot` takes `axisline`, `griddash` and `flush`. A brand may set `--plot-room-start`, `--plot-room-end`, `--plot-room-top` and `--plot-room-bottom`, the room a plot keeps for its axes.
 
 ## 0.26.0 - 2027-01-02
 

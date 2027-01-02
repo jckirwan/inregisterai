@@ -11,7 +11,7 @@ import { blockElementNames, blocksStylesheet } from '../../release/src/css.ts';
 /** Settings a recipe needs to look like the one it matches: named steps and choices, in Chromium. Left out, each draws as before. */
 
 const ROOT = join(import.meta.dir, '..', '..', '..');
-const SET: Record<string, string> = { '--field-parts': 'inside', '--choice-row': 'words', '--text-small': '14px', '--text-tiny': '12px', '--tiny-leading': '1.5', '--tiny-tracking': '0.1em', '--disclosure-summary-height-open': '56px', '--colour-knob': '18px', '--colour-strip-height': '26px', '--tick-size': '14px', '--radio-size': '14px', '--switch-height': '16px', '--switch-width': '28px', '--switch-thumb': '12px', '--text-body': '12px', '--field-height': '32px', '--tap-min': '32px', '--space-2': '0px' };
+const SET: Record<string, string> = { '--field-parts': 'inside', '--choice-row': 'words', '--text-small': '14px', '--text-tiny': '12px', '--tiny-leading': '1.5', '--tiny-tracking': '0.1em', '--disclosure-summary-height-open': '56px', '--colour-knob': '18px', '--colour-strip-height': '26px', '--tick-size': '14px', '--radio-size': '14px', '--switch-height': '16px', '--switch-width': '28px', '--switch-thumb': '12px', '--text-body': '12px', '--field-height': '32px', '--tap-min': '32px', '--space-2': '0px', '--plot-room-start': '48px', '--plot-room-end': '16px', '--plot-room-top': '20px', '--plot-room-bottom': '40px' };
 
 let browser: Browser;
 let server: ReturnType<typeof Bun.serve>;
@@ -223,6 +223,32 @@ describe('the empty part for before or after noon', () => {
     const field = (name: string, text: Record<string, string>) => one('segment-field', { name, field: name, holds: 'time', hourcycle: '12' }, { text: { emptylabel: 'Empty', ...text } });
     const page = await open([field('a', {}), field('b', { periodplaceholder: 'am' })]);
     expect(await page.$$eval('[data-ir-seg=period]', all => all.map(one => one.textContent))).toEqual(['--', 'am']);
+    await page.close();
+  }, 30_000);
+});
+
+describe('the axes of a plot', () => {
+  const rows = [{ m: 'Jan', n: 2 }, { m: 'Feb', n: 8 }, { m: 'Mar', n: 5 }];
+  const plot = (props: Record<string, unknown> = {}) => one('plot', { rows, x: 'm', series: [{ value: 'n', kind: 'line' }], ...props }, { text: { label: 'Orders' } });
+  const lines = (page: Page) => page.$eval('ir-plot svg', svg => {
+    const all = [...svg.querySelectorAll('line')].map(line => ({ x1: Number(line.getAttribute('x1')), x2: Number(line.getAttribute('x2')), y1: Number(line.getAttribute('y1')), y2: Number(line.getAttribute('y2')), dash: line.getAttribute('stroke-dasharray') }));
+    return { all, width: Number(svg.getAttribute('viewBox')!.split(' ')[2]), height: Number(svg.getAttribute('viewBox')!.split(' ')[3]), first: Number(svg.querySelector('circle, path[transform]')?.getAttribute('transform')?.match(/translate\(([\d.]+)/)?.[1]) };
+  });
+
+  test('the brand keeps room round them, and axisline, griddash and flush draw them', async () => {
+    const plain = await open([plot()]);
+    await plain.waitForSelector('ir-plot svg line', { state: 'attached' });
+    const before = await lines(plain);
+    expect(before.all.every(line => line.dash === null)).toBe(true);
+    await plain.close();
+    const page = await open([plot({ axisline: true, griddash: true, flush: true })], { brands: 'set' });
+    await page.waitForSelector('ir-plot svg line', { state: 'attached' });
+    const after = await lines(page);
+    expect(after.all.filter(line => line.dash === '5 5').length).toBe(before.all.length);
+    // The side axis and the one along the bottom stand where the brand's room says.
+    expect(after.all.some(line => line.x1 === 48 && line.x2 === 48 && line.y1 === 20 && line.y2 === after.height - 40)).toBe(true);
+    expect(after.all.some(line => line.x1 === 48 && line.x2 === after.width - 16 && line.y1 === after.height - 40)).toBe(true);
+    expect(after.first).toBe(48);
     await page.close();
   }, 30_000);
 });

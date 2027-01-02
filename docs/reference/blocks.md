@@ -2796,6 +2796,9 @@ A chart: figures drawn as bars, lines, areas and points on one or two axes, as t
 | `iconsize` | string | `tiny`, `small`, `small-5`, `small-75`, `regular`, `regular-5`, `large`, `huge` | no | How large each mark in the key is. The default is the size of the key's words. |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
 | `within` | string |  | no | The field in each row that holds the rows under it, for a sunburst. A row stands for their sum, or for its own figure when that is more. |
+| `axisline` | boolean |  | no | A line up the side and along the bottom, with a tick at each figure and each label. |
+| `griddash` | boolean |  | no | The lines behind the marks are dashed. |
+| `flush` | boolean |  | no | The first and the last row stand on the ends of the axis, as a line over time does. A plot with bars keeps a place for each row. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
@@ -2845,6 +2848,9 @@ A chart: figures drawn as bars, lines, areas and points on one or two axes, as t
 - `middle` needs `look: donut`. Only a donut has a hole to put words in.
 - `currency` needs `kind: money`. A currency is only written for money.
 - `endcurrency` needs `endkind: money`. A currency is only written for money.
+- `axisline` cannot go with `look: pie` or `look: donut` or `look: cells` or `look: radar` or `look: radial` or `look: funnel` or `look: pyramid` or `look: tree` or `look: waffle` or `look: map` or `look: flows` or `look: sunburst`. It is about axes, and this look has none.
+- `griddash` cannot go with `look: pie` or `look: donut` or `look: cells` or `look: radar` or `look: radial` or `look: funnel` or `look: pyramid` or `look: tree` or `look: waffle` or `look: map` or `look: flows` or `look: sunburst`. It is about axes, and this look has none.
+- `flush` cannot go with `look: pie` or `look: donut` or `look: cells` or `look: radar` or `look: radial` or `look: funnel` or `look: pyramid` or `look: tree` or `look: waffle` or `look: map` or `look: flows` or `look: sunburst`. It is about axes, and this look has none.
 
 **Words**
 
