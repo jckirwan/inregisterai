@@ -389,6 +389,15 @@ export function windowedTableProblems(node: CompositionNode, where: string, card
 }
 
 /**
+ * IR199: a chosen control is not a disabled one, and the grey of what is disabled is not held at 4.5 to 1 as the words of a
+ * chosen one.
+ */
+export function chosenDisabledProblems(node: CompositionNode, where: string, card: string): Problem[] {
+  if (ownValue(node.props, 'chosentone') !== 'disabled') return [];
+  return [error('IR199', `A "${node.use}" in "${card}" has "chosentone" set to "disabled". A chosen control is not a disabled one, and the disabled grey is not held at 4.5 to 1 on it.`, `${where}.props.chosentone`, 'Give "chosentone" another tone, such as "action", or take it off. To stop the control being used, set "disabled" with a reason.')];
+}
+
+/**
  * IR374: a link or a button only as tall as its words in a row whose items overlap. Room round it keeps other targets out of its
  * reach (WCAG 2.2, 2.5.8), and the row draws the next item over that room.
  */

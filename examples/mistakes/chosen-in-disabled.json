@@ -1,0 +1,38 @@
+{
+  "story": "To match a grey segment from a design, an AI tool gave a segmented row the disabled grey as its chosen tone.",
+  "entries": [
+    {
+      "name": "greyed-page",
+      "level": "page",
+      "kind": "composition",
+      "purpose": "A view picker.",
+      "route": "/greyed",
+      "composition": [
+        {
+          "use": "row",
+          "props": {
+            "look": "segments",
+            "chosentone": "disabled"
+          },
+          "slots": {
+            "items": [
+              {
+                "use": "radio",
+                "props": {
+                  "name": "view",
+                  "value": "a",
+                  "checked": true
+                },
+                "text": {
+                  "label": {
+                    "$word": "plans.choose"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
