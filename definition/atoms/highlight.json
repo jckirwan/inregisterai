@@ -19,6 +19,7 @@
       "description": "Finds a word whether it is written with its accents or without, so cafe finds the word with an accent too."
     },
     "size?": "scale:size",
+    "leading?": "scale:leading",
     "wash?": "scale:wash",
     "find?": {
       "type": "string",

@@ -811,7 +811,7 @@ export class IrTable extends IrBlock {
     const title = (this.#title ??= document.createElement('caption'));
     write(title, 'id', `${this.#own}-caption`);
     const below = this.choice('captionplace', ['above', 'below'] as const, 'above') === 'below';
-    write(title, 'class', this.flag('captionunseen') ? 'ir:sr-only' : below ? 'ir:caption-bottom ir:pt-ir-4 ir:text-center ir:font-ir-body ir:text-ir-size-body ir:text-ir-muted' : 'ir:pb-ir-2 ir:text-start ir:font-ir-body ir:text-ir-size-small ir:text-ir-muted');
+    write(title, 'class', this.flag('captionunseen') ? 'ir:sr-only' : below ? 'ir:caption-bottom ir:pt-[var(--table-caption-gap,var(--space-4))] ir:text-center ir:font-ir-body ir:text-ir-size-body ir:text-ir-muted' : 'ir:pb-[var(--table-caption-gap,var(--space-2))] ir:text-start ir:font-ir-body ir:text-ir-size-small ir:text-ir-muted');
     if (title.textContent !== caption) title.textContent = caption;
 
     // The room in each cell is the brand's third and second spaces, unless the use gives its own.

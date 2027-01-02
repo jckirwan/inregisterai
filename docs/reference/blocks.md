@@ -1877,6 +1877,7 @@ Marks words as found or important. With find or terms it draws a whole text and 
 | `washes` | list of any |  | no | A colour of its own for each of terms, in the same order. A term with none takes wash. |
 | `noaccents` | boolean |  | no | Finds a word whether it is written with its accents or without, so cafe finds the word with an accent too. |
 | `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `leading` | any | `tight`, `snug`, `normal`, `loose` | no |  |
 | `wash` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim`, `solid`, `info`, `pale`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8`, `faint`, `success-solid`, `warning-solid`, `danger-solid`, `info-solid`, `secondary-solid` | no |  |
 | `find` | string |  | no | A phrase to find in the text, without regard to capitals. The whole text is drawn and each place it stands is marked. |
 | `terms` | list of string |  | no | Words or phrases to find in the text and mark, as find does for one. |
