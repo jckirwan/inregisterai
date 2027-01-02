@@ -103,7 +103,7 @@ export const behaviour: Behaviour = {
     let shows: ResizeObserver | undefined;
     const atChosen = (): void => {
       const first = optionsNow().find(item => chosenNow.includes(valueOf(item)));
-      if (!gone && first !== undefined) bringIn(element, first.element);
+      if (!gone && first !== undefined) bringIn(element, first.element, last !== undefined && text(last['chosenat']) === 'top');
     };
     const onKey = (event: KeyboardEvent): void => {
       // Tab takes the option with focus and goes on, when the use asks for it.

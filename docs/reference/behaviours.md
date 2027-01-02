@@ -1781,6 +1781,7 @@ Makes the atom a list of options a person picks from, as a listbox the page draw
 | `lettertakes` | boolean | no | With true, a letter on the closed button picks the next choice that starts with it, as a browser's own select does: the list stays closed and a screen reader hears the choice. Left out, a letter opens the list at the match. Only with one choice. |
 | `required` | boolean | no | A choice must be made: the form the list sits in is not sent without one, and says why under it, or in a field-error for the same field with atsend. The label takes the brand's required mark. |
 | `invalid` | string | no | The words said when a required list has no choice. Left out, the browser's own. |
+| `chosenat` | `top`, `middle` | no | Where the chosen option of a standing list that scrolls stands as it opens: in the middle, the default, or at the top. |
 | `disabled` | boolean | no | The list stands but nothing in it can be chosen. It is still reached and read, with its reason. For a list behind a button, disable the button. |
 | `reason` | string | no | Why the list cannot be used, shown under it and read with it. |
 

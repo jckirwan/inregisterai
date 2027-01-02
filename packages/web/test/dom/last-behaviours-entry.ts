@@ -57,6 +57,13 @@ const own = [
     ],
   },
   {
+    name: 'x-hours-top',
+    level: 'block',
+    kind: 'composition',
+    purpose: 'A column of hours that opens with the chosen one first.',
+    composition: [{ 'scroll-box': { label: 'Hour', look: 'bare', boxheight: '2xs', tabstop: 'needed', children: [{ 'option-list': { label: 'Hour', value: '12', chosenat: 'top', options: HOURS } }] } }],
+  },
+  {
     name: 'x-chosen-tags',
     level: 'block',
     kind: 'composition',
@@ -109,6 +116,7 @@ const own = [
 const cases: Record<string, unknown[]> = {
   tags: [{ 'x-chosen-tags': {} }],
   column: [{ 'x-hours': {} }],
+  columntop: [{ 'x-hours-top': {} }],
   colours: [{ 'x-paint': {} }],
   dragged: [{ 'x-drop': {} }],
   typed: [

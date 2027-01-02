@@ -7,7 +7,12 @@
   "props": {
     "value?": { "type": "string", "description": "The value of the chosen option." },
     "multiple?": { "type": "boolean", "description": "Any number of options may be chosen." },
-    "chosen?": ["string"]
+    "chosen?": ["string"],
+    "chosenat?": {
+      "type": "string",
+      "enum": ["top", "middle"],
+      "description": "Where the chosen option stands as the list opens, where it scrolls. In the middle, unless said."
+    }
   },
   "together": [
     { "if": "chosen", "needs": "multiple", "why": "A list of chosen values is kept only where several may be chosen." },
@@ -34,6 +39,7 @@
                     "value": "@props.value",
                     "multiple": "@props.multiple",
                     "chosen": "@props.chosen",
+                    "chosenat": "@props.chosenat",
                     "labelledby": "@handle.name"
                   }
                 },
