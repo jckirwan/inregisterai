@@ -185,6 +185,7 @@
 --side-column-width: 16.25rem;
 --side-item-room: 0.5625rem;
 --side-item-room-block: 0.4375rem;
+--focus-ring-offset: 3px;
 --side-item-gap: 0.5625rem;
 --button-hover-surface: #1934C3;
 --button-press-surface: #1934C3;
