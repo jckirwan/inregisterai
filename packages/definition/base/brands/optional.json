@@ -2742,7 +2742,7 @@
     "kind": "colour"
   },
   "--sidebar-folded-width": {
-    "purpose": "How wide a side or rail look stays while a part placed in it is hidden, such as a folded navigation. Left unset, it is as wide as what still shows.",
+    "purpose": "How wide a side or rail look stays while a part placed in it is hidden, such as a folded navigation. Left unset, it is as wide as what still shows. With nothing left to show, it takes no room at all.",
     "default": "initial",
     "kind": "length",
     "least": "24px",

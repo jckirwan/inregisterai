@@ -71,6 +71,16 @@
       "type": "boolean",
       "description": "With true a mouse that rests on the button for the brand's --tip-wait also opens the part, and it goes again once the mouse has left both and focus is not in them. A press and the keyboard work as before."
     },
+    "wait": {
+      "type": "string",
+      "enum": ["none", "short", "regular", "long"],
+      "description": "With hover, or on a link, how long a mouse rests before the part opens: not at all, a short time, the brand's --tip-wait, or a long time. Left out, regular."
+    },
+    "linger": {
+      "type": "string",
+      "enum": ["short", "regular", "long"],
+      "description": "With hover, or on a link, how long the part stays once the mouse has left both, so it can be moved onto. There is no none, since a part must be able to be pointed at. Left out, regular, the brand's --tip-wait."
+    },
     "onfocus": {
       "type": "boolean",
       "description": "With true keyboard focus on the button also opens the part, and focus stays on the button."

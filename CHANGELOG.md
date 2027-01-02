@@ -170,6 +170,8 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - `file-field` drawn `plain` is as tall as the brand's fields and its words are the body size. They were small, in the room of a button it does not draw.
 - A field's description, and the label of every kind of field, take `--small-leading`.
 - A filled button may have a fully clear edge (`--button-border-color: transparent`, and the same for each kind and state). Its fill is then held at 3 to 1 in the edge's place (IR505).
+- `disclose` takes `wait` and `linger`: how long a mouse rests before this part opens, and how long it stays once the mouse has left.
+- An `overlay` may pick out the words of the field it opens on: `selectfirst`.
 - An `overlay` on a side may have its edge only where it faces the page: `edgeside: "page"`.
 - Brand setting `--focus-ring-offset`: how far the focus ring stands from what it goes round, from 0px to 4px.
 - `outside-link` takes `tracking`, a step of letter spacing, as `link` does.
@@ -178,6 +180,7 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - A button may hold its look under a pointer, or pressed, while the menu, popover or panel it opens is open: `--button-open-look`, and one for each kind, such as `--button-quiet-open-look`.
 - A brand may run a button's fill under its edge with `--button-fill-box: border-box`. It always stopped inside, so a clear edge showed a thin ring of the page.
 - A button with no fill of its own, in the `corner` of an `overlay`, is drawn in the scrim's words. It kept the words it has on the page, which could be black on black. The check now reads a button there as it does elsewhere on a scrim (IR528).
+- A side or a rail whose parts are all hidden or left out takes no room. It stayed a bare strip as wide as the side.
 - A label resting in a field with a `density` stands on the field's middle. In a compact field it was 6px low.
 - `--field-disabled-tint` reaches a file field drawn as a box or an area.
 - `migrate` reads a swap rule whose looks hold a step written as a number, or a step for each screen. Such a rule was ignored.

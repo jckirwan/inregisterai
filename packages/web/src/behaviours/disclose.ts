@@ -1,6 +1,6 @@
 import { madeIn } from '../blocks/root.ts';
 import { screenWidth } from './screens.ts';
-import { partAt, setAttr, text, truth, type Behaviour } from './behaviour.ts';
+import { WAITS, partAt, setAttr, text, truth, type Behaviour } from './behaviour.ts';
 
 /** How the part comes and, run backwards, goes (0201). Opacity, translate and scale only. */
 const KINDS: Readonly<Record<string, Keyframe>> = {
@@ -58,6 +58,10 @@ export const behaviour: Behaviour = {
     let fromfocus = false;
     let hovered: HTMLElement | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    /** The named waits before it opens under a resting pointer, and before it goes once the pointer has left. */
+    let opening = '';
+    let going = '';
+    const waits = (step: string): number => WAITS[step] ?? context.time('tip-wait', 300);
     const still = (): void => clearTimeout(timer);
     const onPageKey = (event: KeyboardEvent): void => {
       if (!open || event.key !== 'Escape' || event.defaultPrevented) return;
@@ -81,12 +85,12 @@ export const behaviour: Behaviour = {
     const onEnter = (event: PointerEvent): void => {
       if (!hover || event.pointerType !== 'mouse') return;
       still();
-      if (!open && !context.control().hasAttribute('data-ir-disabled')) timer = setTimeout(softly, context.time('tip-wait', 300));
+      if (!open && !context.control().hasAttribute('data-ir-disabled')) timer = setTimeout(softly, waits(opening));
     };
     const onLeave = (event: PointerEvent): void => {
       if (event.pointerType !== 'mouse') return;
       still();
-      if (open && rested) timer = setTimeout(() => void (holds() || context.raise('expand', { open: false })), context.time('tip-wait', 300));
+      if (open && rested) timer = setTimeout(() => void (holds() || context.raise('expand', { open: false })), waits(going));
     };
     const onDown = (): void => void (pressedByPointer = true);
     const onFocus = (event: FocusEvent): void => {
@@ -192,6 +196,9 @@ export const behaviour: Behaviour = {
           bound = panel;
           if (typed !== null) bind(true);
         }
+        opening = text(reads['wait']);
+        // Going at once would leave no way to move onto the part.
+        going = text(reads['linger']).replace('none', '');
         const soft = linked() || truth(reads['hover']);
         onfocus = linked() || truth(reads['onfocus']);
         const next = soft ? panel : null;

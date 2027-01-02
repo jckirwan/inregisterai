@@ -83,6 +83,10 @@
       "enum": ["start", "body", "footer", "window"],
       "description": "Where focus goes as it opens. Start is the first thing in it, the browser's own way. Body and footer are the first thing to press in that part, such as the first field, or the answer a person is most likely to give. Window is the window itself, so a screen reader starts at its title. The default is start."
     },
+    "selectfirst?": {
+      "type": "boolean",
+      "description": "With true, when focus goes to a field as it opens, the words already in the field are picked out, so typing takes their place, such as the name in a rename window. The default is false: the words are kept and typing adds to them."
+    },
     "hug?": {
       "type": "boolean",
       "description": "With true it is as wide as what it holds, such as a picture shown full size, and never wider or taller than the screen less the brand's fifth space on each side."
@@ -122,6 +126,7 @@
     },
     { "if": "drawback", "needs": "giveway", "why": "It draws back as it gives way, so it must give way." },
     { "if": "drawback", "needs": "side", "why": "A centred window draws back as it gives way already." },
+    { "if": "selectfirst", "refuses": { "firstfocus": "window" }, "why": "Focus on the window itself is in no field." },
     { "if": "edgeside", "needs": "side", "why": "Only an overlay on a side has one side that faces the page." },
     { "if": { "edgeside": "page" }, "refuses": "float", "why": "One that floats shows the page all round it." },
     { "if": { "edgeside": "page" }, "refuses": "bare", "why": "A bare window has no edge." },

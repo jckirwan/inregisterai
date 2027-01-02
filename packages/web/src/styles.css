@@ -6284,6 +6284,10 @@ ir-stack[scrimstrength='strong'][wash='scrim'] {
   &:has( > [hidden]) {
     width: var(--sidebar-folded-width, fit-content);
   }
+  /* With nothing left to show it is folded away whole: no strip, no line, no room. What brings it back stands outside it. */
+  &:not(:has(> :not([hidden]))) {
+    display: none !important;
+  }
 }
 
 /* A button in a heading is written as the heading is. */
