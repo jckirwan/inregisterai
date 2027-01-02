@@ -40,6 +40,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - `day-grid` takes `size` and `headsize`, and the `calendar` recipe `daysize`, `headsize`, `headweight` and `titleweight`. A brand may set `--day-gap-inline` and `--day-gap-block`.
 - `data-tree` takes `size`, `labelsize`, `indent` and `tap`. A brand may set `--tree-selected-weight` and `--tree-selected-mark`, a bar down the chosen row. A weight under 600 needs the bar (IR560).
 - `day-grid` takes `perrow`, such as years three to a row.
+- A `plot` series takes `fallfill: solid`: a solid fall beside a hollow rise.
 - `data-tree` takes `noarrow` and `endplace`.
 - `option-list` and `pick-option` take `chosenat: top`, so a column of hours can open with the chosen one first.
 - A brand may set `--dial-size`, `--dial-thumb`, `--dial-dot`, `--dial-surface`, `--dial-line` and `--dial-chosen-weight` for a dial's clock face.

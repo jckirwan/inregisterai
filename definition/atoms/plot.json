@@ -96,8 +96,8 @@
             "description": "The data colour of a bar that ends below where it starts. Such a bar is hollow too, unless fallfill says hatched. A thin one is a solid line, and one stacked with a bar falls when that bar does."
           },
           "fallfill": {
-            "enum": ["hollow", "hatched"],
-            "description": "How a bar that fell is filled: hollow, the default, or solid with a hatch. With hatched the bar that rose is plain."
+            "enum": ["hollow", "hatched", "solid"],
+            "description": "How a bar that fell is filled: hollow, the default, or solid with a hatch. With hatched the bar that rose is plain. With solid the bar that fell is solid and the bar that rose is hollow."
           },
           "narrow": {
             "type": "boolean",

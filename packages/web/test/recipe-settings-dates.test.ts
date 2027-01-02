@@ -219,3 +219,15 @@ describe('a month in a box of one height', () => {
     await page.close();
   }, 30_000);
 });
+
+describe('a candle that fell', () => {
+  const rows = [{ day: 'Mon', open: 10, close: 20 }, { day: 'Tue', open: 20, close: 12 }];
+
+  test('may be solid, and then the one that rose is hollow', async () => {
+    const page = await open([one('plot', { rows, x: 'day', series: [{ value: 'close', from: 'open', fall: 'data-2', fallfill: 'solid' }] }, { text: { label: 'Price' } })]);
+    await page.waitForSelector('ir-plot svg rect', { state: 'attached' });
+    const fills = await run<string[]>(page, `[...document.querySelectorAll('ir-plot svg rect')].filter(one => one.getAttribute('height') > 20 && one.style.fill !== '').map(one => one.style.fill)`);
+    expect(fills).toEqual(['var(--color-surface)', 'var(--data-2)']);
+    await page.close();
+  }, 30_000);
+});
