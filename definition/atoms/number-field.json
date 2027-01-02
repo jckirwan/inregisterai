@@ -28,6 +28,7 @@
     },
     "face?": "scale:face",
     "tap?": "scale:tap",
+    "fieldpadding?": "scale:space",
     "maxwidth?": "scale:maxwidth",
     "size?": "scale:size per screen",
     "fullwidth?": {

@@ -25,7 +25,7 @@ const CHOICES = ':scope > ir-option, :scope > ir-option-group > ir-option';
  * It draws the browser's own `<select>`, with a real `<option>` for each `option` block it was given.
  */
 export class IrSelect extends IrField<HTMLSelectElement> {
-  static readonly observedAttributes = ['field', 'name', 'value', 'required', 'density', 'disabled', 'reason', 'tap', 'maxwidth', 'placeholder', 'label', 'labelplace', 'look', 'fullwidth', 'size', 'arrowicon', 'multiple', 'chosen', 'rows', 'iconsize', 'icontone', 'controlsize', 'description', 'endlook', 'labeltone', 'paddingblock', 'boxwidth'] as const;
+  static readonly observedAttributes = ['fieldpadding', 'field', 'name', 'value', 'required', 'density', 'disabled', 'reason', 'tap', 'maxwidth', 'placeholder', 'label', 'labelplace', 'look', 'fullwidth', 'size', 'arrowicon', 'multiple', 'chosen', 'rows', 'iconsize', 'icontone', 'controlsize', 'description', 'endlook', 'labeltone', 'paddingblock', 'boxwidth'] as const;
 
   declare field: string;
   declare name: string;
@@ -116,7 +116,7 @@ export class IrSelect extends IrField<HTMLSelectElement> {
 
   protected override update(): void {
     this.#watchChoices();
-    this.paint(`${this.labelPlace() === 'above' ? this.shape() : 'ir:relative ir:block'} ir:min-w-0 ${fieldLook(this)} ${reaches(this.space(['maxwidth']), this.flag('fullwidth'))} ${this.looks(['controlsize'])}`);
+    this.paint(`${this.labelPlace() === 'above' ? this.shape() : 'ir:relative ir:block'} ir:min-w-0 ${fieldLook(this)} ${this.space(['fieldpadding'])} ${reaches(this.space(['maxwidth']), this.flag('fullwidth'))} ${this.looks(['controlsize'])}`);
     holdWidth(this, this.space(['boxwidth']));
     const select = this.control();
     const several = this.flag('multiple');

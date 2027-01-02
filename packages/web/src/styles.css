@@ -3586,7 +3586,7 @@ ir-field-group[disabled='true'] .ir\:ir-tick-drawn[data-ir-disabled]:is(:checked
     border-style: solid !important;
     border-width: 0 !important;
     background-color: transparent !important;
-    padding: var(--space-1) var(--row-padding-inline) !important;
+    padding: var(--ir-item-room, var(--space-1)) var(--row-padding-inline) !important;
     text-align: start !important;
     font-family: var(--ir-font-body) !important;
     font-size: var(--menu-row-size) !important;
@@ -3652,7 +3652,7 @@ ir-field-group[disabled='true'] .ir\:ir-tick-drawn[data-ir-disabled]:is(:checked
     align-items: center;
     gap: var(--space-2);
     border-radius: var(--radius-control);
-    padding: var(--space-1) var(--space-2);
+    padding: var(--ir-item-room, var(--space-1)) var(--space-2);
     font-family: var(--ir-font-body);
     color: var(--color-text);
     /* A row with a size of its own keeps it: the class of the step is weaker than this rule. */

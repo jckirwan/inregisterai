@@ -230,3 +230,49 @@ test('a drawn select is as wide as a step, and its list as wide as it or as its 
   expect(own).toBeLessThan(120);
   await page.close();
 }, 60_000);
+
+describe('room by a step on one use', () => {
+  const tall = (page: Page, selector: string) => page.$$eval(selector, all => all.map(each => { const { lineHeight } = getComputedStyle(each); return [Math.round(each.getBoundingClientRect().height * 100) / 100, Math.round(parseFloat(lineHeight) * 100) / 100]; }));
+  /** Every part is as tall as a line of its words and the room, and never under 24px. */
+  const held = async (page: Page, selector: string, step: string) => {
+    const room = parseFloat(await page.evaluate(name => { const probe = document.body.appendChild(document.createElement('div')); probe.style.width = `var(--space-${name})`; const { width } = getComputedStyle(probe); probe.remove(); return width; }, step));
+    const seen = await tall(page, selector);
+    expect(seen.length).toBeGreaterThan(0);
+    for (const [height, line] of seen as [number, number][]) expect([step, height]).toEqual([step, expect.closeTo(Math.max(24, line + room * 2), 0)]);
+  };
+  const parts: readonly (readonly [string, string, (props: Record<string, unknown>) => Record<string, unknown>])[] = [
+    ['tabs', 'button', props => one('row', { look: 'tabs', ...props }, { slots: { items: [button('One'), button('Two')] } })],
+    ['segments', 'label', props => one('row', { look: 'segments', ...props }, { slots: { items: [one('radio', { name: 'r', value: 'a' }, { text: { label: 'A' } }), one('radio', { name: 'r', value: 'b' }, { text: { label: 'B' } })] } })],
+    ['pages', 'a', props => one('list', { look: 'pages', ...props }, { slots: { items: [one('link', { to: '/' }, { text: { label: '1' } })] } })],
+    ['options of a drawn select', 'ir-option', props => one('listbox-select', props, { text: { label: 'Fruit', placeholder: 'Pick' }, slots: { options: [option('A')] } })],
+    ['menu rows', 'button', props => one('stack', { look: 'menu', ...props }, { slots: { items: [button('Open')] } })],
+  ];
+  for (const [name, selector, draw] of parts) {
+    test(`${name} are as tall as their words and the room a use asks for`, async () => {
+      for (const step of ['0', '1', '3']) {
+        const page = await open([draw({ itempadding: step })], { brands: 'set' });
+        if (selector === 'ir-option') await page.click('button');
+        await held(page, selector, step);
+        await page.close();
+      }
+    }, 30_000);
+  }
+
+  test('a toggle button and a compact button take room above and below', async () => {
+    const page = await open([one('toggle-button', { paddingblock: '4' }, { text: { label: 'Bold' } }), button('Chip', { density: 'compact', paddingblock: '1-5' })], { brands: 'set' });
+    const [[toggle, line], [chip, words]] = (await tall(page, 'button')) as [[number, number], [number, number]];
+    expect(toggle).toBeGreaterThanOrEqual(line + 32);
+    expect(chip).toBeGreaterThanOrEqual(words + 12);
+    expect(chip).toBeLessThan(words + 16);
+    await page.close();
+  }, 30_000);
+
+  test('an underlined field stands flush with its words, and a label inside follows', async () => {
+    const page = await open([...['text-field', 'text-area', 'number-field', 'date-field', 'time-field', 'select'].map(use => one(use, { name: use, field: use, look: 'underlined', fieldpadding: '0', ...(use === 'text-field' ? { labelplace: 'inside' } : {}) }, { text: { label: 'Name' }, ...(use === 'select' ? { slots: { options: [option('A')] } } : {}) })), one('text-field', { name: 'own', field: 'own' }, { text: { label: 'Own' } })], { brands: 'set' });
+    const sides = await page.$$eval('input, textarea, select', all => all.map(each => getComputedStyle(each).paddingInlineStart));
+    expect(sides.slice(0, -1)).toEqual(['0px', '0px', '0px', '0px', '0px', '0px']);
+    expect(sides.at(-1)).not.toBe('0px');
+    expect((await box(page, 'label')).x).toBeCloseTo((await box(page, 'input')).x, 0);
+    await page.close();
+  }, 30_000);
+});

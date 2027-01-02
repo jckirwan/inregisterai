@@ -20,6 +20,7 @@
     },
     "chosentone?": "scale:tone",
     "tap?": "scale:tap",
+    "itempadding?": "scale:space",
     "size?": "scale:size",
     "tracking?": "scale:tracking"
   },
@@ -40,6 +41,7 @@
         "children": [
           {
             "list": {
+              "itempadding": "@props.itempadding",
               "look": "pages",
               "corner": "@props.corner",
               "pageframe": "@props.pageframe",

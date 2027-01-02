@@ -9,7 +9,7 @@ import { Marks } from './marks.ts';
  * It grows with what is typed where the browser can do that itself. Elsewhere it can be dragged taller.
  */
 export class IrTextArea extends IrField<HTMLTextAreaElement> {
-  static readonly observedAttributes = ['field', 'name', 'value', 'required', 'disabled', 'reason', 'tap', 'maxwidth', 'placeholder', 'look', 'fullwidth', 'size', 'label', 'labelplace', 'rows', 'maxrows', 'resize', 'paddingblock', 'readonly', 'minlength', 'maxlength', 'format', 'invalid', 'face', 'signs', 'description', 'slotplace', 'labeltone', 'signlook'] as const;
+  static readonly observedAttributes = ['fieldpadding', 'field', 'name', 'value', 'required', 'disabled', 'reason', 'tap', 'maxwidth', 'placeholder', 'look', 'fullwidth', 'size', 'label', 'labelplace', 'rows', 'maxrows', 'resize', 'paddingblock', 'readonly', 'minlength', 'maxlength', 'format', 'invalid', 'face', 'signs', 'description', 'slotplace', 'labeltone', 'signlook'] as const;
 
   declare field: string;
   declare name: string;
@@ -51,7 +51,7 @@ export class IrTextArea extends IrField<HTMLTextAreaElement> {
   }
 
   protected override update(): void {
-    this.paint(`${this.shape()} ir:min-w-0 ${fieldLook(this)} ${reaches(this.space(['maxwidth']), this.flag('fullwidth'))}`);
+    this.paint(`${this.shape()} ir:min-w-0 ${fieldLook(this)} ${this.space(['fieldpadding'])} ${reaches(this.space(['maxwidth']), this.flag('fullwidth'))}`);
     const area = this.control();
     // Its least height is the brand's for a text area, not a one-line field's.
     const size = this.looks(['size']);

@@ -1121,6 +1121,7 @@ A field for one date. It is the first choice for a date in a form: the browser's
 | `required` | boolean |  | no | The field must be filled in before the form is sent. |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `fieldpadding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
 | `fullwidth` | boolean |  | no | The field takes its whole maxwidth step in a row too, such as a 250px filter beside a button. Without it a field in a row is only as wide as what it holds, and maxwidth is only the most it may be. It still gets narrower where the row does. |
 | `look` | any | `outlined`, `filled`, `underlined` | no | This field's own look, in place of the brand's. Outlined has a line all round, filled has the brand's --field-filled-surface and a line under it, underlined has only the line under it. |
@@ -2196,6 +2197,7 @@ A list of items: bulleted, numbered, bare, or inline, where the items run on in 
 | `tap` | any | `compact`, `roomy` | no |  |
 | `labelledby` | string |  | no | A part that names the list, as @handle.name, such as the heading over a group of links. A screen reader says that name with the list. |
 | `gap` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
+| `itempadding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `marker` | any | `disc`, `circle`, `square` | no | The shape of a bullet. The default is disc. |
 | `start` | number |  | no | With kind numbered, the number of the first item. |
 | `reversed` | boolean |  | no | With kind numbered, the numbers count down, from start or else from the number of items. The items keep their order. |
@@ -2213,6 +2215,7 @@ A list of items: bulleted, numbered, bare, or inline, where the items run on in 
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `itempadding` needs `look: pages` or `look: trail`. It is the room above and below each part those looks draw.
 - `stepmarker` needs `look: steps`. Only steps have a marker before their words.
 - `stepmarker` cannot go with `markersize`. A dot has one size.
 - `corner` needs `look: pages`. It rounds the page links and buttons, and only the pages look draws them.
@@ -2395,6 +2398,7 @@ A field for a number. An iPhone zooms the page in when a person enters a field w
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `fieldpadding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
 | `fullwidth` | boolean |  | no | The field takes its whole maxwidth step in a row too, such as a 250px filter beside a button. Without it a field in a row is only as wide as what it holds, and maxwidth is only the most it may be. It still gets narrower where the row does. |
@@ -3215,6 +3219,7 @@ Places blocks side by side when there is room, and stacks them when there is not
 | `push` | any | `none`, `last-end` | no | With last-end the last item sits at the end of the line it is on, such as a close button after a few words. No empty block is needed to push it, so nothing takes a line of its own when the row wraps. The default is none. |
 | `shown` | any | `always`, `hover` | no | With hover it is unseen until a mouse is over what holds it, or focus is in it, such as the actions in the corner of a block of code. It is still read and still in the tab order, and where there is no pointer to hover with it is always seen. Left out, always. |
 | `gap` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
+| `itempadding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `overlap` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `fit` | boolean |  | no | Makes the row as wide as what it holds, for a group inside another row, such as a bar's actions. It is then no size container, so nothing inside it measures it. Left out, the row takes the width its parent gives it and is a size container, except in a box as wide as what it holds, such as a card in a row or a bar, or a box in a centred stack, where it is not one, so its words are not squeezed. |
 | `look` | any | `none`, `brand`, `segments`, `tabs`, `pills`, `track`, `cards`, `outline`, `bar`, `joined`, `field`, `steps` | no | A look for the blocks placed in it, from a closed list (0055). With brand it holds a site's name and mark: the words in the heading face, semibold, and a link in it not underlined. With segments it holds radios drawn as joined segments, one line as wide as what it holds, the picked one with a thick inside edge and heavier words so it does not rest on colour; a button placed in it is joined as a toggle button is, anything else is not shown, and the row's own layout settings do nothing. With tabs, pills, cards or outline it is the row of a set of tabs (with select-one): its buttons are quiet tabs, muted until hovered, and the chosen one is darker and semibold, so it never rests on colour; tabs sits them on a thin rule and marks the chosen one with a bar in the action colour, pills fills the chosen one with the highlight surface; track sits all the tabs in one muted rounded track and lifts the chosen one onto the surface; cards stands each tab as a card on a thin rule, the chosen one edged on three sides and open below; outline gives each tab an edge of its own, the chosen one thicker and in the action colour. With steps its buttons are drawn as the steps of a task, a number in a ring over each one's words and a line to the next, the chosen one's ring filled and a done one's a check, so tabs that may be switched off until reached keep that picture. With bar it is a bar of menus side by side, as an editor's File and Edit, held in one edge in the line colour, the button of each menu drawn at the bar's own height, room and corners. With a tabs look, overflow, numbers, tabpadding, numbergap and numbertone shape the row, and its other layout settings do nothing. With joined, what is in it is one line with no room between, the edges shared and the corners square where two meet, such as a field and its button, words before a field, or a group of buttons; the outer corners are each part's own. Every value is a brand setting. With field it is one field's box: a field's edge and surface round its parts, such as a button that opens a list beside a clear button and a busy mark. The first part takes the room, the buttons inside have no edge of their own, and the edge turns to the danger colour while a part inside is not valid. The default is none. |
@@ -3245,6 +3250,7 @@ Places blocks side by side when there is room, and stacks them when there is not
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `itempadding` needs `look: segments` or `look: tabs` or `look: pills` or `look: track` or `look: cards`. It is the room above and below each part those looks draw.
 - `tabweight` needs `look: tabs` or `look: pills` or `look: track` or `look: cards` or `look: outline`. Only a row of tabs has tabs to weigh.
 - `chosenweight` needs `look: tabs` or `look: pills` or `look: track` or `look: cards` or `look: outline`. Only a row of tabs has a chosen tab.
 - `barthickness` needs `look: tabs`. Only an underlined row of tabs has a bar under the chosen one.
@@ -3513,6 +3519,7 @@ Pick one from a list. To start with nothing chosen and no words, give value "" a
 | `paddingblock` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `fieldpadding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
 | `boxwidth` | any | `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl`, `full` | no |  |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
@@ -3684,6 +3691,7 @@ Places blocks one under another. With surface it is drawn on a surface of its ow
 | `washedge` | boolean |  | no | With wash, draws a thin edge in the colour that matches it (--wash-<step>-edge), or in the line colour for a wash with none. |
 | `shown` | any | `always`, `hover` | no | With hover it is unseen until a mouse is over what holds it, or focus is in it, such as the actions in the corner of a block of code. It is still read and still in the tab order, and where there is no pointer to hover with it is always seen. Left out, always. |
 | `gap` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
+| `itempadding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `push` | any | `none`, `last-down` | no |  |
 | `align` | any | `start`, `center`, `end`, `fit`, or one per screen such as `"center lg:start"` | no | Where each block sits across the stack. Start, the default, gives each block the whole width. Center and end draw each at its own width there, its words with it. Fit draws each at its own width at the start. |
 | `look` | any | `none`, `quiet`, `side`, `rail`, `menu`, `menu-ticks`, `options`, `notices`, `sections`, `label-resting`, `label-raised`, `tree`, `breakout` | no | A look for the blocks placed in it, from a closed list (0055). With quiet, the words in it are in the muted colour, at normal line height, as the longer words of a message are. With side, it is a strip down the side of a page as wide as the brand's sidebar width, with a line down its end edge, however it is nested, so a side bar needs no spacer to hold its width; while a part placed in it is hidden it is only as wide as what still shows, and has no line. Rail is the same, but keeps the line while a part is hidden, and is also only as wide as what it holds while every link in it has iconalone. For a narrow bar of icons write look rail and, on each link, icon and iconalone true; to fold one by state, bind the look and each iconalone to the same value. A rail whose links show words is the sidebar width. The page being shown is filled and marked in a rail as in the open side bar, an icon alone too. Every value is a brand setting. With menu, each button in it is drawn as a row of a list, as a menu's items are: full width, words at the start, a soft fill when hovered or focused, and the stack scrolls when the list is long. With menu-ticks it is the menu look with the ticks of its checkboxes and radios drawn bare: no box, only the mark when ticked. With options, it is a list of choices that opens over the page, as a combobox's does: the overlay's edge and surface, scrolling when long, and each option placed in it a full-width row, filled when hovered or when it is the active choice. With notices, it holds short notes such as a toast's, fixed in the bottom corner at the reading end of the screen, above the page and its bars, the newest last, each as wide as the brand's overlay width and never wider than the screen less room on each side; it takes no presses of its own, so the page under it stays reachable. With sections, it is a run of the sections of a page: the room between them is the brand's section gap, and the room after a heading placed in it is the brand's section heading gap, so pages keep one rhythm and need no spacers. It takes no gap of its own. With label-resting and label-raised, the first thing in it is a name drawn on the box of the control after it, as a text field's label inside is: resting where the control's words would be, which are then not drawn, or raised onto its edge. Choose between the two by whether the control has a value. With tree, the items of a tree are drawn: a selected one filled with heavier words, and one that can be ticked with a box before its words. With breakout, placed straight in a container that says breakout, it takes the container's whole width. The default is none. |
@@ -3718,6 +3726,7 @@ Places blocks one under another. With surface it is drawn on a surface of its ow
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `itempadding` needs `look: menu` or `look: menu-ticks` or `look: options`. It is the room above and below each part those looks draw.
 - `scrim` needs `wash: scrim`. It picks which scrim, so the stack must be one.
 - `scrimstrength` needs `wash: scrim`. It is the strength of the scrim, so the stack must be one.
 - `scrimstrength` cannot go with `scrim`. The light scrim has one strength of its own.
@@ -4137,6 +4146,7 @@ Several lines of typed input. It grows with what is typed. An iPhone zooms the p
 | `required` | boolean |  | no | The field must be filled in before the form is sent. |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `fieldpadding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
 | `fullwidth` | boolean |  | no | The field takes its whole maxwidth step in a row too, such as a 250px filter beside a button. Without it a field in a row is only as wide as what it holds, and maxwidth is only the most it may be. It still gets narrower where the row does. |
@@ -4230,6 +4240,7 @@ One line of typed input, such as a name or a search box. It is drawn filled, or 
 | `readonly` | boolean |  | no | The words can be read, selected and copied, and not changed. Use it for a value a person may not edit, such as a key to copy. Disabled is for a control that cannot be used at all. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
+| `fieldpadding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
 | `fullwidth` | boolean |  | no | The field takes its whole maxwidth step in a row too, such as a 250px filter beside a button. Without it a field in a row is only as wide as what it holds, and maxwidth is only the most it may be. It still gets narrower where the row does. |
 | `look` | any | `outlined`, `filled`, `underlined`, `bare` | no | This field's own look, in place of the brand's. Outlined has a line all round, filled has the brand's --field-filled-surface and a line under it, underlined has only the line under it. Bare has no edge and no fill while it is empty, and a line under it once it has words, for a composer inside a panel or a small list of choices in a line of words. The edge comes back under a pointer, in use and for an error. It needs a placeholder, so an empty field can still be seen. |
@@ -4360,6 +4371,7 @@ A field for a time. It uses the browser's own time control. An iPhone zooms the 
 | `required` | boolean |  | no | The field must be filled in before the form is sent. |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `fieldpadding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
 | `fullwidth` | boolean |  | no | The field takes its whole maxwidth step in a row too, such as a 250px filter beside a button. Without it a field in a row is only as wide as what it holds, and maxwidth is only the most it may be. It still gets narrower where the row does. |
 | `look` | any | `outlined`, `filled`, `underlined` | no | This field's own look, in place of the brand's. Outlined has a line all round, filled has the brand's --field-filled-surface and a line under it, underlined has only the line under it. |
@@ -4425,6 +4437,7 @@ A button that stays pressed or not pressed. It is also a star, favourite or book
 | `iconalone` | boolean |  | no | With true and an icon, given by name or placed in it, only the icon shows. The label stays as the name a screen reader says, so it is still required. At the compact density, or with a tap step, the button is then a square of that height with no room round the icon, for a mark in a long list: never under 24px in any brand. |
 | `round` | any | `none`, `small`, `medium`, `control`, `card`, `round` | no |  |
 | `paddinginline` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
+| `paddingblock` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `withform` | boolean |  | no | Goes back to how it started when the form round it is sent or reset, and says it changed, so a shown password hides again. |
 | `restwash` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim`, `solid`, `info`, `pale`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8`, `faint`, `success-solid`, `warning-solid`, `danger-solid`, `info-solid`, `secondary-solid` | no |  |
 | `pressededge` | any | `none`, `faint`, `strong`, `tone` | no |  |

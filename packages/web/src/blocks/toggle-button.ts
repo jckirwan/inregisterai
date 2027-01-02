@@ -18,7 +18,7 @@ import { ownToneClass } from './panel.ts';
  * of the brand's chosen one. `icontone` colours the symbol while not pressed, `pressedtone` while pressed.
  */
 export class IrToggleButton extends IrBlock {
-  static readonly observedAttributes = ['label', 'spokenlabel', 'description', 'pressed', 'mark', 'density', 'disabled', 'reason', 'tap', 'controlsize', 'wash', 'outline', 'iconalone', 'icon', 'iconsize', 'icontone', 'pressedtone', 'pressedwash', 'chosentone', 'round', 'paddinginline', 'withform', 'restwash', 'pressededge', 'weight'] as const;
+  static readonly observedAttributes = ['label', 'spokenlabel', 'description', 'pressed', 'mark', 'density', 'disabled', 'reason', 'tap', 'controlsize', 'wash', 'outline', 'iconalone', 'icon', 'iconsize', 'icontone', 'pressedtone', 'pressedwash', 'chosentone', 'round', 'paddinginline', 'paddingblock', 'withform', 'restwash', 'pressededge', 'weight'] as const;
 
   declare label: string;
   declare pressed: string;
@@ -114,7 +114,7 @@ export class IrToggleButton extends IrBlock {
     const room = small ?? (compact ? 'ir:px-(--toggle-padding-inline-compact) ir:py-(--toggle-padding-block-compact)' : this.scaleStep('controlsize', '') === '' ? 'ir:px-ir-4 ir:py-ir-2' : 'ir:px-ir-button-x ir:py-ir-1');
     this.#button.className =
       'ir:ir-focus ir:ir-frame-tier ir:ir-type-button ir:inline-flex ir:min-h-ir-tap ir:cursor-pointer ir:items-center ir:justify-center ir:gap-ir-2 ir:rounded-[var(--radius-button,var(--radius-control))] ir:bg-(--toggle-surface,var(--color-surface)) ir:text-center ir:text-ir-size-button ir:text-ir-ink ir:aria-pressed:ir-frame-pick ir:aria-pressed:bg-ir-chosen-surface ir:aria-pressed:ir-chosen-words ir:aria-pressed:ir-chosen-weight';
-    this.#button.classList.add(...room.split(' '), ...this.space(['paddinginline']).split(' ').filter(name => name !== ''));
+    this.#button.classList.add(...room.split(' '), ...this.space(['paddinginline', 'paddingblock']).split(' ').filter(name => name !== ''));
     this.#followForm();
     // A wash or an outline step, such as a variant gives, takes the place of the plain edge and surface. Its classes are outside the layers and so win.
     // With mark filled the symbol's shape says pressed, so they take the place of the chosen edge and fill too. With a tick they

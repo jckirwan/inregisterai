@@ -1878,6 +1878,8 @@ Pick one option, or with multiple several, from a short fixed list, drawn by the
 | `labelunseen` | boolean |  | no | The label is read aloud and not drawn, so the button stands alone, as a shadcn/ui select does. |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
 | `boxwidth` | any | `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl`, `full` | no |  |
+| `paddinginline` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
+| `itempadding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `listwidth` | any | `place`, `words` | no | How wide the list is. Place, the default, makes it as wide as the button's place, which is the button itself with a maxwidth or a boxwidth. Words makes it as wide as its longest option. |
 | `labeltone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `look` | any | `outlined`, `filled`, `underlined` | no | The look of the button, in the brand's field settings: a line all round, the filled surface with a line under it, or only the line under it. Left out, the button's own. |
@@ -2059,6 +2061,7 @@ A button that opens a list of actions, such as "Edit", "Duplicate" and "Delete".
 | `focuslist` | boolean |  | no | With true focus goes to the menu itself as it opens, and the arrows go to an item from there. |
 | `field` | string |  | no | The name of the menu's button on the page, when it shows only a value, such as "Newest". A field-label with the same "for" must stand with it: a screen reader says the label and then the value. |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `itempadding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `panelwidth` | any | `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl`, `full` | no |  |
 | `keepopen` | boolean |  | no | With true picking a radio keeps the menu open, so several choices can be made in a row, such as a sort and a view. Left out, a pick closes it. A checkbox always keeps it open. |
 | `align` | any | `start`, `center`, `end` | no | Where the list lines up along its button: with its start, its middle or its end. The default is start. |
@@ -2318,6 +2321,7 @@ Links to the other pages of a long list, with the page being shown marked. Its i
 | `pageframe` | boolean |  | no | Gives every page an edge in the line colour, as a row of outlined pages. |
 | `chosentone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `itempadding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 
@@ -2993,6 +2997,7 @@ One choice out of a few, drawn as joined segments, such as month or year. Give i
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `density` | any | `compact`, `regular`, `roomy` | no |  |
+| `itempadding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `tap` | any | `compact`, `roomy` | no |  |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
@@ -3565,6 +3570,7 @@ A row of tabs that chooses one panel to show out of several. Give it its tabs, e
 | `tabpadding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `overflow` | any | `wrap`, `scroll` | no | What the row does when the tabs do not fit on one line, as on a phone. Wrap puts them on a second line. Scroll keeps them on one line that scrolls sideways; the chosen tab is always brought into view, and the keys still move between them. The default is wrap. |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `itempadding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `barside` | any | `start`, `end` | no | With the underline look, the side of the chosen tab its bar and the rail stand on. Start stands them above a row of tabs, an inverted row. |
 | `panelgap` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 

@@ -54,6 +54,8 @@
     },
     "maxwidth?": "scale:maxwidth",
     "boxwidth?": "scale:extent",
+    "paddinginline?": "scale:space",
+    "itempadding?": "scale:space",
     "listwidth?": {
       "enum": ["place", "words"],
       "description": "How wide the list is. Place, the default, makes it as wide as the button's place, which is the button itself with a maxwidth or a boxwidth. Words makes it as wide as its longest option."
@@ -182,6 +184,7 @@
                     "tap": "@props.tap",
                     "maxwidth": "@props.maxwidth",
                     "boxwidth": "@props.boxwidth",
+                    "paddinginline": "@props.paddinginline",
                     "expands": true,
                     "disabled": "@props.disabled",
                     "name": "@props.name",
@@ -221,6 +224,7 @@
                 {
                   "stack": {
                     "look": "options",
+                    "itempadding": "@props.itempadding",
                     "gap": 0,
                     "handle": "list",
                     "behaviours": [
