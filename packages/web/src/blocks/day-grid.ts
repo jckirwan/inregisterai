@@ -53,7 +53,7 @@ interface Month {
  * The cells are made once and written again, so focus and a pointer stay where they are as the month changes.
  */
 export class IrDayGrid extends IrBlock {
-  static readonly observedAttributes = ['headweight', 'headtone', 'month', 'pick', 'start', 'end', 'days', 'min', 'max', 'unavailable', 'tap', 'firstday', 'weekdaynames', 'outside', 'weekends', 'weeknumbers', 'weekrows', 'months', 'disabled', 'readonly', 'reason', 'startprompt', 'endprompt', 'weekheading', 'unit', 'view', 'notes', 'promptunseen', 'fullwidth', 'firstquarter', 'secondquarter', 'thirdquarter', 'fourthquarter', 'unpick', 'error', 'contentdates', 'readypick'] as const;
+  static readonly observedAttributes = ['size', 'headsize', 'headweight', 'headtone', 'month', 'pick', 'start', 'end', 'days', 'min', 'max', 'unavailable', 'tap', 'firstday', 'weekdaynames', 'outside', 'weekends', 'weeknumbers', 'weekrows', 'months', 'disabled', 'readonly', 'reason', 'startprompt', 'endprompt', 'weekheading', 'unit', 'view', 'notes', 'promptunseen', 'fullwidth', 'firstquarter', 'secondquarter', 'thirdquarter', 'fourthquarter', 'unpick', 'error', 'contentdates', 'readypick'] as const;
 
   // It puts each block of the slot `content` in the cell of its day (0249).
   protected override readonly takesHeld = true;
@@ -408,7 +408,7 @@ export class IrDayGrid extends IrBlock {
   #month(numbered: boolean, captioned: boolean, kept?: HTMLTableElement): Month {
     const table = kept ?? document.createElement('table');
     table.replaceChildren();
-    table.className = 'ir:ir-days ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink';
+    table.className = `ir:ir-days ir:font-ir-body ${this.looks(['size']) || 'ir:text-ir-size-body'} ir:text-ir-ink`;
     table.setAttribute('role', 'grid');
     // Two months side by side each say which they are, to the eye. The table's name says it to a screen reader.
     const caption = captioned ? document.createElement('caption') : undefined;
@@ -458,7 +458,7 @@ export class IrDayGrid extends IrBlock {
   #periods(unit: Period, kept?: HTMLTableElement): Month {
     const table = kept ?? document.createElement('table');
     table.replaceChildren();
-    table.className = 'ir:ir-days ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink';
+    table.className = `ir:ir-days ir:font-ir-body ${this.looks(['size']) || 'ir:text-ir-size-body'} ir:text-ir-ink`;
     table.setAttribute('role', 'grid');
     const body = document.createElement('tbody');
     const { size, columns } = PERIODS[unit];
@@ -565,9 +565,9 @@ export class IrDayGrid extends IrBlock {
         pass(page.corner, 'aria-label', word);
         pass(page.corner, 'abbr', word);
       }
-      // The names of the weekdays take a weight and a tone of their own.
-      const [weight, tone] = [this.scaleStep('headweight', ''), this.scaleStep('headtone', '')];
-      const looks = `ir:text-ir-size-small ${tone === '' ? 'ir:text-ir-muted' : `ir-tone-${tone}`}${weight === '' ? '' : ` ir-weight-${weight}`}`;
+      // The names of the weekdays take a size, a weight and a tone of their own.
+      const [words, weight, tone] = [this.scaleStep('headsize', ''), this.scaleStep('headweight', ''), this.scaleStep('headtone', '')];
+      const looks = `${words === '' ? 'ir:text-ir-size-small' : `ir-size-${words}`} ${tone === '' ? 'ir:text-ir-muted' : `ir-tone-${tone}`}${weight === '' ? '' : ` ir-weight-${weight}`}`;
       names.forEach(({ short, long, day }, index) => {
         const head = page.heads[index];
         if (head === undefined) return;

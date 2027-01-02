@@ -33,6 +33,8 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - `plot` takes `axisline`, `griddash` and `flush`. A brand may set `--plot-room-start`, `--plot-room-end`, `--plot-room-top` and `--plot-room-bottom`, the room a plot keeps for its axes.
 - `schedule` takes `columngap`, `headsize`, `headweight`, `eventsize`, `eventweight`, `eventround`, `eventpadding` and `notime`. A brand may set `--schedule-row-height`, never under 24px.
 - A month of a `schedule` takes `weekrows`, `headtone`, `headrule` and `dayalign`, and `headsize` and `headweight`. A brand may set `--schedule-week-height` and `--schedule-head-height`.
+- `day-grid` takes `size` and `headsize`, and the `calendar` recipe `daysize`, `headsize`, `headweight` and `titleweight`. A brand may set `--day-gap-inline` and `--day-gap-block`.
+- `data-tree` takes `size`, `labelsize`, `indent` and `tap`. A brand may set `--tree-selected-weight` and `--tree-selected-mark`, a bar down the chosen row. A weight under 600 needs the bar (IR560).
 
 ## 0.26.0 - 2027-01-02
 
@@ -155,6 +157,7 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - `file-field` drawn `plain` is as tall as the brand's fields and its words are the body size. They were small, in the room of a button it does not draw.
 - A field's description, and the label of every kind of field, take `--small-leading`.
 - A filled button may have a fully clear edge (`--button-border-color: transparent`, and the same for each kind and state). Its fill is then held at 3 to 1 in the edge's place (IR505).
+- An `overlay` on a side may have its edge only where it faces the page: `edgeside: "page"`.
 - Brand setting `--focus-ring-offset`: how far the focus ring stands from what it goes round, from 0px to 4px.
 - `outside-link` takes `tracking`, a step of letter spacing, as `link` does.
 - Brand setting `--side-item-room-block`: the room above and below the words of a link, a button or a group heading in a side navigation, so its rows can have a height of their own. Never under 24px.
@@ -162,6 +165,7 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - A button may hold its look under a pointer, or pressed, while the menu, popover or panel it opens is open: `--button-open-look`, and one for each kind, such as `--button-quiet-open-look`.
 - A brand may run a button's fill under its edge with `--button-fill-box: border-box`. It always stopped inside, so a clear edge showed a thin ring of the page.
 - A button with no fill of its own, in the `corner` of an `overlay`, is drawn in the scrim's words. It kept the words it has on the page, which could be black on black. The check now reads a button there as it does elsewhere on a scrim (IR528).
+- A link or a button with `reach: words` is at least 24px wide, and the lines of a trail of them stand at least 24px apart from middle to middle, so each is a target of its own (WCAG 2.5.8).
 - `--small-leading` reaches the label and the error of a `segment-field` and a `rich-text-editor`, and the label of a `file-field`.
 - A code in `boxes` that is off takes `--field-disabled-tint` in each box. It filled the room between the boxes, and left the boxes white.
 - What a waiting `layer` covers stays out of reach when a page a server drew wakes. It could be pressed and reached by the keyboard again.

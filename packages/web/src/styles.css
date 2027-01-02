@@ -660,8 +660,8 @@
 @utility ir-days {
   table-layout: fixed;
   border-collapse: separate;
-  border-spacing: 0 var(--rule-width);
-  inline-size: calc(7 * max(var(--tap-min), var(--day-size, var(--field-height))));
+  border-spacing: var(--day-gap-inline, 0px) var(--day-gap-block, var(--rule-width));
+  inline-size: calc(7 * max(var(--tap-min), var(--day-size, var(--field-height))) + 8 * var(--day-gap-inline, 0px));
   max-inline-size: 100%;
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -3765,7 +3765,16 @@ ir-field-group[disabled='true'] .ir\:ir-tick-drawn[data-ir-disabled]:is(:checked
 @utility ir-tree-items {
   & [aria-selected='true'] {
     background-color: var(--tree-selected-surface, var(--highlight-surface));
-    font-weight: 600;
+    position: relative;
+    font-weight: var(--tree-selected-weight, 600);
+  }
+  /* A brand's bar down the chosen row, a border so forced colours keep it. With no colour set there is no border. */
+  & [aria-selected='true']::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    border-inline-start: 3px solid var(--tree-selected-mark);
   }
   & [aria-checked]::before {
     content: "";
@@ -3793,12 +3802,21 @@ ir-field-group[disabled='true'] .ir\:ir-tick-drawn[data-ir-disabled]:is(:checked
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: var(--row-height);
+  min-height: var(--ir-row, var(--row-height));
   padding-inline: var(--space-2);
   cursor: pointer;
   &[aria-selected='true'] {
     background-color: var(--tree-selected-surface, var(--highlight-surface));
-    font-weight: 600;
+    position: relative;
+    font-weight: var(--tree-selected-weight, 600);
+  }
+  /* The same bar as the tree of a stack has. */
+  &[aria-selected='true']::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    border-inline-start: 3px solid var(--tree-selected-mark);
   }
   &[aria-disabled='true'] {
     color: var(--color-muted);
@@ -3865,7 +3883,7 @@ ir-field-group[disabled='true'] .ir\:ir-tick-drawn[data-ir-disabled]:is(:checked
     position: relative;
     flex: none;
     align-self: stretch;
-    inline-size: var(--space-4);
+    inline-size: var(--ir-indent, var(--space-4));
   }
   & > [data-line='pass']::before,
   & > [data-line='tee']::before,
@@ -6440,6 +6458,11 @@ ir-stack[scrimstrength='strong'][wash='scrim'] {
   }
 }
 
+/* A link or a button only as tall as its words is never narrower than a target, so two side by side keep 24px between their middles. */
+:where(ir-link, ir-outside-link, ir-button):where([reach='words']) > :is(a, button) {
+  min-width: var(--ir-target-least);
+}
+
 /* A trail of links, the page being shown heavier. */
 @utility ir-trail {
   --tw-sort: forced-color-adjust;
@@ -6447,6 +6470,19 @@ ir-stack[scrimstrength='strong'][wash='scrim'] {
   /* A link that reaches as far as its words says so itself, and is no taller. */
   & a:not(:where([reach='words'] > *)) {
     min-height: var(--row-height);
+  }
+  /*
+   * Such links wrap onto lines at least 24px apart from middle to middle, so each keeps its own target whatever the page (WCAG
+   * 2.2, 2.5.8). One line is as tall as it was. The trail takes its links' size here, so `1lh` is the height of one of them.
+   */
+  &:has([reach='words']) {
+    row-gap: max(var(--space-1), var(--ir-target-least) - 1lh);
+    &:not([size]) {
+      font-size: var(--text-small);
+      & > [data-ir-separator] {
+        font-size: var(--text-body);
+      }
+    }
   }
   & a {
     color: var(--color-muted);

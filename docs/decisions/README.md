@@ -265,6 +265,8 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0304](0304-one-state-of-a-control-may-take-a-tone.md) | Proposed: one state of a control may take a tone: a toned button under a pointer, a wrong box, a chosen chip or tab | UI config and brand, Components: atoms |
 | [0310](0310-a-plots-axes-take-the-brands-room-and-may-be-drawn.md) | Proposed: a brand sets the room a plot keeps for its axes, and a plot may draw axis lines, dash its grid and start at the axis | UI config and brand, Components: atoms |
 | [0311](0311-a-schedules-columns-and-events-take-steps.md) | Proposed: a schedule's columns, column heads and events take named steps, and a brand sets the height of its rows | UI config and brand, Components: atoms |
+| [0312](0312-a-calendars-numbers-names-and-room-take-steps.md) | Proposed: a calendar's day numbers and weekday names take a size, and a brand the room between days | UI config and brand, Components: atoms |
+| [0313](0313-a-trees-rows-take-steps.md) | Proposed: a tree's rows and label take named steps, and a brand the weight of the chosen row | UI config and brand, Components: atoms |
 | [0320](0320-a-double-press-is-a-second-way-to-press-a-button.md) | Proposed: the `double-press` behaviour presses a button that is always there when a person presses twice on the atom | Components: behaviours |
 | [0321](0321-words-only-heard-are-no-paragraph.md) | Proposed: `text` with `unseen` is read aloud as before and is no paragraph of the page | Components: atoms |
 | [0322](0322-a-more-button-may-stand-in-the-last-line.md) | Proposed: with `inline`, the button of `unfold-cut` stands at the end of the last cut line, after the ellipsis | Components: behaviours |

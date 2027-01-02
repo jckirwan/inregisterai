@@ -1046,6 +1046,10 @@ A tree of any depth drawn from nested data or a data value, as rows or as column
 | `aftericon` | string (icon) |  | no |  |
 | `arrowicon` | string (icon) |  | no |  |
 | `look` | any | `outlined`, `filled`, `underlined`, `bare` | no | The field's own look, in place of the brand's, as a select takes it. |
+| `size` | string | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no | The size of the words of the rows. |
+| `labelsize` | string | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no | The size of the tree's own label. |
+| `indent` | string | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no | How wide the step in for each level is, beside the row's own gap. |
+| `tap` | string | `compact`, `roomy` | no | The least height of a row, never under 24px. Left out, the brand's row height. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
@@ -1237,6 +1241,8 @@ The days of one month, or two, to pick one day, a week, a first and a last, or s
 | `unpick` | boolean |  | no | A second press on the picked day, week or period takes the pick away, and change is raised with an empty start. |
 | `contentdates` | list of string |  | no | The day of each block in the slot content, in the same order, such as ["2026-12-07", "2026-12-09"]. A day may be named more than once, and holds each of its blocks. |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `size` | string | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no | The size of the days' numbers, and of the months, quarters and years where those are picked. |
+| `headsize` | string | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no | The size of the names of the weekdays. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
@@ -2664,6 +2670,7 @@ The browser's own modal window, drawn once and kept, with three parts for what i
 | `round` | any | `none`, `small`, `medium`, `control`, `card`, `round` | no |  |
 | `shadow` | any | `none`, `low`, `raised`, `floating`, `top` | no |  |
 | `edge` | any | `card`, `line`, `strong`, `none` | no | The edge round it. Card is the brand's card edge and shadow. Line is a thin edge in the brand's line colour. Strong is the card's edge in the brand's strong line colour, with the card's shadow. None draws no edge. The default is card. |
+| `edgeside` | any | `all`, `page` | no | Where the edge of an overlay on a side is drawn. All is every side. Page is only the side that faces the page, across from the one it stands on, as a drawer that touches the edge of the screen often has. The default is all. |
 | `backdropblur` | any | `none`, `soft`, `strong` | no |  |
 | `toppaddingend` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `toppaddinginlineend` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
@@ -2686,6 +2693,11 @@ The browser's own modal window, drawn once and kept, with three parts for what i
 - `width: full` cannot go with `place`. An overlay at the full width fills the screen, so it has no place to move to.
 - `drawback` needs `giveway`. It draws back as it gives way, so it must give way.
 - `drawback` needs `side`. A centred window draws back as it gives way already.
+- `edgeside` needs `side`. Only an overlay on a side has one side that faces the page.
+- `edgeside: page` cannot go with `float`. One that floats shows the page all round it.
+- `edgeside: page` cannot go with `bare`. A bare window has no edge.
+- `edgeside: page` cannot go with `edge: none`. With no edge there is none to place.
+- `edgeside: page` cannot go with `width: full`. An overlay at the full width fills the screen, so no side of it faces the page.
 - `float` needs `side`. Only an overlay on a side stands against an edge to float off.
 - `width: full` cannot go with `float`. An overlay at the full width fills the screen edge to edge.
 - `backdrop: none` cannot go with `edge: none`. With nothing behind it dimmed, a window with no edge cannot be told from the page.

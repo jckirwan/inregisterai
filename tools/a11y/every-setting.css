@@ -155,6 +155,10 @@
   --schedule-row-height: 30px;
   --schedule-week-height: 100px;
   --schedule-head-height: 36px;
+  --day-gap-inline: 4px;
+  --day-gap-block: 2px;
+  --tree-selected-weight: 500;
+  --tree-selected-mark: #111A34;
   --plot-room-start: 48px;
   --plot-room-end: 16px;
   --plot-room-top: 16px;
