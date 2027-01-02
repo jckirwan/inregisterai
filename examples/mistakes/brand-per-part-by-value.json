@@ -22,6 +22,11 @@
   },
   "brands": {
     "chip": {
+      "--scrollbar-stay-short": "600ms",
+      "--scrollbar-stay-long": "1500ms",
+      "--icon-size-regular-5": "calc((var(--icon-size) + var(--icon-size-large)) / 2)",
+      "--small-tracking": "initial",
+      "--field-label-width": "10rem",
       "--words-fill": "none",
       "--words-fill-ink": "currentColor",
       "--code-keyword": "var(--color-action)",
@@ -678,6 +683,11 @@
       "--day-content-height": "initial"
     },
     "pill": {
+      "--scrollbar-stay-short": "600ms",
+      "--scrollbar-stay-long": "1500ms",
+      "--icon-size-regular-5": "calc((var(--icon-size) + var(--icon-size-large)) / 2)",
+      "--small-tracking": "initial",
+      "--field-label-width": "10rem",
       "--words-fill": "none",
       "--words-fill-ink": "currentColor",
       "--code-keyword": "var(--color-action)",
@@ -1334,6 +1344,11 @@
       "--day-content-height": "initial"
     },
     "tab-strip": {
+      "--scrollbar-stay-short": "600ms",
+      "--scrollbar-stay-long": "1500ms",
+      "--icon-size-regular-5": "calc((var(--icon-size) + var(--icon-size-large)) / 2)",
+      "--small-tracking": "initial",
+      "--field-label-width": "10rem",
       "--words-fill": "none",
       "--words-fill-ink": "currentColor",
       "--code-keyword": "var(--color-action)",
@@ -1990,6 +2005,11 @@
       "--day-content-height": "initial"
     },
     "modal": {
+      "--scrollbar-stay-short": "600ms",
+      "--scrollbar-stay-long": "1500ms",
+      "--icon-size-regular-5": "calc((var(--icon-size) + var(--icon-size-large)) / 2)",
+      "--small-tracking": "initial",
+      "--field-label-width": "10rem",
       "--words-fill": "none",
       "--words-fill-ink": "currentColor",
       "--code-keyword": "var(--color-action)",
