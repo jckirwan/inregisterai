@@ -53,7 +53,7 @@ interface Month {
  * The cells are made once and written again, so focus and a pointer stay where they are as the month changes.
  */
 export class IrDayGrid extends IrBlock {
-  static readonly observedAttributes = ['size', 'headsize', 'headweight', 'headtone', 'month', 'pick', 'start', 'end', 'days', 'min', 'max', 'unavailable', 'tap', 'firstday', 'weekdaynames', 'outside', 'weekends', 'weeknumbers', 'weekrows', 'months', 'disabled', 'readonly', 'reason', 'startprompt', 'endprompt', 'weekheading', 'unit', 'view', 'notes', 'promptunseen', 'fullwidth', 'firstquarter', 'secondquarter', 'thirdquarter', 'fourthquarter', 'unpick', 'error', 'contentdates', 'readypick'] as const;
+  static readonly observedAttributes = ['perrow', 'size', 'headsize', 'headweight', 'headtone', 'month', 'pick', 'start', 'end', 'days', 'min', 'max', 'unavailable', 'tap', 'firstday', 'weekdaynames', 'outside', 'weekends', 'weeknumbers', 'weekrows', 'months', 'disabled', 'readonly', 'reason', 'startprompt', 'endprompt', 'weekheading', 'unit', 'view', 'notes', 'promptunseen', 'fullwidth', 'firstquarter', 'secondquarter', 'thirdquarter', 'fourthquarter', 'unpick', 'error', 'contentdates', 'readypick'] as const;
 
   // It puts each block of the slot `content` in the cell of its day (0249).
   protected override readonly takesHeld = true;
@@ -461,7 +461,8 @@ export class IrDayGrid extends IrBlock {
     table.className = `ir:ir-days ir:font-ir-body ${this.looks(['size']) || 'ir:text-ir-size-body'} ir:text-ir-ink`;
     table.setAttribute('role', 'grid');
     const body = document.createElement('tbody');
-    const { size, columns } = PERIODS[unit];
+    const { size } = PERIODS[unit];
+    const columns = this.#perRow(unit);
     const cells: HTMLTableCellElement[] = [];
     let line: HTMLTableRowElement | undefined;
     for (let index = 0; index < size; index += 1) {
@@ -478,6 +479,12 @@ export class IrDayGrid extends IrBlock {
     table.append(body);
     if (table !== kept) this.#listen(table);
     return { table, caption: undefined, corner: undefined, heads: [], cells, weeks: [] };
+  }
+
+  /** How many months, quarters, years or decades stand in a row: as the use says, or the unit's own. */
+  #perRow(unit: Period): number {
+    const asked = Number(this.getAttribute('perrow'));
+    return [2, 3, 4, 5].includes(asked) ? asked : PERIODS[unit].columns;
   }
 
   #listen(table: HTMLTableElement): void {
@@ -806,7 +813,8 @@ export class IrDayGrid extends IrBlock {
     const shown = this.#shown;
     let to = moves[event.key];
     if (shown !== 'day') {
-      const { months: step, size, columns } = PERIODS[shown];
+      const { months: step, size } = PERIODS[shown];
+      const columns = this.#perRow(shown);
       const cell = this.#cells.findIndex(one => one.dataset['irDay'] === day);
       const on = (by: number) => (): string => addMonths(day, by * step);
       const page = event.shiftKey ? 10 * size : size;

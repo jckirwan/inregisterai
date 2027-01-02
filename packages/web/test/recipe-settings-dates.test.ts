@@ -191,3 +191,16 @@ describe("a tree's rows", () => {
     await page.close();
   }, 30_000);
 });
+
+describe('a page of years', () => {
+  test('may stand three to a row, and the arrows follow', async () => {
+    const page = await open([one('day-grid', { unit: 'year', month: '2026-06', perrow: 3 }, { text: { label: 'Year' } })]);
+    await page.waitForSelector('ir-day-grid td');
+    expect(await page.locator('ir-day-grid tr').first().locator('td').count()).toBe(3);
+    await page.locator('ir-day-grid td[tabindex="0"]').focus();
+    const before = await run<number>(page, "Number(document.activeElement.dataset.irDay.slice(0, 4))");
+    await page.keyboard.press('ArrowDown');
+    expect(await run<number>(page, "Number(document.activeElement.dataset.irDay.slice(0, 4))")).toBe(before + 3);
+    await page.close();
+  }, 30_000);
+});
