@@ -146,12 +146,15 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - `file-field` drawn `plain` is as tall as the brand's fields and its words are the body size. They were small, in the room of a button it does not draw.
 - A field's description, and the label of every kind of field, take `--small-leading`.
 - A filled button may have a fully clear edge (`--button-border-color: transparent`, and the same for each kind and state). Its fill is then held at 3 to 1 in the edge's place (IR505).
+- Brand setting `--focus-ring-offset`: how far the focus ring stands from what it goes round, from 0px to 4px.
 - `outside-link` takes `tracking`, a step of letter spacing, as `link` does.
 - Brand setting `--side-item-room-block`: the room above and below the words of a link, a button or a group heading in a side navigation, so its rows can have a height of their own. Never under 24px.
 - Brand setting `--button-leading`: the line height of the words on a button, as a number, or `normal` to leave it to the typeface.
 - A button may hold its look under a pointer, or pressed, while the menu, popover or panel it opens is open: `--button-open-look`, and one for each kind, such as `--button-quiet-open-look`.
 - A brand may run a button's fill under its edge with `--button-fill-box: border-box`. It always stopped inside, so a clear edge showed a thin ring of the page.
 - A button with no fill of its own, in the `corner` of an `overlay`, is drawn in the scrim's words. It kept the words it has on the page, which could be black on black. The check now reads a button there as it does elsewhere on a scrim (IR528).
+- `--small-leading` reaches the label and the error of a `segment-field` and a `rich-text-editor`, and the label of a `file-field`.
+- A code in `boxes` that is off takes `--field-disabled-tint` in each box. It filled the room between the boxes, and left the boxes white.
 - What a waiting `layer` covers stays out of reach when a page a server drew wakes. It could be pressed and reached by the keyboard again.
 - A head in the body or the foot of a table keeps no id but its own when a saved page wakes.
 - A card's own setting may hold a value for each screen size, such as `"down md:along"`, and hand it to a setting that changes with the screen, such as `direction` on `row`. It was refused (IR105).

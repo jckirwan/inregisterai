@@ -3214,6 +3214,14 @@
     "most": "16px",
     "step": "0.5px"
   },
+  "--focus-ring-offset": {
+    "purpose": "How far the focus ring stands from what it goes round, such as 0px for a ring that touches the control. It is never drawn over the control, where its colour could be lost, and never further off than rings have room for. A ring drawn inside a row, a segment or a day, where nothing may cut it, stays inside. Left unset, it is the first space step round most controls, and 2px round a slider's knob, a dial and a choice drawn as a card, a swatch or a symbol.",
+    "default": "initial",
+    "kind": "length",
+    "least": "0px",
+    "most": "4px",
+    "step": "0.5px"
+  },
   "--focus-ring-color": {
     "purpose": "The colour of the focus ring. At least 3 against the page, a raised and an overlay surface and a field (IR559). Left unset, it is the text colour, or the words of the dark area the control is in.",
     "default": "initial",

@@ -241,6 +241,46 @@ describe('a look for one use', () => {
     await page.context().close();
   });
 
+  test('a leading step on a tiny text wins over the line height of tiny words', async () => {
+    const tiny = (more: object = {}) => ({ text: { text: '@text.title', size: 'tiny', ...more } });
+    const page = await open([tiny(), tiny({ leading: 'tight' }), tiny({ leading: 'tight md:loose' }), { stack: { children: [tiny({ leading: 'tight' })] } }], { '--tiny-leading': '1.66', '--leading-tight': '1.2', '--leading-loose': '1.9' });
+    const seen = await page.$$eval('ir-text > *', all => all.map(one => parseFloat(getComputedStyle(one).lineHeight) / parseFloat(getComputedStyle(one).fontSize)));
+    [1.66, 1.2, 1.9, 1.2].forEach((want, at) => expect(seen[at]!).toBeCloseTo(want, 2));
+    await page.context().close();
+  });
+
+  test('the focus ring stands as far off as the brand says, and is never cut short or thinner', async () => {
+    const uses = [{ button: { label: 'SKU', 'on press': { close: 'win' } } }, { 'outside-link': { label: 'SKU', href: '/x' } }, { 'text-field': { name: 'a', label: 'SKU' } }, { checkbox: { name: 'b', label: 'SKU' } }, { radio: { name: 'c', value: 'x', label: 'SKU', look: 'card' } }, { overlay: { handle: 'win', label: 'SKU', body: [say] } }];
+    const read = async (brand: Readonly<Record<string, string>>) => {
+      const page = await open(uses, brand);
+      const out: string[][] = [];
+      for (let at = 0; at < 5; at += 1) {
+        await page.keyboard.press('Tab');
+        out.push(await page.evaluate(() => {
+          let one: Element | null = document.activeElement;
+          while (one !== null && getComputedStyle(one).outlineStyle !== 'solid') one = one.parentElement;
+          const style = one === null ? undefined : getComputedStyle(one);
+          return style === undefined ? [] : [style.outlineOffset, style.outlineWidth, style.outlineColor];
+        }));
+      }
+      await page.context().close();
+      return out;
+    };
+    const plain = await read({});
+    expect(plain.map(one => one[0])).toEqual(['4px', '4px', '4px', '4px', '2px']);
+    const close = await read({ '--focus-ring-offset': '0px' });
+    expect(close.map(one => one[0])).toEqual(['0px', '0px', '0px', '0px', '0px']);
+    expect(close.map(one => one.slice(1))).toEqual(plain.map(one => one.slice(1)));
+  });
+
+  test('a code in boxes that is off tints each box, and not the room between them', async () => {
+    const page = await open([{ 'text-field': { name: 'a', label: 'SKU', boxes: true, digits: true, invalid: 'SKU', maxlength: 4, disabled: true, reason: 'SKU', boxgap: 3 } }, { 'text-field': { name: 'b', label: 'SKU', disabled: true, reason: 'SKU' } }], { '--field-disabled-tint': '6%' });
+    const [plain] = await css(page, 'ir-text-field:last-of-type input', 'background-color');
+    expect(await css(page, 'ir-text-field:first-of-type :is([data-ir-code], [data-ir-code] > input, :has(> [data-ir-code]))', 'background-color')).toEqual(Array(await page.locator('ir-text-field:first-of-type :is([data-ir-code], [data-ir-code] > input, :has(> [data-ir-code]))').count()).fill('rgba(0, 0, 0, 0)'));
+    expect(await css(page, '[data-ir-code] > span', 'background-color')).toEqual([plain!, plain!, plain!, plain!]);
+    await page.context().close();
+  });
+
   test('a panel leaves its top line to what is above it', async () => {
     const page = await open([{ stack: { wash: 'muted', washedge: true, joinedabove: true, children: [say] } }]);
     expect([...(await css(page, 'ir-stack', 'border-top-width')), ...(await css(page, 'ir-stack', 'border-bottom-width'))]).toEqual(['0px', '1px']);

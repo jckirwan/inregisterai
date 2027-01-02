@@ -395,6 +395,7 @@ With `--chosen-text` set, a picked card draws what it holds as an [inverse panel
 The ring round what has the keyboard focus is `--tier-border-width` thick, in the text colour. A brand may set its own:
 
 - `--focus-ring-width`, at least 2px (IR558).
+- `--focus-ring-offset`, how far it stands from the control, from 0px to 4px. It is never drawn over the control.
 - `--focus-ring-color`.
 - `--focus-ring-softness`, how much of the surface behind shows in it, from 0% to 100%.
 
