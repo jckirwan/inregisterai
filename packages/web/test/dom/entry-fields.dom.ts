@@ -102,5 +102,25 @@ const seen: Record<string, unknown> = {};
   seen['leave'] = { said, invalid, right: note() };
 }
 
+{
+  // Two errors for one field, the first with nothing to say yet, as check-on-leave's own is.
+  const holder = document.createElement('div');
+  holder.innerHTML = '<ir-text-field label="Email" field="mail-two"></ir-text-field><ir-field-error for="mail-two"></ir-field-error><ir-field-error for="mail-two" text="Missing"></ir-field-error>';
+  document.body.append(holder);
+  await new Promise(done => setTimeout(done, 20));
+  const input = holder.querySelector('input') as HTMLInputElement;
+  const [first, second] = [...holder.querySelectorAll('ir-field-error')] as [HTMLElement, HTMLElement];
+  const read = () => ({ invalid: input.getAttribute('aria-invalid'), said: (input.getAttribute('aria-describedby') ?? '').split(' ').map(id => document.getElementById(id)?.textContent ?? '').filter(text => text !== '') });
+  const ids = [...holder.querySelectorAll('ir-field-error p')].map(one => one.id);
+  const both = read();
+  second.setAttribute('text', '');
+  await new Promise(done => setTimeout(done, 20));
+  const none = read();
+  first.setAttribute('text', 'Not an address');
+  second.remove();
+  await new Promise(done => setTimeout(done, 20));
+  seen['two'] = { distinct: new Set(ids).size, both, none, one: read() };
+}
+
 console.log(JSON.stringify({ ...seen, errors }));
 process.exit(0);

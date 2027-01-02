@@ -229,9 +229,26 @@ export function typedFace(control: HTMLElement, face: string): void {
 /** The two kinds of note that can be tied to a field. */
 export type NoteKind = 'hint' | 'error';
 
-/** The id a hint or an error takes, so its field can point at it. */
-export function noteId(field: string, kind: NoteKind): string {
-  return `${field}-${kind}`;
+/** The id a hint or an error takes, so its field can point at it. A second one of its kind for the field is numbered. */
+export function noteId(field: string, kind: NoteKind, at = 1): string {
+  return at === 1 ? `${field}-${kind}` : `${field}-${kind}-${at}`;
+}
+
+/** The most notes of one kind a field is tied to. Each is looked for by its id, so a field with one pays for no search. */
+const MOST_NOTES = 4;
+
+/** The notes of one kind written for a field, in the order they came. */
+const notesOf = (page: Document | ShadowRoot, field: string, kind: NoteKind): HTMLElement[] =>
+  Array.from({ length: MOST_NOTES }, (_, index) => page.getElementById(noteId(field, kind, index + 1))).filter(one => one !== null);
+
+/** The id for this note: the one it has, or the first no other note of the field has taken. */
+function freeNoteId(note: HTMLElement, field: string, kind: NoteKind): string {
+  const page = rootOf(note);
+  for (let at = 1; at <= MOST_NOTES; at += 1) {
+    const there = page.getElementById(noteId(field, kind, at));
+    if (there === null || there === note) return noteId(field, kind, at);
+  }
+  return noteId(field, kind);
 }
 
 /**
@@ -251,7 +268,7 @@ export function wireControl(control: HTMLElement, field: string): void {
   control.id = field;
   // The tree the field is drawn in: a part in a shadow root keeps its notes there (0051).
   const page = rootOf(control);
-  const notes: string[] = (['hint', 'error'] as const).map(kind => noteId(field, kind)).filter(id => page.getElementById(id) !== null);
+  const notes: string[] = (['hint', 'error'] as const).flatMap(kind => notesOf(page, field, kind).map(note => note.id));
   // What stands in the field's box with it, such as a unit, is read with it.
   const around = control.parentElement;
   const box = around?.hasAttribute('data-ir-mid') === true ? around.parentElement : around;
@@ -273,7 +290,7 @@ export function wireControl(control: HTMLElement, field: string): void {
 }
 
 /** Whether an error with words is written for this field. */
-const erred = (page: Document | ShadowRoot, field: string): boolean => field !== '' && (page.getElementById(noteId(field, 'error'))?.textContent ?? '') !== '';
+const erred = (page: Document | ShadowRoot, field: string): boolean => field !== '' && notesOf(page, field, 'error').some(note => note.textContent !== '');
 
 /** Marks a control as not valid, for an error of its own or of the group it stands in. */
 function mark(control: HTMLElement, own: boolean): void {
@@ -541,7 +558,7 @@ export abstract class IrNote extends IrBlock {
     const note = this.inner('p');
     const field = this.getAttribute('for') ?? '';
     if (field === '') note.removeAttribute('id');
-    else note.id = noteId(field, this.noteKind);
+    else note.id = freeNoteId(note, field, this.noteKind);
     note.className = this.scaleStep('size', '') === '' ? this.drawnAs : this.drawnAs.replace('ir:text-ir-size-small', this.looks(['size']));
     // The words are written again only when they changed, so drawing the note again on the page takes nothing out (issue 184).
     const text = this.words();
