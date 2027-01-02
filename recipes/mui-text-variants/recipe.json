@@ -8,8 +8,7 @@
       "parity": null,
       "reason": "No page compares it yet.",
       "props": {
-        "variant=body1, body2, caption, subtitle1, subtitle2, overline": "variant: mui.body1 and so on, on the text atom",
-        "variant=h1 to h6": "the heading atom, which takes a rank and a size"
+        "variant": "body1, body2, caption, subtitle1, subtitle2, overline: variant: mui.body1 and so on, on the text atom; h1 to h6: the heading atom, which takes a rank and a size"
       }
     }
   ],

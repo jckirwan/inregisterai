@@ -3,6 +3,7 @@
   "matches": [
     {
       "library": "mui-x",
+      "libraryName": "MUI X",
       "component": "DataGrid",
       "importFrom": "@mui/x-data-grid",
       "page": "muix-data-grid-composed",
@@ -10,7 +11,8 @@
         "columns": "columns, each with a key and the words of its header",
         "rows": "rows, each with a key and its cells in the order of the columns",
         "checkboxSelection": "selectable",
-        "pageSizeOptions, paginationModel": "pagesize"
+        "pageSizeOptions": "pagesize",
+        "paginationModel": "pagesize"
       },
       "parity": {
         "visual": 61.12,

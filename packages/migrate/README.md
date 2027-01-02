@@ -17,7 +17,7 @@ The second command reads `drift-scan/findings.json`, finds your token files and 
 | `--allow-dirty` | Writes over files with uncommitted work, or in a folder that is not in git |
 | `--swap` | Also swaps the library components that have one right answer, where the site can draw them once mounted. Refused on a site with a dark look |
 | `--out <folder>` | Where the draft definition goes. Default: `<site>-inregister`, beside the site |
-| `--recipes <folder>` | Uses these recipes, not the ones in the package |
+| `--recipes <folder>` | Uses these recipes, not the ones in the package. They may be for any component library |
 | `--no-install` | Never adds the release to the site. Uses the site cannot draw are held back |
 | `--release-package <tarball>` | Installs this release, not the one on npm |
 | `--registry <address>` | Writes the registry the brand is followed from into the mount folder: an `https` address, or `http` on this machine |
@@ -37,11 +37,12 @@ bun packages/migrate/src/cli.ts draft <findings.json> --out <folder> [--project 
 bun packages/migrate/src/cli.ts upgrade <definition> [--write]
 bun packages/migrate/src/cli.ts fix <findings.json> [--project <folder>] [--tokens <css>] [--brand-css <brands.css>] [--words <words.json> --word-call <name> [--word-from <module>]] [--button <Tag> [--button-from <module>]] [--text-field <Tag> [--text-field-from <module>]] [--write] [--keys-out <file>]
 bun packages/migrate/src/cli.ts swap <project folder> [--recipes <folder>] [--brand <css>] [--write]
+bun packages/migrate/src/cli.ts recipes <folder> [--library <release or definition folder>]
 bun packages/migrate/src/cli.ts verify <before.json> <after.json> --keys <file>
 bun packages/migrate/src/cli.ts capture <url> [--routes / /about ...] [--widths 390,1440 ...] [--out <folder>] [--library-release <folder>] [--base <definition>] [--name <text>]
 ```
 
-Exit codes: 0 done, 1 `verify` found a change that did not clear its finding, or the `capture` brand draft still has an error, 2 a setup problem.
+Exit codes: 0 done, 1 `verify` found a change that did not clear its finding, `recipes` found one the tool would ignore, or the `capture` brand draft still has an error, 2 a setup problem.
 
 The package never imports the scanner. `migrate` with no command runs it as a process of its own: the copy installed in the site, or one exact version it fetches from npm into a folder of its own. It writes into the site's source only when a person says yes, or with `--yes`, `fix --write` or `swap --write`. It never deletes a file. The check is its only rulebook.
 

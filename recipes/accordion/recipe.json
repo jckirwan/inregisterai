@@ -7,7 +7,7 @@
       "importFrom": "@/components/ui/accordion",
       "page": "shadcn-accordion",
       "props": {
-        "type=single collapsible": "default (one open at a time)",
+        "type=single": "with collapsible: default (one open at a time)",
         "type=multiple": "many: true",
         "defaultValue": "gap: no section open at the start",
         "AccordionTrigger": "sections[].summary from content",
@@ -75,12 +75,14 @@
       "importFrom": "@mui/material",
       "page": "mui-accordion",
       "props": {
-        "independent panels": "many: true",
-        "expandIcon": "the disclosure's own marker (gap: no icon choice)",
-        "Paper elevation per panel": "gap: no raised panels"
+        "expandIcon": "the disclosure's own marker (gap: no icon choice)"
       },
       "events": {
         "onChange": "gap"
+      },
+      "other": {
+        "independent panels": "many: true",
+        "Paper elevation per panel": "gap: no raised panels"
       },
       "parity": {
         "visual": 40.97,
