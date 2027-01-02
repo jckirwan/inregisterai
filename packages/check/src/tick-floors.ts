@@ -1,5 +1,5 @@
 import { childLists, isBind, ownValue, resolveToken, stepSetting } from '@inregister/definition';
-import type { CompositionNode, Definition, Floor, Tokens } from '@inregister/definition';
+import type { Bind, BlockCard as Card, CompositionNode, Definition, Floor, Tokens } from '@inregister/definition';
 import { allCards } from './walk.ts';
 
 /**
@@ -48,41 +48,46 @@ export function tickUses(definition: Definition): Ticks {
       return childLists(node).some(([, children]) => open(children, seen));
     });
   let picked = false;
+  /** The tones a bound tone can be: where it is a setting of the composition that lists its own, those; else any. */
+  const offered = (bind: Bind, props: Card['props']): readonly unknown[] => {
+    const name = bind.via === undefined && bind.$bind.startsWith('props.') ? bind.$bind.slice('props.'.length) : '';
+    return ownValue(props?.properties, name)?.enum ?? steps;
+  };
   /** The tones of the ticks in these nodes and in the compositions they place, each composition read once. */
-  const toned = (nodes: readonly CompositionNode[], seen: Set<string>): Set<string> => {
+  const toned = (nodes: readonly CompositionNode[], seen: Set<string>, props: Card['props']): Set<string> => {
     const found = new Set<string>();
     for (const node of nodes) {
       const tone: unknown = node.use !== undefined && TICKS.includes(node.use) ? node.props?.['tone'] : undefined;
-      for (const step of isBind(tone) ? steps : [tone]) if (typeof step === 'string' && steps.includes(step)) found.add(step);
+      for (const step of isBind(tone) ? offered(tone, props) : [tone]) if (typeof step === 'string' && steps.includes(step)) found.add(step);
       const used = node.use === undefined ? undefined : ownValue(definition.entries, node.use);
       if (used !== undefined && used.kind !== 'coded' && !seen.has(used.name)) {
         seen.add(used.name);
-        for (const step of toned(used.composition ?? [], seen)) found.add(step);
+        for (const step of toned(used.composition ?? [], seen, used.props)) found.add(step);
       }
-      for (const [, children] of childLists(node)) for (const step of toned(children, seen)) found.add(step);
+      for (const [, children] of childLists(node)) for (const step of toned(children, seen, props)) found.add(step);
     }
     return found;
   };
   const tones = new Set<string>();
-  const visit = (nodes: readonly CompositionNode[]): void => {
+  const visit = (nodes: readonly CompositionNode[], props: Card['props']): void => {
     for (const node of nodes) {
-      for (const step of toned([{ ...node, use: node.use !== undefined && TICKS.includes(node.use) ? node.use : undefined, slots: {} } as CompositionNode], new Set())) tones.add(step);
+      for (const step of toned([{ ...node, use: node.use !== undefined && TICKS.includes(node.use) ? node.use : undefined, slots: {} } as CompositionNode], new Set(), props)) tones.add(step);
       picked ||= node.use === 'card' && node.props?.['picked'] !== undefined && node.props['picked'] !== false;
       // Only a stack, or a tag that holds one, can stand behind a tick. A badge or a button's wash holds none.
-      const wash: unknown = node.use === 'stack' || (node.use === 'tag' && toned([node], new Set()).size > 0) ? node.props?.['wash'] : undefined;
+      const wash: unknown = node.use === 'stack' || (node.use === 'tag' && toned([node], new Set(), props).size > 0) ? node.props?.['wash'] : undefined;
       for (const one of isBind(wash) ? WASHES : [wash]) {
         if (typeof one !== 'string' || !WASHES.includes(one)) continue;
         washes.add(one);
         // A place filled from outside may hold a tick in any tone a tick is given.
-        const under = open([node], new Set()) ? steps : toned([node], new Set());
+        const under = open([node], new Set()) ? steps : toned([node], new Set(), props);
         washData.set(one, new Set([...(washData.get(one) ?? []), ...under]));
       }
       const fill: unknown = node.use === 'tag' ? node.props?.['fill'] : undefined;
-      if (fill !== undefined && toned([node], new Set()).size > 0) for (const one of isBind(fill) ? data : [fill]) if (typeof one === 'string') fills.add(one);
-      for (const [, children] of childLists(node)) visit(children);
+      if (fill !== undefined && toned([node], new Set(), props).size > 0) for (const one of isBind(fill) ? data : [fill]) if (typeof one === 'string') fills.add(one);
+      for (const [, children] of childLists(node)) visit(children, props);
     }
   };
-  for (const card of allCards(definition)) visit(card.composition ?? []);
+  for (const card of allCards(definition)) visit(card.composition ?? [], card.props);
   const settings = (found: Iterable<string>): string[] => (scale === undefined ? [] : [...found].map(step => stepSetting(scale, step)));
   const byWash = Object.fromEntries([...washData].map(([wash, found]) => [wash, settings([...found].filter(step => data.includes(step)))]));
   return { tones: settings(tones), washData: byWash, picked, washes: [...washes], fills: [...fills].map(step => `--${step}`) };
