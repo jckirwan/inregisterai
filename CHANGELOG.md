@@ -17,6 +17,7 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - `day-grid` takes `weekrows: month`, which draws only the weeks its month has. Six weeks stay the default.
 - Room above and below on one use, by a step of the space scale: `itempadding` on a row of tabs or segments, a list of pages or a trail and a stack of menu rows or options, and on the recipes `tabs`, `segmented`, `pagination`, `menu` and `listbox-select`; `paddingblock` on `toggle-button`. Each part is then as tall as its words and that room, and never under 24px.
 - A brand may set how thick the line under a link is, `--link-line-width`: a length, `auto` or `from-font`. The default is the rule width, as before.
+- `field-hint` takes `tone`, `option` takes `weight`, `day-grid` takes `headweight` and `headtone` for the names of the weekdays, and `plot` takes `iconsize` for the marks of its key.
 - `segment-field`, `data-tree`, `option` and `plot` take `tracking`, and `data-tree` takes `iconsize` for the icons of its rows.
 - Every field takes `fieldpadding`, the room at the two sides of its words, such as 0 for an underlined one. `listbox-select` takes `paddinginline`.
 - `button`, `select` and `listbox-select` take `boxwidth`, a step of the extent scale, so one use has a width of its own and the list of a drawn select is as wide. `listbox-select` takes `listwidth: words`, a list as wide as its longest option.

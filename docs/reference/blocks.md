@@ -1210,6 +1210,8 @@ The days of one month, or two, to pick one day, a week, a first and a last, or s
 | `weekdaynames` | any | `short`, `narrow`, `two` | no | How the days of the week head the columns: short, the default, one letter, or two letters where the language's script can be cut so. A screen reader hears the whole name. |
 | `outside` | boolean |  | no | The empty places show the days of the months either side, drawn quieter. They can be picked, and the grid moves to their month. |
 | `weekends` | boolean |  | no | The days of the weekend, as the page's language and region have it, take the brand's --day-weekend-surface. |
+| `headweight` | string | `regular`, `medium`, `semibold`, `bold`, `heavy` | no | How heavy the names of the weekdays are. |
+| `headtone` | string | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no | The colour of the names of the weekdays. The default is the muted colour. |
 | `weekrows` | any | `six`, `month` | no | How many weeks are drawn. Six, the default, whatever the month, so what stands under the grid does not move as the month changes. Month draws only the weeks that hold a day of the month, four to six of them. |
 | `weeknumbers` | boolean |  | no | A first column gives each week's ISO 8601 number. |
 | `months` | any | `1`, `2` | no | How many months are shown side by side, 1 by default. They stack where there is no room. |
@@ -1571,6 +1573,7 @@ A line of help under a field. It is read out with the field.
 |---|---|---|---|---|
 | `for` | string (field) |  | yes | The "field" setting of the field this belongs to. |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 
 **Words**
 
@@ -2457,6 +2460,7 @@ One choice inside a select, a list of suggestions, a listbox or a combobox. In a
 | `ruled` | boolean |  | no | A hairline is drawn above this row when another row comes before it, in a list with the options look. Give it to every row for rules between them. |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `weight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 | `disabled` | boolean |  | no | The choice cannot be picked. It is still reached with the arrow keys and read, and says why in its reason. In a select, the browser's list shows the reason after the words. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
@@ -2783,6 +2787,7 @@ A chart: figures drawn as bars, lines, areas and points on one or two axes, as t
 | `source` | string |  | no | The field in each row that names where its flow starts. |
 | `target` | string |  | no | The field in each row that names where its flow ends. |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
+| `iconsize` | string | `tiny`, `small`, `regular`, `regular-5`, `large`, `huge` | no | How large each mark in the key is. The default is the size of the key's words. |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
 | `within` | string |  | no | The field in each row that holds the rows under it, for a sunburst. A row stands for their sum, or for its own figure when that is more. |
 

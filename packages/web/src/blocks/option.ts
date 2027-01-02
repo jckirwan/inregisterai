@@ -23,7 +23,7 @@ const TOLD = ['data-ir-listed-by', 'data-ir-typed', 'data-ir-chosen', 'data-ir-p
  * still reached and read, cannot be chosen, and always shows its `reason` in the row.
  */
 export class IrOption extends IrBlock {
-  static readonly observedAttributes = ['tracking', 'label', 'value', 'icon', 'icontone', 'size', 'disabled', 'description', 'reason', 'hint', 'hintlook', 'ruled'] as const;
+  static readonly observedAttributes = ['weight', 'tracking', 'label', 'value', 'icon', 'icontone', 'size', 'disabled', 'description', 'reason', 'hint', 'hintlook', 'ruled'] as const;
 
   declare label: string;
   declare value: string;
@@ -56,7 +56,7 @@ export class IrOption extends IrBlock {
   protected override update(): void {
     const off = this.flag('disabled');
     // A row of two lines keeps its height in a list that scrolls, and a disabled one has room for its reason.
-    this.paint(`${this.space(['size'])} ${this.looks(['tracking'])} ${off || this.hasAttribute('description') ? 'ir:shrink-0' : ''} ${off ? 'ir:flex-wrap' : ''}`);
+    this.paint(`${this.space(['size'])} ${this.looks(['weight', 'tracking'])} ${off || this.hasAttribute('description') ? 'ir:shrink-0' : ''} ${off ? 'ir:flex-wrap' : ''}`);
     // The option is its own control (self), so it says it is disabled on itself.
     if (off) {
       this.setAttribute('aria-disabled', 'true');

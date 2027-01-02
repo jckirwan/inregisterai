@@ -72,6 +72,8 @@
       "type": "boolean",
       "description": "The days of the weekend, as the page's language and region have it, take the brand's --day-weekend-surface."
     },
+    "headweight?": { "type": "string", "scale": "weight", "description": "How heavy the names of the weekdays are." },
+    "headtone?": { "type": "string", "scale": "tone", "description": "The colour of the names of the weekdays. The default is the muted colour." },
     "weekrows?": {
       "enum": ["six", "month"],
       "description": "How many weeks are drawn. Six, the default, whatever the month, so what stands under the grid does not move as the month changes. Month draws only the weeks that hold a day of the month, four to six of them."
