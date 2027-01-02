@@ -3534,7 +3534,8 @@ ir-field-group[disabled='true'] .ir\:ir-tick-drawn[data-ir-disabled]:is(:checked
       color: var(--color-muted) !important;
     }
   }
-  & > ir-button > button > span:first-child {
+  & > ir-button > button > span:first-child,
+  & > ir-row > ir-button > button > span:first-child {
     opacity: 0;
   }
 }
@@ -6013,6 +6014,11 @@ ir-stack[scrimstrength='strong'][wash='scrim'] {
   width: min(var(--notice-width), calc(100vw - var(--space-4) * 2));
   & > * {
     pointer-events: auto;
+  }
+  /* A note in the part that is read aloud, as in `toast`, is as wide as the corner too, and not as wide as a panel. */
+  & > ir-stack > ir-card {
+    width: 100%;
+    max-width: none;
   }
 }
 

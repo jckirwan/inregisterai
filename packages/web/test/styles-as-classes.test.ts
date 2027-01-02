@@ -41,7 +41,11 @@ const COMPOSITION = [
   { use: 'stack', props: { look: 'options' }, slots: { items: [{ use: 'option', props: { value: 'one' }, text: { label: 'one' } }] } },
   { use: 'stack', props: { look: 'label-raised' }, slots: { items: [words('name'), { use: 'button', text: { label: 'raised' } }] } },
   { use: 'stack', props: { look: 'label-resting' }, slots: { items: [words('name'), { use: 'button', text: { label: 'resting' } }] } },
+  // The button may stand in a row with what comes after it, as in `listbox-select`.
+  { use: 'stack', props: { look: 'label-resting', gap: 1 }, slots: { items: [words('name'), { use: 'row', slots: { items: [{ use: 'button', text: { label: 'resting in a row' } }] } }] } },
   field('code', { boxes: true, maxlength: 4, disabled: true }),
+  // A note in the part that is read aloud, as in `toast`.
+  { use: 'stack', props: { look: 'notices' }, slots: { items: [{ use: 'stack', slots: { items: [{ use: 'card', props: { emphasis: 'overlay' }, slots: { body: [words('note')] } }] } }] } },
 ];
 
 beforeAll(async () => {
@@ -175,6 +179,13 @@ describe('what an atom said in its style, a class says (#530)', () => {
     expect(await name('raised')).toEqual(['absolute', 'none', '0px -50%', '0.75']);
     expect(await name('resting')).toEqual(['absolute', 'none', '0px -50%', 'none']);
     expect(await read('ir-stack[look=label-resting] button > span', 'opacity')).toEqual(['0']);
+    expect(await read('ir-stack[look=label-resting] > ir-row button > span', 'opacity')).toEqual(['0']);
     expect(await read('ir-stack[look=label-raised] button > span', 'opacity')).toEqual(['1']);
+  });
+
+  test('a note is as wide as the corner it stands in, one part down too', async () => {
+    const [corner] = await read('ir-stack[look=notices]', 'width');
+    expect(Number.parseFloat(corner ?? '')).toBeGreaterThan(300);
+    expect(await read('ir-stack[look=notices] > ir-stack > ir-card', 'width')).toEqual([corner ?? '']);
   });
 });

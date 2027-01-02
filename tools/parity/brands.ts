@@ -79,7 +79,7 @@ export const MUI: Settings = {
   '--tip-surface': '#616161', '--tip-text': '#FFFFFF', '--tip-size': '12px', '--tip-padding-inline': '8px', '--tip-padding-block': '4px', '--tip-radius': '4px',
   '--dialog-backdrop': '#000000', '--dialog-backdrop-cover': '50%', '--panel-regular': '600px', '--menu-width-min': '112px',
   '--overlay-shadow': '0 5px 5px -3px rgb(0 0 0 / 0.2), 0 8px 10px 1px rgb(0 0 0 / 0.14), 0 3px 14px 2px rgb(0 0 0 / 0.12)',
-  '--menu-row-size': '16px', '--menu-padding-block': '8px', '--menu-padding-inline': '0px', '--row-padding-inline': '16px', '--panel-offset': '0px', '--disclosure-surface': '#FFFFFF', '--disclosure-shadow': 'var(--shadow-low)', '--disclosure-radius': '4px', '--disclosure-rule-width': '0px', '--disclosure-last-rule-width': '0px', '--disclosure-summary-height': '48px', '--disclosure-padding-inline': '16px', '--disclosure-body-inline': '16px',
+  '--menu-row-size': '16px', '--menu-padding-block': '8px', '--menu-padding-inline': '0px', '--row-padding-inline': '16px', '--panel-offset': '0px', '--disclosure-surface': '#FFFFFF', '--disclosure-filled-surface': '#FFFFFF', '--disclosure-nested-surface': '#FFFFFF', '--disclosure-shadow': 'var(--shadow-low)', '--disclosure-radius': '4px', '--disclosure-rule-width': '0px', '--disclosure-last-rule-width': '0px', '--disclosure-summary-height': '48px', '--disclosure-padding-inline': '16px', '--disclosure-body-inline': '16px',
   '--max-width-narrow': '195px', '--ring-thin': `0 0 0 1px ${BLUE}`, '--ring-thick': `0 0 0 2px ${BLUE}`, '--page-padding': '0px', '--motion-rise': '0px',
 };
 
