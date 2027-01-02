@@ -134,7 +134,7 @@ Makes the atom the list of choices of a field you type in, as the combobox patte
 | `value` | string | no | The value of the choice the field starts with: its words go in the field while the field is empty, and the list opens at it. With one choice. |
 | `picked` | string | no | The value of the choice already picked, for a list whose field only searches: it is marked, the list opens at it, and the field stays empty. It raises named with the choice's words, for a button that shows them. With one choice. |
 | `sends` | string | no | With multiple, the name every chosen value is sent under with the field's form, one entry for each. |
-| `labelledby` | handle | no | The part that names a field that is a button, such as its label, as @handle.name. |
+| `labelledby` | handle | no | The part that names a field that is a button, such as its label, as @handle.name. A press on it puts focus on the button, as on a select's label. |
 | `homeend` | boolean | no | With true, Home and End go to the first and last choice while a choice is active. With none active they move the caret, as in any field. |
 | `escapekeeps` | boolean | no | With true, Escape closes the list and never empties the field. With no fitting choice and so no list shown, it still raises open with false, as Tab does, so the chosen words can be put back. |
 | `showfirst` | boolean | no | With true, and stays, the first choice is marked before the field has focus. |

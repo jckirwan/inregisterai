@@ -71,3 +71,11 @@ test('Escape in a field with no fitting choice puts the chosen words back, as Ta
   expect(await run<boolean>(page, 'window.held')).toBe(false);
   await page.close();
 }, 30_000);
+
+test('a press on the words that name a button over a list puts focus on the button', async () => {
+  const page = await open('named');
+  await page.getByText('Town').click();
+  expect(await focused(page)).toBe('Pick');
+  expect(await page.getByRole('combobox', { name: 'Town' }).getAttribute('aria-expanded')).toBe('false');
+  await page.close();
+}, 30_000);

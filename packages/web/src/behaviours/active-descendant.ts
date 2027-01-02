@@ -42,7 +42,7 @@ const valueOf = (item: Item): string => item.element.getAttribute('value') ?? wo
  * the field: where nothing fits what was typed, and so no list is shown, it still raises `open` with false, as Tab does, so a use can
  * put the chosen words back. With `showfirst`, a list that `stays` marks its first choice before the field has focus.
  *
- * The field may be a button (the select-only combobox): it is named by `labelledby`, Enter or Space takes the active choice,
+ * The field may be a button (the select-only combobox): it is named by `labelledby`, and a press on those words puts focus on it. Enter or Space takes the active choice,
  * Home and End go to the ends, and typing a letter moves to the choice that starts with it.
  *
  * Options no other behaviour lists are listed by this one: shown, and the chosen one, the value of `chosen` or else the one
@@ -299,6 +299,17 @@ export const behaviour: Behaviour = {
       const item = listedIn(context).find(one => event.target instanceof Node && one.element.contains(event.target));
       if (item !== undefined && !item.element.hidden) take(item);
     };
+    /** The words that name a field that is a button. A press on them puts focus on it, as a press on a select's label does. */
+    let caption: HTMLElement | null = null;
+    const onCaption = (): void => {
+      if (field?.localName === 'button') field.focus();
+    };
+    const hearCaption = (now: HTMLElement | null): void => {
+      if (now === caption) return;
+      caption?.removeEventListener('click', onCaption);
+      now?.addEventListener('click', onCaption);
+      caption = now;
+    };
     element.addEventListener('pointerdown', onDown);
     element.addEventListener('mousedown', onDown);
     element.addEventListener('click', onPress);
@@ -397,7 +408,9 @@ export const behaviour: Behaviour = {
         homeEnd = truth(reads['homeend']);
         escapeKeeps = truth(reads['escapekeeps']);
         showFirst = truth(reads['showfirst']);
-        name = partAt(element, reads['labelledby'])?.id;
+        const words = partAt(element, reads['labelledby']);
+        name = words?.id;
+        hearCaption(words);
         given = listed(reads['chosen']);
         const key = JSON.stringify(listed(reads['chosen']));
         if (key !== page) picked = listed(reads['chosen']);
@@ -408,6 +421,7 @@ export const behaviour: Behaviour = {
       },
       detach() {
         unwatch();
+        hearCaption(null);
         for (const old of sent) old.remove();
         sent = [];
         element.removeEventListener('pointerdown', onDown);
