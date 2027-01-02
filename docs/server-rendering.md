@@ -270,5 +270,5 @@ Your part: keep the key out of the repository, do not put the service behind a p
 
 ## What it does not do
 
-- It draws the release's atoms, the compositions and the pages, a composition by itself among them. A site's own coded atoms are not in a release's drawing process, just as they are not in `web/server.js`.
+- It draws the release's atoms, the compositions and the pages, a composition by itself among them. A site's own coded atoms are not in a release's drawing process, which runs no code of a site's own. A server that runs JavaScript can draw them with `web/server.js`: see [on a server](blocks-guide.md#on-a-server).
 - One page is drawn at a time. A usual page takes well under a tenth of a second. A very large one, such as a showcase of every atom, takes one to two seconds.

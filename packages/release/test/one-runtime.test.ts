@@ -268,6 +268,78 @@ describe("the example of a site's own atom in the docs (#375)", () => {
   }, 60_000);
 });
 
+describe("a site's own atoms in the HTML a release draws on a server (#557)", () => {
+  /** Two atoms of the site's own: one that holds others and numbers an id, and one that needs what only a browser has. */
+  function ownSite(name: string): string {
+    const at = site(name);
+    const manifest = join(at, 'definition', 'inregister.json');
+    put(manifest, { ...JSON.parse(readFileSync(manifest, 'utf8')), registerFrom: ['own'] });
+    put(join(at, 'definition', 'own', 'stamp.json'), { name: 'stamp', level: 'atom', kind: 'coded', purpose: 'A stamp the site draws itself.', props: { rows: { type: 'array', items: { type: 'string' } } }, targets: { web: './stamp.ts' } });
+    put(join(at, 'definition', 'own', 'stamp.ts'), [
+      "import { IrBlock, reflect } from '../../src/inregister/web/release';",
+      'export class IrStamp extends IrBlock {',
+      "  static observedAttributes = ['rows'];",
+      '  declare rows: readonly string[];',
+      '  protected update(): void {',
+      "    const line = this.querySelector('p') ?? document.createElement('p');",
+      "    line.textContent = Array.isArray(this.rows) ? this.rows.join(' and ') : '';",
+      '    if (line.parentElement === null) this.prepend(line);',
+      // Drawn before it is on the page, as the product's atoms are, so what it holds is not taken out and put back.
+      "    this.dataset.drawnOnPage = String(this.isConnected);",
+      '  }',
+      '}',
+      'reflect(IrStamp);',
+    ].join('\n'));
+    put(join(at, 'definition', 'own', 'chart.json'), { name: 'chart', level: 'atom', kind: 'coded', purpose: 'A chart on a canvas.', targets: { web: './chart.ts' } });
+    put(join(at, 'definition', 'own', 'chart.ts'), "import { IrBlock } from '../../src/inregister/web/release';\nexport class IrChart extends IrBlock {\n  protected update(): void {\n    this.append('half');\n    throw new Error('no canvas here');\n  }\n}\n");
+    put(join(at, 'definition', 'pages', 'press.json'), {
+      name: 'press-page', level: 'page', kind: 'composition', route: '/press', purpose: 'Own atoms.',
+      content: { key: 'press', handedIn: true, shape: { type: 'object', properties: { rows: { type: 'array', items: { type: 'string' } } }, required: ['rows'] } },
+      composition: [{ use: 'stamp', props: { rows: { $bind: 'content.rows' } } }, { use: 'chart' }],
+    });
+    const generated = generate(at);
+    expect(generated.stderr.toString()).toBe('');
+    return at;
+  }
+  /** Builds a server file as a site does, then runs it under plain Node. */
+  async function serve(at: string, lines: readonly string[]): Promise<{ out: string[]; err: string }> {
+    put(join(at, 'src', 'server.ts'), lines.join('\n'));
+    const built = await Bun.build({ entrypoints: [join(at, 'src', 'server.ts')], outdir: join(at, 'server-built'), target: 'node', format: 'esm', naming: 'server.mjs' });
+    if (!built.success) throw new AggregateError(built.logs, 'The server build failed.');
+    const ran = run(['node', join(at, 'server-built', 'server.mjs')], at);
+    if (ran.exitCode !== 0) throw new Error(ran.stderr.toString());
+    return { out: ran.stdout.toString().trim().split('\n'), err: ran.stderr.toString() };
+  }
+  const DRAW = [
+    "import definition from './inregister/web/definition.json';",
+    'const before = Object.getOwnPropertyNames(globalThis).sort().join();',
+    'registerOwnBlocks();',
+    "const draw = (rows) => renderPageToHtml({ definition, page: 'press-page', content: { rows } });",
+    "const one = draw(['a', 'b']);",
+    'console.log(one);',
+    "draw(['c']);",
+    "console.log(draw(['a', 'b']) === one, Object.getOwnPropertyNames(globalThis).sort().join() === before, typeof document);",
+  ];
+
+  test('are drawn when the server drawing is imported first, and one that fails is left to the browser', async () => {
+    const at = ownSite('own-on-server');
+    const { out: said, err } = await serve(at, ["import { renderPageToHtml } from '@inregister/release/server';", "import { registerOwnBlocks } from './inregister/web/registered';", ...DRAW]);
+    expect(said[0]).toMatch(/<ir-stamp[^>]*data-drawn-on-page="false"[^>]*><p>a and b<\/p><\/ir-stamp>/);
+    expect(said[0]).toMatch(/<ir-chart[^>]*><\/ir-chart>/);
+    expect(said[1]).toBe('true true undefined');
+    expect(err).not.toContain('second copy');
+    expect(err.match(/did not draw "chart".*no canvas here/g)?.length).toBe(1);
+  }, 60_000);
+
+  test('are left empty, with the reason, when the core was loaded first', async () => {
+    const at = ownSite('own-on-server-late');
+    const { out: said, err } = await serve(at, ["import { registerOwnBlocks } from './inregister/web/registered';", "import { renderPageToHtml } from '@inregister/release/server';", ...DRAW]);
+    expect(said[0]).toMatch(/<ir-stamp[^>]*><\/ir-stamp>/);
+    expect(err).toContain('Import "web/server.js" first.');
+    expect(err).not.toContain('second copy');
+  }, 60_000);
+});
+
 describe('the lines the work list of a migration gives (#375)', () => {
   test('build in a bundle and define the elements', async () => {
     const list = leftToDo({ findings: { folder: 'src', findings: [] }, swapLeft: [], noRule: [], fixLeft: [], held: new Map(), draft: 'inregister', scanned: 'src' });

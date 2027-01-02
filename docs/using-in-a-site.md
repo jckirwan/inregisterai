@@ -391,7 +391,7 @@ A site's own atom is written, registered and styled as [its example](blocks-guid
 
 On a site with no Tailwind, a class the release has no rule for draws nothing, and `generate` names each one: see [a site's own atom](blocks-guide.md#its-look-on-a-site-built-on-a-release).
 
-The preset is the product's own theme: `bg-ir-surface`, `gap-ir-4`, `rounded-ir-card` and the rest. A site's own block writes them as they are, with no `ir:` in front: the site's own Tailwind builds them, so there is no second Tailwind to meet. The product's blocks write the same names with `ir:` in front (`ir:gap-ir-4`), and the preset has no prefix, so the site's Tailwind makes no rule for those. Each one reads a brand setting, such as `var(--space-4)`, so a site's blocks still take every look from the brand and a colour or a size is never typed into a block. It is preferred over copying classes into the brand stylesheet, which would make `generate` carry a Tailwind compiler.
+The preset is the product's own theme: `bg-ir-surface`, `gap-ir-4`, `rounded-ir-card` and the rest. A site's own block writes them as they are, with no `ir:` in front: the site's own Tailwind builds them, so there is no second Tailwind to meet. The product's blocks write the same names with `ir:` in front (`ir:gap-ir-4`), and the preset has no prefix, so the site's Tailwind makes no rule for those. Each one reads a brand setting, such as `var(--space-4)`, so a site's blocks still take every look from the brand and a colour or a size is never typed into a block. The preset works under a prefix of your own too: with `@import "tailwindcss" prefix(site);` the same classes are written `site:gap-ir-4`. It is preferred over copying classes into the brand stylesheet, which would make `generate` carry a Tailwind compiler.
 
 ## The backend contract client
 
@@ -750,7 +750,7 @@ A server that draws a visitor's data into the page sends it with `Cache-Control:
 
 A server in another language, such as PHP or .NET, asks the release's drawing service for the same HTML: see [drawing pages on a server that is not JavaScript](server-rendering.md).
 
-A page with parts (`"part": true`) draws them in the light DOM by default, which works on any host. Pass `partStylesheets: ['/vendor/inregister/web/ir-atoms.css', '/src/inregister/web/brands.css']` and each part is written as declarative shadow DOM instead: a `<template shadowrootmode="open">` with a `<link>` to each sheet inside it, so the browser shares the fetched files. `mountPart` on such a host takes the shadow root over and swaps the links for the shared adopted sheet. Leave it out where the host's stack strips `<template>`. `server.js` also exports `fromContentfulRichText` and `contentProblems`.
+A page with parts (`"part": true`) draws them in the light DOM by default, which works on any host. Pass `partStylesheets: ['/vendor/inregister/web/ir-atoms.css', '/src/inregister/web/brands.css']` and each part is written as declarative shadow DOM instead: a `<template shadowrootmode="open">` with a `<link>` to each sheet inside it, so the browser shares the fetched files. `mountPart` on such a host takes the shadow root over and swaps the links for the shared adopted sheet. Leave it out where the host's stack strips `<template>`. A site's own coded atoms are drawn too, when they are registered after `server.js` is imported: see [on a server](blocks-guide.md#on-a-server). `server.js` also exports `fromContentfulRichText` and `contentProblems`.
 
 The registry uses the same drawer to serve pages as HTML5 at `/pages/<name>`.
 

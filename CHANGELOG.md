@@ -4,6 +4,14 @@ What changed in each release of InRegisterAi: the definition format, the check, 
 
 The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.ts`. Before 1.0, a change that breaks a site raises the minor version.
 
+## Unreleased
+
+### Fixed
+
+- `generate` and `serve` from a release write and serve the code of an owner of state under Node. Before, only Bun could, and under Node the code was left out with no word. `generate` now names an owner whose code it had to leave out (#556).
+- `web/server.js` draws a site's own atoms in a page's HTML, when the site registers them after importing it. Before, they were left empty until the browser drew them. One that fails on the server is left to the browser ([on a server](docs/blocks-guide.md#on-a-server), #557).
+- The Tailwind preset (`web/tailwind.css`) builds on a site whose Tailwind has a prefix (#558).
+
 ## 0.26.0 - 2027-01-02
 
 A release's core no longer holds every behaviour, so a page loads far less. The rest is what rebuilding other libraries' components showed was missing or broken in 0.25.0. Each new decision record, [0222](docs/decisions/0222-settings-are-refused-only-where-they-can-hold-together.md) to 0338, says what is left out, and why.

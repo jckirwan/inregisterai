@@ -4,19 +4,19 @@
  */
 
 /** The key of the method on every coded block that draws it off the page. */
-export const EARLY = Symbol('ir-draw-early');
+export const EARLY: unique symbol = Symbol.for('ir-draw-early') as never;
 
 /** The key of the method on every coded block that draws it again when the language or region around it has changed. */
-export const MOVED = Symbol('ir-language-moved');
+export const MOVED: unique symbol = Symbol.for('ir-language-moved') as never;
 
 /** The key of the method on every coded block that gives the classes it has put on its own tag. */
-export const PAINTED = Symbol('ir-painted');
+export const PAINTED: unique symbol = Symbol.for('ir-painted') as never;
 
 /** The key of the method on every coded block that holds its draws back, or lets them go. */
-export const HOLD = Symbol('ir-hold-draws');
+export const HOLD: unique symbol = Symbol.for('ir-hold-draws') as never;
 
 /** Set on an element the page drawer has taken over and handed all it has. */
-export const TAKEN = Symbol('ir-taken-over');
+export const TAKEN: unique symbol = Symbol.for('ir-taken-over') as never;
 
 /** The draw of a slow block, put off. What it gives back settles once the block has drawn, when it had something to wait for. */
 export type Turn = () => Promise<unknown> | undefined;

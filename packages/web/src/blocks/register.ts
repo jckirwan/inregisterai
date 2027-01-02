@@ -7,6 +7,10 @@
  */
 import { watchPresses } from '../press-point.ts';
 import { watchInput } from '../quiet-focus.ts';
+import { drawingWith } from '../defaults.ts';
+import { serverNote } from '../server/site-copy.ts';
+import { toText } from '../server/to-text.ts';
+import { withIds } from './ids.ts';
 export interface Registration {
   /** The name on the card. The element name is `ir-<name>`. */
   readonly name: string;
@@ -27,7 +31,25 @@ interface Copies {
 }
 const COPIES = Symbol.for('inregister.runtime.copies');
 const copies = ((globalThis as Record<symbol, unknown>)[COPIES] ??= { lists: new Set(), told: false }) as Copies;
-copies.lists.add(registered);
+// The copy inside a release's server drawing is a second one on purpose, and a site's own atoms are drawn through it (#557).
+const server = serverNote();
+if (server?.loading !== true) copies.lists.add(registered);
+if (server?.loading === false) {
+  server.copies.add({
+    registered,
+    around: (definition, prefix, job) => {
+      toText.now += 1;
+      try {
+        return withIds(() => drawingWith(definition, job), prefix);
+      } finally {
+        toText.now -= 1;
+      }
+    },
+  });
+}
+
+/** The registrations of every other copy of the runtime in this process. */
+export const otherRegistrations = (): ReadonlyMap<string, CustomElementConstructor>[] => [...copies.lists].filter(list => list !== registered);
 
 /** Says once per page, in the console, that blocks registered with a second copy of the runtime, and how to fix it. */
 function tellSecondCopy(name: string): void {
@@ -45,7 +67,7 @@ function tellSecondCopy(name: string): void {
 }
 
 // A copy that starts after another one already has blocks: those blocks are in a list this copy never draws.
-for (const list of copies.lists) {
+if (copies.lists.has(registered)) for (const list of copies.lists) {
   const first = list === registered ? undefined : list.keys().next().value;
   if (first !== undefined) tellSecondCopy(first);
 }

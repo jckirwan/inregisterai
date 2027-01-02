@@ -161,9 +161,10 @@ export abstract class IrBlock extends ElementBase {
     this.#hand();
     // A block this one made for itself, such as a navbar's region, draws off the page too, outer ones first.
     for (const inner of this.querySelectorAll('*')) {
-      if (!(inner instanceof IrBlock)) continue;
+      // By its name and not its class: a site's own atom on a server is of another copy of the runtime (#557).
+      if (!(EARLY in inner)) continue;
       this.#madeBlocks = true;
-      inner[EARLY](language, locale);
+      (inner as IrBlock)[EARLY](language, locale);
     }
   }
 

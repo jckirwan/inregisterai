@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { loadDefinition } from '@inregister/definition';
 import { generate } from '../src/index.ts';
 import { ownerChunkAddress, ownerCode } from '../src/web.ts';
+import { plainScript } from '../src/plain-script.ts';
 
 const SAMPLE = loadDefinition(join(import.meta.dir, '..', '..', '..', 'definition'));
 const files = generate(SAMPLE);
@@ -86,5 +87,29 @@ describe('an owner code path cannot reach outside the definition', () => {
     expect(code).toContain('export function activate');
     expect(code).not.toContain('): unknown');
     expect(code).not.toContain('<div');
+  });
+});
+
+describe('an owner\'s TypeScript as the JavaScript a browser runs (#556)', () => {
+  test('takes out types and comments, and leaves words, templates and patterns as they are', () => {
+    const code = plainScript("// a note of ours\nimport type { A } from './a';\nexport const at = (x: string): string => `//${x} /* kept */  ${/\\/\\/ */.source}`; /* gone */\nexport const link = 'https://example.com'; // gone too\n", 'ts');
+    expect(code).not.toContain('note of ours');
+    expect(code).not.toContain('gone');
+    expect(code).not.toContain('./a');
+    expect(code).toContain("'https://example.com'");
+    const made = new Function(`${code.replaceAll('export ', '')}return at('q');`) as () => string;
+    expect(made()).toBe('//q /* kept */  \\/\\/ *');
+  });
+
+  test('keeps the line break a comment stood on, so a statement still ends there', () => {
+    expect((new Function(`${plainScript('let a = 1 // one\nlet b = 2 /* two\n*/ let c = 3\n', 'ts')}return a + b + c;`) as () => number)()).toBe(6);
+  });
+
+  test('generate names an owner whose code could not be written', () => {
+    const owner = SAMPLE.owners['signup'];
+    if (owner === undefined) throw new Error('the sample has no signup owner');
+    const said: string[] = [];
+    generate({ ...SAMPLE, owners: { ...SAMPLE.owners, signup: { ...owner, code: { web: 'nowhere.ts' } } } }, undefined, { say: line => said.push(line) });
+    expect(said.join('\n')).toContain('the owner "signup" was left out');
   });
 });

@@ -98,6 +98,7 @@
       "dependencies": {
         "@inregister/definition": "workspace:*",
         "postcss": "^8.5.35",
+        "sucrase": "3.35.1",
       },
     },
     "packages/migrate": {

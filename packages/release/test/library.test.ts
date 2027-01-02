@@ -281,16 +281,33 @@ describe('the release stylesheet', () => {
 
   test('the Tailwind preset lets a site build classes its own blocks use, all from brand settings', async () => {
     const webSource = join(import.meta.dir, '..', '..', 'web', 'src');
-    const preset = tailwindPreset(webSource);
+    const preset = await tailwindPreset(webSource);
     expect(preset).not.toContain('generated/');
-    // A site has no `ir:` before its utilities, so one utility made from another must not ask for it (#360).
-    expect(preset).toContain('@apply');
-    expect(preset).not.toMatch(/@apply[^;]*\bir:/);
+    // A utility made from another is written out, since its name would need the site's own prefix, which is not known here (#558).
+    expect(preset).not.toContain('@apply');
     const compiler = await compile(`@import "tailwindcss/theme.css" layer(theme);\n@import "tailwindcss/utilities.css" layer(utilities);\n${preset}`, { base: webSource, onDependency: () => undefined });
     const css = compiler.build(['gap-ir-4', 'bg-ir-surface', 'rounded-ir-card']);
     expect(css).toContain('var(--space-4)');
     expect(css).toContain('var(--color-surface)');
     expect(css).toContain('var(--radius-card)');
+  });
+
+  test('the Tailwind preset means the same on a site whose Tailwind has a prefix (#558)', async () => {
+    const webSource = join(import.meta.dir, '..', '..', 'web', 'src');
+    const preset = await tailwindPreset(webSource);
+    const utilities = [...preset.matchAll(/^@utility ([\w-]+) /gm)].map(match => match[1] ?? '').filter(name => !name.endsWith('-'));
+    expect(utilities.length).toBeGreaterThan(50);
+    const names = [...utilities, 'gap-ir-4', 'bg-ir-surface', 'rounded-ir-card', 'text-ir-size-small', 'hover:bg-ir-highlight', 'md:px-ir-3', 'font-semibold'];
+    const built = async (prefix?: string): Promise<string> => {
+      const asked = prefix === undefined ? '' : ` prefix(${prefix})`;
+      const compiler = await compile(`@import "tailwindcss/theme.css" layer(theme)${asked};\n@import "tailwindcss/utilities.css" layer(utilities);\n${preset}`, { base: webSource, onDependency: () => undefined });
+      return compiler.build(names.map(name => (prefix === undefined ? name : `${prefix}:${name}`)));
+    };
+    const plain = await built();
+    expect(plain).toContain('.ir-nav-current');
+    // The prefix is on each class, and on the theme's own variables. Nothing else differs, the order of the rules aside.
+    const rules = (css: string): string[] => css.replaceAll('.site\\:', '.').replaceAll('--site-', '--').split('\n').map(line => line.trim()).sort();
+    expect(rules(await built('site'))).toEqual(rules(plain));
   });
 });
 
