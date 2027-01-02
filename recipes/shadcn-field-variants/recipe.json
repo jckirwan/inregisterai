@@ -5,10 +5,10 @@
       "library": "shadcn",
       "component": "Input",
       "importFrom": "@/components/ui/input",
-      "page": "shadcn-input",
-      "props": {
+      "other": {
         "Label + Input": "text-field variant: shadcn.tight"
       },
+      "page": "shadcn-input",
       "parity": {
         "visual": 41.61,
         "behaviourDiffs": 0

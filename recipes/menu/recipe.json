@@ -7,15 +7,15 @@
       "importFrom": "@/components/ui/dropdown-menu",
       "page": "shadcn-dropdown-menu",
       "props": {
-        "DropdownMenuTrigger asChild Button variant": "trigger.emphasis",
         "DropdownMenuItem": "button emphasis quiet in items slot",
         "DropdownMenuLabel": "text size small tone muted (measured: see gaps)",
         "DropdownMenuSeparator": "divider",
-        "DropdownMenuCheckboxItem / RadioItem / Sub": "gap: no menuitemcheckbox, menuitemradio or submenu",
-        "DropdownMenuShortcut": "gap: key atom inside an item row not tried",
-        "align=start, w-56": "panelwidth: 2xl is w-80; the step nearest; align"
+        "DropdownMenuShortcut": "gap: key atom inside an item row not tried"
       },
-      "events": {
+      "other": {
+        "DropdownMenuTrigger asChild Button variant": "trigger.emphasis",
+        "DropdownMenuCheckboxItem / RadioItem / Sub": "gap: no menuitemcheckbox, menuitemradio or submenu",
+        "align=start, w-56": "panelwidth: 2xl is w-80; the step nearest; align",
         "DropdownMenuItem onSelect": "on press on the item button"
       },
       "parity": {
@@ -37,11 +37,12 @@
       "importFrom": "@mui/material",
       "page": "mui-menu",
       "props": {
-        "anchorEl/open": "the composition's own trigger and local.open",
-        "MenuItem": "button emphasis quiet in items slot",
-        "Button (trigger)": "trigger.emphasis: text"
+        "anchorEl": "the composition's own trigger and local.open",
+        "open": "the composition's own trigger and local.open",
+        "MenuItem": "button emphasis quiet in items slot"
       },
-      "events": {
+      "other": {
+        "Button (trigger)": "trigger.emphasis: text",
         "MenuItem onClick": "on press on the item"
       },
       "parity": {
@@ -63,11 +64,11 @@
       "importFrom": "@/components/ui/menubar",
       "page": "shadcn-menubar",
       "props": {
-        "MenubarMenu": "one menu composition each, trigger.emphasis quiet",
-        "role menubar": "gap: no menubar behaviour (arrow keys between menus, one Tab stop)",
-        "MenubarShortcut, CheckboxItem, RadioItem, Sub": "gap"
+        "MenubarMenu": "one menu composition each, trigger.emphasis quiet"
       },
-      "events": {
+      "other": {
+        "role menubar": "gap: no menubar behaviour (arrow keys between menus, one Tab stop)",
+        "MenubarShortcut, CheckboxItem, RadioItem, Sub": "gap",
         "MenubarItem onSelect": "on press on the item"
       },
       "parity": {

@@ -10,6 +10,7 @@
     },
     {
       "library": "mui-x",
+      "libraryName": "MUI X",
       "component": "DateCalendar",
       "importFrom": "@mui/x-date-pickers/DateCalendar",
       "parity": null,

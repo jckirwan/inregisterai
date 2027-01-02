@@ -10,6 +10,7 @@
     },
     {
       "library": "mui-x",
+      "libraryName": "MUI X",
       "component": "BarChart",
       "importFrom": "@mui/x-charts/BarChart",
       "parity": null,
@@ -17,6 +18,7 @@
     },
     {
       "library": "mui-x",
+      "libraryName": "MUI X",
       "component": "LineChart",
       "importFrom": "@mui/x-charts/LineChart",
       "parity": null,

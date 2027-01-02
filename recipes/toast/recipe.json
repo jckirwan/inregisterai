@@ -3,15 +3,13 @@
   "matches": [
     {
       "library": "shadcn",
-      "component": "Toaster / toast()",
-      "importFrom": "sonner",
-      "page": "shadcn-sonner",
-      "props": {
-        "toast(message, {description, action})": "gap: toast is left out on purpose"
-      },
-      "events": {
+      "component": "Toaster",
+      "importFrom": "@/components/ui/sonner",
+      "other": {
+        "toast(message, {description, action})": "gap: toast is left out on purpose",
         "action.onClick": "gap"
       },
+      "page": "shadcn-sonner",
       "parity": {
         "visual": 33,
         "visualOpen": 34.49,
@@ -28,7 +26,9 @@
       "importFrom": "@mui/material",
       "page": "mui-snackbar",
       "props": {
-        "message/action/autoHideDuration": "gap: snackbar is left out on purpose"
+        "message": "gap: snackbar is left out on purpose",
+        "action": "gap: snackbar is left out on purpose",
+        "autoHideDuration": "gap: snackbar is left out on purpose"
       },
       "events": {
         "onClose": "gap"
