@@ -42,6 +42,7 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - Steps may be marked by dots, and a row may draw tabs as steps. The tabs recipe takes the looks cards and steps, `barside`, `tabweight`, `chosenweight`, `barthickness` and `railthickness`, and tabs that are disabled or done. Recipe `closable-tabs` ([0259](docs/decisions/0259-steps-take-dots-and-tabs-and-tabs-close-by-a-mark.md)).
 - Page buttons take `corner`, `pageframe`, `chosentone`, `siblings` and `boundaries` ([0260](docs/decisions/0260-page-buttons-take-looks-per-use-and-a-tree-branch-may-be-a-link.md)). Recipes `pagination-every` and `pagination-every-button` show every page number.
 - A card can take a list that names its icons, checked where the list is written ([0231](docs/decisions/0231-a-list-a-card-takes-may-name-its-icons.md)).
+- `data-tree` takes `select` beside `tick` with `foldby: arrow`: a press on a row's words chooses it, its box ticks it and its arrow folds it.
 
 **Tables, the schedule and dates**
 

@@ -143,6 +143,22 @@ describe('a data tree', () => {
     await arrows.close();
   });
 
+  test('with ticks and select, the words choose, the box ticks and the arrow folds', async () => {
+    const page = await open(tree({ tick: true, select: 'one', foldby: 'arrow', open: ['fruit'] }));
+    const state = (value: string) => row(page, value).evaluate(one => ['aria-selected', 'aria-checked', 'aria-expanded'].map(name => one.getAttribute(name)));
+    await row(page, 'fruit').getByText('Fruit', { exact: true }).click();
+    expect(await state('fruit')).toEqual(['true', 'false', 'true']);
+    await row(page, 'pear').getByText('Pear', { exact: true }).click();
+    expect(await state('pear')).toEqual(['true', 'false', null]);
+    expect((await said(page)).map(one => one[0])).toEqual(['select', 'select']);
+    await page.keyboard.press('Space');
+    expect(await state('pear')).toEqual(['true', 'true', null]);
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('Enter');
+    expect(await state('fruit')).toEqual(['true', 'mixed', 'true']);
+    await page.close();
+  });
+
   test('gives each tag in its field a button, and sends what is left', async () => {
     const page = await open(tree({ drop: true, tick: true, ticked: ['pear', 'nuts'], name: 'what', ...words }));
     await page.getByRole('button', { name: 'Remove Pear' }).focus();
