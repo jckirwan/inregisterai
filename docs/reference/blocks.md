@@ -1571,6 +1571,7 @@ A line of help under a field. It is read out with the field.
 |---|---|---|---|---|
 | `for` | string (field) |  | yes | The "field" setting of the field this belongs to. |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 
 **Words**
 

@@ -4,6 +4,12 @@ What changed in each release of InRegisterAi: the definition format, the check, 
 
 The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.ts`. Before 1.0, a change that breaks a site raises the minor version.
 
+## Unreleased
+
+### Added
+
+- `field-hint` takes `tone`, the colour of its words, a step of the tone scale. Left out, it stays muted.
+
 ## 0.26.0 - 2027-01-02
 
 A release's core no longer holds every behaviour, so a page loads far less. The rest is what rebuilding other libraries' components showed was missing or broken in 0.25.0. Each new decision record, [0222](docs/decisions/0222-settings-are-refused-only-where-they-can-hold-together.md) to 0285, says what is left out, and why.

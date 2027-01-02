@@ -8,7 +8,8 @@
   "control": "p",
   "props": {
     "for": { "type": "string", "format": "field", "description": "The \"field\" setting of the field this belongs to." },
-    "size?": "scale:size"
+    "size?": "scale:size",
+    "tone?": "scale:tone"
   },
   "text": { "text": { "shape": "plain", "required": true, "purpose": "The help." } },
   "print": "hidden"
