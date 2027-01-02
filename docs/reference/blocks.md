@@ -1594,6 +1594,7 @@ Names a field. Read aloud by screen readers.
 | `weight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `leading` | any | `tight`, `snug`, `normal`, `loose` | no |  |
 | `align` | any | `start`, `center`, `end` | no |  |
 | `unseen` | boolean |  | no | The words are read aloud by a screen reader and not drawn, for a control that a person knows by its look, such as an icon or a slider with nothing beside it. The words are still required. |
 | `markplace` | any | `start`, `end` | no | Where the required mark stands: after the words, the default, or before them. |

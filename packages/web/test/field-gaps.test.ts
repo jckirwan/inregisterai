@@ -273,3 +273,14 @@ describe('required and invalid', () => {
     expect(await read<unknown>(`[...document.querySelectorAll('input[type=radio], input[role=switch]')].map(one => one.required)`)).toEqual([true, true]);
   });
 });
+
+describe('room and size by a named step', () => {
+  const height = (of: string): string => `document.querySelector('${of}').getBoundingClientRect().height`;
+
+  test('a field label takes a leading, and keeps its own without one', async () => {
+    await open(`show(block('field-label', { id: 'own', for: 'a', text: 'Name' }), block('field-label', { id: 'tight', for: 'b', text: 'Name', leading: 'tight' }), block('field-label', { id: 'loose', for: 'c', text: 'Name', leading: 'loose' }));`);
+    const [own, tight, loose] = await read<number[]>(`[${height('#own label')}, ${height('#tight label')}, ${height('#loose label')}]`) as [number, number, number];
+    expect(tight).toBeLessThan(own);
+    expect(loose).toBeGreaterThan(own);
+  });
+});
