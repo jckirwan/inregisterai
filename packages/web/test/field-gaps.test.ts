@@ -325,4 +325,10 @@ describe('room and size by a named step', () => {
       expect(await read<unknown>(`[${height('#file input')}, getComputedStyle(document.querySelector('#file input')).fontSize]`)).toEqual([Number.parseInt(tall, 10), '14px']);
     }
   });
+
+  test('joined buttons with an edge of their own are as tall as one button', async () => {
+    await open(`const button = () => block('button', { label: 'A', emphasis: 'secondary' });
+      show(block('row', { fit: 'true' }, [button()]), block('row', { id: 'joined', look: 'joined', fit: 'true' }, [button(), button()]));`);
+    expect(await read<number>(height('#joined'))).toBe(await read<number>(height('button')));
+  });
 });
