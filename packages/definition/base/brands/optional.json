@@ -104,6 +104,7 @@
     "purpose": "The most a picture given the tall step of the mediaheight scale may be tall before it is cut. It may not be shorter than the regular step.",
     "default": "40rem"
   },
+  "--button-fill-box": {"purpose": "Where a button's fill stops, for every kind and state of button and a link drawn as one. padding-box, the default, stops it inside the edge, so a clear edge shows a thin ring of what is behind the button. border-box runs it under the edge, out to the button's outside, so a clear edge looks like the fill. The button stays the same size. A half clear edge is then seen over the fill, and the check measures it so.", "default": "padding-box", "kind": "keyword", "values": ["padding-box", "border-box"]},
   "--button-quiet-border-width": {
     "purpose": "How thick the edge of a quiet button is, drawn in --button-quiet-border-color and, under a pointer and while pressed, in its hover and press edge colours. A quiet button's words already mark it, so this edge has no contrast floor and may be faint. 0px draws no edge.",
     "default": "0px",
