@@ -83,6 +83,8 @@ export class IrDataTree extends IrBlock {
   #typed = '';
   /** The row whose words are being changed. */
   #renaming = '';
+  /** The open rename box: the words it began with, and how to close it with nothing committed. */
+  #box: { readonly was: string; readonly letGo: () => void } | undefined;
   /** The field's tags, by value. */
   #tags = new Map<string, HTMLElement>();
   /** The row picked up to be moved by pressing another. */
@@ -170,6 +172,8 @@ export class IrDataTree extends IrBlock {
     // said which rows they are for.
     if (this.#parts.size === 0 && ((this.items === '' && this.data === '' && this.querySelector('[role="treeitem"]') !== null) || (this.querySelector('[data-ir-end] > *') !== null && listIn(this.endrows).length === 0)) && this.leftToDrawer()) return;
     this.#read();
+    // New rows under an open box: where its row is gone or says something else, what was typed is not for it.
+    if (this.#box !== undefined && this.#all.get(this.#renaming)?.label !== this.#box.was) this.#letGo();
     // A server's page has the ids its rows were drawn with, so they are kept.
     this.#id = this.#id || (/^(.*ir-datatree-\d+)-label$/.exec(this.querySelector('[data-ir-part="label"]')?.id ?? '')?.[1] ?? nextId('ir-datatree'));
 
@@ -665,14 +669,17 @@ export class IrDataTree extends IrBlock {
     this.#renaming = node.value;
     const dragged = row.draggable;
     row.draggable = false;
-    extras.held.rename(words, node.label, this.#says('renamelabel'), (label, byKey) => {
+    const letGo = extras.held.rename(words, node.label, this.#says('renamelabel'), (label, byKey) => {
+      // The row as it is now: the page may have read its rows again while the box was open.
+      const now = this.#all.get(node.value) ?? node;
+      this.#box = undefined;
       this.#renaming = '';
       row.draggable = dragged;
-      const changed = label !== null && label !== '' && label !== node.label;
+      const changed = label !== null && label !== '' && label !== now.label;
       if (changed) {
         // Its value is kept with it, so a row told apart by its words stays the same row.
-        node.label = label;
-        node.raw = { ...node.raw, value: node.value, label };
+        now.label = label;
+        now.raw = { ...now.raw, value: now.value, label };
       }
       // The box goes, and the row is drawn again.
       row.querySelector(':scope > input')?.remove();
@@ -681,6 +688,26 @@ export class IrDataTree extends IrBlock {
       if (byKey) this.#rowOf(node.value)?.focus();
       if (changed) this.raise('rename', { value: node.value, label, items: asData(this.#roots) });
     });
+    this.#box = {
+      was: node.label,
+      letGo: () => {
+        letGo();
+        row.draggable = dragged;
+      },
+    };
+  }
+
+  /** Closes the rename box with nothing committed. Its row is drawn anew. */
+  #letGo(): void {
+    if (this.#box === undefined) return;
+    this.#box.letGo();
+    this.#box = undefined;
+    this.#rows.delete(this.#renaming);
+    this.#renaming = '';
+  }
+
+  disconnectedCallback(): void {
+    this.#letGo();
   }
 
   /** Takes a tag of the field away (0255), and puts the keys on the next one, the one before, or the field. */

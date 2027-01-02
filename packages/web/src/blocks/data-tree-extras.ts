@@ -60,7 +60,7 @@ export function tags(box: HTMLElement, rows: readonly Tagged[], words: string, i
  * A box in place of a row's words, to type new ones in. Enter or leaving it keeps them and Escape does not. `done` is told
  * once, with the new words or with nothing, and whether the keys were in the box, so they can go back to the row.
  */
-export function rename(words: Element, was: string, name: string, done: (label: string | null, byKey: boolean) => void): void {
+export function rename(words: Element, was: string, name: string, done: (label: string | null, byKey: boolean) => void): () => void {
   const input = document.createElement('input');
   input.type = 'text';
   input.value = was;
@@ -81,8 +81,14 @@ export function rename(words: Element, was: string, name: string, done: (label: 
     event.preventDefault();
     end(event.key === 'Enter' ? input.value.trim() : null, true);
   });
-  input.addEventListener('blur', () => end(input.value.trim(), false));
+  // A box taken off the page blurs on its way out. A turn later it is gone or let go, and nothing is committed.
+  input.addEventListener('blur', () => queueMicrotask(() => { if (input.isConnected) end(input.value.trim(), false); }));
   words.replaceWith(input);
   input.focus();
   input.select();
+  // Lets the box go: nothing typed in it is committed after this.
+  return () => {
+    over = true;
+    input.remove();
+  };
 }
