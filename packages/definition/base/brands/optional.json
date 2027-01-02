@@ -3066,8 +3066,13 @@
     "most": "16px",
     "step": "1px"
   },
+  "--tree-selected-mark": {
+    "purpose": "The colour of a bar down the start edge of a chosen row of a tree. It must be seen on the page (3). Left unset, there is none. A weight under 600 needs it.",
+    "default": "initial",
+    "kind": "colour"
+  },
   "--tree-selected-weight": {
-    "purpose": "How heavy the words of a chosen row of a tree are. Left unset, 600.",
+    "purpose": "How heavy the words of a chosen row of a tree are. Left unset, 600. Under 600 the brand sets --tree-selected-mark too.",
     "default": "initial",
     "kind": "weight",
     "least": "100",

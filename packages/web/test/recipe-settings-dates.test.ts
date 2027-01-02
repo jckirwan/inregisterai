@@ -11,7 +11,7 @@ import { blockElementNames, blocksStylesheet } from '../../release/src/css.ts';
 /** The settings of the calendar's days and the data tree (0312, 0313), in Chromium. Left out, each draws as before. */
 
 const ROOT = join(import.meta.dir, '..', '..', '..');
-const SET: Record<string, string> = { '--text-small': '14px', '--text-tiny': '12px', '--tap-min': '32px', '--space-2': '0px', '--day-gap-inline': '4px', '--day-gap-block': '2px', '--day-size': '36px', '--tree-selected-weight': '500' };
+const SET: Record<string, string> = { '--text-small': '14px', '--text-tiny': '12px', '--tap-min': '32px', '--space-2': '0px', '--day-gap-inline': '4px', '--day-gap-block': '2px', '--day-size': '36px', '--tree-selected-weight': '500', '--tree-selected-mark': '#111a34' };
 
 let browser: Browser;
 let server: ReturnType<typeof Bun.serve>;
@@ -28,7 +28,7 @@ beforeAll(async () => {
   Object.assign(site.brands['a'] ?? {}, SET);
   // The same brand with and without the choices, so only they differ.
   const plain = structuredClone(definition);
-  Object.assign(plain.brands['a'] ?? {}, { ...SET, '--day-gap-inline': 'initial', '--day-gap-block': 'initial', '--day-size': 'initial', '--tree-selected-weight': 'initial' });
+  Object.assign(plain.brands['a'] ?? {}, { ...SET, '--day-gap-inline': 'initial', '--day-gap-block': 'initial', '--day-size': 'initial', '--tree-selected-weight': 'initial', '--tree-selected-mark': 'initial' });
   plainSheet = brandStylesheet(plain);
   const sheets: Record<string, string> = { '/atoms.css': atoms, '/plain.css': plainSheet, '/set.css': brandStylesheet(site) };
   server = Bun.serve({
@@ -93,15 +93,15 @@ describe('the days of a calendar and the rows of a tree', () => {
     const tree = (props: Record<string, unknown> = {}) => one('data-tree', { items: [{ value: 'a', label: 'One', items: [{ value: 'b', label: 'Two' }] }], open: ['a'], select: 'one', selected: ['a'], ...props }, { text: { label: 'Files' } });
     const drawn = (page: Page) => run<Record<string, unknown>>(page, `(() => {
       const look = one => getComputedStyle(document.querySelector('ir-data-tree ' + one));
-      return { words: look('[role=treeitem]').fontSize, label: look('[data-ir-part=label]').fontSize, indent: look('[data-at=guide]').width, row: look('[role=treeitem]').minHeight, chosen: look('[aria-selected=true]').fontWeight };
+      return { bar: getComputedStyle(document.querySelector('ir-data-tree [aria-selected=true]'), '::after').borderInlineStartWidth, words: look('[role=treeitem]').fontSize, label: look('[data-ir-part=label]').fontSize, indent: look('[data-at=guide]').width, row: look('[role=treeitem]').minHeight, chosen: look('[aria-selected=true]').fontWeight };
     })()`);
     const plain = await open([tree()]);
     await plain.waitForSelector('[data-at=guide]', { state: 'attached' });
-    expect(await drawn(plain)).toMatchObject({ chosen: '600' });
+    expect(await drawn(plain)).toMatchObject({ chosen: '600', bar: '0px' });
     await plain.close();
     const page = await open([tree({ size: 'tiny', labelsize: 'tiny', indent: 1, tap: 'compact' })], { brands: 'set' });
     await page.waitForSelector('[data-at=guide]', { state: 'attached' });
-    expect(await drawn(page)).toEqual({ words: '12px', label: '12px', indent: '4px', row: '32px', chosen: '500' });
+    expect(await drawn(page)).toEqual({ bar: '3px', words: '12px', label: '12px', indent: '4px', row: '32px', chosen: '500' });
     await page.close();
   }, 30_000);
 });

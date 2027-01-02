@@ -30,3 +30,12 @@ describe('the colours of a calendar day', () => {
     expect(set({ '--day-size': '20px' }).length).toBeGreaterThan(0);
   });
 });
+
+describe("a tree's chosen row", () => {
+  test('a weight under 600 needs the bar, and the bar must be seen', () => {
+    expect(codes(set({ '--tree-selected-weight': '500' }))).toEqual(['IR560']);
+    expect(set({ '--tree-selected-weight': '500', '--tree-selected-mark': '#111a34' })).toEqual([]);
+    expect(set({ '--tree-selected-weight': '700' })).toEqual([]);
+    expect(codes(set({ '--tree-selected-mark': '#fefefe' }))).toEqual(['IR505']);
+  });
+});

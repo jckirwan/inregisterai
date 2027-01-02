@@ -3735,7 +3735,16 @@ ir-field-group[disabled='true'] .ir\:ir-tick-drawn[data-ir-disabled]:is(:checked
 @utility ir-tree-items {
   & [aria-selected='true'] {
     background-color: var(--tree-selected-surface, var(--highlight-surface));
+    position: relative;
     font-weight: var(--tree-selected-weight, 600);
+  }
+  /* A brand's bar down the chosen row, a border so forced colours keep it. With no colour set there is no border. */
+  & [aria-selected='true']::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    border-inline-start: 3px solid var(--tree-selected-mark);
   }
   & [aria-checked]::before {
     content: "";
@@ -3768,7 +3777,16 @@ ir-field-group[disabled='true'] .ir\:ir-tick-drawn[data-ir-disabled]:is(:checked
   cursor: pointer;
   &[aria-selected='true'] {
     background-color: var(--tree-selected-surface, var(--highlight-surface));
+    position: relative;
     font-weight: var(--tree-selected-weight, 600);
+  }
+  /* The same bar as the tree of a stack has. */
+  &[aria-selected='true']::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    border-inline-start: 3px solid var(--tree-selected-mark);
   }
   &[aria-disabled='true'] {
     color: var(--color-muted);
