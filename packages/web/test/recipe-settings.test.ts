@@ -263,3 +263,21 @@ describe('the colour of what is typed in a field', () => {
     await page.close();
   }, 30_000);
 });
+
+describe('the room of a window\'s top', () => {
+  const window = (props: Record<string, unknown>) => one('overlay', { open: true, modal: false, label: 'Panel', ...props }, { slots: { top: [one('text', {}, { text: { text: 'Title' } })], body: [one('text', {}, { text: { text: 'Body' } })] } });
+  const room = async (props: Record<string, unknown>) => {
+    const page = await open([window(props)]);
+    const found = [await style(page, '[data-ir-part=top]', 'padding-bottom'), await style(page, '[data-ir-part=top]', 'padding-right'), await style(page, '[data-ir-part=top]', 'padding-left')];
+    await page.close();
+    return found;
+  };
+
+  test('is the shared step unless the top names its own below or at the end of its lines', async () => {
+    const plain = await room({});
+    const own = await room({ toppaddingend: '6', toppaddinginlineend: '8' });
+    expect(own[2]).toBe(plain[2]!);
+    expect(own[0]).not.toBe(plain[0]!);
+    expect(parseFloat(own[1]!)).toBeGreaterThan(parseFloat(plain[1]!));
+  }, 30_000);
+});

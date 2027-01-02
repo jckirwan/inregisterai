@@ -61,6 +61,8 @@
       "description": "The edge round it. Card is the brand's card edge and shadow. Line is a thin edge in the brand's line colour. Strong is the card's edge in the brand's strong line colour, with the card's shadow. None draws no edge. The default is card."
     },
     "backdropblur?": "scale:blur",
+    "toppaddingend?": "scale:space",
+    "toppaddinginlineend?": "scale:space",
     "labelledby?": {
       "type": "string",
       "description": "The id of the heading inside that names it, by that heading's handle: \"@handle.title\". Give this or a label (IR149)."
