@@ -1207,6 +1207,7 @@ What `brands/a.more-contrast.css` writes: only what differs when the reader asks
 | `--data-8` | `#B02929` | `#931F1F` |
 | `--field-border-width` | `2px` | `3px` |
 | `--rule-width` | `1px` | `2px` |
+| `--wash-scrim-soft` | `color-mix(in srgb, #000000 55%, transparent)` | `color-mix(in srgb, #000000 65%, transparent)` |
 
 ## Brand a, its dark more contrast side
 
@@ -1233,3 +1234,4 @@ What `brands/a.dark.more-contrast.css` writes: only what differs when the reader
 | `--wash-action` | `#2B2E34` | `#1E2228` |
 | `--field-border-width` | `2px` | `3px` |
 | `--rule-width` | `1px` | `2px` |
+| `--wash-scrim-soft` | `color-mix(in srgb, #000000 55%, transparent)` | `color-mix(in srgb, #000000 65%, transparent)` |

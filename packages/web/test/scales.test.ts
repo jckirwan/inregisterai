@@ -59,7 +59,7 @@ describe('a divider and a tag take a tone', () => {
 
 describe('the section rhythm (#296)', () => {
   test('a stack with the sections look takes its room from the brand, and no gap step', () => {
-    has('stackSections', 'ir:gap-(--section-gap)', 'ir:[&>ir-heading+*]:mt-[calc(var(--section-heading-gap)-var(--section-gap))]');
+    has('stackSections', 'ir:ir-stack-sections');
     lacks('stackSections', /^ir-gap-/);
     has('stackDefault', 'ir-gap-3');
   });

@@ -125,7 +125,7 @@ const seen: Record<string, unknown> = {};
     buttons: [...(row?.querySelectorAll('ir-button') ?? [])].map(button => [button.getAttribute('case'), button.getAttribute('tracking'), button.getAttribute('face'), button.getAttribute('size')].join(':')),
     // The face is drawn on each real tab.
     faces: tabsOf(own).map(one => classes(one).filter(name => name.startsWith('ir-face-')).join(' ')),
-    scroll: classes(row).filter(one => one === 'ir:[&>*]:shrink-0' || one === 'ir:[&_button]:whitespace-nowrap'),
+    scroll: classes(row).filter(one => one === 'ir:ir-row-tabs-scroll'),
     plain: classes(lists()[2]).filter(one => /tabs-numbered|overflow-x-auto|flex-wrap|bg-ir-highlight|border-ir-line/.test(one)),
   };
 

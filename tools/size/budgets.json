@@ -1,6 +1,6 @@
 {
-  "core.js": [57.5, "56.5 seen. It was 124.8 kB in 0.25.0, which held every behaviour."],
-  "core, first load": [100, "99.0 seen: core.js and all it imports at once, as a site's bundler makes it. It was 153.6 kB in 0.25.0 and 120.5 kB in 0.24.0."],
-  "stylesheet": [36.5, "35.9 seen: every atom's rules, before a site fixed at build time trims them."],
-  "typical page, first load": [166, "164.0 seen: the core, 30 atoms and 12 behaviours (page.json). It was 207.2 kB in 0.25.0."]
+  "core.js": [57.5, "55.1 seen. It was 124.8 kB in 0.25.0, which held every behaviour."],
+  "core, first load": [100, "89.1 seen: core.js and all it imports at once, as a site's bundler makes it. It was 153.6 kB in 0.25.0 and 120.5 kB in 0.24.0."],
+  "stylesheet": [36.5, "35.4 seen: every atom's rules, before a site fixed at build time trims them."],
+  "typical page, first load": [166, "157.9 seen: the core, 30 atoms and 12 behaviours (page.json). It was 207.2 kB in 0.25.0."]
 }

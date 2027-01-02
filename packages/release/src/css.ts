@@ -834,6 +834,8 @@ export function tailwindPreset(webSource: string): string {
  * each (#530): the sheet fell by 4,403 bytes to 227,676, and about 1.7 KB is left.
  * `folded` then made about 20 KB of room in a sheet of 229,159 bytes, with no change to the budget: it works on whatever
  * rules are added after.
+ * The sheet was 242,246 bytes once 18 changes had met in it, and no release could be built. It fell to 218,093 with the budget as
+ * it was: a look an atom writes as a set is one utility, and names and animations nobody else reads are short or left out (0284).
  */
 export const STYLESHEET_BUDGET = 224 * 1024;
 
