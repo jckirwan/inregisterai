@@ -35,6 +35,7 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - A current link may be marked by `underline`, `beside` or `solid`, with `--current-mark-width` and `--current-mark-offset` ([0271](docs/decisions/0271-the-current-link-may-be-marked-by-a-line-the-brand-places.md)).
 - A button's picture may be an avatar or a colour chip. Any button takes `paddinginline` and `paddingblock`.
 - The `radius` scale has the steps `small` and `medium`, for one use in a square brand ([0275](docs/decisions/0275-one-use-takes-more-named-looks.md)).
+- `drop-files` takes `kinds`: an item that is neither a file nor words, dropped or pasted, raises `item` with its kind and what it holds. `field` may be left out where no file is taken.
 
 **Lists, trees and steps**
 

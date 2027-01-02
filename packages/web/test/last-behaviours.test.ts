@@ -304,3 +304,35 @@ test('the fields of a colour are set by a picker beside them, and the picker by 
   expect(await fields()).toEqual(['#001122', '0', '17', '34', '100']);
   await page.close();
 }, 30_000);
+
+test('a dragged item that is neither a file nor words is taken by its kind, dropped or pasted, and another kind is left alone', async () => {
+  const page = await open('dragged');
+  /** Sends a drag or a paste of one kind to the button in the place, and says whether the page took it. */
+  const send = (type: string, kind: string, value: string, outside = false): Promise<boolean> =>
+    page.evaluate(
+      ([type, kind, value, outside]) => {
+        const data = new DataTransfer();
+        data.setData(kind, value);
+        const event = type === 'paste' ? new ClipboardEvent(type, { clipboardData: data, bubbles: true, cancelable: true, composed: true }) : new DragEvent(type, { dataTransfer: data, bubbles: true, cancelable: true, composed: true });
+        (outside ? document.body : document.querySelector('button')!).dispatchEvent(event);
+        return event.defaultPrevented;
+      },
+      [type, kind, value, outside] as const,
+    );
+  const words = async (): Promise<string> => {
+    await settle(page);
+    return run(page, `[...document.querySelectorAll('ir-text')].map(one => one.textContent.trim()).join('|')`);
+  };
+  expect(await send('dragover', 'application/x-card', '7')).toBe(true);
+  expect(await words()).toBe('|over');
+  expect(await send('dragover', 'application/x-card', '7', true)).toBe(false);
+  expect(await words()).toBe('|out');
+  expect(await send('drop', 'application/x-card', '7')).toBe(true);
+  expect(await words()).toBe('application/x-card = 7|out');
+  expect(await send('dragover', 'application/x-other', '8')).toBe(false);
+  expect(await send('drop', 'application/x-other', '8')).toBe(false);
+  expect(await send('drop', 'application/x-card', '9', true)).toBe(false);
+  expect(await send('paste', 'text/uri-list', 'https://example.com/')).toBe(true);
+  expect(await words()).toBe('text/uri-list = https://example.com/|out');
+  await page.close();
+}, 30_000);

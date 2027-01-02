@@ -22,6 +22,17 @@ const HOURS = Array.from({ length: 24 }, (_, at) => String(at).padStart(2, '0'))
 const own = [
   choiceTags,
   optionList,
+  {
+    name: 'x-drop',
+    level: 'block',
+    kind: 'composition',
+    purpose: 'A place that takes cards dragged onto it.',
+    local: { got: { shape: 'string', start: '', purpose: 'What was let go here.' }, over: { shape: 'string', start: '', purpose: 'Whether a card is over it.' } },
+    composition: [
+      { stack: { behaviours: [{ 'drop-files': { kinds: ['application/x-card', 'text/uri-list'] } }], 'on item': { set: { 'local.got': { '@event.kind': 'join', with: ['=', '@event.value'] } } }, 'on over': { set: { 'local.over': { '@event.over': 'match', to: true, then: 'over', else: 'out' } } },
+        children: [{ button: { label: 'Here' } }, { text: { text: '@local.got', handle: 'got' } }, { text: { text: '@local.over' } }] } },
+    ],
+  },
   colourFields,
   colourPanel,
   {
@@ -99,6 +110,7 @@ const cases: Record<string, unknown[]> = {
   tags: [{ 'x-chosen-tags': {} }],
   column: [{ 'x-hours': {} }],
   colours: [{ 'x-paint': {} }],
+  dragged: [{ 'x-drop': {} }],
   typed: [
     { stack: { gap: 1, behaviours: [{ 'grid-list': { label: 'Files', typeahead: true } }], children: ['Budget', 'Brief', 'Notes'].map(name => ({ row: { gap: 2, key: name, children: [{ text: { text: name } }, { button: { label: `Open ${name}` } }, { 'text-field': { name, field: name, label: 'Note' } }] } })) } },
   ],
