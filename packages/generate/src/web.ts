@@ -639,6 +639,7 @@ const AREA_TAKEN = [
   '--color-surface', '--color-overlay', '--color-raised', '--color-line', '--color-line-strong', '--color-action-hover', '--focus-ring-color', '--focus-ring-softness', '--watermark-ink', '--highlight-surface', '--card-top-color', '--card-hover-surface',
   '--field-surface', '--field-filled-surface', '--field-line', '--pick-surface', '--pick-line', '--chosen-surface', '--chosen-text', '--chosen-line', '--toggle-surface', '--badge-surface', '--badge-text', '--badge-border-color',
   '--tab-selected-text', '--tab-selected-surface', '--pages-current-edge', '--pages-current-surface', '--pages-current-text', '--table-head-line', '--table-head-surface', '--nav-current-surface', '--nav-current-mark', '--nav-current-text', '--side-link-text', '--link-line-colour',
+  '--tree-selected-surface', '--disclosure-surface', '--disclosure-filled-surface', '--disclosure-nested-surface', '--disclosure-nested-tone', '--disclosure-icon-tone',
   ...AREA_SWAPPED,
 ];
 
@@ -646,7 +647,7 @@ const AREA_TAKEN = [
 const keptName = (name: string): string => `--ir-page${name.slice(1)}`;
 
 /**
- * A pale box in a dark area is a page again: a stack, a card or a bar with a pale wash gives back what the area pointed
+ * A pale box in a dark area, or in a picked card, is a page again: a stack, a card or a bar with a pale wash gives back what the area pointed
  * elsewhere, so the words, links, edges and controls in it are drawn as the same box draws them on the page. A part with a
  * pale fill of its own (`ir-own-tones`) gives back the tones alone: its edge and its ring stand on the area.
  *
@@ -654,12 +655,14 @@ const keptName = (name: string): string => `--ir-page${name.slice(1)}`;
  * says of its muted words, in a tint, still holds.
  */
 function groundRules(tones: Scale | undefined): string[] {
-  const area = ':where([style*="--pick-surface:"],.ir\\:ir-area)';
+  const area = ':where([style*="--pick-surface:"],.ir\\:ir-area,.ir\\:ir-chosen-card)';
   const given = (tones?.steps ?? []).map(step => `${webSettingName(stepSetting(tones as Scale, step))}:var(--ir-page-tone-${step})`);
   return [
     `:where(:root,:host,[data-brand]){${AREA_TAKEN.map(name => `${keptName(name)}:var(${webSettingName(name)})`).join(';')}}`,
     ...(given.length === 0 ? [] : [`${area} .ir-own-tones,${area} .ir-ground{${given.join(';')}}`]),
-    `${area} .ir-ground{${AREA_TAKEN.map(name => `${webSettingName(name)}:var(${keptName(name)})`).join(';')};--ir-area-fill:initial;--ir-area-words:initial;--ir-area-ring:initial}`,
+    `${area} .ir-ground{${AREA_TAKEN.map(name => `${webSettingName(name)}:var(${keptName(name)})`).join(';')};--ir-area-fill:initial;--ir-area-words:initial;--ir-area-ring:initial;--ir-chosen-fill:initial;--ir-chosen-words:initial}`,
+    // A dark area in a picked card fills its own fields, not with the card's chosen fill.
+    ':where(.ir\\:ir-chosen-card) .ir\\:ir-area{--ir-chosen-fill:initial;--ir-chosen-words:initial}',
     `${area} .ir-ground[class*="--color-muted"]{--color-muted:var(--ir-wash-words)}`,
   ];
 }

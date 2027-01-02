@@ -57,6 +57,8 @@ function parts(): HTMLElement[] {
     block('card', {}, [block('text', { text: 'Go', tone: 'muted' })]),
     block('card', { tone: 'danger' }, [block('text', { text: 'Go', tone: 'muted' })]),
     block('stack', { surface: 'raised' }, [block('text', { text: 'Go', tone: 'muted' })]),
+    ...['filled', 'filled-summary', 'nested', 'plain'].map(look => block('disclosure', { summary: 'Go', open: 'true', look }, [block('text', { text: 'Go', tone: 'muted' }), block('disclosure', { summary: 'Go', open: 'true' }, [block('text', { text: 'Go' })])])),
+    block('data-tree', { label: 'Go', select: 'one', selected: '["a"]', items: '[{"value":"a","label":"A"},{"value":"b","label":"B"}]' }),
     block('highlight', { text: 'Go', find: 'Go' }),
   ];
 }
@@ -86,6 +88,7 @@ const AREAS: Readonly<Record<string, Attributes>> = {
   ...Object.fromEntries(['action', 'scrim', 'solid', 'success-solid', 'warning-solid', 'danger-solid', 'info-solid', 'secondary-solid'].map(wash => [wash, { wash }])),
   inverse: { surface: 'inverse' },
   'fill data-1': { fill: 'data-1' },
+  'picked card': {},
   'faint with its words': { wash: 'faint', washwords: 'true' },
 };
 
@@ -95,7 +98,7 @@ for (const [name, make] of Object.entries(BOXES)) {
   const plain = document.createElement('div');
   plain.dataset['on'] = name;
   plain.append(make());
-  const dark = block('stack', area, [make()]);
+  const dark = page.get('area') === 'picked card' ? block('card', { picked: 'true' }, [make()]) : block('stack', area, [make()]);
   dark.dataset['in'] = name;
   document.body.append(plain, dark);
 }

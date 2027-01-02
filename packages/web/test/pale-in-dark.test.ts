@@ -11,7 +11,7 @@ import { blockElementNames, blocksStylesheet } from '../../release/src/css.ts';
 /** A pale box inside a dark area is a page again: what stands in it is drawn as the same box draws it on the page. */
 const ROOT = join(import.meta.dir, '..', '..', '..');
 const SOURCE = join(import.meta.dir, '..', 'src');
-const AREAS = ['action', 'scrim', 'solid', 'success-solid', 'warning-solid', 'danger-solid', 'info-solid', 'secondary-solid', 'inverse', 'fill data-1', 'faint with its words'];
+const AREAS = ['action', 'scrim', 'solid', 'success-solid', 'warning-solid', 'danger-solid', 'info-solid', 'secondary-solid', 'inverse', 'fill data-1', 'picked card', 'faint with its words'];
 
 let browser: Browser;
 let server: ReturnType<typeof Bun.serve>;
@@ -22,6 +22,8 @@ beforeAll(async () => {
   const built = Bun.spawnSync(['bun', 'build', join(import.meta.dir, 'dom', 'pale-in-dark-entry.ts'), '--target=browser', `--outfile=${join(out, 'app.js')}`, '--define', 'process.env.NODE_ENV="development"'], { stdout: 'pipe', stderr: 'pipe' });
   if (built.exitCode !== 0) throw new Error(built.stderr.toString());
   const definition = loadDefinition(join(ROOT, 'definition'));
+  // A brand may fill the chosen row of a tree, and the sections of a stack of disclosures, in pale colours of its own.
+  for (const tokens of Object.values(definition.brands)) Object.assign(tokens, { '--tree-selected-surface': 'var(--wash-pale)', '--disclosure-surface': 'var(--highlight-surface)', '--chosen-surface': 'var(--wash-action)', '--chosen-text': 'var(--wash-action-text)' });
   const sheets: Record<string, string> = { '/brands.css': brandStylesheet(definition), '/atoms.css': await blocksStylesheet(SOURCE, blockElementNames(definition), []) };
   server = Bun.serve({
     port: 0,
@@ -69,6 +71,42 @@ async function different(brand: string, area: string): Promise<string[]> {
   await page.close();
   return found;
 }
+
+/** Every word below 4.5 in the boxes that stand straight in the area or are areas themselves, with what it stands on. */
+async function unreadable(brand: string, area: string): Promise<string[]> {
+  const page = await browser.newPage();
+  await page.goto(`http://localhost:${server.port}/?brand=${brand}&area=${encodeURIComponent(area)}`);
+  await page.waitForSelector('body[data-ready]');
+  const found = await page.evaluate(() => {
+    const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+    const over = (colour: string, under: number[]): number[] => {
+      for (const one of [`rgb(${under.join(' ')})`, colour]) Object.assign(context, { fillStyle: one }).fillRect(0, 0, 1, 1);
+      return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3);
+    };
+    const light = (rgb: number[]): number => rgb.map(value => value / 255).map(value => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)).reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index]!, 0);
+    return [...document.querySelectorAll('ir-disclosure, ir-data-tree')].flatMap(atom => {
+      const words = document.createTreeWalker(atom, NodeFilter.SHOW_TEXT);
+      const low: string[] = [];
+      while (words.nextNode()) {
+        const element = words.currentNode.parentElement!;
+        if (words.currentNode.textContent?.trim() === '' || element.getClientRects().length === 0) continue;
+        const above: Element[] = [];
+        for (let one: Element | null = element; one !== null; one = one.parentElement) above.unshift(one);
+        const behind = above.reduce((under, one) => over(getComputedStyle(one).backgroundColor, under), [255, 255, 255]);
+        const [one, two] = [light(over(getComputedStyle(element).color, behind)), light(behind)];
+        const ratio = (Math.max(one, two) + 0.05) / (Math.min(one, two) + 0.05);
+        if (ratio < 4.5) low.push(`${atom.localName} ${atom.getAttribute('look') ?? ''} ${(atom.closest('[data-in],[data-on]') as HTMLElement).dataset['in'] ?? 'page'}: ${ratio.toFixed(2)}`);
+      }
+      return low;
+    });
+  });
+  await page.close();
+  return [...new Set(found)];
+}
+
+test.each(['a', 'b', 'c'])('brand %s: an open disclosure and a chosen row of a tree are read in a dark area', async brand => {
+  for (const area of ['action', 'danger-solid', 'inverse', 'picked card']) expect({ area, found: await unreadable(brand, area) }).toEqual({ area, found: [] });
+}, 60_000);
 
 describe('a pale box inside a dark area', () => {
   test.each(['a', 'b', 'c'])('brand %s: in every dark area each part keeps the colours it has on the page', async brand => {
