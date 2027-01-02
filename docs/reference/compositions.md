@@ -3489,6 +3489,7 @@ The steps of a task as markers a person can press: each a number and its words, 
 | `chosentone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `thickness` | any | `hairline`, `thin`, `regular`, `thick`, `heavy` | no |  |
 | `labelplace` | any | `beside`, `below` | no | Where each step's words sit. Below puts the number above its words. The default is beside. |
+| `equal` | boolean |  | no | The steps share the width of their place, and the line between two takes what their words leave, as a linear stepper has it. |
 | `overflow` | any | `wrap`, `scroll` | no | What happens when the steps do not fit on one line. The default is wrap. |
 
 **Words**

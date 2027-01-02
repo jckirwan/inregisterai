@@ -25,7 +25,8 @@ const PACES: Readonly<Record<string, readonly [string, number]>> = { quick: ['mo
  * `escape`, Escape in the open part or on the button asks to fold it and puts focus back on the button.
  *
  * On a text field it makes the field a combobox that opens a dialog: a press in it or the Down arrow opens the part, Alt with
- * the Down arrow keeps focus in the field, and focus leaving both folds it (0234).
+ * the Down arrow keeps focus in the field, and focus leaving both folds it (0234). A read-only field opens nothing, unless
+ * `picker` says the part is how its value is chosen: then a press, the Down arrow, Enter and Space open it (0323).
  *
  * With `hover`, a mouse that rests on the button also opens it, and with `onfocus`, keyboard focus does; neither takes focus in.
  * A press still opens and closes it, so nothing is reached only by pointing. What opened it that way goes again when the mouse
@@ -47,6 +48,10 @@ export const behaviour: Behaviour = {
     let pressedByPointer = false;
     /** The control when it is a typed field: it opens the part itself, as a combobox with a dialog does. */
     let typed: HTMLInputElement | null = null;
+    /** The part is how the value is chosen, so a field that cannot be typed in opens it too (0323). */
+    let picker = false;
+    /** Whether a field opens nothing: one that is off, or read only and not a picker. */
+    const shutTo = (field: Element): boolean => field.matches(picker ? ':disabled, [aria-disabled="true"]' : ':disabled, [aria-disabled="true"], [readonly]');
     let hover = false;
     let onfocus = false;
     let from: HTMLElement | null = null;
@@ -98,7 +103,7 @@ export const behaviour: Behaviour = {
     const onFrom = (event: Event): void => {
       if (open || from === null) return;
       const field = context.controlOf(from);
-      if (!(event.target instanceof Node && field.contains(event.target)) || field.matches(':disabled, [aria-disabled="true"], [readonly]')) return;
+      if (!(event.target instanceof Node && field.contains(event.target)) || shutTo(field)) return;
       if (event instanceof KeyboardEvent && !(event.altKey && event.key === 'ArrowDown')) return;
       // Focus coming back from the part or the button, as when it is closed, does not open it again.
       if (event.type === 'focusin') {
@@ -112,7 +117,7 @@ export const behaviour: Behaviour = {
     const linked = (): boolean => context.control().localName === 'a';
     const ask = (next: boolean): void => {
       const field = typed!;
-      if (next !== open && !field.matches(':disabled, [aria-disabled="true"], [readonly]')) context.raise('expand', { open: next });
+      if (next !== open && !shutTo(field)) context.raise('expand', { open: next });
     };
     // A press on the field opens and never closes: the next press is to place the caret.
     const onFieldPress = (event: Event): void => {
@@ -120,7 +125,9 @@ export const behaviour: Behaviour = {
     };
     const inPart = (): void => panel?.querySelector<HTMLElement>('[tabindex="0"], button:not([tabindex="-1"]), input, select, textarea, a[href]')?.focus();
     const onFieldKey = (event: KeyboardEvent): void => {
-      if (event.target !== typed || event.key !== 'ArrowDown' || event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      // A field with nothing to type opens on Enter and Space too, as a button does.
+      const presses = picker && typed?.readOnly === true && (event.key === 'Enter' || event.key === ' ');
+      if (event.target !== typed || (event.key !== 'ArrowDown' && !presses) || event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.shiftKey) return;
       event.preventDefault();
       // The Down arrow goes into the part; with Alt the field keeps focus as the part opens.
       if (open) inPart();
@@ -177,6 +184,7 @@ export const behaviour: Behaviour = {
         escape = truth(reads['escape']);
         const control = context.control();
         panel = partAt(element, reads['panel']);
+        picker = truth(reads['picker']);
         const field = control instanceof HTMLInputElement ? control : null;
         if (field !== typed || panel !== bound) {
           if (typed !== null) bind(false);

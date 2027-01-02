@@ -79,3 +79,75 @@ describe('a spoken name that changes with the words', () => {
     await page.context().close();
   });
 });
+
+/** A date nobody types, chosen from the part its field opens. */
+const picker = {
+  name: 't-picker',
+  level: 'block',
+  kind: 'composition',
+  purpose: 'Test picker.',
+  props: { picker: 'boolean' },
+  local: { open: { shape: 'boolean', start: false, purpose: 'Shown.' } },
+  composition: [
+    {
+      stack: {
+        gap: 2,
+        children: [
+          {
+            'text-field': {
+              name: 'day',
+              label: 'Day',
+              readonly: true,
+              handle: 'field',
+              behaviours: [{ disclose: { open: '@local.open', panel: '@handle.panel', escape: true, picker: '@props.picker' } }],
+              'on expand': { set: { 'local.open': '@event.open' } },
+            },
+          },
+          { stack: { handle: 'panel', children: [{ button: { label: 'Monday' } }] } },
+        ],
+      },
+    },
+  ],
+};
+
+describe('a read-only field that is a picker', () => {
+  test('opens on a press, the Down arrow, Enter and Space, and not on focus', async () => {
+    const { page } = await h.open([{ 't-picker': { picker: true } }], { cards: [picker] });
+    const field = page.getByRole('combobox', { name: 'Day' });
+    const day = page.getByRole('button', { name: 'Monday' });
+    await field.focus();
+    expect(await day.isVisible()).toBe(false);
+    for (const press of [() => field.click(), () => page.keyboard.press('ArrowDown'), () => page.keyboard.press('Enter'), () => page.keyboard.press(' ')]) {
+      await field.focus();
+      await press();
+      await day.waitFor();
+      await page.keyboard.press('Escape');
+      await day.waitFor({ state: 'hidden' });
+      expect(await field.evaluate(one => one === document.activeElement)).toBe(true);
+    }
+    await page.context().close();
+  });
+
+  test('a read-only field not said to be one opens nothing', async () => {
+    const { page } = await h.open([{ 't-picker': {} }], { cards: [picker] });
+    await page.locator('input').click();
+    await page.keyboard.press('ArrowDown');
+    await page.waitForTimeout(100);
+    expect(await page.getByRole('button', { name: 'Monday' }).isVisible()).toBe(false);
+    await page.context().close();
+  });
+});
+
+describe('a linear stepper', () => {
+  test('is a list whose steps share its width, with the current one marked', async () => {
+    const steps = [{ key: 'a', label: 'Account', done: true }, { key: 'b', label: 'Address' }, { key: 'c', label: 'Review' }];
+    const { page } = await h.open([{ 'step-marker': { equal: true, current: 'b', done: 'Done', steps } }], { width: 900 });
+    expect(await page.getByRole('tablist').count()).toBe(0);
+    expect(await page.getByRole('listitem').count()).toBe(3);
+    expect(await page.locator('[aria-current=step]').innerText()).toBe('Address');
+    const widths = await page.getByRole('listitem').evaluateAll(all => all.map(one => Math.round(one.getBoundingClientRect().width)));
+    expect(widths[0]).toBe(widths[1] as number);
+    expect(widths[0]! + widths[1]! + widths[2]!).toBeGreaterThan(850);
+    await page.context().close();
+  });
+});
