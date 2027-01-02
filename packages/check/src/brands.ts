@@ -161,6 +161,7 @@ function brandFloors(definition: Definition, tokens: Tokens, read: ReturnType<ty
     ...at(tokens, dayFloors(tokens, shared)),
     ...at(tokens, treeFloors(tokens, shared)),
     ...at(tokens, todayFloors(tokens, shared)),
+    ...at(tokens, dialFloors(tokens, shared)),
     ...at(onRows, rows.floors, true),
     ...at(onHover, hover.floors, true),
     ...at({ ...tokens, ...press.tints }, press.floors, true),
@@ -602,6 +603,15 @@ function checkReasonPlace(id: string, tokens: Tokens, out: Problem[]): void {
 function treeFloors(tokens: Tokens, shared: Tokens): readonly Floor[] {
   if ((resolveToken('--tree-selected-mark', tokens, shared) ?? 'initial') === 'initial') return [];
   return [{ text: '--tree-selected-mark', on: '--color-surface', min: 3, kind: 'non-text', why: 'The bar down a chosen row of a tree must be visible on the page.' }];
+}
+
+/** What stands on a clock face, held where a brand fills it. */
+function dialFloors(tokens: Tokens, shared: Tokens): readonly Floor[] {
+  if ((resolveToken('--dial-surface', tokens, shared) ?? 'initial') === 'initial') return [];
+  return [
+    { text: '--color-text', on: '--dial-surface', min: 4.5, kind: 'text', why: 'The numbers of a clock face must be readable on its fill.' },
+    { text: '--color-action', on: '--dial-surface', min: 3, kind: 'non-text', why: 'The hand of a clock face must be seen on its fill.' },
+  ];
 }
 
 /** Today's circle in a schedule, held where a brand colours it. */

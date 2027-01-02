@@ -11,7 +11,7 @@ import { blockElementNames, blocksStylesheet } from '../../release/src/css.ts';
 /** The settings of the calendar's days and the data tree (0312, 0313), in Chromium. Left out, each draws as before. */
 
 const ROOT = join(import.meta.dir, '..', '..', '..');
-const SET: Record<string, string> = { '--text-small': '14px', '--text-tiny': '12px', '--tap-min': '32px', '--space-2': '0px', '--day-gap-inline': '4px', '--day-gap-block': '2px', '--day-size': '36px', '--tree-selected-weight': '500', '--tree-selected-mark': '#111a34', '--schedule-today-surface': '#1f4fa8', '--schedule-today-text': '#ffffff' };
+const SET: Record<string, string> = { '--text-small': '14px', '--text-tiny': '12px', '--tap-min': '32px', '--space-2': '0px', '--day-gap-inline': '4px', '--day-gap-block': '2px', '--day-size': '36px', '--tree-selected-weight': '500', '--tree-selected-mark': '#111a34', '--schedule-today-surface': '#1f4fa8', '--schedule-today-text': '#ffffff', '--dial-size': '220px', '--dial-thumb': '36px', '--dial-dot': '6px', '--dial-surface': '#eeeeee', '--dial-chosen-weight': '400' };
 
 let browser: Browser;
 let server: ReturnType<typeof Bun.serve>;
@@ -28,7 +28,7 @@ beforeAll(async () => {
   Object.assign(site.brands['a'] ?? {}, SET);
   // The same brand with and without the choices, so only they differ.
   const plain = structuredClone(definition);
-  Object.assign(plain.brands['a'] ?? {}, { ...SET, '--day-gap-inline': 'initial', '--day-gap-block': 'initial', '--day-size': 'initial', '--tree-selected-weight': 'initial', '--tree-selected-mark': 'initial', '--schedule-today-surface': 'initial', '--schedule-today-text': 'initial' });
+  Object.assign(plain.brands['a'] ?? {}, { ...SET, '--day-gap-inline': 'initial', '--day-gap-block': 'initial', '--day-size': 'initial', '--tree-selected-weight': 'initial', '--tree-selected-mark': 'initial', '--schedule-today-surface': 'initial', '--schedule-today-text': 'initial', '--dial-size': 'initial', '--dial-thumb': 'initial', '--dial-dot': 'initial', '--dial-surface': 'initial', '--dial-chosen-weight': 'initial' });
   plainSheet = brandStylesheet(plain);
   const sheets: Record<string, string> = { '/atoms.css': atoms, '/plain.css': plainSheet, '/set.css': brandStylesheet(site) };
   server = Bun.serve({
@@ -156,6 +156,26 @@ describe('a room planner', () => {
     expect(Number(drawn.corner)).toBeGreaterThan(0);
     expect(drawn.head).toBeGreaterThanOrEqual(0);
     expect(drawn.fill).toBe('rgb(31, 79, 168)');
+    await page.close();
+  }, 30_000);
+});
+
+describe('a clock face', () => {
+  const dial = one('dial', { field: 'h', name: 'h', look: 'clock', min: 1, max: 12, value: 3 }, { text: { label: 'Hour' } });
+  const drawn = (page: Page) => run<Record<string, unknown>>(page, `(() => {
+    const face = document.querySelector('ir-dial [data-ir-dial]');
+    const thumb = face.querySelector('[data-ir-thumb]');
+    return { width: face.getBoundingClientRect().width, thumb: thumb.getBoundingClientRect().width, weight: getComputedStyle(thumb).fontWeight, dot: getComputedStyle(face.querySelector('[data-ir-hand]'), '::after').width, fill: getComputedStyle(face).backgroundColor };
+  })()`);
+
+  test('takes a size, a thumb, a dot and a fill from the brand', async () => {
+    const plain = await open([dial]);
+    await plain.waitForSelector('ir-dial [data-ir-thumb]');
+    expect(await drawn(plain)).toMatchObject({ width: 224, weight: '600', dot: '0px', fill: 'rgba(0, 0, 0, 0)' });
+    await plain.close();
+    const page = await open([dial], { brands: 'set' });
+    await page.waitForSelector('ir-dial [data-ir-thumb]');
+    expect(await drawn(page)).toEqual({ width: 220, thumb: 36, weight: '400', dot: '6px', fill: 'rgb(238, 238, 238)' });
     await page.close();
   }, 30_000);
 });

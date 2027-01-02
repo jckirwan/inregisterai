@@ -3115,6 +3115,47 @@
     "default": "initial",
     "kind": "colour"
   },
+  "--dial-size": {
+    "purpose": "How wide and tall a dial is where its use names no width, such as 220px. Left unset, 56 times the first space step.",
+    "default": "initial",
+    "kind": "length",
+    "least": "120px",
+    "most": "480px",
+    "step": "1px"
+  },
+  "--dial-thumb": {
+    "purpose": "How wide the thumb of a dial is, which on a clock face is the ring round the chosen number. Never under 24px. Left unset, the slider's thumb.",
+    "default": "initial",
+    "kind": "length",
+    "least": "24px",
+    "most": "64px",
+    "step": "1px"
+  },
+  "--dial-dot": {
+    "purpose": "A dot at the middle of a clock face, where its hand turns, such as 6px. Left unset, there is none.",
+    "default": "initial",
+    "kind": "length",
+    "least": "0px",
+    "most": "24px",
+    "step": "1px"
+  },
+  "--dial-surface": {
+    "purpose": "The fill of a clock face. Its numbers must be readable on it (4.5) and its hand seen (3). Left unset, none.",
+    "default": "initial",
+    "kind": "colour"
+  },
+  "--dial-line": {
+    "purpose": "The colour of the ring round a clock face. Left unset, the line colour.",
+    "default": "initial",
+    "kind": "colour"
+  },
+  "--dial-chosen-weight": {
+    "purpose": "How heavy the chosen number of a clock face is, in its filled thumb. Left unset, 600.",
+    "default": "initial",
+    "kind": "weight",
+    "least": "100",
+    "most": "900"
+  },
   "--controlsize-small": {
     "purpose": "The height of a control given controlsize small: a button, a toggle or a tab, and the row of a checkbox, radio or switch. It may not be under 24px (WCAG 2.2 AA 2.5.8).",
     "default": "32px"

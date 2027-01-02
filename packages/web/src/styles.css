@@ -763,13 +763,13 @@
  * written in the middle.
  */
 @utility ir-dial {
-  --ir-thumb: max(var(--slider-thumb, 24px), 24px);
+  --ir-thumb: max(var(--dial-thumb, var(--slider-thumb, 24px)), 24px);
   --ir--reach: calc(50% - var(--ir-thumb) / 2);
   position: relative;
   display: block;
   box-sizing: border-box;
   /* A width of its own, not a share of its holder's: in a row or an aligned stack the holder is as wide as what is in it. */
-  inline-size: calc(var(--space-1) * 56);
+  inline-size: var(--dial-size, calc(var(--space-1) * 56));
   max-inline-size: 100%;
   ir-dial[width] & {
     inline-size: 100%;
@@ -829,9 +829,21 @@
     pointer-events: none;
   }
   &[data-ir-dial='clock'] {
-    border: var(--rule-width) solid var(--color-line);
+    border: var(--rule-width) solid var(--dial-line, var(--color-line));
+    background-color: var(--dial-surface, transparent);
     & [data-ir-hand] {
       display: block;
+    }
+    /* The dot the hand turns on, where a brand gives it a size. */
+    & [data-ir-hand]::after {
+      content: '';
+      position: absolute;
+      inline-size: var(--dial-dot, 0px);
+      block-size: var(--dial-dot, 0px);
+      inset-block-start: calc(50% - var(--dial-dot, 0px) / 2);
+      inset-inline-start: calc(50% - var(--dial-dot, 0px) / 2);
+      border-radius: 50%;
+      background-color: var(--color-action);
     }
     & [data-ir-hand]::before {
       content: '';
@@ -850,7 +862,7 @@
       justify-content: center;
       background: var(--button-surface);
       color: var(--button-text);
-      font-weight: 600;
+      font-weight: var(--dial-chosen-weight, 600);
     }
     @media (forced-colors: active) {
       & [data-ir-thumb] {

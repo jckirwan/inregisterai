@@ -267,6 +267,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0311](0311-a-schedules-columns-and-events-take-steps.md) | Proposed: a schedule's columns, column heads and events take named steps, and a brand sets the height of its rows | UI config and brand, Components: atoms |
 | [0312](0312-a-calendars-numbers-names-and-room-take-steps.md) | Proposed: a calendar's day numbers and weekday names take a size, and a brand the room between days | UI config and brand, Components: atoms |
 | [0313](0313-a-trees-rows-take-steps.md) | Proposed: a tree's rows and label take named steps, and a brand the weight of the chosen row | UI config and brand, Components: atoms |
+| [0314](0314-a-clock-face-takes-the-brands-size-and-fill.md) | Proposed: a brand sets a clock face's size, thumb, middle dot, fill, ring and chosen weight | UI config and brand, Components: atoms |
 | [0315](0315-a-schedules-day-heads-week-number-and-today.md) | Proposed: a schedule heads a day on one line, numbers the week and takes the brand's today colours | Components: atoms, UI config and brand |
 | [0320](0320-a-double-press-is-a-second-way-to-press-a-button.md) | Proposed: the `double-press` behaviour presses a button that is always there when a person presses twice on the atom | Components: behaviours |
 

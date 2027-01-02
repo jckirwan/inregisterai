@@ -710,6 +710,12 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--tree-selected-weight` | weight, 100 to 900 | `initial` | How heavy the words of a chosen row of a tree are. Left unset, 600. Under 600 the brand sets --tree-selected-mark too. | `initial` | `initial` | `initial` |
 | `--schedule-today-surface` | colour | `initial` | The fill of the circle round today's number in a schedule. It must be seen on the page (3). Left unset, the text colour. | `initial` | `initial` | `initial` |
 | `--schedule-today-text` | colour | `initial` | The colour of today's number in that circle. Readable on its fill (4.5). Left unset, the page's surface colour. | `initial` | `initial` | `initial` |
+| `--dial-size` | length, 120px to 480px in steps of 1px | `initial` | How wide and tall a dial is where its use names no width, such as 220px. Left unset, 56 times the first space step. | `initial` | `initial` | `initial` |
+| `--dial-thumb` | length, 24px to 64px in steps of 1px | `initial` | How wide the thumb of a dial is, which on a clock face is the ring round the chosen number. Never under 24px. Left unset, the slider's thumb. | `initial` | `initial` | `initial` |
+| `--dial-dot` | length, 0px to 24px in steps of 1px | `initial` | A dot at the middle of a clock face, where its hand turns, such as 6px. Left unset, there is none. | `initial` | `initial` | `initial` |
+| `--dial-surface` | colour | `initial` | The fill of a clock face. Its numbers must be readable on it (4.5) and its hand seen (3). Left unset, none. | `initial` | `initial` | `initial` |
+| `--dial-line` | colour | `initial` | The colour of the ring round a clock face. Left unset, the line colour. | `initial` | `initial` | `initial` |
+| `--dial-chosen-weight` | weight, 100 to 900 | `initial` | How heavy the chosen number of a clock face is, in its filled thumb. Left unset, 600. | `initial` | `initial` | `initial` |
 | `--controlsize-small` | length, 0px to 160px | `32px` | The height of a control given controlsize small: a button, a toggle or a tab, and the row of a checkbox, radio or switch. It may not be under 24px (WCAG 2.2 AA 2.5.8). | `32px` | `32px` | `32px` |
 | `--controlsize-text-small` | length, 0px to 96px in steps of 1px | `0.875rem` | The size of the words of a control given controlsize small. | `0.875rem` | `0.875rem` | `0.875rem` |
 | `--controlsize-mark-small` | length, 0px to 160px in steps of 2px | `16px` | How wide and tall the box of a control given controlsize small is, when it is a checkbox or a radio. | `16px` | `16px` | `16px` |

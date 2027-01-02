@@ -46,3 +46,10 @@ describe("today's circle in a schedule", () => {
     expect(codes(set({ '--schedule-today-surface': '#eeeeee' }))).toContain('IR505');
   });
 });
+
+describe('a clock face with a fill', () => {
+  test('its numbers and its hand must be seen on it', () => {
+    expect(set({ '--dial-surface': '#eeeeee' })).toEqual([]);
+    expect(codes(set({ '--dial-surface': '#222222' }))).toContain('IR505');
+  });
+});

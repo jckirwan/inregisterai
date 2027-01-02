@@ -157,6 +157,12 @@
   --schedule-head-height: 36px;
   --schedule-today-surface: #1F4FA8;
   --schedule-today-text: #FFFFFF;
+  --dial-size: 220px;
+  --dial-thumb: 36px;
+  --dial-dot: 6px;
+  --dial-surface: #EEF0F6;
+  --dial-line: #111A34;
+  --dial-chosen-weight: 500;
   --day-gap-inline: 4px;
   --day-gap-block: 2px;
   --tree-selected-weight: 500;
