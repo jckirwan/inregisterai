@@ -45,6 +45,15 @@ describe('the atoms stylesheet is written so a host page is not tested against i
     expect(selectors).toContain('.ir\\:x>*');
   });
 
+  test("a rule that names one of the product's own elements is written once, with no mark, as one for its classes is", () => {
+    const written: string[] = [];
+    postcss.parse(scopedToBlocks('ir-text-field[look=x]>label{color:red}:is(ir-select,ir-row)[look=y]{color:blue}p:not(ir-row>p){color:green}', ['ir-wordmark'])).walkRules(rule => void written.push(...rule.selectors.map(one => one.trim())));
+    expect(written).toContain('ir-text-field[look=x]>label');
+    expect(written.filter(one => one.includes('look='))).toHaveLength(2);
+    // Named only to be left out, so it is still a rule for any page's `p`, and keeps its marks.
+    expect(written.filter(one => one.startsWith('p:not(') && !one.includes(':where('))).toEqual([]);
+  });
+
   test('a class inside `:is()` alone is taken out of it, where the browser can see it', () => {
     expect(selectors).toContain('.ir\\:y>*:last-child');
     expect(selectors).toContain(':is(.ir\\:z,.ir\\:w) p');
