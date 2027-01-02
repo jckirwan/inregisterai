@@ -61,6 +61,8 @@ function written(setting: string): string[] {
       // What the browser tells a person when the form is sent.
       out.push(`${path}|says=${element.validationMessage}`);
     }
+    // Words picked out are neither a style nor an attribute.
+    if (element === document.activeElement && (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement)) out.push(`${path}|picked=${element.selectionStart},${element.selectionEnd}`);
     // A browser does not say what its slider's own track is painted with, so what is handed to it is read.
     if (element instanceof HTMLInputElement && element.type === 'range') out.push(`${path}|paint=${getComputedStyle(element).getPropertyValue('--ir-paint')}`);
     styleLines(element, '', path, out);

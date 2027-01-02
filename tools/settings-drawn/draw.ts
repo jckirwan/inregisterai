@@ -16,7 +16,7 @@ import type { AtomCase, Context, Node } from './cases.ts';
 const ROOT = join(import.meta.dir, '..', '..');
 const definition = loadDefinition(join(ROOT, 'definition'));
 // Some rules are written only where a composition asks for them (0270), so the sheet is made as if one did.
-const asking = { ...definition, entries: { ...definition.entries, 'drawn-asks': { name: 'drawn-asks', level: 'block', kind: 'composition', file: 'compositions/drawn-asks.json', purpose: 'Asks.', composition: [{ use: 'button', props: { ownlook: true } }, { use: 'overlay', props: { bare: true } }] } } } as unknown as typeof definition;
+const asking = { ...definition, entries: { ...definition.entries, 'drawn-asks': { name: 'drawn-asks', level: 'block', kind: 'composition', file: 'compositions/drawn-asks.json', purpose: 'Asks.', composition: [{ use: 'button', props: { ownlook: true } }, { use: 'overlay', props: { bare: true } }, { use: 'checkbox', props: { chosenwash: 'plain' } }] } } } as unknown as typeof definition;
 
 export const ATOMS: readonly BlockCard[] = Object.values(definition.entries)
   .filter(card => card.level === 'atom' && card.kind === 'coded')
