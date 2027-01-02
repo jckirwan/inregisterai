@@ -7,16 +7,19 @@
       "importFrom": "@/components/ui/dialog",
       "page": "shadcn-dialog",
       "props": {
-        "open/defaultOpen": "the overlay stack: { open: <handle> } / { close: <handle> }, read as @open.<handle>",
+        "open": "the overlay stack: { open: <handle> } / { close: <handle> }, read as @open.<handle>",
+        "defaultOpen": "the overlay stack: { open: <handle> } / { close: <handle> }, read as @open.<handle>",
         "DialogTitle": "word `title`",
-        "VisuallyHidden DialogTitle": "titleunseen: true",
         "DialogDescription": "text with tone muted in body (gap: not tied by aria-describedby)",
-        "DialogContent className sm:max-w-[425px]": "width: small (24rem panel step)",
         "showCloseButton=false": "gap: the close button is always drawn",
         "DialogClose": "button with on press { close: <handle> }"
       },
       "events": {
         "onOpenChange": "none needed: the stack owns open"
+      },
+      "other": {
+        "VisuallyHidden DialogTitle": "titleunseen: true",
+        "DialogContent className sm:max-w-[425px]": "width: small (24rem panel step)"
       },
       "parity": {
         "visual": 29.16,
@@ -39,13 +42,15 @@
       "props": {
         "AlertDialogTitle": "heading with handle, overlay labelledby=@handle",
         "AlertDialogDescription": "text tone muted (gap: no aria-describedby)",
-        "role alertdialog": "gap: overlay has no alert kind",
         "AlertDialogCancel": "button secondary, on press { close }",
-        "AlertDialogAction": "button, on press [action, { close }]",
-        "no press-outside close": "dismiss outside: false"
+        "AlertDialogAction": "button, on press [action, { close }]"
       },
       "events": {
         "onOpenChange": "none: the stack owns open"
+      },
+      "other": {
+        "role alertdialog": "gap: overlay has no alert kind",
+        "no press-outside close": "dismiss outside: false"
       },
       "parity": {
         "visual": 30.88,
@@ -70,12 +75,14 @@
         "DialogTitle": "word `title`, titlesize title",
         "DialogContentText": "text tone muted",
         "DialogActions": "footer slot",
-        "no close button": "gap: dialog always draws a close button",
-        "autoFocus on an action": "gap: no first-focus target",
         "maxWidth=sm": "width: regular (600px panel step in the mui brand)"
       },
       "events": {
         "onClose": "none: the stack owns open; buttons use { close: <handle> }"
+      },
+      "other": {
+        "no close button": "gap: dialog always draws a close button",
+        "autoFocus on an action": "gap: no first-focus target"
       },
       "parity": {
         "visual": 85.09,

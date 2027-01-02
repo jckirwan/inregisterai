@@ -4,6 +4,20 @@
 
 For release 0.26.0 of InRegisterAi.
 
+### Added
+
+- Recipes for any component library. A library is the package a recipe's match names in `importFrom`, so `--recipes <folder>` works for your own. Components made of members, such as `Tabs.List`, are read too ([0285](https://github.com/jckirwan/inregisterai/blob/main/docs/decisions/0285-what-a-library-is-comes-from-the-recipes.md)).
+- A recipes folder may hold one folder for each library, and a recipe's card may have any name in `blocks/`.
+- A match may name a `tag`, such as `x-button`. Each Blade, HTML, Vue or Svelte file that writes it gets a to-do item. Templates are never rewritten.
+- `migrate recipes <folder>` lists what the tool would ignore in a recipes folder, and why.
+
+### Changed
+
+- MUI X components are on the to-do list, each with its recipe.
+- A swap rule that writes `style`, a class, raw markup, or an event without `handler` is refused.
+- A MUI component stays when a group or form control it listens to stands around it at any depth, not only right around it.
+- A use in a comment is not rewritten. One in a template string, or whose name the file also gives to something else, stays with the reason.
+
 ### Fixed
 
 - A starter brand draws its watermark in the site's quiet words where the usual one is too strong for the site's colours, and the words on its light scrim are black.

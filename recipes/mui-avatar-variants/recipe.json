@@ -15,7 +15,7 @@
         "inregisterai": "shots/mui-avatar-inregisterai.webp"
       },
       "props": {
-        "variant=circular, rounded, square": "variant: mui.circular and so on, on the avatar atom"
+        "variant": "circular, rounded, square: variant: mui.circular and so on, on the avatar atom"
       }
     }
   ],

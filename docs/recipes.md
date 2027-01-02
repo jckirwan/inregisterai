@@ -17,12 +17,54 @@ Each lives in `recipes/<name>/`:
 | File | What it is |
 |---|---|
 | `blocks/<name>.json` | The composition card. Register this one. |
-| `recipe.json` | The shadcn/ui, MUI or MUI X components it matches (`library`, `component`, `importFrom`), how close it measured, and notes. `uses` lists each card of another recipe that it is made with. |
+| `recipe.json` | The library components it matches ([a match](#a-match)), how close it measured, and notes. `uses` lists each card of another recipe that it is made with. |
 | `shots/` | Two small pictures for each measured match: the library's own on the left, InRegisterAi's on the right. |
 
 `recipe.json` says `parity` as the worst figures over its measured matches: `visual` is the share of what either picture draws at 1280 wide that the other draws otherwise, in percent (lower is closer), and `behaviourDiffs` is the number of keyboard and ARIA differences over one walk of keys. Each match also carries its own figures and the settings it maps, and `visualOpen`, the same figure with the overlay open, where the component opens. A match or a recipe with `parity: null` has nothing measured, and its `reason` says why: no page compares it yet, or the libraries have no such component. A recipe with no matches has no library component to measure against.
 
 `bun run parity` measures the figures again, and CI fails when one is not what a recipe says ([0166](decisions/0166-parity-is-measured-in-the-repository.md)). Each library has one brand, in `tools/parity/brands.ts`, made from its default light theme. The figures move with the brand, so read them beside the readability floors a brand keeps: a pale border the library draws may be drawn darker here. Words one pixel to the side count as different, so a high figure can look very close. Each page is looked at until two looks in a row are the same to the pixel, so a figure does not change by chance. One that never is stops the run, and is named. The two pictures show it.
+
+## A match
+
+A match in `matches` says which component of which library the recipe stands in for. The library may be any ([0285](decisions/0285-what-a-library-is-comes-from-the-recipes.md)): `migrate` and `migrate swap` look for what the match names.
+
+```json
+{
+  "library": "acme",
+  "libraryName": "Acme UI",
+  "component": "Dialog",
+  "importFrom": "@acme/ui",
+  "props": { "open": "the overlay stack", "size=small": "width: small", "Dialog.Title.level": "titlesize" },
+  "events": { "onClose": "none needed" },
+  "other": { "the grey line under the title": "gap" },
+  "parity": null,
+  "reason": "No page compares it."
+}
+```
+
+| Key | What it says |
+|---|---|
+| `library` | What the recipes call the library |
+| `libraryName` | Its name as a person reads it. Left out, `library` is shown |
+| `component` | One component, by the library's own name. It may be a member, such as `Accordion.Root` |
+| `importFrom` | The package, or a path inside it. `@acme/ui` also finds a `Dialog` from its own file, such as `@acme/ui/es/dialog`. The same name from another path, such as `@acme/ui/icons`, is only a to-do item, so write a match for that path. For `shadcn` it is the file, `@/components/ui/<file>`. No other library may name a file of the site |
+| `tag` | In place of `importFrom`: the element in a template, such as `x-button`. It has a hyphen or a colon in it |
+| `props`, `events` | What each becomes. A key is one prop (`size`), a prop with a value (`size=small`), or the same of a part (`DialogContent.size`, `Tabs.List.variant=plain`) |
+| `other` | What is no single prop: something the library draws, or markup put inside. Any words may be the key |
+| `swap` | [The swap rule](#the-swap-rule) |
+
+Two libraries may share one package. The package and the component together pick the match. A recipe with a `tag` is for Blade, HTML, Vue and Svelte files. It only makes a to-do item, so a `swap` beside it is never used.
+
+A folder given with `--recipes` holds `<name>/recipe.json`, or `<library>/<name>/recipe.json`. The card may be any file in the recipe's `blocks/`: the one named after the folder is taken first, then the one named after the recipe. A registry reads only `<name>/`, with the card named after the folder.
+
+Check a folder before you use it:
+
+```sh
+bun packages/migrate/src/cli.ts recipes recipes --library definition
+npx @inregisterai/migrate recipes <folder> --library <release folder>
+```
+
+It lists each match the tool would ignore, each swap rule it would drop, and each key that is not one prop, with why. With `--library` it also says where a rule writes a tag, an attribute or a value that no block has. It ends with 1 when it finds any. Every recipe in this repository passes it, and a test holds that.
 
 ## API and sign-in recipes
 
@@ -58,7 +100,7 @@ One shared test proves each API recipe. The two sign-in recipes are tested again
 
 ## The swap rule
 
-A match may carry a `swap` rule, which `migrate` and `migrate swap` read to rewrite a use of the library component as the atom ([migrating](migrating.md#swap-a-library-component-for-its-atom)). Every name in a rule is plain. A rule with anything else in it is ignored. A prop that is not listed means the use is left alone.
+A match may carry a `swap` rule, which `migrate` and `migrate swap` read to rewrite a use of the library component as the atom ([migrating](migrating.md#swap-a-library-component-for-its-atom)). It works the same for any library. Every name in a rule is plain. A rule with anything else in it is ignored, and [`migrate recipes`](#a-match) says which key. A prop that is not listed means the use is left alone. A part or component may be a member, such as `Tabs.List`, in `parts`, `only`, `unwrap` and `labelledBy`. A rule never writes `style`, a class or raw markup, and it writes an event only with `handler`.
 
 Keys of a rule:
 
@@ -92,7 +134,7 @@ Keys of one entry in `attributes`:
 | `values` | Each library value and the atom's |
 | `flag` | An on or off prop, written as `"true"` or `"false"` |
 | `variant` | The value names a variant of the recipe's card. Its settings are written as attributes |
-| `scale` | `"spacing"`: the brand's space step of that size, from the site's own theme spacing |
+| `scale` | `"spacing"`: the brand's space step of that size, from the spacing of the site's own MUI theme. No other library's theme is read |
 | `whenAbsent` | What to write when the prop is left out |
 | `ownDefault` | A site whose copy gives the prop its own default is left alone |
 | `drop` | The prop goes and nothing is written: `"any"`, or a list of values |
@@ -123,7 +165,7 @@ Some recipes are made with another recipe: `date-range` holds the `calendar`. Re
    Name each card of another recipe it holds in `uses`. A test sends every recipe to an empty registry as `get` gives it, and fails if one is left out.
 3. Name the two pictures of each measured match in `screenshots`. The same command writes them.
 4. If the sample site uses it, name its folder in `definition/inregister.json`. Recipes are not shown on the public site; MCP and this folder are where they are found.
-5. `bun run check`, `bun test packages/service` and `bun run live-site`.
+5. `bun packages/migrate/src/cli.ts recipes recipes --library definition`, `bun run check`, `bun test packages/service` and `bun run live-site`.
 
 ## An atom that became a recipe
 

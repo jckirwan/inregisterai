@@ -7,12 +7,11 @@
       "importFrom": "@/components/ui/breadcrumb",
       "page": "shadcn-breadcrumb",
       "props": {
-        "BreadcrumbLink href": "link to (a route)",
         "BreadcrumbPage": "the last link, marked current by mark-current last",
         "BreadcrumbSeparator": "the brand's next symbol, or the words of separator",
-        "BreadcrumbEllipsis": "gap: no collapsed-items menu"
+        "BreadcrumbEllipsis": "gap: no collapsed-items menu",
+        "BreadcrumbLink.href": "link to (a route)"
       },
-      "events": {},
       "parity": {
         "visual": 62.02,
         "behaviourDiffs": 2
@@ -28,12 +27,13 @@
       "importFrom": "@mui/material",
       "page": "mui-breadcrumb",
       "props": {
-        "Link underline=hover color=inherit": "link tone muted (gap: no underline-on-hover setting)",
-        "Typography last item": "last link, marked current",
         "separator": "separator, such as '/'; left out, the brand's next symbol",
         "maxItems": "gap"
       },
-      "events": {},
+      "other": {
+        "Link underline=hover color=inherit": "link tone muted (gap: no underline-on-hover setting)",
+        "Typography last item": "last link, marked current"
+      },
       "parity": {
         "visual": 66.36,
         "behaviourDiffs": 2
