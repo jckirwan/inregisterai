@@ -175,7 +175,7 @@ function runFix(): void {
   console.log(`${write ? 'Changed' : 'Would change'} ${result.changes.length} files, clearing ${edits} findings.${write ? '' : ' This was a dry run. Add --write to change the files.'}`);
   console.log(`Left alone on purpose: ${result.left.length}. Not looked at: ${result.untouched}. They stay in the report for the AI loop or a person.`);
   for (const [kind, n] of Object.entries(result.untouchedKinds)) if (SWITCH[kind] !== undefined) console.log(`  ${n} ${kind} not looked at: ${SWITCH[kind]}.`);
-  for (const l of result.left.slice(0, 20)) console.log(`  ${l.finding.file}:${l.finding.line} ${l.reason}`);
+  for (const l of result.left.slice(0, 20)) console.log(plain(`  ${l.finding.file}:${l.finding.line} ${l.reason}`));
   const keysOut = one('--keys-out');
   if (keysOut !== undefined) writeFileSync(keysOut, `${JSON.stringify({ expected: result.expected }, null, 2)}\n`);
 }
@@ -191,7 +191,7 @@ function runSwap(): void {
   if (write) writeFixes(project, result);
   console.log(`${write ? 'Changed' : 'Would change'} ${result.changes.length} files.${write ? '' : ' This was a dry run. Add --write to change the files.'}`);
   console.log(`Left alone: ${result.leftUses.length} uses. Classes, sx and props the recipe does not map stay as findings for the scan.`);
-  for (const l of result.leftUses.slice(0, 20)) console.log(`  ${l.file}:${l.line} ${l.name}: ${l.reason}`);
+  for (const l of result.leftUses.slice(0, 20)) console.log(plain(`  ${l.file}:${l.line} ${l.name}: ${l.reason}`));
 }
 
 /** Says what the tool would ignore in a recipes folder, and why. Exits with 1 when there is anything. */

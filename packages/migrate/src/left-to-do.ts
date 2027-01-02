@@ -13,6 +13,7 @@ import { isUsual, partsOf, readMatches } from './libraries.ts';
 import type { RecipeMatch } from './libraries.ts';
 import { filesUnder, isSource, pathAliases } from './project.ts';
 import { bundledRecipes } from './recipes-folder.ts';
+import { isRecord } from './swap-rule.ts';
 import type { SwapLeft } from './swap.ts';
 
 /** The site's own settings, by whether the brand serves them now. */
@@ -170,13 +171,15 @@ function gapLines(recipes: string | undefined, used: ReadonlySet<string>): strin
   const out: string[] = [];
   for (const name of [...used].sort()) {
     if (recipes === undefined) break;
-    let data: { matches?: { props?: Record<string, unknown>; other?: Record<string, unknown> }[] };
+    let data: unknown;
     try {
       data = JSON.parse(readFileSync(join(recipes, name, 'recipe.json'), 'utf8'));
     } catch {
       continue;
     }
-    const gaps = new Set((data.matches ?? []).flatMap(m => [...Object.entries(m.props ?? {}), ...Object.entries(m.other ?? {})].flatMap(([prop, to]) => (typeof to === 'string' && /\bgap\b/.test(to) ? [prop] : []))));
+    const matches: unknown = isRecord(data) ? data['matches'] : undefined;
+    if (!Array.isArray(matches)) continue;
+    const gaps = new Set(matches.filter(isRecord).flatMap(m => [m['props'], m['other']].filter(isRecord).flatMap(Object.entries<unknown>).flatMap(([prop, to]) => (typeof to === 'string' && /\bgap\b/.test(to) ? [prop] : []))));
     if (gaps.size > 0) out.push(`- \`${name.split('/').pop()}\`: ${some([...gaps].map(gap => clean(gap, 80)), 6)}`);
   }
   return out;

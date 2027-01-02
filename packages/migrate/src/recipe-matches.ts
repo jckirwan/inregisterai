@@ -3,7 +3,7 @@
  * recipe for a new one needs no change here (0285). The folder is not trusted: only plain names are read, no path leaves it,
  * and what is refused says why, which `migrate recipes` shows.
  */
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { projectFile } from './project.ts';
 import { isRecord, swapRuleOrWhy } from './swap-rule.ts';
@@ -46,6 +46,8 @@ export interface RecipeFolder {
   readonly card: boolean;
   /** The main card is a set of looks. */
   readonly looks: boolean;
+  /** Something in it that is passed over, and why. */
+  readonly note?: string;
   /** The `variants` of its card. */
   readonly variants?: unknown;
 }
@@ -80,7 +82,12 @@ function jsonAt(root: string, path: string): unknown {
   }
 }
 
-const foldersIn = (path: string): string[] => readdirSync(path, { withFileTypes: true }).filter(entry => entry.isDirectory() && !entry.name.startsWith('.')).map(entry => entry.name).sort();
+/** The folders in a folder, and the links. A link is never followed: it may lead anywhere. */
+const foldersIn = (path: string): { name: string; link: boolean }[] =>
+  readdirSync(path, { withFileTypes: true })
+    .filter(entry => (entry.isDirectory() || entry.isSymbolicLink()) && !entry.name.startsWith('.'))
+    .map(entry => ({ name: entry.name, link: entry.isSymbolicLink() }))
+    .sort((a, b) => (a.name < b.name ? -1 : 1));
 
 function readFolder(root: string, folder: string): RecipeFolder {
   const own = folder.split('/').pop() as string;
@@ -96,7 +103,8 @@ function readFolder(root: string, folder: string): RecipeFolder {
   const name = typeof data['name'] === 'string' && NAME.test(data['name']) ? data['name'] : own;
   const blocks = join(root, folder, 'blocks');
   const first = [`${own}.json`, `${name}.json`];
-  const found = existsSync(blocks) ? readdirSync(blocks, { withFileTypes: true }).filter(entry => entry.isFile() && entry.name.endsWith('.json')).map(entry => entry.name).sort() : [];
+  const there = lstatSync(blocks, { throwIfNoEntry: false });
+  const found = there?.isDirectory() === true ? readdirSync(blocks, { withFileTypes: true }).filter(entry => entry.isFile() && entry.name.endsWith('.json')).map(entry => entry.name).sort() : [];
   const cards = [...new Set([...first.filter(file => found.includes(file)), ...found])];
   const variants = cards.map(file => {
     try {
@@ -107,14 +115,18 @@ function readFolder(root: string, folder: string): RecipeFolder {
     }
   });
   const held = variants.find(one => one !== undefined);
-  return { folder, name, data, card: cards.length > 0, looks: variants[0] !== undefined, ...(held === undefined ? {} : { variants: held }) };
+  return { folder, name, data, card: cards.length > 0, looks: variants[0] !== undefined, ...(there === undefined || there.isDirectory() ? {} : { note: 'Its "blocks" is not a real folder, so it has no card.' }), ...(held === undefined ? {} : { variants: held }) };
 }
 
 /** Every recipe of a folder: `<name>/recipe.json`, and one level deeper, `<library>/<name>/recipe.json`. */
 export function readRecipeFolders(root: string): RecipeFolder[] {
-  if (!existsSync(root)) return [];
+  if (statSync(root, { throwIfNoEntry: false })?.isDirectory() !== true) return [];
   const has = (folder: string): boolean => existsSync(join(root, folder, 'recipe.json'));
-  return foldersIn(root).flatMap(name => (has(name) ? [name] : foldersIn(join(root, name)).map(inner => `${name}/${inner}`).filter(has))).map(folder => readFolder(root, folder));
+  const read = (folder: string, link: boolean): RecipeFolder => (link ? { folder, name: folder.split('/').pop() as string, card: false, looks: false, why: 'its folder is a link' } : readFolder(root, folder));
+  return foldersIn(root).flatMap(({ name, link }) => {
+    if (has(name)) return [read(name, link)];
+    return link ? [] : foldersIn(join(root, name)).flatMap(inner => (has(`${name}/${inner.name}`) ? [read(`${name}/${inner.name}`, inner.link)] : []));
+  });
 }
 
 /** A recipe of code a site adds (0096). Its matches name packages and no component, and are not for this tool. */

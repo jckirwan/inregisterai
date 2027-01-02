@@ -143,6 +143,7 @@ export function checkRecipes(folder: string, blocks?: Blocks): RecipesChecked {
       say(`The recipe is ignored: ${recipe.why}.`);
       continue;
     }
+    if (recipe.note !== undefined) say(recipe.note);
     if (isCode(recipe)) continue;
     const named = recipe.data['name'];
     if (named !== undefined && named !== recipe.name) say('Its "name" is not plain, so its folder\'s name is used.');

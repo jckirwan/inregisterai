@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, test } from 'bun:test';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { checkRecipes, readBlocks } from '../src/check-recipes.ts';
@@ -65,6 +65,15 @@ describe('a recipes folder is held to what the tool reads', () => {
   test('a recipe of code names packages and no component, and is not for this tool', () => {
     expect(checkRecipes(put({ 'api-x/recipe.json': { name: 'api-x', kind: 'api', matches: [{ library: 'x', importFrom: 'x' }] } })).problems).toEqual([]);
   });
+});
+
+test('a blocks that is no folder, and a recipe that is a link, are said', () => {
+  const root = put({ 'a/recipe.json': { name: 'a', matches: [ok] }, 'a/blocks': 'x' });
+  symlinkSync(put({ 'recipe.json': { name: 'b', matches: [] } }), join(root, 'b'));
+  expect(checkRecipes(root).problems).toEqual([
+    { recipe: 'a', why: 'Its "blocks" is not a real folder, so it has no card.' },
+    { recipe: 'b', why: 'The recipe is ignored: its folder is a link.' },
+  ]);
 });
 
 describe('the command', () => {

@@ -2,6 +2,7 @@
  * The `swap` rule of a match in a `recipe.json`: what it may hold, and the reader that refuses anything that is not plain.
  * A recipes folder is someone else's data and a rule is written into a site's source, so nothing odd may pass here. A refusal says why.
  */
+import { plain as shown } from './safe.ts';
 
 /** What a recipe says about rewriting one library component as an atom. Data in `recipe.json`; a new recipe adds a rule with no change in code. */
 export interface SwapRule {
@@ -144,8 +145,8 @@ function looksOf(variants: unknown, names: readonly string[], at: string): Recor
   return out;
 }
 
-/** A reason as a recipe may give it: short plain words, with nothing that could be read as code. */
-const isPlainWords = (text: unknown): text is string => typeof text === 'string' && text.length <= 300 && /^[^<>`\x00-\x1f\x7f]+$/.test(text) && !text.includes('${');
+/** A reason as a recipe may give it: short plain words, with nothing that could be read as code or that steers a terminal. */
+const isPlainWords = (text: unknown): text is string => typeof text === 'string' && text.length <= 300 && /^[^<>`]+$/.test(text) && !text.includes('${') && shown(text) === text;
 const plainWords = (text: unknown, at: string): string => (isPlainWords(text) ? text : refuse(at, 'is not at most 300 plain characters with no angle bracket, backtick or line break'));
 
 /** One entry of `attributes`. */
