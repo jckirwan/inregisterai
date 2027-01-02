@@ -4040,12 +4040,12 @@ ir-field-group[disabled='true'] .ir\:ir-tick-drawn[data-ir-disabled]:is(:checked
     margin-inline-start: 0;
   }
   & > :not(:first-child),
-  & > :not(:first-child) :is(button, input, select, textarea) {
+  & > :not(:first-child) :is(button, input, select, textarea, label) {
     border-start-start-radius: 0 !important;
     border-end-start-radius: 0 !important;
   }
   & > :not(:last-child),
-  & > :not(:last-child) :is(button, input, select, textarea) {
+  & > :not(:last-child) :is(button, input, select, textarea, label) {
     border-start-end-radius: 0 !important;
     border-end-end-radius: 0 !important;
   }

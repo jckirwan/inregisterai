@@ -107,6 +107,7 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - `select` takes `paddingblock`, as `text-field` does. With the room it has of its own it could not be as low as a small `--field-height`.
 - `file-field` drawn `plain` is as tall as the brand's fields and its words are the body size. They were small, in the room of a button it does not draw.
 - A field's description, and the label of every kind of field, take `--small-leading`.
+- Radios drawn as cards in a `joined` row stand in one frame. Each kept its own round corners.
 - The current page button keeps its fill under a pointer, and a button with no fill on a bare overlay takes the scrim's words colour.
 - A page's handle reaches a window that is a composition of a composition, however many wrap it, and `resize-parts` and `move-panel` work on one.
 - A button with `when` and `otherwise` passes the check again, and the share-bar recipe no longer clashes with `copy-button`.
