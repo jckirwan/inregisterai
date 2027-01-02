@@ -119,3 +119,16 @@ describe('parts inside a field\'s frame', () => {
     expect(inside.alone).toBe(full.alone);
   }, 30_000);
 });
+
+describe('the weight of a list\'s rows', () => {
+  test('weight reaches the words and the buttons of its steps, and left out each keeps its own', async () => {
+    const rows = (props: Record<string, unknown>) => one('list', props, { slots: { items: [button('First'), one('text', {}, { text: { text: 'Second' } })] } });
+    const page = await open([rows({ look: 'steps' }), rows({ look: 'steps', weight: 'bold' })]);
+    const weight = (list: number, selector: string) => style(page, `ir-list:nth-of-type(${list}) ${selector}`, 'font-weight');
+    expect(await weight(1, 'button')).not.toBe('700');
+    expect(await weight(2, 'button')).toBe('700');
+    expect(await weight(2, 'ir-text p')).toBe('700');
+    expect(await weight(1, 'ir-text p')).toBe('400');
+    await page.close();
+  }, 30_000);
+});
