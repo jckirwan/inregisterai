@@ -320,7 +320,7 @@ describe('what is a use, and of what', () => {
   });
   test('a closing tag in a comment or in quotes is not where a use ends', () => {
     const { text } = swap("import { Card } from '@acme/ui';\nexport const A = () => <Card>{/* </Card> */}<div title=\"</Card>\">a</div></Card>;\n");
-    expect(text).toBe("import { Card } from '@acme/ui';\nexport const A = () => <ir-card>{/* </Card> */}<div title=\"</Card>\">a</div></ir-card>;\n");
+    expect(text).toBe("export const A = () => <ir-card>{/* </Card> */}<div title=\"</Card>\">a</div></ir-card>;\n");
   });
   test('an import written in a sample stays', () => {
     const { text } = swap(`${line}const s = \`\n${line}\`;\nexport const A = () => <div><Button>Go</Button></div>;\n`);
@@ -354,6 +354,98 @@ describe('a file that cannot be read for certain', () => {
     ['many comments in an element', `export const A = () => <div>${'{/**/}<Button/>'.repeat(3000)}</div>;\n`],
   ])('%s', (_name, source) => {
     expect(took(source).ms).toBeLessThan(3000);
+  });
+});
+
+describe('an import goes only when nothing stands for it', () => {
+  const line = "import { Button } from '@acme/ui';";
+  const use = 'export const A = () => <div><Button>Go</Button></div>;\n';
+  test.each([
+    ['after a U+2028 in a comment', `${line}\n/* \u2028 */\nimport y from 'y';\nexport const B = Button;\n${use}`],
+    ['after a lone carriage return', `${line}\n/* \r */\nimport y from 'y';\nexport const B = Button;\n${use}`],
+    ['after another import on one line', `${line}\nimport y from 'y'; export const B = Button;\n${use}`],
+    ['the name as a type', `${line}\ntype P = ComponentProps<typeof Button>;\n${use}`],
+    ['the name handed out again', `${line}\nexport { Button };\n${use}`],
+  ])('%s: it is used and stays', (_name, source) => {
+    const { text } = swap(source);
+    expect(text).toContain('<ir-button');
+    expect(text).toContain(line);
+  });
+  test.each([
+    ['only its own text goes, and not the code beside it', `${line} const b = 1;\n${use}`, 'const b = 1;\nexport'],
+    ['beside U+2028', `${line}\u2028const b = 1;\n${use}`, '\u2028const b = 1;\nexport'],
+    ['the name in a comment, a string and another scope', `${line}\n// Button\nconst b = 'Button';\nconst C = ({ Button }) => <Button />;\n${use}`, "// Button\nconst b = 'Button';"],
+    ['a name beside it, in a file with CRLF', `import { Button, Form } from '@acme/ui';\r\nconst F = Form;\r\n${use}`, "import { Form } from '@acme/ui';\r\nconst F = Form;\r\n"],
+    ['the whole line, in a file with CRLF', `${line}\r\nconst b = 1;\r\n${use}`, 'const b = 1;\r\n'],
+    ['one of many on lines of their own', `import {\n  Button,\n  Form,\n} from '@acme/ui';\nconst F = Form;\n${use}`, "import {\n  Form,\n} from '@acme/ui';\n"],
+    ['all of many on lines of their own', `import {\n  Button,\n} from '@acme/ui';\nconst b = 1;\n${use}`, 'const b = 1;\n'],
+  ])('%s', (_name, source, start) => {
+    expect(swap(source).text).toStartWith(start);
+  });
+  test('a use over several lines keeps the line ends of its file', () => {
+    const { text } = swap(`${line}\r\nexport const A = () => (\r\n  <div>\r\n    <Button\r\n      kind="main"\r\n    >\r\n      Go\r\n    </Button>\r\n  </div>\r\n);\r\n`);
+    expect(text).toContain('<ir-button emphasis="primary" label={"Go"} />\r\n');
+    expect(text.replace(/\r\n/g, '')).not.toMatch(/[\r\n]/);
+  });
+});
+
+describe('a value is what its name stands for there', () => {
+  const field = { library: 'kit', component: 'Field', importFrom: 'kit', swap: { tag: 'ir-text-field', text: 'label', attributes: { title: { to: 'label', copy: true }, size: { to: 'size', number: true }, value: { to: 'value', state: 'onChange' }, onChange: { to: 'oninput', handler: 'input' } } } };
+  const from = "import { useState } from 'react';\nimport { Field } from 'kit';\n";
+  const held = "export const A = () => { const [title, setTitle] = useState('a'); const [size] = useState(1); return <div><Field title={title} /></div>; };\n";
+  test.each([
+    ['a prop of another component', 'export const B = ({ title }) => <div><Field title={title} /></div>;\n'],
+    ['its words', 'export const B = ({ title }) => <div><Field>{title}</Field></div>;\n'],
+    ['a number', 'export const B = ({ size }) => <div><Field size={size} /></div>;\n'],
+    ['a value and its setter', 'export const B = ({ title, setTitle }) => <div><Field value={title} onChange={e => setTitle(e.target.value)} /></div>;\n'],
+    ['a setter that is not the one', "export const B = ({ setTitle }) => { const [title] = useState('a'); return <div><Field value={title} onChange={e => setTitle(e.target.value)} /></div>; };\n"],
+  ])('%s with the name of a state elsewhere stays', (_name, code) => {
+    const { text, left } = swapWith(from + held + code, field);
+    expect(text).toContain(code);
+    expect(text).toContain('<ir-text-field label={title} />');
+    expect(left).toHaveLength(1);
+  });
+  test('two components that each hold a state of one name both move', () => {
+    const own = "{ const [title, setTitle] = useState(''); return <div><Field value={title} onChange={e => setTitle(e.target.value)} /></div>; }";
+    expect(swapWith(`${from}export const A = () => ${own};\nexport const B = () => ${own};\n`, field).left).toEqual([]);
+  });
+});
+
+describe('what only looks like a component, or like a holder', () => {
+  const from = "import { Button, Card, Form } from '@acme/ui';\n";
+  test.each([
+    ['called by the file', 'function Field() { return <Button>Go</Button>; }\nexport const A = () => <Form.Item>{Field()}</Form.Item>;\n', 'a function that is no component'],
+    ['called by the file, as an arrow', 'const Field = () => <Button>Go</Button>;\nexport const A = () => <Form.Item>{Field()}</Form.Item>;\n', 'a function that is no component'],
+    ['gives back an object', 'function Columns() { return { cell: <Button>Go</Button> }; }\n', 'held in a value'],
+    ['gives back an object, as an arrow', 'export const Columns = () => ({ cell: <div><Button>Go</Button></div> });\n', 'held in a value'],
+  ])('a capitalised function that %s', (_name, code, why) => {
+    const { text, left } = swap(from + code);
+    expect(text).toBe(from + code);
+    expect(left.join()).toContain(why);
+  });
+  test('an object in a prop is no answer, and a call of another function of that name is no call of it', () => {
+    expect(swap(`${from}export const A = () => <div style={{ a: 1 }}><Button>Go</Button></div>;\nconst b = ({ A }) => A();\n`).text).toContain('<ir-button');
+  });
+  test.each(['as={Form.Item}', 'component={Form.Item}', 'render={<Form.Item />}', 'asChild', '{...rest}'])('a holder with %s is not trusted', attribute => {
+    const source = `${from}export const A = () => <Card ${attribute}><div><Button>Go</Button></div></Card>;\n`;
+    const { text, left } = swap(source);
+    expect(text).toBe(source);
+    expect(left.join()).toContain('Button: Card is around it');
+  });
+});
+
+describe('the words keep their room', () => {
+  const line = "import { Button } from '@acme/ui';\n";
+  const a = (inside: string): string => swap(`${line}export const A = () => <p>${inside}</p>;\n`).text;
+  test('a no-break space is a character, and spaces, tabs and line breaks are one space', () => {
+    expect(a('<Button>10\u00a0000 \t\n   left</Button>')).toContain('label={"10\u00a0000 left"}');
+    expect(a('<Button>\u00a0Go\u00a0</Button>')).toContain('label={"\u00a0Go\u00a0"}');
+  });
+  test('the space after a use of several lines is written out, as JSX drops it at the start of a line', () => {
+    expect(a('See <Button>\n  Go\n</Button> and more')).toContain('See <ir-button label={"Go"} />{\' \'}\n');
+    expect(a('<Button>\n  Go\n</Button>, and more')).toContain('<ir-button label={"Go"} />\n');
+    expect(a('<Button>\n  Go\n</Button> \n and more')).not.toContain("{' '}");
+    expect(a('<Button>Go</Button> and more')).toContain('<ir-button label={"Go"} /> and more');
   });
 });
 
