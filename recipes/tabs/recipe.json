@@ -53,7 +53,7 @@
       },
       "parity": {
         "visual": 73.86,
-        "behaviourDiffs": 2
+        "behaviourDiffs": 1
       },
       "screenshots": {
         "reference": "shots/mui-tabs-reference.webp",
@@ -66,7 +66,7 @@
   ],
   "parity": {
     "visual": 73.86,
-    "behaviourDiffs": 2
+    "behaviourDiffs": 1
   },
   "notes": "Measured by bun run parity with the two libraries' default light themes. Visual is the worst ink difference at 1280 wide, in percent (lower is closer). Behaviour diffs are the most keyboard and ARIA differences after each key of one walk."
 }

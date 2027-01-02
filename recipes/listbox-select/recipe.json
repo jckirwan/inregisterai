@@ -24,7 +24,7 @@
       "parity": {
         "visual": 48.65,
         "visualOpen": 33.25,
-        "behaviourDiffs": 2
+        "behaviourDiffs": 1
       },
       "screenshots": {
         "reference": "shots/shadcn-select-reference.webp",
@@ -51,7 +51,7 @@
       },
       "parity": {
         "visual": 86.85,
-        "visualOpen": 65.96,
+        "visualOpen": 65.98,
         "behaviourDiffs": 2
       },
       "screenshots": {
