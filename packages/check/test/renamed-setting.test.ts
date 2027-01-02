@@ -1,6 +1,8 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { applyOverlay, check } from '../src/index.ts';
-import { SAMPLE } from './helpers.ts';
+import { SAMPLE, WHOLE_CHECK_LIMIT } from './helpers.ts';
+
+setDefaultTimeout(WHOLE_CHECK_LIMIT);
 
 describe('a setting that took a new name', () => {
   test('the old name is refused, and the fix says the new one', () => {

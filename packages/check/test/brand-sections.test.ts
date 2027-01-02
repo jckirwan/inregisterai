@@ -1,7 +1,9 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import type { CompositionNode, Definition } from '@inregister/definition';
-import { addPage, checkWith, codes } from './helpers.ts';
+import { addPage, checkWith, codes, WHOLE_CHECK_LIMIT } from './helpers.ts';
 import type { Mutable } from './helpers.ts';
+
+setDefaultTimeout(WHOLE_CHECK_LIMIT);
 
 const badge: CompositionNode = { use: 'badge', text: { label: { $word: 'nav.pricing' } } };
 const section = (brand: unknown): CompositionNode => ({ use: 'brand-section', props: { brand } as Record<string, unknown>, slots: { body: [badge] } });

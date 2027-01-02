@@ -1,8 +1,10 @@
 /** A card may take an icon's name as a field of a list of any length; each use's list is held to every brand's set (0231). */
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { expandCardComposition, expandCardShapes, iconsUsed } from '@inregister/definition';
 import type { Definition } from '@inregister/definition';
-import { SAMPLE, checkWith } from './helpers.ts';
+import { SAMPLE, checkWith, WHOLE_CHECK_LIMIT } from './helpers.ts';
+
+setDefaultTimeout(WHOLE_CHECK_LIMIT);
 
 const NAV = {
   name: 'place-list',

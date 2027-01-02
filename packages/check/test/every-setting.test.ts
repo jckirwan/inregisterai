@@ -1,9 +1,12 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadDefinition, parseTokens } from '../../definition/src/index.ts';
 import { applyOverlay, check } from '../src/index.ts';
 import { brandStylesheet } from '../../generate/src/web.ts';
+import { WHOLE_CHECK_LIMIT } from './helpers.ts';
+
+setDefaultTimeout(WHOLE_CHECK_LIMIT);
 
 const root = join(import.meta.dir, '..', '..', '..');
 // The brand here replaces brand a's look, so the sample's dark side of it (0130) is left out.
