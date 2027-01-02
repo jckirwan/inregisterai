@@ -339,6 +339,7 @@ export const LEAST_SETTINGS: Readonly<Record<string, { readonly pixels: number; 
   '--disclosure-summary-height': { pixels: 24, why: 'the smallest a target may be (WCAG 2.2 AA 2.5.8, record 0029)' },
   '--disclosure-summary-height-open': { pixels: 24, why: 'the smallest a target may be (WCAG 2.2 AA 2.5.8, record 0029)' },
   '--text-tiny': { pixels: 12, why: 'the smallest any text may be (record 0030)' },
+  '--segment-width': { pixels: 24, why: 'the smallest a target may be (WCAG 2.2 AA 2.5.8, record 0029)' },
   '--text-tag': { pixels: 12, why: 'the smallest any text may be (record 0030)' },
   '--button-size-compact': { pixels: 12, why: 'the smallest any text may be (record 0030)' },
   // Each of these is followed by, or follows, another setting unless a brand sets it, so each is held on its own.
@@ -387,7 +388,7 @@ function splitArgs(inside: string): string[] {
 }
 
 /** Floored settings that may be `initial`: each stands in for another floored setting until a brand writes it. */
-const UNSET: ReadonlySet<string> = new Set(['--disclosure-summary-height-open']);
+const UNSET: ReadonlySet<string> = new Set(['--disclosure-summary-height-open', '--segment-width']);
 
 /** IR512: a brand setting under the least size the product allows, or written so the check cannot prove it is not. */
 function checkLeastSettings(id: string, tokens: Readonly<Record<string, string>>, definition: Definition, allowed: number | undefined, out: Problem[]): void {

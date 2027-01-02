@@ -3464,6 +3464,7 @@ A date, a time, or both, typed part by part in the brand's own look, with one ed
 | `readonly` | boolean |  | no | The value is shown and read, and cannot be changed. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
+| `labeltone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
 | `fullwidth` | boolean |  | no | The field takes its whole maxwidth step in a row too, such as a 250px filter beside a button. Without it a field in a row is only as wide as what it holds, and maxwidth is only the most it may be. It still gets narrower where the row does. |
 | `look` | any | `outlined`, `filled`, `underlined` | no | This field's own look, in place of the brand's. Outlined has a line all round, filled has the brand's --field-filled-surface and a line under it, underlined has only the line under it. |
@@ -3486,6 +3487,7 @@ A date, a time, or both, typed part by part in the brand's own look, with one ed
 - `hourcycle` needs `holds: time` or `holds: date-time`. Only a time has a clock.
 - `step` needs `holds: time` or `holds: date-time`. It moves the minutes of a time.
 - `labelplace` needs `label`. There must be words to place.
+- `labeltone` needs `label`. It is the colour of the field's own label.
 - `endsnamed` needs `range`. Only a range has two ends.
 - `divider` needs `range`. Only a range has two ends.
 

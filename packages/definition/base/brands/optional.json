@@ -441,6 +441,14 @@
     "most": "160px",
     "step": "2px"
   },
+  "--segment-width": {
+    "purpose": "The least width of each part of a date or a time in a segment-field, such as 24px. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029). The default, initial, leaves it unset, so a part is as wide as the tap size.",
+    "default": "initial",
+    "kind": "length",
+    "least": "0px",
+    "most": "160px",
+    "step": "2px"
+  },
   "--field-height": {
     "purpose": "The least height of a field with no density step: a text field, a select, a number, date, time, file or colour field. It is apart from the button height, so a brand can draw 56px fields beside 36px buttons. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029). A use given a tap step takes that step's size instead. The default is the tap size.",
     "default": "var(--tap-min)",

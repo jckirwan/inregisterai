@@ -11,7 +11,7 @@ import { blockElementNames, blocksStylesheet } from '../../release/src/css.ts';
 /** Settings a recipe needs to look like the one it matches: named steps and choices, in Chromium. Left out, each draws as before. */
 
 const ROOT = join(import.meta.dir, '..', '..', '..');
-const SET: Record<string, string> = { '--field-parts': 'inside', '--choice-row': 'words', '--text-small': '14px', '--text-tiny': '12px', '--tiny-leading': '1.5', '--tiny-tracking': '0.1em', '--disclosure-summary-height-open': '56px', '--colour-knob': '18px', '--colour-strip-height': '26px', '--tick-size': '14px', '--radio-size': '14px', '--switch-height': '16px', '--switch-width': '28px', '--switch-thumb': '12px', '--text-body': '12px', '--field-height': '32px', '--tap-min': '32px', '--space-2': '0px' };
+const SET: Record<string, string> = { '--field-parts': 'inside', '--choice-row': 'words', '--segment-width': '24px', '--text-small': '14px', '--text-tiny': '12px', '--tiny-leading': '1.5', '--tiny-tracking': '0.1em', '--disclosure-summary-height-open': '56px', '--colour-knob': '18px', '--colour-strip-height': '26px', '--tick-size': '14px', '--radio-size': '14px', '--switch-height': '16px', '--switch-width': '28px', '--switch-thumb': '12px', '--text-body': '12px', '--field-height': '32px', '--tap-min': '32px', '--space-2': '0px' };
 
 let browser: Browser;
 let server: ReturnType<typeof Bun.serve>;
@@ -28,7 +28,7 @@ beforeAll(async () => {
   Object.assign(site.brands['a'] ?? {}, SET);
   // The same brand with and without the choice, so only the choice differs.
   const plain = structuredClone(definition);
-  Object.assign(plain.brands['a'] ?? {}, { ...SET, '--field-parts': 'full', '--choice-row': 'tap', '--text-tiny': 'var(--text-small)', '--tiny-leading': 'initial', '--tiny-tracking': 'initial', '--disclosure-summary-height-open': 'initial', '--colour-knob': 'var(--tap-min)', '--colour-strip-height': 'var(--tap-min)' });
+  Object.assign(plain.brands['a'] ?? {}, { ...SET, '--field-parts': 'full', '--choice-row': 'tap', '--segment-width': 'initial', '--text-tiny': 'var(--text-small)', '--tiny-leading': 'initial', '--tiny-tracking': 'initial', '--disclosure-summary-height-open': 'initial', '--colour-knob': 'var(--tap-min)', '--colour-strip-height': 'var(--tap-min)' });
   plainSheet = brandStylesheet(plain);
   const sheets: Record<string, string> = { '/atoms.css': atoms, '/plain.css': plainSheet, '/set.css': brandStylesheet(site) };
   server = Bun.serve({
@@ -223,6 +223,20 @@ describe('the empty part for before or after noon', () => {
     const field = (name: string, text: Record<string, string>) => one('segment-field', { name, field: name, holds: 'time', hourcycle: '12' }, { text: { emptylabel: 'Empty', ...text } });
     const page = await open([field('a', {}), field('b', { periodplaceholder: 'am' })]);
     expect(await page.$$eval('[data-ir-seg=period]', all => all.map(one => one.textContent))).toEqual(['--', 'am']);
+    await page.close();
+  }, 30_000);
+});
+
+describe('the parts and the label of a segment-field', () => {
+  const field = (props: Record<string, unknown>) => one('segment-field', { name: 'd', field: 'd', value: '2026-06-05', ...props }, { text: { emptylabel: 'Empty', label: 'Day' } });
+
+  test('a part is the tap size wide unless the brand gives it a width, and the label takes a tone', async () => {
+    const plain = await open([field({}), field({ labeltone: 'danger' })]);
+    expect((await box(plain, 'ir-segment-field [data-ir-seg=day]')).width).toBe(32);
+    expect(await style(plain, 'ir-segment-field:nth-of-type(1) > label', 'color')).not.toBe(await style(plain, 'ir-segment-field:nth-of-type(2) > label', 'color'));
+    await plain.close();
+    const page = await open([field({})], { brands: 'set' });
+    expect((await box(page, 'ir-segment-field [data-ir-seg=day]')).width).toBe(24);
     await page.close();
   }, 30_000);
 });

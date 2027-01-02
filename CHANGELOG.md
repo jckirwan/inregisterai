@@ -10,6 +10,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 - `segment-field` takes `leadingzero: drop`, which writes a month, a day or an hour under ten with no zero before it.
 - A brand may set `--field-parts: inside`, so a button or a part of a date in a field's frame gives up the frame's edges and the frame keeps `--field-height`. Never under 24px.
+- A brand may set `--segment-width`, the least width of a part of a date, never under 24px. `segment-field` takes `labeltone`, as the other fields do.
 - `segment-field` takes `periodplaceholder`, the words in an empty part for before or after noon.
 - The size scale has a step `tiny` under `small`, for every setting that takes a size. A brand sets it with `--text-tiny`, `--tiny-tracking` and `--tiny-leading`, never under 12px. Left out, it draws as small.
 - A brand may set `--disclosure-summary-height-open`, the height of a disclosure's summary while it is open.
