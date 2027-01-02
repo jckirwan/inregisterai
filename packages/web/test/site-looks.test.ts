@@ -27,9 +27,18 @@ describe('a chosen row in the brand’s own fill (0325)', () => {
   test('a ticked row takes it, and left unset a chosen row is as before', async () => {
     const { page } = await h.open([table({ tintticked: true, rowtones: ['none', 'chosen', 'none'] })]);
     const [, chosen] = await rows(page);
-    expect(chosen?.bar).toContain('rgba(0, 0, 0, 0)');
+    expect(chosen?.bar).toBe('none');
     expect(chosen?.fill).not.toBe('rgb(31, 79, 168)');
     expect(chosen?.words[0]).not.toBe('color(srgb 1 1 1)');
+  });
+
+  test('a row whose box is ticked takes it too', async () => {
+    const pick = (name: string, checked: boolean): object[] => [{ checkbox: { label: name, checked } }, { text: { text: 'Ready' } }];
+    const { page } = await h.open([{ table: { caption: 'Orders', tintticked: true, headers: [{ text: { text: 'Name' } }, { text: { text: 'Note' } }], cells: [...pick('One', true), ...pick('Two', false)] } }], { brand: fill });
+    const [ticked, other] = await page.evaluate(() => [...document.querySelectorAll('tbody tr')].map(row => [getComputedStyle(row).backgroundColor, getComputedStyle(row.firstElementChild as Element).boxShadow]));
+    expect(ticked?.[0]).toBe('rgb(31, 79, 168)');
+    expect(ticked?.[1]).toContain('inset');
+    expect(other?.[1]).toBe('none');
   });
 
   test('words that cannot be read on the fill are refused', async () => {

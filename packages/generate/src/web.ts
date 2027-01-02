@@ -318,6 +318,33 @@ function smallTrackingRules(definition: Definition): string {
 }
 
 /**
+ * A chosen row in the brand's own fill and words (0325), written only when a brand gives a fill. Every word and mark in the row
+ * takes the one colour of words, which the check holds on the fill, and a bar at the row's start says it is chosen in more than
+ * colour. Where a brand gives none, each line falls back to what is drawn anyway.
+ */
+function chosenRowRules(definition: Definition): string {
+  if (!definition.manifest.brands.some(id => (setting(definition, id, '--row-chosen-surface')?.trim() ?? 'initial') !== 'initial')) return '';
+  const row = ':is(.ir-chosen-row,.ir\\:ir-row-ticked:has(>*>ir-checkbox input:checked)):not(ir-band[tone=strong] *)';
+  const roles = [...['text', 'muted', 'secondary', 'accent', 'action', 'action-hover', 'danger', 'success', 'warning'].map(role => `--color-${role}`), ...[1, 2, 3, 4, 5, 6, 7, 8].map(step => `--data-${step}`), '--focus-ring-color'];
+  const was = roles.map(name => `--ir--was${name.slice(1)}:var(${name});`).join('');
+  const now = roles.map(name => `${name}:var(--ir-row-words,var(--ir--was${name.slice(1)}))`).join(';');
+  const bar = (way: string): string => `{box-shadow:inset ${way}0.1875rem 0 0 var(--ir-row-words,transparent)}`;
+  return [
+    `${row}{${was}--ir-row-words:color-mix(in srgb,var(--row-chosen-surface) 0%,var(--row-chosen-text,var(--color-text)));color:var(--ir-row-words,var(--color-text))}`,
+    `${row}>*{${now}}`,
+    `${row}>:first-child${bar('')}`,
+    `${row}:dir(rtl)>:first-child${bar('-')}`,
+    '',
+  ].join('\n');
+}
+
+/** The label's own drawing of the required mark (0327), written only when a brand stands it before the words. */
+function requiredMarkRules(definition: Definition): string {
+  if (!definition.manifest.brands.some(id => setting(definition, id, '--required-mark-place')?.trim() === 'start')) return '';
+  return "[data-ir-required='']::after{content:var(--ir-required-mark-after,var(--ir-required-mark,none))}\n:has(>[data-ir-required=''])::before{content:var(--ir-required-mark-before,none);margin-inline-end:0.125em;color:var(--ir-required-mark-color,currentColor)}\n";
+}
+
+/**
  * The mark on a required field's label (`--required-mark`), as the stylesheet reads it: the symbol and its colour. Where some
  * brand stands it before the words (`--required-mark-place`), each brand also says which end draws it.
  */
@@ -658,6 +685,8 @@ function brandPartsWith(definition: Definition, fontBase: string, measure: Measu
       bareWordRules(definition),
       smallLeadingRules(definition),
       labelLeadingRules(definition),
+      chosenRowRules(definition),
+      requiredMarkRules(definition),
       buttonLeadingRules(definition),
       sideRoomRules(definition),
       smallTrackingRules(definition),

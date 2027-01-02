@@ -73,7 +73,7 @@ const ROW_TINTS: Readonly<Record<string, string>> = {
   muted: `ir:[--ir-row-fill:color-mix(in_srgb,var(--color-text)_var(--row-tint),transparent)] ${TINTED}`,
   warning: `ir:[--ir-row-fill:color-mix(in_srgb,var(--color-warning)_var(--row-tint),transparent)] ${TINTED}`,
   danger: `ir:[--ir-row-fill:color-mix(in_srgb,var(--color-danger)_var(--row-tint),transparent)] ${TINTED}`,
-  chosen: `ir-chosen-row ir:ir-row-ticked ${TINTED}`,
+  chosen: `ir-chosen-row ir:[--ir-row-fill:var(--row-chosen-surface,color-mix(in_srgb,var(--color-action)_var(--row-tint),transparent))] ${TINTED}`,
 };
 /** The look of an untinted row under a pointer. A tinted row keeps its tint, which says something. */
 const ROW_HOVER = 'ir:ir-row-hover';
