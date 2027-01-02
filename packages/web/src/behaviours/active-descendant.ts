@@ -43,7 +43,8 @@ const valueOf = (item: Item): string => item.element.getAttribute('value') ?? wo
  * put the chosen words back. With `showfirst`, a list that `stays` marks its first choice before the field has focus.
  *
  * The field may be a button (the select-only combobox): it is named by `labelledby`, and a press on those words puts focus on it. Enter or Space takes the active choice,
- * Home and End go to the ends, and typing a letter moves to the choice that starts with it.
+ * Home and End go to the ends, and typing a letter moves to the choice that starts with it. With `lettertakes` a letter on the closed
+ * button takes the match and says it, and the list stays closed.
  *
  * Options no other behaviour lists are listed by this one: shown, and the chosen one, the value of `chosen` or else the one
  * whose words are in the field, is marked, so the list opens at it.
@@ -75,6 +76,9 @@ export const behaviour: Behaviour = {
     let open = false;
     /** What was last asked for. With no fitting choice the list is not shown, though it was asked for and not yet put away. */
     let asked = false;
+    let letterTakes = false;
+    /** The value of the choice last taken, or the one the page gave. */
+    let last = '';
     let stays = false;
     let autoselect = false;
     /** The person is typing, and has not moved the active choice or put the list away since. */
@@ -185,6 +189,7 @@ export const behaviour: Behaviour = {
       activate(undefined);
       ask(false);
       const words = wordsOf(item);
+      last = valueOf(item);
       settle(words);
       context.raise('take', { value: valueOf(item), words, values: [valueOf(item)] });
     };
@@ -200,11 +205,19 @@ export const behaviour: Behaviour = {
         const now = Date.now();
         letters = now - lettersAt > TYPING ? event.key : letters + event.key;
         lettersAt = now;
-        if (!shown()) ask(true);
-        const all = shownItems();
-        const from = all.findIndex(item => item.control === active) + (letters.length === 1 ? 1 : 0);
-        const found = all.map((_, step) => all[(Math.max(0, from) + step) % all.length]).find(item => item !== undefined && wordsOf(item).toLowerCase().startsWith(letters.toLowerCase()));
-        if (found !== undefined) activate(found);
+        // With `lettertakes`, a closed list stays closed and the match is taken, as a browser's own select does.
+        const takes = letterTakes && !multiple && !shown();
+        const again = takes && [...letters].every(one => one === letters[0]);
+        if (!shown() && !takes) ask(true);
+        const all = takes ? shownItems().filter(item => !isOff(item)) : shownItems();
+        const from = (takes ? all.findIndex(item => valueOf(item) === last) : all.findIndex(item => item.control === active)) + (letters.length === 1 || again ? 1 : 0);
+        const wanted = (again ? event.key : letters).toLowerCase();
+        const found = all.map((_, step) => all[(Math.max(0, from) + step) % all.length]).find(item => item !== undefined && wordsOf(item).toLowerCase().startsWith(wanted));
+        if (takes && found !== undefined) {
+          if (valueOf(found) === last) return;
+          take(found);
+          context.announce(wordsOf(found));
+        } else if (found !== undefined) activate(found);
         return;
       }
       if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', 'Escape', 'Tab'].includes(event.key)) typing = false;
@@ -411,9 +424,13 @@ export const behaviour: Behaviour = {
         const words = partAt(element, reads['labelledby']);
         name = words?.id;
         hearCaption(words);
+        letterTakes = truth(reads['lettertakes']);
         given = listed(reads['chosen']);
         const key = JSON.stringify(listed(reads['chosen']));
-        if (key !== page) picked = listed(reads['chosen']);
+        if (key !== page) {
+          picked = listed(reads['chosen']);
+          last = picked[0] ?? '';
+        }
         page = key;
         dress();
         // A list drawn before it was on the page could not find its field then, so it looks again once it is.

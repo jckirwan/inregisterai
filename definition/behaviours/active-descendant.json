@@ -68,6 +68,7 @@
       "type": "handle",
       "description": "The part that names a field that is a button, such as its label, as @handle.name. A press on it puts focus on the button, as on a select's label."
     },
+    "lettertakes": { "type": "boolean", "description": "With true, a letter on the closed button picks the next choice that starts with it, as a browser's own select does: the list stays closed and a screen reader hears the choice. Left out, a letter opens the list at the match. Only with one choice." },
     "homeend": {
       "type": "boolean",
       "description": "With true, Home and End go to the first and last choice while a choice is active. With none active they move the caret, as in any field."

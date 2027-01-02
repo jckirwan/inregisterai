@@ -1873,6 +1873,7 @@ Pick one option, or with multiple several, from a short fixed list, drawn by the
 | `chosen` | list of string |  | no |  |
 | `required` | boolean |  | no | A choice must be made before the form is sent. |
 | `tabtakes` | boolean |  | no | Tab on an option chooses it and goes on. Only with one choice. |
+| `lettertakes` | boolean |  | no | A letter typed on the closed button picks the next option that starts with it, as a browser's own select does, and the list stays closed. Left out, a letter opens the list at the match. Only with one choice. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `disabled` | boolean |  | no | The list cannot be opened, and the button says why in its reason. |
 | `labelunseen` | boolean |  | no | The label is read aloud and not drawn, so the button stands alone, as a shadcn/ui select does. |
@@ -1895,6 +1896,7 @@ Pick one option, or with multiple several, from a short fixed list, drawn by the
 - `chosen` needs `multiple`. A list of chosen values is kept only where several may be chosen.
 - `multiple` cannot go with `value`. With several choices, give them in chosen.
 - `tabtakes` cannot go with `multiple`. Tab leaves a list of several choices as it stands.
+- `lettertakes` cannot go with `multiple`. With several choices a letter would tick options nobody sees.
 - `reason` needs `disabled`. A reason is said only for a disabled control.
 
 **Words**

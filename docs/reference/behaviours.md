@@ -135,6 +135,7 @@ Makes the atom the list of choices of a field you type in, as the combobox patte
 | `picked` | string | no | The value of the choice already picked, for a list whose field only searches: it is marked, the list opens at it, and the field stays empty. It raises named with the choice's words, for a button that shows them. With one choice. |
 | `sends` | string | no | With multiple, the name every chosen value is sent under with the field's form, one entry for each. |
 | `labelledby` | handle | no | The part that names a field that is a button, such as its label, as @handle.name. A press on it puts focus on the button, as on a select's label. |
+| `lettertakes` | boolean | no | With true, a letter on the closed button picks the next choice that starts with it, as a browser's own select does: the list stays closed and a screen reader hears the choice. Left out, a letter opens the list at the match. Only with one choice. |
 | `homeend` | boolean | no | With true, Home and End go to the first and last choice while a choice is active. With none active they move the caret, as in any field. |
 | `escapekeeps` | boolean | no | With true, Escape closes the list and never empties the field. With no fitting choice and so no list shown, it still raises open with false, as Tab does, so the chosen words can be put back. |
 | `showfirst` | boolean | no | With true, and stays, the first choice is marked before the field has focus. |
@@ -1751,6 +1752,7 @@ Makes the atom a list of options a person picks from, as a listbox the page draw
 | `multiple` | boolean | no | With true any number of options may be chosen. Left out, one. |
 | `chosen` | list | no | With multiple, the values of the chosen options. A person's picks are kept until the page gives a new list. |
 | `tabtakes` | boolean | no | With true, Tab on an option chooses it and goes on, as some listboxes do. Only with one choice. |
+| `lettertakes` | boolean | no | With true, a letter on the closed button picks the next choice that starts with it, as a browser's own select does: the list stays closed and a screen reader hears the choice. Left out, a letter opens the list at the match. Only with one choice. |
 | `required` | boolean | no | A choice must be made: the form the list sits in is not sent without one, and says why under it, or in a field-error for the same field with atsend. The label takes the brand's required mark. |
 | `invalid` | string | no | The words said when a required list has no choice. Left out, the browser's own. |
 | `disabled` | boolean | no | The list stands but nothing in it can be chosen. It is still reached and read, with its reason. For a list behind a button, disable the button. |

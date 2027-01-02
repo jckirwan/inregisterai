@@ -40,12 +40,13 @@ const own = [
     level: 'block',
     kind: 'composition',
     purpose: 'A select made of a button that keeps focus and a list.',
+    props: { 'letters?': { type: 'boolean', description: 'A letter picks.' } },
     local: { open: { shape: 'boolean', start: false, purpose: 'Whether the list is shown.' }, words: { shape: 'string', start: 'Pick', purpose: 'The words of the choice.' } },
     composition: [
       { stack: { gap: 1, children: [
         { text: { text: 'Town', handle: 'name' } },
         { button: { label: '@local.words', expands: true, handle: 'trigger', behaviours: [{ disclose: { open: '@local.open', panel: '@handle.list' } }], 'on expand': { set: { 'local.open': '@event.open' } } } },
-        { stack: { look: 'options', gap: 0, handle: 'list', behaviours: [{ 'active-descendant': { field: '@handle.trigger', labelledby: '@handle.name', open: '@local.open' } }, { 'anchor-position': { anchor: '@handle.trigger', active: '@local.open' } }], 'on open': { set: { 'local.open': '@event.open' } }, 'on take': { set: { 'local.words': '@event.words' } }, children: cities } },
+        { stack: { look: 'options', gap: 0, handle: 'list', behaviours: [{ 'active-descendant': { field: '@handle.trigger', labelledby: '@handle.name', open: '@local.open', lettertakes: '@props.letters' } }, { 'anchor-position': { anchor: '@handle.trigger', active: '@local.open' } }], 'on open': { set: { 'local.open': '@event.open' } }, 'on take': { set: { 'local.words': '@event.words' } }, children: cities } },
       ] } },
     ],
   },
@@ -56,6 +57,8 @@ const cases: Record<string, unknown[]> = {
   group: [{ row: { gap: 2, children: ['One', 'Two', 'Three'].map(label => ({ popover: { label, group: 'tools', body: [button(`${label} first`), button(`${label} last`)] } })) } }, button('After')],
   alone: [{ row: { gap: 2, children: ['One', 'Two'].map(label => ({ popover: { label, body: [button(`${label} first`)] } })) } }],
   covers: [{ stack: { gap: 4, align: 'start', children: ['One', 'Two'].map(label => ({ popover: { label, group: 'tools', panelwidth: '3xl', body: [button(`${label} first`), button(`${label} last`)] } })) } }],
+  letters: [{ 'listbox-select': { label: 'Town', placeholder: 'Pick', lettertakes: true, options: cities } }, { 'x-button-list': { letters: true } }],
+  opens: [{ 'listbox-select': { label: 'Town', placeholder: 'Pick', options: cities } }],
   named: [{ 'x-button-list': {} }],
 };
 

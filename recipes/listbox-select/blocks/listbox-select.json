@@ -43,6 +43,10 @@
     "chosen?": ["string"],
     "required?": { "type": "boolean", "description": "A choice must be made before the form is sent." },
     "tabtakes?": { "type": "boolean", "description": "Tab on an option chooses it and goes on. Only with one choice." },
+    "lettertakes?": {
+      "type": "boolean",
+      "description": "A letter typed on the closed button picks the next option that starts with it, as a browser's own select does, and the list stays closed. Left out, a letter opens the list at the match. Only with one choice."
+    },
     "tap?": "scale:tap",
     "disabled?": {
       "type": "boolean",
@@ -97,6 +101,11 @@
     { "if": "chosen", "needs": "multiple", "why": "A list of chosen values is kept only where several may be chosen." },
     { "if": "multiple", "refuses": "value", "why": "With several choices, give them in chosen." },
     { "if": "tabtakes", "refuses": "multiple", "why": "Tab leaves a list of several choices as it stands." },
+    {
+      "if": "lettertakes",
+      "refuses": "multiple",
+      "why": "With several choices a letter would tick options nobody sees."
+    },
     { "if": "reason", "needs": "disabled", "why": "A reason is said only for a disabled control." }
   ],
   "text": {
@@ -226,6 +235,7 @@
                           "multiple": "@props.multiple",
                           "chosen": "@props.chosen",
                           "tabtakes": "@props.tabtakes",
+                          "lettertakes": "@props.lettertakes",
                           "required": "@props.required",
                           "invalid": "@text.invalid"
                         }

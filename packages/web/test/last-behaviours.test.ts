@@ -135,3 +135,38 @@ test('a popover with no group, or one that would hide the button focus went to, 
     await page.close();
   }
 }, 30_000);
+
+test('with lettertakes a letter on a closed select picks its match and leaves the list closed', async () => {
+  const page = await open('letters');
+  await run(page, `(window.said = [], document.ariaNotify = words => window.said.push(words))`);
+  for (const field of await page.getByRole('combobox', { name: 'Town' }).all()) {
+    await field.focus();
+    const seen: string[] = [];
+    for (const key of ['a', 'a', 'z']) {
+      await page.keyboard.press(key);
+      seen.push((await field.textContent())!.trim());
+      await page.waitForTimeout(750);
+    }
+    // Porto cannot be taken, and letters typed close together add up.
+    await page.keyboard.type('pr');
+    seen.push((await field.textContent())!.trim());
+    await settle(page);
+    expect({ seen, open: await field.getAttribute('aria-expanded'), at: await focused(page) }).toEqual({ seen: ['Amsterdam', 'Athens', 'Athens', 'Prague'], open: 'false', at: 'Prague' });
+    expect(await run<string[]>(page, 'window.said.splice(0)')).toEqual(['Amsterdam', 'Athens', 'Paris', 'Prague']);
+  }
+  await page.close();
+}, 30_000);
+
+test('without it a letter opens the list at its match, as before', async () => {
+  const page = await open('opens');
+  await page.getByRole('combobox', { name: 'Town' }).focus();
+  await page.keyboard.press('p');
+  await settle(page);
+  expect(await focused(page)).toBe('Paris');
+  await page.keyboard.press('Escape');
+  await settle(page);
+  // A press on the words that name it goes to the button.
+  await page.getByText('Town').click();
+  expect(await focused(page)).toBe('Pick');
+  await page.close();
+}, 30_000);

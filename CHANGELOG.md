@@ -22,6 +22,7 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - `highlight` takes a colour for each term (`washes`) and finds words with or without accents (`noaccents`). An avatar takes a registered `image` and raises `loading`. A dial writes `marks` round its ring. `progress` draws `sections` on a bar, with `shownames`.
 - The `time-left` behaviour counts down to a moment (`until`) or up from one (`since`).
 - The rich text editor has highlight, subscript, superscript, clear, rule and alignment ([0264](docs/decisions/0264-an-editor-sets-a-side-and-no-first-level-heading.md)).
+- `listbox-select` takes `lettertakes`, as do `pick-option` and `active-descendant`: a letter on the closed button picks its match, as a browser's own select does ([0286](docs/decisions/0286-panels-of-one-group-and-a-letter-that-picks.md)).
 
 **Buttons, links and marks**
 
