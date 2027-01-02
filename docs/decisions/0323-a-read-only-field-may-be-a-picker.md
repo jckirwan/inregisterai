@@ -3,7 +3,7 @@
 **Status:** Proposed, 2027-01-02. Built in the `disclose` behaviour
 **Waits for:** the maintainer to accept or refuse it at the merge.
 **Box:** Components: behaviours
-- Adds to: [0234](0234-a-text-field-opens-its-own-dialog.md)
+- Adds to: [0234](0234-a-text-field-may-open-its-own-dialog.md)
 
 ## Context
 
