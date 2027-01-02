@@ -297,6 +297,17 @@ describe('a look for one use', () => {
     await page.context().close();
   });
 
+  test('a window on a side may have its edge only where it faces the page', async () => {
+    const sides = ['end', 'start', 'bottom', 'top'];
+    const page = await open([...sides.map(side => ({ overlay: { handle: side, label: 'SKU', side, edge: 'strong', edgeside: 'page', body: [say] } })), { overlay: { handle: 'whole', label: 'SKU', side: 'end', edge: 'strong', body: [say] } }, { button: { label: 'SKU', 'on press': { open: 'end' } } }]);
+    const widths = (property: string) => css(page, 'dialog', property);
+    const [top, right, bottom, left] = [await widths('border-top-width'), await widths('border-right-width'), await widths('border-bottom-width'), await widths('border-left-width')];
+    const drawn = sides.map((_, at) => [top[at], right[at], bottom[at], left[at]].map(one => one !== '0px'));
+    expect(drawn).toEqual([[false, false, false, true], [false, true, false, false], [true, false, false, false], [false, false, true, false]]);
+    expect([top[4], right[4], bottom[4], left[4]].includes('0px')).toBe(false);
+    await page.context().close();
+  });
+
   test('a panel leaves its top line to what is above it', async () => {
     const page = await open([{ stack: { wash: 'muted', washedge: true, joinedabove: true, children: [say] } }]);
     expect([...(await css(page, 'ir-stack', 'border-top-width')), ...(await css(page, 'ir-stack', 'border-bottom-width'))]).toEqual(['0px', '1px']);

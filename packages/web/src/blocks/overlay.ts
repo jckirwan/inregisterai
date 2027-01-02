@@ -68,6 +68,14 @@ const SIDE_LOOK: Readonly<Record<Side, string>> = {
   top: 'ir:mb-auto ir:mt-0 ir:mx-auto',
 };
 
+/** With `edgeside: page`, the edge is drawn only on the side across from the one it stands on, which faces the page. Important, since an edge with a shadow is written after these. */
+const ONE_EDGE: Readonly<Record<Side, string>> = {
+  end: 'ir:border-y-0! ir:border-e-0!',
+  start: 'ir:border-y-0! ir:border-s-0!',
+  bottom: 'ir:border-x-0! ir:border-b-0!',
+  top: 'ir:border-x-0! ir:border-t-0!',
+};
+
 /** Where one that gives way moves to while another window is open over it: away from that one, by the brand's `--drawer-push`. */
 const UNDER_LOOK: Readonly<Record<Side, string>> = {
   end: 'ir:ir-under-end-over!',
@@ -190,7 +198,7 @@ type Part = (typeof PARTS)[number];
 /**
  * `ir-overlay`: the browser's own modal window. Props: `open` (the overlay stack sets it), `width` (a step of the panel scale),
  * `height` (a step of the panel height scale), `size` (a step of the size scale, for its words), `padding` (a step of the space scale, or
- * one per screen), `round` (a step of the radius scale), `edge` (`card`, `line`, `strong` or `none`), `backdropblur` (a step of the blur
+ * one per screen), `round` (a step of the radius scale), `edge` (`card`, `line`, `strong` or `none`), `edgeside` (`all` or `page`), `backdropblur` (a step of the blur
  * scale), `labelledby` (the id of the heading inside that names it), `hug` (as wide as what it holds), `scrolling` (`dialog` or `body`),
  * `resettabs`, `side` (`end`, `start`, `bottom` or `top`), `motion` (`slide`, `spring`, `fade` or `none`, with a side), `place` (`center`, `top`, or an edge or corner such as `bottom-end`, with no side), `surface` (a step of
  * the surface scale), `alert` (an alert window, role `alertdialog`), `describedby` (the id of the words inside that describe it),
@@ -234,7 +242,7 @@ export class IrOverlay extends IrBlock {
   protected override readonly drawsOnConnect = true;
   protected override readonly handsOn = true;
 
-  static readonly observedAttributes = ['open', 'width', 'height', 'size', 'padding', 'round', 'edge', 'backdropblur', 'label', 'labelledby', 'stacking', 'hug', 'scrolling', 'resettabs', 'side', 'motion', 'surface', 'alert', 'describedby', 'firstfocus', 'shadow', 'footerbar', 'place', 'float', 'backdrop', 'modal', 'bare', 'giveway', 'drawback', 'toppaddingend', 'toppaddinginlineend'] as const;
+  static readonly observedAttributes = ['open', 'width', 'height', 'size', 'padding', 'round', 'edge', 'edgeside', 'backdropblur', 'label', 'labelledby', 'stacking', 'hug', 'scrolling', 'resettabs', 'side', 'motion', 'surface', 'alert', 'describedby', 'firstfocus', 'shadow', 'footerbar', 'place', 'float', 'backdrop', 'modal', 'bare', 'giveway', 'drawback', 'toppaddingend', 'toppaddinginlineend'] as const;
 
   declare open: string;
   declare width: string;
@@ -243,6 +251,7 @@ export class IrOverlay extends IrBlock {
   declare padding: string;
   declare round: string;
   declare edge: string;
+  declare edgeside: string;
   declare backdropblur: string;
   declare label: string;
   declare labelledby: string;
@@ -488,7 +497,7 @@ export class IrOverlay extends IrBlock {
       // Moved aside, and with `drawback` drawn back a little too, as a sheet under another is.
       const under = this.flag('giveway') ? `${UNDER_LOOK[side]} ${this.flag('drawback') ? UNDER_CENTRED : ''}` : '';
       // The auto margin across a sheet is for one narrowed by a width step; at the full width there is none to share.
-      return `ir:m-0 ${size} ir:max-w-none ${sideMotion(this.choice('motion', MOTIONS, 'slide'), side)} ${SIDE_LOOK[side]} ${tall} ${under}`;
+      return `ir:m-0 ${size} ir:max-w-none ${sideMotion(this.choice('motion', MOTIONS, 'slide'), side)} ${SIDE_LOOK[side]} ${this.getAttribute('edgeside') === 'page' && !float ? ONE_EDGE[side] : ''} ${tall} ${under}`;
     }
     const under = this.flag('giveway') ? UNDER_CENTRED : '';
     if (full) return `${CENTRED_MOTION} ${FULL} ${under}`;
