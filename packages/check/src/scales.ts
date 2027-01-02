@@ -789,7 +789,7 @@ function unfilled(read: Read, card: Card, node: CompositionNode, inside: readonl
     const name = node.outlet;
     return once(read.known, node, () => {
       for (const use of (read.uses ??= usesByBlock(definition)).get(card.name) ?? []) {
-        const bad = inside.includes(use.card.name) ? undefined : first(use.node.slots?.[name] ?? [], use.card, [...inside, use.card.name]);
+        const bad = inside.includes(use.card.name) ? undefined : first(ownValue(use.node.slots, name) ?? [], use.card, [...inside, use.card.name]);
         if (bad !== undefined) return bad;
       }
       return undefined;

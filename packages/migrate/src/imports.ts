@@ -22,12 +22,15 @@ const START = /(?<![\w$.])import(?=[\s{*])/g;
 
 /** Whether each place asked for, in rising order, stands inside a block comment. */
 function comments(text: string): (at: number) => boolean {
+  const closeOf = (open: number): number => (open < 0 ? -1 : text.indexOf('*/', open + 2));
   let open = text.indexOf('/*');
+  // Kept until a place past it is asked for, so one long comment is read once however many places stand in it.
+  let close = closeOf(open);
   return at => {
     while (open >= 0 && open < at) {
-      const close = text.indexOf('*/', open + 2);
       if (close < 0 || close > at) return true;
       open = text.indexOf('/*', close + 2);
+      close = closeOf(open);
     }
     return false;
   };

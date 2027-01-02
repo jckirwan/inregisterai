@@ -59,6 +59,18 @@ describe('a tick in a tone', () => {
     expect(under.some(one => one.where.includes('--data-2') && one.where.includes('--wash-danger'))).toBe(true);
   });
 
+  test('a tone handed in by a composition is any tone, unless the composition lists the ones it offers', () => {
+    const settings = { '--footer-surface': `var(${RED})` };
+    const held = (tone: unknown): boolean =>
+      checkWith((d: Mutable<Definition>) => {
+        dropContrastSides(d);
+        Object.assign(d.brands['a'] ?? {}, settings);
+        (d.entries as Record<string, unknown>)['toned-frame'] = { name: 'toned-frame', level: 'block', kind: 'composition', purpose: 'A frame.', file: 'x', props: { type: 'object', properties: { tone } }, composition: [{ use: 'checkbox', props: { tone: { $bind: 'props.tone' } }, text: { label: 'Note' } }] };
+      }).some(one => one.message.includes('in a tone') && one.where.includes('--color-disabled'));
+    expect(held({ type: 'string', enum: ['action', 'disabled'] })).toBe(true);
+    expect(held({ type: 'string', enum: ['action', 'success'] })).toBe(false);
+  });
+
   test('the disabled grey is held too: the sample footer bar is too close to it', () => {
     expect(fails([tick('disabled')], {})).toContain('brands/a.css: --color-disabled on --footer-surface');
   });

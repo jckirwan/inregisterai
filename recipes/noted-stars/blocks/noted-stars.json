@@ -10,7 +10,11 @@
       "type": "boolean",
       "description": "A press or Space on the chosen star lets it go, so the rating can go back to none. change then says an empty value."
     },
-    "tone?": "scale:tone",
+    "tone?": {
+      "type": "string",
+      "enum": ["text", "muted", "secondary", "action", "accent", "danger", "success", "warning", "data-1", "data-2", "data-3", "data-4", "data-5", "data-6", "data-7", "data-8"],
+      "description": "The colour of the chosen stars. Not the disabled grey, since these stars can be chosen."
+    },
     "emptytone?": "scale:tone",
     "iconsize?": "scale:icon",
     "stars": {

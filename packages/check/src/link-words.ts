@@ -99,7 +99,7 @@ export function checkLinkWords(definition: Definition): Problem[] {
     const [node, ...more] = nodes;
     if (node === undefined) return true;
     if (more.length > 0 || node.each !== undefined) return false;
-    if (node.outlet !== undefined) return scope.outer === undefined || alone(scope.slots[node.outlet] ?? [], scope.outer);
+    if (node.outlet !== undefined) return scope.outer === undefined || alone(ownValue(scope.slots, node.outlet) ?? [], scope.outer);
     const used = node.use === undefined ? undefined : ownValue(definition.entries, node.use);
     if (used === undefined || used.kind === 'coded' || scope.open.has(used.name)) return true;
     return alone(used.composition ?? [], { props: undefined, reach: {}, slots: node.slots ?? {}, outer: scope, card: used, open: new Set([...scope.open, used.name]) });
@@ -110,7 +110,7 @@ export function checkLinkWords(definition: Definition): Problem[] {
     if ((work += 1) > MOST_WORK) return;
     // A slot of the composition: what the use put there stands here, on this line.
     if (node.outlet !== undefined && scope.outer !== undefined) {
-      for (const [index, child] of (scope.slots[node.outlet] ?? []).entries()) read(child, `${where}.${node.outlet}[${index}]`, scope.outer, line);
+      for (const [index, child] of (ownValue(scope.slots, node.outlet) ?? []).entries()) read(child, `${where}.${node.outlet}[${index}]`, scope.outer, line);
     }
     const name = node.use;
     if (name === undefined) {

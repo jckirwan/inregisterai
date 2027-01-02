@@ -1329,12 +1329,14 @@ export function usedBehaviours(definition: Definition): string[] {
   const names = new Set<string>();
   const walk = (value: unknown): void => {
     if (typeof value !== 'object' || value === null) return;
-    if (!Array.isArray(value)) for (const one of (value as { behaviours?: unknown[] }).behaviours ?? []) names.add(String((one as { use?: unknown }).use));
+    // A prop's value may hold a key of that name too, which is no list of behaviours.
+    const listed = (value as { behaviours?: unknown }).behaviours;
+    if (!Array.isArray(value) && Array.isArray(listed)) for (const one of listed) names.add(String((one as { use?: unknown } | null)?.use));
     for (const inner of Object.values(value)) walk(inner);
   };
   const seen = new Set<string>();
   const visit = (name: string): void => {
-    const card = definition.entries[name];
+    const card = ownValue(definition.entries, name);
     if (card === undefined || seen.has(name)) return;
     seen.add(name);
     walk(card.composition);

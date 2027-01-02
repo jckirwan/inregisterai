@@ -12,7 +12,7 @@ import type { Attr, Edit } from './codemods.ts';
 import type { FileChange, FixResult } from './fix.ts';
 import { importsIn } from './imports.ts';
 import { isGiven, isUsual, libraryUsesIn, matchesFor, matchUses, mayUse, partsOf, samePlace, standsFor } from './libraries.ts';
-import { losesItsLook } from './kept.ts';
+import { firstFrom, losesItsLook } from './kept.ts';
 import { readMuiThemes } from './mui-theme.ts';
 import type { LibraryUse, RecipeMatch, SwapAttribute, SwapRule } from './libraries.ts';
 import { filesUnder, isSource } from './project.ts';
@@ -411,9 +411,11 @@ function wordsOf(file: File, at: Element, rule: SwapRule, raw: string, gone: Set
 /** The parts found between two places, each rewritten. A use of the same component inside is skipped: it is read by itself. */
 function inParts(file: File, from: number, to: number, parts: Readonly<Record<string, SwapRule>>, done: Done): string | undefined {
   let past = from;
-  for (const one of file.tree.elements) {
+  const { elements } = file.tree;
+  for (let i = firstFrom(elements, from); i < elements.length && (elements[i] as Element).at < to; i++) {
+    const one = elements[i] as Element;
     const local = one.name;
-    if (one.at < past || one.at >= to || !one.imported || (local !== file.root && !file.family.has(local))) continue;
+    if (one.at < past || !one.imported || (local !== file.root && !file.family.has(local))) continue;
     if (read(file, one.at) === undefined) return `${local} could not be read with certainty (a spread, or an attribute that is not plain).`;
     if (local !== file.root) {
       const rule = own(parts, file.family.get(local) as string);
@@ -605,13 +607,68 @@ const escape = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** The room JSX reads as room: a space, a tab and a line break. A no-break space is a character like any other. */
 const trimmed = (words: string): string => words.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, '');
 
+/** Whether a place stands inside any of the spans. Sorted once, so asking is quick however many there are. */
+function insideAny(spans: readonly Span[]): (at: number) => boolean {
+  const froms: number[] = [];
+  const tos: number[] = [];
+  for (const one of [...spans].sort((a, b) => a.from - b.from)) {
+    const last = tos.length - 1;
+    if (last >= 0 && one.from <= (tos[last] as number)) tos[last] = Math.max(tos[last] as number, one.to);
+    else {
+      froms.push(one.from);
+      tos.push(one.to);
+    }
+  }
+  return at => {
+    let low = 0;
+    let high = froms.length;
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if ((froms[middle] as number) <= at) low = middle + 1;
+      else high = middle;
+    }
+    return low > 0 && at < (tos[low - 1] as number);
+  };
+}
+
+/** The spans that no longer span holds, in the order given. */
+function outermost(spans: readonly Span[]): Span[] {
+  const held = new Set<Span>();
+  let furthest = -1;
+  let before: Span[] = [];
+  // From the left, the longest first: a span is held when one before it, other than its own twin, reaches as far.
+  for (const one of [...spans].sort((a, b) => a.from - b.from || b.to - a.to)) {
+    const twin = before[0];
+    if (twin !== undefined && (twin.from !== one.from || twin.to !== one.to)) {
+      furthest = Math.max(furthest, twin.to);
+      before = [];
+    }
+    if (furthest >= one.to) held.add(one);
+    before.push(one);
+  }
+  return spans.filter(one => !held.has(one));
+}
+
 /** The text with each span written, from the last to the first so that each place still holds. A span over several lines keeps their line ends, so the lines stay numbered as they were. */
 function writeSpans(text: string, spans: readonly Span[], after: (span: Span) => string = () => ''): string {
-  let next = text;
-  for (const one of [...spans].sort((a, b) => b.from - a.from)) {
+  const written = (one: Span): string => {
     const ends = (text.slice(one.from, one.to).match(/\r?\n/g) ?? []).join('');
-    next = `${next.slice(0, one.from)}${one.text}${ends === '' ? '' : after(one)}${ends}${next.slice(one.to)}`;
+    return `${one.text}${ends === '' ? '' : after(one)}${ends}`;
+  };
+  const last = [...spans].sort((a, b) => b.from - a.from);
+  const first = [...last].reverse();
+  // Spans that stand apart are joined in one pass. Writing them one into another copies the whole text for each.
+  if (first.every((one, i) => i === 0 || one.from >= (first[i - 1] as Span).to)) {
+    const pieces: string[] = [];
+    let at = 0;
+    for (const one of first) {
+      pieces.push(text.slice(at, one.from), written(one));
+      at = one.to;
+    }
+    return pieces.join('') + text.slice(at);
   }
+  let next = text;
+  for (const one of last) next = `${next.slice(0, one.from)}${written(one)}${next.slice(one.to)}`;
   return next;
 }
 
@@ -733,8 +790,7 @@ export function planSwaps(project: string, matches: readonly RecipeMatch[], cont
     }
     // What stays inside an atom must draw the same there. One use that stays may be inside another, so it is asked until nothing more stays.
     for (;;) {
-      const spans = planned.flatMap(one => one.done.spans);
-      const replaced = (at: number): boolean => spans.some(s => at >= s.from && at < s.to);
+      const replaced = insideAny(planned.flatMap(one => one.done.spans));
       const stays = planned.flatMap(one => {
         const lost = one.done.kept.map(([from, to]) => losesItsLook(text, tree.elements, from, to, one.library, replaced)).find(found => found !== undefined);
         if (lost !== undefined) return [{ one, reason: `The atom's reset would take the margin, padding, border or type off ${lost} inside it, so the use is left alone.` }];
@@ -746,7 +802,8 @@ export function planSwaps(project: string, matches: readonly RecipeMatch[], cont
       });
       if (stays.length === 0) break;
       for (const { one, reason } of stays) leftAt.push([one.at, left(one.use, lineAt(one.at), reason, one.library)]);
-      planned = planned.filter(one => !stays.some(s => s.one === one));
+      const staying = new Set(stays.map(s => s.one));
+      planned = planned.filter(one => !staying.has(one));
     }
     const replacements = planned.flatMap(one => one.done.spans);
     for (const one of planned) for (const n of one.done.gone) gone.add(n);
@@ -761,10 +818,11 @@ export function planSwaps(project: string, matches: readonly RecipeMatch[], cont
         if (imported && !wholes.some(([from, to]) => at >= from && at < to)) leftUses.push(left(use, lineAt(at), `It is used outside a ${whole.component} in this file, so it is left alone.`, whole.library));
       }
     }
-    leftUses.push(...leftAt.filter(([at]) => !replacements.some(r => at >= r.from && at < r.to)).map(([, one]) => one));
+    const taking = insideAny(replacements);
+    leftUses.push(...leftAt.filter(([at]) => !taking(at)).map(([, one]) => one));
     if (replacements.length === 0) continue;
     // A span inside another goes with it: the outer one was worked out on the text as it was.
-    const outer = replacements.filter(r => !replacements.some(o => o !== r && o.from <= r.from && o.to >= r.to && o.to - o.from > r.to - r.from));
+    const outer = outermost(replacements);
     const closes = new Map(tree.elements.flatMap(one => (one.close === undefined ? [] : [[one.close.at, one] as const])));
     const swapped = writeSpans(text, outer, span => {
       // The line ends kept come after what is written, and JSX drops the room at the start of a line, so a space there is written out.

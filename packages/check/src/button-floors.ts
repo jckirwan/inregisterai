@@ -121,7 +121,7 @@ function drawsGround(definition: Definition, block: string, own: Props, solid: (
   if (block === 'stack' && props['surface'] !== undefined) return false;
   // A scrim is see-through, and is read as an area of its own with anything behind it.
   const drawn = (scale: string, value: unknown): boolean => {
-    const [steps, reads] = [givenSteps(value), definition.scales[scale]];
+    const [steps, reads] = [givenSteps(value), ownValue(definition.scales, scale)];
     return reads !== undefined && steps !== undefined && steps.length > 0 && steps.every(step => step === 'scrim' || (step !== 'clear' && solid(stepSetting(reads, step))));
   };
   if (block !== 'bar' && always(props['fill']) && drawn('fill', props['fill'])) return true;
@@ -283,7 +283,7 @@ function asked(definition: Definition): { readonly tones: readonly Use[]; readon
     if (seen.has(slot)) return;
     seen.add(slot);
     for (const use of uses.get(card.name) ?? []) {
-      for (const child of use.node.slots?.[node.outlet] ?? []) gather(held, { node: child, card: use.card }, true, seen, note);
+      for (const child of ownValue(use.node.slots, node.outlet) ?? []) gather(held, { node: child, card: use.card }, true, seen, note);
     }
   };
   /** What every use sets on each handled part of each composition, read once. */

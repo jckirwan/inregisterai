@@ -28,6 +28,17 @@ const SAFE_CLASS = new RegExp(
   ].join('|')})$`,
 );
 
+/** Where the elements from a place on begin. They are in the order they open, so a walk of one range searches for its start and stops at its end. */
+export function firstFrom(elements: readonly Element[], from: number): number {
+  let first = 0;
+  for (let high = elements.length; first < high; ) {
+    const middle = (first + high) >> 1;
+    if ((elements[middle] as Element).at < from) first = middle + 1;
+    else high = middle;
+  }
+  return first;
+}
+
 /**
  * What the page wrote between two places that would lose some of its look inside an atom, as it is named to a person. Undefined when nothing would.
  * Only shadcn/ui stands on Tailwind's reset. Every other library's look comes from a theme and props, so nothing is known of a bare element or a class.
@@ -36,8 +47,9 @@ export function losesItsLook(text: string, elements: readonly Element[], from: n
   const inside = text.slice(from, to);
   // Children handed in from another file, and what a function draws, cannot be seen from here.
   for (const m of inside.matchAll(/\{\s*(?:[\w$]+\.)*(?:children|render\w*\([^{}]*\))\s*\}/g)) if (!replaced(from + m.index)) return 'content handed in from elsewhere';
-  for (const { name, at, silent } of elements) {
-    if (at < from || at >= to || replaced(at) || name.startsWith('ir-') || silent) continue;
+  for (let i = firstFrom(elements, from); i < elements.length && (elements[i] as Element).at < to; i++) {
+    const { name, at, silent } = elements[i] as Element;
+    if (replaced(at) || name.startsWith('ir-') || silent) continue;
     const named = `<${name}>`;
     if (!/^[a-z]/.test(name)) return named;
     const tag = readTag(text, at);

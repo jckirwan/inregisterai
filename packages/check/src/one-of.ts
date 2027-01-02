@@ -1,4 +1,4 @@
-import { childLists, isBind } from '@inregister/definition';
+import { ownValue, childLists, isBind } from '@inregister/definition';
 import type { BehaviourUse, CompositionNode, Definition } from '@inregister/definition';
 import { error, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -36,7 +36,7 @@ function shownIn(definition: Definition, card: Card, label: unknown, language: s
   if (typeof label !== 'object' || label === null) return undefined;
   const { $word, $bind } = label as { readonly $word?: unknown; readonly $bind?: unknown };
   if (typeof $word === 'string') {
-    const word = definition.words[language]?.[$word];
+    const word = ownValue(definition.words[language], $word);
     return typeof word === 'string' ? word : undefined;
   }
   if (typeof $bind !== 'string' || !$bind.startsWith('content.') || !('content' in card)) return undefined;
