@@ -34,7 +34,7 @@
       "description": "What is typed: a date, the default, a time, or a date with a time."
     },
     "range?": { "type": "boolean", "description": "A start and an end in one edge." },
-    "end?": { "type": "string", "description": "The end of a range, written as value is." },
+    "end?": { "type": "string", "description": "The end of a range, written as value is. The slot after the parts is called end too: with both on one use, write the slot as \"slot end\"." },
     "endname?": { "type": "string", "description": "The name the end of a range is sent under." },
     "order?": {
       "enum": ["dmy", "mdy", "ymd"],
