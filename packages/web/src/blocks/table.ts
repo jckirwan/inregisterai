@@ -154,7 +154,7 @@ const CLEAR = 'ir:[&_tbody_:is(a,button,input,select,textarea,summary,[tabindex]
  * With no caption, or no headers, nothing is drawn, so a table is never unnamed or without column names.
  */
 export class IrTable extends IrBlock {
-  static readonly observedAttributes = ['caption', 'numeric', 'rowheader', 'captionunseen', 'captionplace', 'padding', 'look', 'widths', 'minheight', 'firstweight', 'nowrap', 'minwidth', 'headlook', 'paddinginline', 'paddingblock', 'rowtones', 'rowhover', 'stickyheads', 'pagescroll', 'rowheadercolumn', 'sortcolumn', 'direction', 'stickycolumns', 'headfit', 'cut', 'spans', 'groupspans', 'footspans', 'detail', 'lines', 'headunseen', 'headrule', 'edge', 'headmarks', 'tintticked', 'stretch', 'groupkeys', 'levels', 'treecolumn', 'tabstop', 'rowheadercolumns', 'headless'] as const;
+  static readonly observedAttributes = ['caption', 'numeric', 'rowheader', 'captionunseen', 'captionplace', 'padding', 'look', 'widths', 'minheight', 'firstweight', 'nowrap', 'minwidth', 'headlook', 'paddinginline', 'paddingblock', 'rowtones', 'rowhover', 'stickyheads', 'pagescroll', 'rowheadercolumn', 'sortcolumn', 'direction', 'stickycolumns', 'headfit', 'cut', 'spans', 'groupspans', 'footspans', 'detail', 'lines', 'headunseen', 'headrule', 'edge', 'headmarks', 'tintticked', 'stretch', 'groupkeys', 'levels', 'treecolumn', 'tabstop', 'rowheadercolumns', 'columncount'] as const;
 
   declare caption: string;
   declare numeric: string;
@@ -769,7 +769,7 @@ export class IrTable extends IrBlock {
     this.#take();
     const caption = this.getAttribute('caption') ?? '';
     // A table with no column heads says how many columns it has.
-    const headless = this.#heads.length > 0 ? 0 : Math.max(0, Math.trunc(this.count('headless') ?? 0));
+    const headless = this.#heads.length > 0 ? 0 : Math.max(0, Math.trunc(this.count('columncount') ?? 0));
     const columns = this.#heads.length || headless;
     if (caption === '' || columns === 0) {
       this.#box?.remove();

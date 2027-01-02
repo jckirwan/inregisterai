@@ -18,9 +18,13 @@
       "type": "boolean",
       "description": "A hairline is drawn above this row when another row comes before it, in a list with the options look. Give it to every row for rules between them."
     },
-    "tracking?": "scale:tracking",
+    "tracking?": {
+      "type": "string",
+      "scale": "tracking",
+      "description": "The room between the letters, as a step of the tracking scale."
+    },
     "size?": "scale:size",
-    "weight?": "scale:weight",
+    "weight?": { "type": "string", "scale": "weight", "description": "How heavy the words are." },
     "disabled?": {
       "type": "boolean",
       "description": "The choice cannot be picked. It is still reached with the arrow keys and read, and says why in its reason. In a select, the browser's list shows the reason after the words."

@@ -21,7 +21,7 @@
     "icontone?": "scale:tone",
     "pressedtone?": "scale:tone",
     "pressedwash?": "scale:wash",
-    "chosentone?": "scale:tone",
+    "chosentone?": { "type": "string", "scale": "tone", "description": "The colour it is filled with while pressed." },
     "density?": "scale:density",
     "disabled?": {
       "type": "boolean",
@@ -38,7 +38,11 @@
     },
     "round?": "scale:radius",
     "paddinginline?": "scale:space",
-    "paddingblock?": "scale:space",
+    "paddingblock?": {
+      "type": "string",
+      "scale": "space",
+      "description": "The room above and below inside it, as a step of the space scale."
+    },
     "withform?": {
       "type": "boolean",
       "description": "Goes back to how it started when the form round it is sent or reset, and says it changed, so a shown password hides again."

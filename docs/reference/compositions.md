@@ -158,8 +158,8 @@ A stack of disclosures where only one is open at a time, made of disclosure atom
 |---|---|---|---|---|
 | `sections` | list of { key: string, summary: string, body?: string, open?: boolean } |  | yes | The sections, in order, each with a key, the words that open it and, if it has any, what it says when open. Blocks placed in panels with a section's key are drawn in that section, after its words. A section with open true is open at the start. |
 | `arrowturn` | any | `flip`, `side`, `none` | no | How the arrows of this accordion turn, as the disclosure's arrowturn. |
-| `closedicon` | string (icon) |  | no | An icon in place of the arrow while a section is closed. Give openicon with it. |
-| `openicon` | string (icon) |  | no | The icon in place of the arrow while a section is open. |
+| `expandicon` | string (icon) |  | no | An icon in place of the arrow while a section is closed. Give collapseicon with it. |
+| `collapseicon` | string (icon) |  | no | The icon in place of the arrow while a section is open. |
 | `arrowplace` | any | `start`, `end` | no | Which side of the words the arrow is on. |
 | `arrowgap` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `look` | any | `plain`, `filled`, `nested`, `filled-summary` | no | The look of each section, as the disclosure's look. |
@@ -167,9 +167,9 @@ A stack of disclosures where only one is open at a time, made of disclosure atom
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
-- `closedicon` needs `openicon`. One icon says closed and the other open.
-- `openicon` needs `closedicon`. One icon says closed and the other open.
-- `arrowturn` cannot go with `closedicon`. The two icons take the place of the arrow, and do not turn.
+- `expandicon` needs `collapseicon`. One icon says closed and the other open.
+- `collapseicon` needs `expandicon`. One icon says closed and the other open.
+- `arrowturn` cannot go with `expandicon`. The two icons take the place of the arrow, and do not turn.
 
 **Slots:** `panels`
 
@@ -2328,7 +2328,7 @@ Links to the other pages of a long list, with the page being shown marked. Its i
 |---|---|---|---|---|
 | `current` | number |  | no | The place of the page being shown among the links, counted from 1. That link is marked as the current page. |
 | `arrows` | any | `words`, `icon-only`, `icon-only-narrow` | no | What the first and last links show when they are previous and next. With icon-only only their symbols are seen, and with icon-only-narrow only below the small screen size; their words are still required and a screen reader still reads them. Words is the default. |
-| `corner` | any | `none`, `small`, `medium`, `control`, `card`, `round` | no |  |
+| `round` | any | `none`, `small`, `medium`, `control`, `card`, `round` | no |  |
 | `pageframe` | boolean |  | no | Gives every page an edge in the line colour, as a row of outlined pages. |
 | `chosentone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `tap` | any | `compact`, `roomy` | no |  |
@@ -2366,7 +2366,7 @@ Pages turned by buttons, for a list that changes in place with no address of its
 | `run` | any | `4`, `5` | no | How many pages an end shows: with 4, the first pages are 1 2 3 4, a gap and the last, and every page shows up to five. Left out, 5, and the row keeps seven places. |
 | `siblings` | integer |  | no | How many pages are drawn each side of the one shown, from 0 to 10. Given this or boundaries, run is not used. |
 | `boundaries` | integer |  | no | How many pages are drawn at each end, from 0 to 10. Left out with siblings given, 1. |
-| `corner` | any | `none`, `small`, `medium`, `control`, `card`, `round` | no |  |
+| `round` | any | `none`, `small`, `medium`, `control`, `card`, `round` | no |  |
 | `pageframe` | boolean |  | no | Gives every page an edge in the line colour, as a row of outlined pages. |
 | `chosentone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `tap` | any | `compact`, `roomy` | no |  |
@@ -2486,7 +2486,7 @@ Page links made from a number of pages and the page being shown, with previous a
 | `run` | any | `4`, `5` | no | How many pages an end shows: with 4, the first pages are 1 2 3 4, a gap and the last, and every page shows up to five. Left out, 5, and the row keeps seven places. |
 | `siblings` | integer |  | no | How many pages are drawn each side of the one shown, from 0 to 10. Given this or boundaries, run is not used. |
 | `boundaries` | integer |  | no | How many pages are drawn at each end, from 0 to 10. Left out with siblings given, 1. |
-| `corner` | any | `none`, `small`, `medium`, `control`, `card`, `round` | no |  |
+| `round` | any | `none`, `small`, `medium`, `control`, `card`, `round` | no |  |
 | `pageframe` | boolean |  | no | Gives every page an edge in the line colour, as a row of outlined pages. |
 | `chosentone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `tap` | any | `compact`, `roomy` | no |  |

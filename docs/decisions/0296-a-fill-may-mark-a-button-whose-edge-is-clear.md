@@ -1,6 +1,6 @@
 # 0296. A fill may mark a button whose edge is clear
 
-**Status:** Proposed, 2027-01-02
+**Status:** Proposed, 2027-01-02. Changed in part by [0297](0297-a-buttons-fill-may-run-under-its-edge.md).
 **Waits for:** the maintainer's yes.
 **Box:** UI config and brand: base UI config (readability floors). The check.
 

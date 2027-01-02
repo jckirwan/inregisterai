@@ -135,7 +135,7 @@ describe('a table drawn as a tree', () => {
 
 describe('a table with no column heads', () => {
   test('has two row headers in a row, and no head to hear', async () => {
-    const page = await drawn.open([{ table: { caption: 'Server', headless: 4, rowheadercolumns: '1 3', lines: 'both', edge: true, spans: [{ row: 2, column: 2, across: 3 }], cells: ['Product', 'Cloud', 'Billing', 'Prepaid', 'Remark', 'None'].map(words) } }]);
+    const page = await drawn.open([{ table: { caption: 'Server', columncount: 4, rowheadercolumns: '1 3', lines: 'both', edge: true, spans: [{ row: 2, column: 2, across: 3 }], cells: ['Product', 'Cloud', 'Billing', 'Prepaid', 'Remark', 'None'].map(words) } }]);
     expect(await page.getByRole('rowheader').allTextContents()).toEqual(['Product', 'Billing', 'Remark']);
     expect(await page.getByRole('columnheader').count()).toBe(0);
     expect(await page.locator('thead').count()).toBe(0);

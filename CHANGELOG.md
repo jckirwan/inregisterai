@@ -52,7 +52,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - With `fade`, a `scroll-box` that scrolls sideways fades at each side that has more.
 - `day-grid` takes `perrow`, such as years three to a row.
 - A `plot` series takes `fallfill: solid`: a solid fall beside a hollow rise.
-- `data-tree` takes `noarrow` and `endplace`.
+- `data-tree` takes `arrow: none` and `endplace`.
 - `option-list` and `pick-option` take `chosenat: top`, so a column of hours can open with the chosen one first.
 - A brand may set `--dial-size`, `--dial-thumb`, `--dial-dot`, `--dial-surface`, `--dial-line` and `--dial-chosen-weight` for a dial's clock face.
 - `schedule` takes `headlook: line` and `weeknumbers`, and a brand may set `--schedule-today-surface` and `--schedule-today-text`.
@@ -108,14 +108,14 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - `data-tree` takes `rename` with a button `renamebutton`, `removelabel`, `removed`, `choosebranch`, `depth`, `expandicon` and `collapseicon`, and its events carry the path ([0255](docs/decisions/0255-a-tree-renames-tags-and-takes-branches.md)). Recipes `choice-tags`, `transfer-list`, `transfer-tree` and `tree-link-branch`.
 - `term-list` takes `nameplace: fit`. A board takes `search`. A timeline takes `sides` and `reverse`. An accordion takes `arrowplace`.
 - Steps may be marked by dots, and a row may draw tabs as steps. The tabs recipe takes the looks cards and steps, `barside`, `tabweight`, `chosenweight`, `barthickness` and `railthickness`, and tabs that are disabled or done. Recipe `closable-tabs` ([0259](docs/decisions/0259-steps-take-dots-and-tabs-and-tabs-close-by-a-mark.md)).
-- Page buttons take `corner`, `pageframe`, `chosentone`, `siblings` and `boundaries` ([0260](docs/decisions/0260-page-buttons-take-looks-per-use-and-a-tree-branch-may-be-a-link.md)). Recipes `pagination-every` and `pagination-every-button` show every page number.
+- Page buttons take `round`, `pageframe`, `chosentone`, `siblings` and `boundaries` ([0260](docs/decisions/0260-page-buttons-take-looks-per-use-and-a-tree-branch-may-be-a-link.md)). Recipes `pagination-every` and `pagination-every-button` show every page number.
 - A card can take a list that names its icons, checked where the list is written ([0231](docs/decisions/0231-a-list-a-card-takes-may-name-its-icons.md)).
 - `data-tree` takes `select` beside `tick` with `foldby: arrow`: a press on a row's words chooses it, its box ticks it and its arrow folds it.
 - `grid-list` takes `typeahead`: typing goes to the next row whose words start with the letters, as `grid-cells` has it for the rows of a table.
 
 **Tables, the schedule and dates**
 
-- Operation `pivot` and recipe `pivot-table` ([0252](docs/decisions/0252-records-added-up-in-a-pivot.md)). Recipe `column-table`. `table` takes `rowheadercolumns` and `headless`, and a tree of rows can be sorted ([0253](docs/decisions/0253-tables-with-several-row-headers-no-heads-and-a-sorted-tree.md)).
+- Operation `pivot` and recipe `pivot-table` ([0252](docs/decisions/0252-records-added-up-in-a-pivot.md)). Recipe `column-table`. `table` takes `rowheadercolumns` and `columncount`, and a tree of rows can be sorted ([0253](docs/decisions/0253-tables-with-several-row-headers-no-heads-and-a-sorted-tree.md)).
 - In a grid, a menu or window over a cell keeps its keys. On a button that opens something the arrows move the grid, and Enter opens it ([0254](docs/decisions/0254-keys-in-a-grid-with-windows-over-its-cells.md)).
 - `schedule` takes resources as a tree, days together with resources, `firstday`, `weekends` and `daypress`. Recipe `event-editor` ([0246](docs/decisions/0246-items-of-a-schedule-and-a-window-beside-its-opener.md)).
 - The calendar and day grid pick several weeks, or a first and a last one, can be emptied, take ready picks and an error text, and days of a month can hold blocks. The calendar recipe takes `firstshown`, `titletone` and `titlerank` ([0249](docs/decisions/0249-calendars-take-weeks-unpick-ready-picks-and-days-that-hold-blocks.md)). Formatter `quarter`, helper `time-out`, and the dial raises `done` ([0250](docs/decisions/0250-a-clock-face-says-when-a-pick-is-done-and-a-column-knows-what-is-outside.md)).
@@ -125,7 +125,7 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - `overlay` takes places at the corners and edges, `beside`, `drawback`, `backdrop: faint` or `deep`, and a slot `corner` for a close button in the corner of the screen ([0240](docs/decisions/0240-a-window-that-leaves-the-page-usable-is-left-by-a-press-and-more.md), [0275](docs/decisions/0275-one-use-takes-more-named-looks.md)). `popover` takes `shown` and raises `openchange`. `dialog` and `floating-window` take `place`, and `popover` and `menu` take `panelwidth`. `dialog-role` takes `active`.
 - `bar` takes `pinpast` and raises `pin`. `shortcut` with `within` takes one key. `roving-focus` takes `from`, `toolbar-role` takes `first`, `focus-restore` takes `giveback`, and `scroll-to` takes `peek` ([0243](docs/decisions/0243-keys-focus-and-a-bar-that-holds-once-passed.md)).
 - `row` takes `direction` by screen, `columns` takes `auto` and `grow`, `columns` and `masonry` can be read as a list, and `row` and `stack` can show on hover ([0228](docs/decisions/0228-direction-and-shares-by-screen-lists-and-actions-shown-on-hover.md)). The sidebar opens as a sheet on a narrow screen ([0229](docs/decisions/0229-a-side-bar-opens-as-a-sheet-with-one-copy.md)). The sidebar recipe takes `side`, `surface` and `closelabel`. `disclose` unfolds sideways, and `page-contents` and `mark-in-view` take `line` ([0230](docs/decisions/0230-sideways-unfold-and-the-line-a-contents-list-reads-by.md)). Notices and toasts take `jumpkeys`, `cornerlabel` and `notelabel`, and a tooltip takes `keylabel`.
-- `disclosure` takes `closedicon`, `openicon`, `arrowturn`, `arrowgap` and `look: filled-summary`. `stack` takes `scrimstrength`, and `stack` and `card` take `joinedabove` ([0275](docs/decisions/0275-one-use-takes-more-named-looks.md)).
+- `disclosure` takes `expandicon`, `collapseicon`, `arrowturn`, `arrowgap` and `look: filled-summary`. `stack` takes `scrimstrength`, and `stack` and `card` take `joinedabove` ([0275](docs/decisions/0275-one-use-takes-more-named-looks.md)).
 - Behaviour `print-when-asked` ([0265](docs/decisions/0265-a-rule-across-two-inputs-and-printing-asked-from-elsewhere.md)).
 - `dismiss` takes `group`, as do the recipes `popover` and `nav-disclosure`: a panel stays open while focus is on another button of its group, so Shift with Tab goes back into it, and one panel of the group is open at a time ([0286](docs/decisions/0286-panels-of-one-group-and-a-letter-that-picks.md)).
 - `scroll-box` takes `scrollbarstays`: how long a scroll bar shown on hover stays after the pointer has gone, by the brand settings `--scrollbar-stay-short` and `--scrollbar-stay-long`.

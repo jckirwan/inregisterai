@@ -13,8 +13,12 @@
       "enum": ["low", "medium", "quarter", "high"],
       "description": "How much of the code may be covered or lost and still read: about 7, 15, 25 or 30 in 100. Medium is the default. A picture in the middle needs high."
     },
-    "tone?": "scale:tone",
-    "ground?": "scale:tone",
+    "tone?": {
+      "type": "string",
+      "scale": "tone",
+      "description": "The colour of the squares. The check holds it readable on the ground."
+    },
+    "ground?": { "type": "string", "scale": "tone", "description": "The colour behind the squares." },
     "faded?": {
       "type": "boolean",
       "description": "Drawn faint and passed over by a screen reader, to stand behind words that say the code is loading, used or out of date."

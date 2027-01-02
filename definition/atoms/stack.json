@@ -46,7 +46,11 @@
       "description": "With hover it is unseen until a mouse is over what holds it, or focus is in it, such as the actions in the corner of a block of code. It is still read and still in the tab order, and where there is no pointer to hover with it is always seen. Left out, always."
     },
     "gap?": "scale:space per screen",
-    "itempadding?": "scale:space",
+    "itempadding?": {
+      "type": "string",
+      "scale": "space",
+      "description": "The room above and below each part, as a step of the space scale."
+    },
     "push?": "none | last-down",
     "align?": {
       "enum": ["start", "center", "end", "fit"],
@@ -82,8 +86,16 @@
     "padding?": "scale:space per screen",
     "paddinginline?": "scale:space per screen",
     "paddingblock?": "scale:space per screen",
-    "paddinginlinestart?": "scale:space",
-    "paddinginlineend?": "scale:space",
+    "paddinginlinestart?": {
+      "type": "string",
+      "scale": "space",
+      "description": "The room at the start of the lines only, as a step of the space scale."
+    },
+    "paddinginlineend?": {
+      "type": "string",
+      "scale": "space",
+      "description": "The room at the end of the lines only, as a step of the space scale."
+    },
     "paddingstart?": "scale:space per screen",
     "paddingend?": "scale:space per screen",
     "wash?": "scale:wash",
