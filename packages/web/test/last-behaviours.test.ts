@@ -29,7 +29,7 @@ beforeAll(async () => {
       if (url.pathname === '/app.js') return new Response(Bun.file(join(out, 'app.js')), { headers: { 'content-type': 'text/javascript' } });
       const sheet = sheets[url.pathname];
       if (sheet !== undefined) return new Response(sheet, { headers: { 'content-type': 'text/css' } });
-      return new Response('<!doctype html><html lang="en" data-brand="a"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Last behaviours</title><link rel="stylesheet" href="/atoms.css"><link rel="stylesheet" href="/brands.css"><style>*{transition:none!important;animation:none!important}</style></head><body><script type="module" src="/app.js"></script></body></html>', { headers: { 'content-type': 'text/html' } });
+      return new Response(`<!doctype html><html lang="en" data-brand="a"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Last behaviours</title><link rel="stylesheet" href="/atoms.css"><link rel="stylesheet" href="/brands.css">${url.searchParams.has('moves') ? '' : '<style>*{transition:none!important;animation:none!important}</style>'}</head><body><script type="module" src="/app.js"></script></body></html>`, { headers: { 'content-type': 'text/html' } });
     },
   });
   browser = await chromium.launch();
@@ -168,5 +168,23 @@ test('without it a letter opens the list at its match, as before', async () => {
   // A press on the words that name it goes to the button.
   await page.getByText('Town').click();
   expect(await focused(page)).toBe('Pick');
+  await page.close();
+}, 30_000);
+
+test('a scroll bar shown on hover stays for a named time after the pointer has gone', async () => {
+  const page = await open('bars&moves');
+  const shown = (label: string) => run<boolean>(page, `getComputedStyle(document.querySelector('[aria-label="${label}"]')).scrollbarColor !== 'rgba(0, 0, 0, 0) rgba(0, 0, 0, 0)'`);
+  const seen: Record<string, boolean[]> = {};
+  for (const label of ['At once', 'Short', 'Long']) {
+    await page.getByRole('region', { name: label }).hover();
+    await page.waitForTimeout(50);
+    seen[label] = [await shown(label)];
+    await page.mouse.move(990, 690);
+    for (const wait of [150, 900, 1100]) {
+      await page.waitForTimeout(wait);
+      seen[label].push(await shown(label));
+    }
+  }
+  expect(seen).toEqual({ 'At once': [true, false, false, false], Short: [true, true, false, false], Long: [true, true, true, false] });
   await page.close();
 }, 30_000);

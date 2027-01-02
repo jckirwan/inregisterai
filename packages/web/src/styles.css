@@ -6072,6 +6072,16 @@ ir-stack[scrimstrength='strong'][wash='scrim'] {
 @utility ir-bar-on-hover {
   --tw-sort: forced-color-adjust;
   scrollbar-color: transparent transparent;
+  /* It waits before it goes, by a step of the brand's times. It is there at once. */
+  &[scrollbarstays] {
+    transition: scrollbar-color 0s var(--scrollbar-stay-short, 600ms);
+  }
+  &[scrollbarstays='long'] {
+    transition-delay: var(--scrollbar-stay-long, 1500ms);
+  }
+  &[scrollbarstays]:is(:hover, :focus-within) {
+    transition-delay: 0s;
+  }
   &:focus-within {
     scrollbar-color: var(--color-muted) transparent;
   }

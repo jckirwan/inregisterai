@@ -8,6 +8,8 @@
 --display-size: 42.6px;
 --display-wrap: wrap;
 --heading-stretch: 80%;
+--scrollbar-stay-short: 400ms;
+--scrollbar-stay-long: 2s;
 --tap-min: 46px;
 --tap-min-coarse: 52px;
 --tap-compact: 33px;

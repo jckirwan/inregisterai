@@ -187,6 +187,20 @@
     "least": "5s",
     "most": "600s"
   },
+  "--scrollbar-stay-short": {
+    "purpose": "How long a scroll bar shown on hover stays after the pointer has gone, where a scroll box asks for a short stay. A time such as 600ms.",
+    "default": "600ms",
+    "kind": "time",
+    "least": "0s",
+    "most": "10s"
+  },
+  "--scrollbar-stay-long": {
+    "purpose": "How long a scroll bar shown on hover stays after the pointer has gone, where a scroll box asks for a long stay. A time such as 1500ms.",
+    "default": "1500ms",
+    "kind": "time",
+    "least": "0s",
+    "most": "10s"
+  },
   "--menu-hold-page": {
     "purpose": "Whether an open menu holds the page still, so scrolling goes to the menu and the page keeps its place. Hold, or free to leave the page scrollable; any other word is refused (IR525). The menu fits the window and scrolls inside itself when it is taller, and the room the page's scrollbar took stays reserved so nothing shifts.",
     "default": "hold",

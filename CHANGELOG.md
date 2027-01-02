@@ -56,6 +56,7 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - `disclosure` takes `closedicon`, `openicon`, `arrowturn`, `arrowgap` and `look: filled-summary`. `stack` takes `scrimstrength`, and `stack` and `card` take `joinedabove` ([0275](docs/decisions/0275-one-use-takes-more-named-looks.md)).
 - Behaviour `print-when-asked` ([0265](docs/decisions/0265-a-rule-across-two-inputs-and-printing-asked-from-elsewhere.md)).
 - `dismiss` takes `group`, as do the recipes `popover` and `nav-disclosure`: a panel stays open while focus is on another button of its group, so Shift with Tab goes back into it, and one panel of the group is open at a time ([0286](docs/decisions/0286-panels-of-one-group-and-a-letter-that-picks.md)).
+- `scroll-box` takes `scrollbarstays`: how long a scroll bar shown on hover stays after the pointer has gone, by the brand settings `--scrollbar-stay-short` and `--scrollbar-stay-long`.
 
 **Charts, pictures and words**
 

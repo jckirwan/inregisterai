@@ -3377,12 +3377,14 @@ An area that scrolls inside itself. With follow it starts at its end and stays t
 | `fade` | any | `page`, `raised`, `overlay`, `inverse` | no |  |
 | `fadestart` | boolean |  | no | With fade, the words also fade below the start of the box, until it is scrolled back to the start. |
 | `scrollbar` | any | `thin`, `auto`, `hover` | no | The browser's own scroll bar. Thin, the default. Auto is the browser's usual width. Hover is thin and seen only under a pointer or with focus inside; the box still scrolls by keyboard and touch. |
+| `scrollbarstays` | any | `short`, `long` | no | How long a scroll bar shown on hover stays after the pointer or focus has gone: the brand's --scrollbar-stay-short or --scrollbar-stay-long. Left out, it goes at once. |
 | `tabstop` | any | `always`, `needed` | no | Whether the box is a Tab stop. Always, the default. Needed: only while what it holds overflows it and nothing in it can be reached with the keyboard, such as a box of options or links. |
 | `follow` | boolean |  | no | Starts scrolled to its end and stays there as rows are added or words grow, unless the person has scrolled up; scrolling back to the end follows again. For a chat or a log. To have new rows read out too, add the live-region behaviour. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
 - `fadestart` needs `fade`. It fades to the same surface, so the surface must be named.
+- `scrollbarstays` needs `scrollbar: hover`. Only a scroll bar shown on hover goes away again.
 - `boxheight` cannot go with `height: rest` or `height: all`. Rest and all take the box's height from what is round it or in it, so a height of its own would fight it.
 
 **Words**

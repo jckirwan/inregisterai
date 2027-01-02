@@ -59,6 +59,7 @@ const cases: Record<string, unknown[]> = {
   covers: [{ stack: { gap: 4, align: 'start', children: ['One', 'Two'].map(label => ({ popover: { label, group: 'tools', panelwidth: '3xl', body: [button(`${label} first`), button(`${label} last`)] } })) } }],
   letters: [{ 'listbox-select': { label: 'Town', placeholder: 'Pick', lettertakes: true, options: cities } }, { 'x-button-list': { letters: true } }],
   opens: [{ 'listbox-select': { label: 'Town', placeholder: 'Pick', options: cities } }],
+  bars: [{ stack: { gap: 2, children: [['At once'], ['Short', 'short'], ['Long', 'long']].map(([label, stay]) => ({ 'scroll-box': { label, scrollbar: 'hover', ...(stay === undefined ? {} : { scrollbarstays: stay }), body: [{ text: { text: 'Words' } }] } })) } }],
   named: [{ 'x-button-list': {} }],
 };
 
