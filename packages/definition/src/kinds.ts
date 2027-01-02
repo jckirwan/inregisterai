@@ -454,6 +454,14 @@ function follow(value: string, tokens: Tokens, shared: Tokens, left: { count: nu
 }
 
 /**
+ * A value with every `var()` followed, a fallback too, within the limits a brand value is held to: `null` past them, `undefined`
+ * where a pointer leads nowhere.
+ */
+export function followValue(value: string, tokens: Tokens, shared: Tokens): string | undefined | null {
+  return follow(value, tokens, shared, { count: MOST_FOLLOWED });
+}
+
+/**
  * Whether one brand may write this value under this rule. The setting's default, where it has one, is always taken. A value
  * whose pointers lead nowhere is left to the rules about pointers (IR503, IR504). One that is too long, as written or with
  * its pointers followed, is never taken.

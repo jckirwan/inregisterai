@@ -1,6 +1,6 @@
 import { TICKS } from './tick-floors.ts';
 import { faintAsked } from './fill-floors.ts';
-import { childLists, handledParts, isBind, isPage, measureContrast, parseScreenSteps, resolveToken, stepSetting, ownValue, settingsWith } from '@inregister/definition';
+import { followValue, followsTooFar, MOST_BRAND_VALUE, childLists, handledParts, isBind, isPage, measureContrast, parseScreenSteps, resolveToken, stepSetting, ownValue, settingsWith } from '@inregister/definition';
 import { leastFor } from './contrast.ts';
 import type { Bind, CompositionNode, Definition, Scale, Schema } from '@inregister/definition';
 import { error, quoteList, warning, problemList } from './problem.ts';
@@ -319,7 +319,8 @@ export function wordSettings(definition: Pick<Definition, 'scales' | 'optionalSe
 }
 
 /** A length above nothing written in px. */
-const IN_PX = /(?<![\w.-])(\d*\.?\d+)px(?![\w-])/g;
+/* Each digit is read once: a pattern that can split a run of digits two ways takes long on a long one. */
+const IN_PX = /(?<![\w.-])(\d+(?:\.\d+)?|\.\d+)px(?![\w-])/g;
 
 /** A size in rem at 16px to the rem, which is exact for every size a brand writes. */
 const inRem = (pixels: number): string => `${Number((pixels / 16).toFixed(6))}rem`;
@@ -330,19 +331,23 @@ const inRem = (pixels: number): string => `${Number((pixels / 16).toFixed(6))}re
  */
 function checkWordUnits(id: string, tokens: Readonly<Record<string, string>>, definition: Definition, out: Problem[]): void {
   const words = wordSettings(definition);
-  const read = (name: string): string | undefined => ownValue(tokens, name) ?? ownValue(definition.sharedTokens, name);
-  const ends = (value: string, depth: number): string =>
-    value.replace(/var\(\s*(--[\w-]+)\s*(?:,([^()]*(?:\([^()]*\))?[^()]*))?\)/g, (all, name: string, fallback: string | undefined) => {
-      if (words.has(name) || depth > 7) return '';
-      const next = read(name) ?? fallback;
-      return next === undefined ? all : ends(next.trim(), depth + 1);
-    });
+  // A size of words a value points at is told where it is written, so here it counts as nothing.
+  const pointedAt = Object.fromEntries([...words].filter(name => (ownValue(tokens, name) ?? ownValue(definition.sharedTokens, name)) !== undefined).map(name => [name, '0']));
   for (const setting of words) {
-    const written = read(setting)?.trim();
+    const written = (ownValue(tokens, setting) ?? ownValue(definition.sharedTokens, setting))?.trim();
     if (written === undefined) continue;
-    const full = ends(written, 0);
-    if (![...full.matchAll(IN_PX)].some(found => Number(found[1]) > 0)) continue;
+    const followed = followValue(written, { ...tokens, ...pointedAt }, { ...definition.sharedTokens, ...pointedAt });
     const file = ownValue(tokens, setting) === undefined ? 'shared' : id;
+    if (followed === null) {
+      // IR504 and IR514 already refuse one that goes too far with no fallback on the way.
+      if (!followsTooFar(setting, tokens, definition.sharedTokens)) {
+        out.push(error('IR549', `In brand "${id}", the value of ${setting} cannot be worked out: it goes through too many settings or comes to more than ${MOST_BRAND_VALUE} characters, so it cannot be checked for px (record 0303).`, `brands/${file}.css: ${setting}`, 'Point it at a setting nearer the plain value.'));
+      }
+      continue;
+    }
+    // One that leads nowhere is told by the rules about pointers; what it writes itself is still judged.
+    const full = followed ?? (written.length > MOST_BRAND_VALUE ? '' : written);
+    if (![...full.matchAll(IN_PX)].some(found => Number(found[1]) > 0)) continue;
     const fixed = full.replace(IN_PX, (all, pixels: string) => (Number(pixels) > 0 ? inRem(Number(pixels)) : all));
     out.push(error('IR549', `In brand "${id}", ${setting} is "${written}", a size of words in px, which does not grow when a person sets larger words in their browser (record 0303).`, `brands/${file}.css: ${setting}`, `Write ${fixed}.`));
   }
