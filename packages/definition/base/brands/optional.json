@@ -120,6 +120,30 @@
     "most": "16px",
     "step": "0.5px"
   },
+  "--text-tiny": {
+    "purpose": "The size of the tiny step of the size scale, under small, such as 12px for captions and small labels. It may not be under 12px (record 0030) unless the site allows small words (0082), and may not be larger than small text. Left out, tiny is as small.",
+    "default": "var(--text-small)"
+  },
+  "--tiny-tracking": {
+    "purpose": "The space added between the letters of words at the tiny step, such as 0.01em. The default, initial, leaves them spaced as small words are.",
+    "default": "initial",
+    "kind": "tracking",
+    "least": "-0.1em",
+    "most": "0.5em",
+    "values": [
+      "inherit"
+    ]
+  },
+  "--tiny-leading": {
+    "purpose": "How far apart the lines of words at the tiny step are, as a plain number such as 1.33. A leading step on one block wins. The default, initial, leaves them as the lines of small words are.",
+    "default": "initial",
+    "kind": "number",
+    "least": "0.8",
+    "most": "3",
+    "values": [
+      "inherit"
+    ]
+  },
   "--text-small": {
     "purpose": "The size of the small step of the size scale: fine print, captions, hints and badges. It may not be under 12px (record 0030) unless the site allows small words (0082). It may not be larger than body text.",
     "default": "13px"

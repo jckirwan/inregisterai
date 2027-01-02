@@ -338,6 +338,7 @@ export const LEAST_SETTINGS: Readonly<Record<string, { readonly pixels: number; 
   '--row-height': { pixels: 24, why: 'the smallest a target may be (WCAG 2.2 AA 2.5.8, record 0029)' },
   '--disclosure-summary-height': { pixels: 24, why: 'the smallest a target may be (WCAG 2.2 AA 2.5.8, record 0029)' },
   '--disclosure-summary-height-open': { pixels: 24, why: 'the smallest a target may be (WCAG 2.2 AA 2.5.8, record 0029)' },
+  '--text-tiny': { pixels: 12, why: 'the smallest any text may be (record 0030)' },
   '--text-tag': { pixels: 12, why: 'the smallest any text may be (record 0030)' },
   '--button-size-compact': { pixels: 12, why: 'the smallest any text may be (record 0030)' },
   // Each of these is followed by, or follows, another setting unless a brand sets it, so each is held on its own.

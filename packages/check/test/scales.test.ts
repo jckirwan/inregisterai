@@ -143,7 +143,7 @@ describe('scales', () => {
 
     test('a 17px step between body and lede is accepted, placed after body, and a page may use it', () => {
       const definition = withStep({ a: '17px', b: '17px', c: '17px' });
-      expect(definition.scales['size']?.steps).toEqual(['small', 'body', 'body-plus', 'lede', 'title', 'heading', 'display', 'figure']);
+      expect(definition.scales['size']?.steps).toEqual(['tiny', 'small', 'body', 'body-plus', 'lede', 'title', 'heading', 'display', 'figure']);
       expect(definition.entries['text']?.props?.properties?.['size']?.enum).toContain('body-plus');
       // Until a page uses it, the new step is a warning (IR530).
       expect(codes(check(definition))).toEqual(['IR530']);

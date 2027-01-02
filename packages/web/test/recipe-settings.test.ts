@@ -11,7 +11,7 @@ import { blockElementNames, blocksStylesheet } from '../../release/src/css.ts';
 /** Settings a recipe needs to look like the one it matches: named steps and choices, in Chromium. Left out, each draws as before. */
 
 const ROOT = join(import.meta.dir, '..', '..', '..');
-const SET: Record<string, string> = { '--field-parts': 'inside', '--choice-row': 'words', '--disclosure-summary-height-open': '56px', '--colour-knob': '18px', '--colour-strip-height': '26px', '--tick-size': '14px', '--radio-size': '14px', '--switch-height': '16px', '--switch-width': '28px', '--switch-thumb': '12px', '--text-body': '12px', '--field-height': '32px', '--tap-min': '32px', '--space-2': '0px' };
+const SET: Record<string, string> = { '--field-parts': 'inside', '--choice-row': 'words', '--text-small': '14px', '--text-tiny': '12px', '--tiny-leading': '1.5', '--tiny-tracking': '0.1em', '--disclosure-summary-height-open': '56px', '--colour-knob': '18px', '--colour-strip-height': '26px', '--tick-size': '14px', '--radio-size': '14px', '--switch-height': '16px', '--switch-width': '28px', '--switch-thumb': '12px', '--text-body': '12px', '--field-height': '32px', '--tap-min': '32px', '--space-2': '0px' };
 
 let browser: Browser;
 let server: ReturnType<typeof Bun.serve>;
@@ -28,7 +28,7 @@ beforeAll(async () => {
   Object.assign(site.brands['a'] ?? {}, SET);
   // The same brand with and without the choice, so only the choice differs.
   const plain = structuredClone(definition);
-  Object.assign(plain.brands['a'] ?? {}, { ...SET, '--field-parts': 'full', '--choice-row': 'tap', '--disclosure-summary-height-open': 'initial', '--colour-knob': 'var(--tap-min)', '--colour-strip-height': 'var(--tap-min)' });
+  Object.assign(plain.brands['a'] ?? {}, { ...SET, '--field-parts': 'full', '--choice-row': 'tap', '--text-tiny': 'var(--text-small)', '--tiny-leading': 'initial', '--tiny-tracking': 'initial', '--disclosure-summary-height-open': 'initial', '--colour-knob': 'var(--tap-min)', '--colour-strip-height': 'var(--tap-min)' });
   plainSheet = brandStylesheet(plain);
   const sheets: Record<string, string> = { '/atoms.css': atoms, '/plain.css': plainSheet, '/set.css': brandStylesheet(site) };
   server = Bun.serve({
@@ -196,5 +196,24 @@ describe('a disclosure that is open', () => {
     const [closed, opened] = await heights('plain');
     expect(opened).toBe(closed!);
     expect(await heights('set')).toEqual([closed!, 56]);
+  }, 30_000);
+});
+
+describe('the tiny step of the size scale', () => {
+  const words = [one('text', { size: 'small' }, { text: { text: 'Small' } }), one('text', { size: 'tiny' }, { text: { text: 'Tiny' } }), one('badge', { size: 'tiny' }, { text: { text: 'New' } })];
+  const drawn = (page: Page, selector: string) => page.$eval(selector, element => {
+    const found = getComputedStyle(element);
+    return [found.fontSize, found.lineHeight, found.letterSpacing];
+  });
+
+  test('left unset it is drawn as small; a brand gives it a size, a spacing and a leading of its own', async () => {
+    const plain = await open(words);
+    expect(await drawn(plain, 'ir-text:nth-of-type(2) p')).toEqual(await drawn(plain, 'ir-text:nth-of-type(1) p'));
+    await plain.close();
+    const page = await open(words, { brands: 'set' });
+    expect((await drawn(page, 'ir-text:nth-of-type(1) p'))[0]).toBe('14px');
+    expect(await drawn(page, 'ir-text:nth-of-type(2) p')).toEqual(['12px', '18px', '1.2px']);
+    expect((await drawn(page, 'ir-badge > *'))[0]).toBe('12px');
+    await page.close();
   }, 30_000);
 });

@@ -14,6 +14,9 @@
 --colour-knob: 26px;
 --colour-strip-height: 28px;
 --disclosure-summary-height-open: 58px;
+--text-tiny: 12px;
+--tiny-tracking: 0.01em;
+--tiny-leading: 1.35;
 --field-parts: inside;
 --choice-row: words;
 --tap-min: 46px;

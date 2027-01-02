@@ -162,7 +162,7 @@ What every setting a step reads takes, whether the brand must set it or not (012
 | Scale | Its steps take | Settings |
 |---|---|---|
 | `space` | length, 0px to 320px | `--space-0` `--space-1` `--space-1-5` `--space-2` `--space-2-5` `--space-3` `--space-3-5` `--space-4` `--space-4-5` `--space-5` `--space-6` `--space-7` `--space-8` |
-| `size` | length, 0px to 400px | `--text-small` `--text-body` `--text-lede` `--text-title` `--heading-size` `--display-size` `--text-figure` |
+| `size` | length, 0px to 400px | `--text-tiny` `--text-small` `--text-body` `--text-lede` `--text-title` `--heading-size` `--display-size` `--text-figure` |
 | `weight` | weight, 100 to 900 | `--weight-regular` `--weight-medium` `--weight-semibold` `--weight-bold` `--weight-heavy` |
 | `face` | font | `--font-body` `--font-heading` `--font-code` `--font-display` |
 | `leading` | number, 0.8 to 3 | `--leading-tight` `--leading-snug` `--leading-normal` `--leading-loose` |
@@ -223,6 +223,9 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--media-height-tall` | length, 0px to 2160px | `40rem` | The most a picture given the tall step of the mediaheight scale may be tall before it is cut. It may not be shorter than the regular step. | `40rem` | `40rem` | `40rem` |
 | `--button-quiet-border-width` | length, 0px to 16px in steps of 0.5px | `0px` | How thick the edge of a quiet button is, drawn in --button-quiet-border-color and, under a pointer and while pressed, in its hover and press edge colours. A quiet button's words already mark it, so this edge has no contrast floor and may be faint. 0px draws no edge. | `0px` | `0px` | `0px` |
 | `--button-secondary-border-width` | length, 0px to 16px in steps of 0.5px | `var(--button-border-width)` | How thick the edge of a second button is, drawn in --button-secondary-border-color. The default is the button's own edge, so a brand whose main button has no edge (a filled one) can still draw an outlined second button. 0px draws no edge. The edge keeps its contrast floor. | `0px` | `3px` | `1px` |
+| `--text-tiny` | length, 0px to 400px | `var(--text-small)` | The size of the tiny step of the size scale, under small, such as 12px for captions and small labels. It may not be under 12px (record 0030) unless the site allows small words (0082), and may not be larger than small text. Left out, tiny is as small. | `13px` | `13px` | `13px` |
+| `--tiny-tracking` | tracking, -0.1em to 0.5em, `inherit` | `initial` | The space added between the letters of words at the tiny step, such as 0.01em. The default, initial, leaves them spaced as small words are. | `initial` | `initial` | `initial` |
+| `--tiny-leading` | number, 0.8 to 3, `inherit` | `initial` | How far apart the lines of words at the tiny step are, as a plain number such as 1.33. A leading step on one block wins. The default, initial, leaves them as the lines of small words are. | `initial` | `initial` | `initial` |
 | `--text-small` | length, 0px to 400px | `13px` | The size of the small step of the size scale: fine print, captions, hints and badges. It may not be under 12px (record 0030) unless the site allows small words (0082). It may not be larger than body text. | `13px` | `13px` | `13px` |
 | `--text-body` | length, 0px to 400px | `15px` | The size of body text, the body step of the size scale, read by text, rich-text, list and every block that holds running words. It may not be under 14px (record 0030). | `15px` | `15px` | `15px` |
 | `--text-lede` | length, 0px to 400px | `calc(var(--text-body) * 1.35)` | The size of text set as a lede: the opening lines of a page or a section. The default is a third larger than body text. | `clamp(1.1rem, 1.6vw, 1.4rem)` | `calc(15px * 1.35)` | `calc(15px * 1.35)` |

@@ -52,7 +52,8 @@ describe('scales in the output', () => {
 
   test('a step a site places in the middle of a scale gets its class, in its place, and the phones list it in order', () => {
     const size = SAMPLE.scales['size']!;
-    const steps = [...size.steps.slice(0, 2), 'body-plus', ...size.steps.slice(2)];
+    const after = size.steps.indexOf('body') + 1;
+    const steps = [...size.steps.slice(0, after), 'body-plus', ...size.steps.slice(after)];
     const more = { ...SAMPLE, scales: { ...SAMPLE.scales, size: { ...size, steps } } } as Definition;
     const css = scaleRules(more);
     expect(css).toContain('.ir-size-body-plus{font-size:var(--text-body-plus)}');

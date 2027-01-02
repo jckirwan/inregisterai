@@ -193,19 +193,28 @@ function smallLeadingRules(definition: Definition): string {
  * keeps the spacing of its typeface. Each rule starts from one class or one element, so no other element is tried against it.
  */
 function smallTrackingRules(definition: Definition): string {
-  if (!definition.manifest.brands.some(id => (setting(definition, id, '--small-tracking')?.trim() ?? 'initial') !== 'initial')) return '';
-  const spaced = (fallback: string): string => `{letter-spacing:var(--small-tracking,${fallback})}`;
+  const set = (name: string): boolean => definition.manifest.brands.some(id => (setting(definition, id, name)?.trim() ?? 'initial') !== 'initial');
+  const small = set('--small-tracking');
+  const tiny = set('--tiny-tracking');
   // A text says the brand's body tracking itself, so its small words have to say more, and say it again where a screen size changes the step.
   const text = 'ir-text:not([tracking])>';
   const body = 'var(--body-tracking,inherit)';
   const widths = screenWidths(definition.manifest.screens);
-  return [
-    `:where(.ir\\:text-ir-size-small:not(.ir\\:font-ir-code))${spaced('inherit')}`,
-    `:where(.ir-size-small:not([class*=":ir-size-"]))${spaced('inherit')}`,
-    `${text}.ir-size-small${spaced(body)}`,
-    ...BREAKPOINT_NAMES.map(size => `@media (width >= ${widths[size]}rem){${text}[class*="ir:${size}:ir-size-"]{letter-spacing:${body}}${text}.ir\\:${size}\\:ir-size-small${spaced(body)}}`),
-    '',
-  ].join('\n');
+  const rules = (step: string, spaced: (fallback: string) => string): string[] => [
+    `:where(.ir-size-${step}:not([class*=":ir-size-"]))${spaced('inherit')}`,
+    `${text}.ir-size-${step}${spaced(body)}`,
+    ...BREAKPOINT_NAMES.map(size => `@media (width >= ${widths[size]}rem){${text}[class*="ir:${size}:ir-size-"]{letter-spacing:${body}}${text}.ir\\:${size}\\:ir-size-${step}${spaced(body)}}`),
+  ];
+  const smallSpaced = (fallback: string): string => `{letter-spacing:var(--small-tracking,${fallback})}`;
+  // The tiny step is spaced as small words are, unless the brand gives it a spacing of its own.
+  const tinySpaced = (fallback: string): string => `{letter-spacing:var(--tiny-tracking,var(--small-tracking,${fallback}))}`;
+  const all = [
+    ...(small ? [`:where(.ir\\:text-ir-size-small:not(.ir\\:font-ir-code))${smallSpaced('inherit')}`, ...rules('small', smallSpaced)] : []),
+    ...(small || tiny ? rules('tiny', tinySpaced) : []),
+    // Under a text's own body leading and any leading step on one block.
+    ...(set('--tiny-leading') ? ['.ir-size-tiny:not([class*=":ir-size-"]){line-height:var(--tiny-leading,var(--body-leading,inherit))}'] : []),
+  ];
+  return all.length === 0 ? '' : [...all, ''].join('\n');
 }
 
 /** The mark on a required field's label (`--required-mark`), as the stylesheet reads it: the symbol and its colour. */
