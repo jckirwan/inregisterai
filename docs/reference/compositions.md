@@ -932,7 +932,7 @@ A field you type in, with a list of choices that narrows as you type. The person
 | `tap` | any | `compact`, `roomy` | no |  |
 | `paddingblock` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
-| `iconsize` | any | `tiny`, `small`, `regular`, `regular-5`, `large`, `huge` | no |  |
+| `iconsize` | any | `tiny`, `small`, `small-5`, `small-75`, `regular`, `regular-5`, `large`, `huge` | no |  |
 | `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `disabled` | boolean |  | no | The field cannot be used, and says why in its reason. |
 | `descriptions` | boolean |  | no | What is typed is looked for in each option's second line too. |

@@ -296,15 +296,15 @@ describe('room and size by a named step', () => {
     }
   });
 
-  test('the busy sign has a size between regular and large, in order in every brand', async () => {
-    await open(`show(...['tiny', 'small', 'regular', 'regular-5', 'large', 'huge'].map(size => block('busy', { label: 'Loading', size })));`);
+  test('the busy sign has sizes between small, regular and large, in order in every brand', async () => {
+    await open(`show(...['tiny', 'small', 'small-5', 'small-75', 'regular', 'regular-5', 'large', 'huge'].map(size => block('busy', { label: 'Loading', size })));`);
     for (const brand of ['a', 'b', 'c']) {
       const sizes = await read<number[]>(`(document.documentElement.dataset.brand = '${brand}', [...document.querySelectorAll('ir-busy [aria-hidden]')].map(one => one.getBoundingClientRect().width))`);
-      expect(new Set(sizes).size).toBe(6);
+      expect(new Set(sizes).size).toBe(8);
       expect([...sizes].sort((one, other) => one - other)).toEqual(sizes);
     }
-    await read(`document.documentElement.style.cssText = '--icon-size:16px;--icon-size-large:32px'`);
-    expect(await read<number>(`document.querySelectorAll('ir-busy [aria-hidden]')[3].offsetWidth`)).toBe(24);
+    await read(`document.documentElement.style.cssText = '--icon-size-small:16px;--icon-size:24px;--icon-size-large:32px'`);
+    expect(await read<number[]>(`[...document.querySelectorAll('ir-busy [aria-hidden]')].slice(1, 7).map(one => one.offsetWidth)`)).toEqual([16, 20, 22, 24, 28, 32]);
   });
 
   test('a group of options may have a rule above it, and a stack room at one side of its lines', async () => {

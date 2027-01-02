@@ -22,6 +22,8 @@
   },
   "brands": {
     "chip": {
+      "--icon-size-small-5": "calc((var(--icon-size-small) + var(--icon-size)) / 2)",
+      "--icon-size-small-75": "calc((var(--icon-size-small) + var(--icon-size) * 3) / 4)",
       "--letter-smoothing": "auto",
       "--link-line-width": "var(--rule-width)",
       "--scrollbar-stay-short": "600ms",
@@ -685,6 +687,8 @@
       "--day-content-height": "initial"
     },
     "pill": {
+      "--icon-size-small-5": "calc((var(--icon-size-small) + var(--icon-size)) / 2)",
+      "--icon-size-small-75": "calc((var(--icon-size-small) + var(--icon-size) * 3) / 4)",
       "--letter-smoothing": "auto",
       "--link-line-width": "var(--rule-width)",
       "--scrollbar-stay-short": "600ms",
@@ -1348,6 +1352,8 @@
       "--day-content-height": "initial"
     },
     "tab-strip": {
+      "--icon-size-small-5": "calc((var(--icon-size-small) + var(--icon-size)) / 2)",
+      "--icon-size-small-75": "calc((var(--icon-size-small) + var(--icon-size) * 3) / 4)",
       "--letter-smoothing": "auto",
       "--link-line-width": "var(--rule-width)",
       "--scrollbar-stay-short": "600ms",
@@ -2011,6 +2017,8 @@
       "--day-content-height": "initial"
     },
     "modal": {
+      "--icon-size-small-5": "calc((var(--icon-size-small) + var(--icon-size)) / 2)",
+      "--icon-size-small-75": "calc((var(--icon-size-small) + var(--icon-size) * 3) / 4)",
       "--letter-smoothing": "auto",
       "--link-line-width": "var(--rule-width)",
       "--scrollbar-stay-short": "600ms",

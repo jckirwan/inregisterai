@@ -777,6 +777,14 @@
     "default": "auto",
     "kind": "synthesis"
   },
+  "--icon-size-small-5": {
+    "purpose": "How big a symbol is at the small-5 step of the icon scale, between small and regular. The default is half way between the two.",
+    "default": "calc((var(--icon-size-small) + var(--icon-size)) / 2)"
+  },
+  "--icon-size-small-75": {
+    "purpose": "How big a symbol is at the small-75 step of the icon scale, between small-5 and regular. The default is three quarters of the way from small to regular.",
+    "default": "calc((var(--icon-size-small) + var(--icon-size) * 3) / 4)"
+  },
   "--icon-size-regular-5": {
     "purpose": "How big a symbol is at the regular-5 step of the icon scale, between regular and large. The default is half way between them.",
     "default": "calc((var(--icon-size) + var(--icon-size-large)) / 2)"
