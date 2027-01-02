@@ -281,6 +281,22 @@ describe('a look for one use', () => {
     await page.context().close();
   });
 
+  test('crumbs only as tall as their words stand 24px apart from middle to middle, side by side and where they wrap', async () => {
+    const crumb = (reach?: string) => ({ 'outside-link': { label: 'I', href: '/x', underline: 'none', ...(reach === undefined ? {} : { reach }) } });
+    const trail = (more: object, reach?: string) => ({ list: { look: 'trail', ...more, children: Array.from({ length: 24 }, () => crumb(reach)) } });
+    const page = await open([trail({}, 'words'), trail({ size: 'small', leading: 'tight' }, 'words'), trail({ size: 'tiny', leading: 'tight' }, 'words'), trail({ size: 'tiny', leading: 'tight' })], { '--leading-tight': '1.1', '--trail-gap': '0px' });
+    await page.setViewportSize({ width: 420, height: 800 });
+    const all = await page.$$eval('ir-list', lists => lists.map(list => [...list.querySelectorAll('a')].map(a => { const { left, top, width, height } = a.getBoundingClientRect(); return { x: left + width / 2, y: top + height / 2, height, line: parseFloat(getComputedStyle(a).lineHeight) }; })));
+    for (const [at, crumbs] of all.slice(0, 3).entries()) {
+      expect([at, new Set(crumbs.map(one => Math.round(one.y))).size > 1]).toEqual([at, true]);
+      // No taller than their words.
+      for (const one of crumbs) expect(one.height).toBeCloseTo(one.line, 0);
+      const nearest = Math.min(...crumbs.flatMap((one, i) => crumbs.slice(i + 1).map(other => Math.hypot(one.x - other.x, one.y - other.y))));
+      expect([at, nearest >= 23.99]).toEqual([at, true]);
+    }
+    await page.context().close();
+  });
+
   test('a panel leaves its top line to what is above it', async () => {
     const page = await open([{ stack: { wash: 'muted', washedge: true, joinedabove: true, children: [say] } }]);
     expect([...(await css(page, 'ir-stack', 'border-top-width')), ...(await css(page, 'ir-stack', 'border-bottom-width'))]).toEqual(['0px', '1px']);

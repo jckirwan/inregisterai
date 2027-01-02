@@ -150,6 +150,7 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - A button may hold its look under a pointer, or pressed, while the menu, popover or panel it opens is open: `--button-open-look`, and one for each kind, such as `--button-quiet-open-look`.
 - A brand may run a button's fill under its edge with `--button-fill-box: border-box`. It always stopped inside, so a clear edge showed a thin ring of the page.
 - A button with no fill of its own, in the `corner` of an `overlay`, is drawn in the scrim's words. It kept the words it has on the page, which could be black on black. The check now reads a button there as it does elsewhere on a scrim (IR528).
+- A link or a button with `reach: words` is at least 24px wide, and the lines of a trail of them stand at least 24px apart from middle to middle, so each is a target of its own (WCAG 2.5.8).
 - `--small-leading` reaches the label and the error of a `segment-field` and a `rich-text-editor`, and the label of a `file-field`.
 - A code in `boxes` that is off takes `--field-disabled-tint` in each box. It filled the room between the boxes, and left the boxes white.
 - What a waiting `layer` covers stays out of reach when a page a server drew wakes. It could be pressed and reached by the keyboard again.
