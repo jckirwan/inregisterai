@@ -20,6 +20,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - A behaviour `double-press` presses the button it reads when a person presses twice on the atom, such as a table cell that starts editing. The button stays the keyboard's and the single press's way.
 - `segment-field` takes `leadingzero: drop`, which writes a month, a day or an hour under ten with no zero before it.
 - A brand may set `--field-parts: inside`, so a button or a part of a date in a field's frame gives up the frame's edges and the frame keeps `--field-height`. Never under 24px.
+- The product's own sizes for words, room, controls, icons and marks are in rem, at the same size, so they follow the size a person sets in their browser.
 - One state of a control may take a tone: `--button-tone-hover`, `--tick-wrong-box-surface`, `chosenlook` and `chosenwash` on a chip, and `chosentone` on underlined tabs. The handle of a ring of hues shows its hue again.
 - A brand may set `--label-leading`, the line height of a field's own label, a number or `normal`.
 - `image` takes `iconsize`, a square at a step of the icon scale, such as a small flag or swatch.
@@ -173,7 +174,10 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - A button may hold its look under a pointer, or pressed, while the menu, popover or panel it opens is open: `--button-open-look`, and one for each kind, such as `--button-quiet-open-look`.
 - A brand may run a button's fill under its edge with `--button-fill-box: border-box`. It always stopped inside, so a clear edge showed a thin ring of the page.
 - A button with no fill of its own, in the `corner` of an `overlay`, is drawn in the scrim's words. It kept the words it has on the page, which could be black on black. The check now reads a button there as it does elsewhere on a scrim (IR528).
-- A link or a button with `reach: words` is at least 24px wide, and the lines of a trail of them stand at least 24px apart from middle to middle, so each is a target of its own (WCAG 2.5.8).
+- A label resting in a field with a `density` stands on the field's middle. In a compact field it was 6px low.
+- `--field-disabled-tint` reaches a file field drawn as a box or an area.
+- `migrate` reads a swap rule whose looks hold a step written as a number, or a step for each screen. Such a rule was ignored.
+- A link or a button with `reach: words` is at least 24px wide, and has room above and below where its line is shorter than 24px, so nothing comes within reach of its middle (WCAG 2.5.8). Between parts of a column, and in a table cell, only the room that is missing is added.
 - `--small-leading` reaches the label and the error of a `segment-field` and a `rich-text-editor`, and the label of a `file-field`.
 - A code in `boxes` that is off takes `--field-disabled-tint` in each box. It filled the room between the boxes, and left the boxes white.
 - What a waiting `layer` covers stays out of reach when a page a server drew wakes. It could be pressed and reached by the keyboard again.

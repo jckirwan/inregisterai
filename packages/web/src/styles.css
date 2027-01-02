@@ -3095,21 +3095,23 @@ select[aria-invalid='true']:is(.ir\:ir-frame-field, [data-ir-framed]):not(:has(o
 /* A tint behind a disabled field, under its dashed edge (`--field-disabled-tint`). A code in boxes has it in each box, not behind them all. */
 :is(input, textarea, select).ir\:ir-frame-field[data-ir-disabled][aria-disabled='true'],
 [data-ir-code] > .ir\:border-dashed,
+[data-ir-file-face].ir\:ir-frame-field:has(> [data-ir-disabled]),
 [data-ir-field-box]:where(:not([data-ir-code])):has([data-ir-framed][data-ir-disabled]) {
   background-color: color-mix(in srgb, var(--color-text) var(--field-disabled-tint, 0%), var(--color-surface));
 }
 
 /* A label `within` the box lifts over the typed words, so they start lower. */
 [labelplace='within'] :is(input, textarea, select):is(.ir\:ir-frame-field, [data-ir-framed]),
+[labelplace='within'] [data-ir-parts] {
+  padding-block: 1.25em 0;
+}
+
 /*
  * How wide the least a part of a date is, where the brand gives it a width of its own (`--segment-width`), never under 24px
  * (WCAG 2.2 AA 2.5.8). Unset, it is the tap size, a use's own tap step with it. Its height is the tap size, or the frame's.
  */
 ir-segment-field [data-ir-seg] {
   min-inline-size: max(24px, var(--segment-width, var(--tap-min)));
-}
-[labelplace='within'] [data-ir-parts] {
-  padding-block: 1.25em 0;
 }
 
 /*
@@ -3396,7 +3398,15 @@ ir-field-group[disabled='true'] .ir\:ir-tick-drawn[data-ir-disabled]:is(:checked
   &.ir\:ir-segments label:has(input:checked),
   &.ir\:ir-segments > * > button[aria-pressed='true'] {
     background-color: var(--color-surface);
+    /* The words stand on the surface, here or on the plate that slides there, so the words for a chosen fill are not theirs. */
+    --chosen-text: initial;
     color: var(--color-text);
+  }
+  /* A tone is then the words' own, which every tone holds on the surface. */
+  &.ir\:ir-segments.ir\:ir-chosen-toned label:has(input:checked),
+  &.ir\:ir-segments.ir\:ir-chosen-toned > * > button[aria-pressed='true'] {
+    --chosen-text: var(--color-action);
+    color: var(--chosen-text);
   }
 }
 
@@ -5333,13 +5343,13 @@ nav > ir-row > ir-link > .ir-nav-item:hover {
   [data-ir-reveal='hover'] {
     opacity: 0;
   }
+  /* A card does not reveal what is in a table it holds: there the row and the column head are the area. */
   :hover > [data-ir-reveal='hover'],
   :focus-within > [data-ir-reveal='hover'],
   tr:not(thead > tr):hover [data-ir-reveal='hover'],
   tr:not(thead > tr):focus-within [data-ir-reveal='hover'],
   th:hover [data-ir-reveal='hover'],
   th:focus-within [data-ir-reveal='hover'],
-  /* A card does not reveal what is in a table it holds: there the row and the column head are the area. */
   .ir\:ir-group:hover [data-ir-reveal='hover']:not(.ir\:ir-group table *),
   .ir\:ir-group:focus-within [data-ir-reveal='hover']:not(.ir\:ir-group table *),
   [data-ir-reveal='hover']:focus-within,
@@ -6470,9 +6480,31 @@ ir-stack[scrimstrength='strong'][wash='scrim'] {
   }
 }
 
-/* A link or a button only as tall as its words is never narrower than a target, so two side by side keep 24px between their middles. */
-:where(ir-link, ir-outside-link, ir-button):where([reach='words']) > :is(a, button) {
+/*
+ * A link or a button only as tall as its words is a target of its own wherever it stands (WCAG 2.2, 2.5.8). It is never narrower
+ * than 24px, and where its line is shorter than that, room above and below keeps whatever comes next out of reach of its middle.
+ * The room is outside what is pressed. Between two parts of a column, and in a cell, what the column or the cell already leaves is
+ * taken off it, so only what is missing is added. `1lh` is the line of the link itself.
+ */
+@utility ir-words-target {
+  --ir-near: 0px;
   min-width: var(--ir-target-least);
+  margin-block: max(0px, (var(--ir-target-least) - 1lh) / 2 - var(--ir-near));
+  :where(ir-stack:not([look]), ir-list:not([look], [across], [kind^='inline'])):where([class*='ir-gap-']) > * > & {
+    --ir-near: calc(var(--ir-gap) / 2);
+  }
+  :where(ir-stack, ir-list) > :first-child > & {
+    margin-top: max(0px, (var(--ir-target-least) - 1lh) / 2);
+  }
+  :where(ir-stack, ir-list) > :last-child > & {
+    margin-bottom: max(0px, (var(--ir-target-least) - 1lh) / 2);
+  }
+  :where(td) > * > & {
+    --ir-near: var(--table-cell-padding-block);
+  }
+  :where(td):where([class*='ir-gap-']) > * > & {
+    --ir-near: var(--ir-gap);
+  }
 }
 
 /* A trail of links, the page being shown heavier. */
@@ -6482,19 +6514,6 @@ ir-stack[scrimstrength='strong'][wash='scrim'] {
   /* A link that reaches as far as its words says so itself, and is no taller. */
   & a:not(:where([reach='words'] > *)) {
     min-height: var(--row-height);
-  }
-  /*
-   * Such links wrap onto lines at least 24px apart from middle to middle, so each keeps its own target whatever the page (WCAG
-   * 2.2, 2.5.8). One line is as tall as it was. The trail takes its links' size here, so `1lh` is the height of one of them.
-   */
-  &:has([reach='words']) {
-    row-gap: max(var(--space-1), var(--ir-target-least) - 1lh);
-    &:not([size]) {
-      font-size: var(--text-small);
-      & > [data-ir-separator] {
-        font-size: var(--text-body);
-      }
-    }
   }
   & a {
     color: var(--color-muted);

@@ -19,7 +19,7 @@
 --heading-style: italic;
 --heading-case: none;
 --heading-tracking: 0.01em;
---heading-size: 28px;
+--heading-size: 1.75rem;
 
 --radius-control: 0px;
 --radius-card: 0px;
@@ -37,7 +37,7 @@
 --button-case: uppercase;
 --button-tracking: 0.18em;
 --button-weight: 400;
---button-size: 12px;
+--button-size: 0.75rem;
 
 --field-surface: var(--palette-forest);
 --field-line: var(--palette-pebble);

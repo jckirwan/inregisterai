@@ -19,7 +19,7 @@
 --heading-style: normal;
 --heading-case: uppercase;
 --heading-tracking: 0;
---heading-size: 30px;
+--heading-size: 1.875rem;
 
 --radius-control: 0px;
 --radius-card: 0px;
@@ -37,7 +37,7 @@
 --button-case: uppercase;
 --button-tracking: 0.04em;
 --button-weight: 800;
---button-size: 15px;
+--button-size: 0.9375rem;
 
 --field-surface: var(--palette-white);
 --field-line: var(--palette-black);

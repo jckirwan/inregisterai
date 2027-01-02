@@ -47,7 +47,7 @@
 --data-8-text: #FFFFFF;
 
 /* Headings. */
---heading-size: 24px;
+--heading-size: 1.5rem;
 --heading-weight: 700;
 --heading-style: normal;
 --heading-case: none;
@@ -68,7 +68,7 @@
 --card-shadow: var(--shadow-low);
 
 /* Buttons. */
---button-size: 15px;
+--button-size: 0.9375rem;
 --button-weight: 600;
 --button-case: none;
 --button-tracking: 0;
