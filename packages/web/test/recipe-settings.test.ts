@@ -11,7 +11,7 @@ import { blockElementNames, blocksStylesheet } from '../../release/src/css.ts';
 /** Settings a recipe needs to look like the one it matches: named steps and choices, in Chromium. Left out, each draws as before. */
 
 const ROOT = join(import.meta.dir, '..', '..', '..');
-const SET: Record<string, string> = { '--field-parts': 'inside', '--choice-row': 'words', '--field-text': '#000000', '--segment-width': '24px', '--text-small': '14px', '--text-tiny': '12px', '--tiny-leading': '1.5', '--tiny-tracking': '0.1em', '--disclosure-summary-height-open': '56px', '--colour-knob': '18px', '--colour-strip-height': '26px', '--tick-size': '14px', '--radio-size': '14px', '--switch-height': '16px', '--switch-width': '28px', '--switch-thumb': '12px', '--text-body': '12px', '--field-height': '32px', '--tap-min': '32px', '--space-2': '0px' };
+const SET: Record<string, string> = { '--field-parts': 'inside', '--choice-row': 'words', '--table-caption-gap': '10px', '--field-text': '#000000', '--segment-width': '24px', '--text-small': '14px', '--text-tiny': '12px', '--tiny-leading': '1.5', '--tiny-tracking': '0.1em', '--disclosure-summary-height-open': '56px', '--colour-knob': '18px', '--colour-strip-height': '26px', '--tick-size': '14px', '--radio-size': '14px', '--switch-height': '16px', '--switch-width': '28px', '--switch-thumb': '12px', '--text-body': '12px', '--field-height': '32px', '--tap-min': '32px', '--space-2': '0px' };
 
 let browser: Browser;
 let server: ReturnType<typeof Bun.serve>;
@@ -28,7 +28,7 @@ beforeAll(async () => {
   Object.assign(site.brands['a'] ?? {}, SET);
   // The same brand with and without the choice, so only the choice differs.
   const plain = structuredClone(definition);
-  Object.assign(plain.brands['a'] ?? {}, { ...SET, '--field-parts': 'full', '--choice-row': 'tap', '--field-text': 'initial', '--segment-width': 'initial', '--text-tiny': 'var(--text-small)', '--tiny-leading': 'initial', '--tiny-tracking': 'initial', '--disclosure-summary-height-open': 'initial', '--colour-knob': 'var(--tap-min)', '--colour-strip-height': 'var(--tap-min)' });
+  Object.assign(plain.brands['a'] ?? {}, { ...SET, '--field-parts': 'full', '--choice-row': 'tap', '--table-caption-gap': 'initial', '--field-text': 'initial', '--segment-width': 'initial', '--text-tiny': 'var(--text-small)', '--tiny-leading': 'initial', '--tiny-tracking': 'initial', '--disclosure-summary-height-open': 'initial', '--colour-knob': 'var(--tap-min)', '--colour-strip-height': 'var(--tap-min)' });
   plainSheet = brandStylesheet(plain);
   const sheets: Record<string, string> = { '/atoms.css': atoms, '/plain.css': plainSheet, '/set.css': brandStylesheet(site) };
   server = Bun.serve({
@@ -263,3 +263,53 @@ describe('the colour of what is typed in a field', () => {
     await page.close();
   }, 30_000);
 });
+
+describe('the room of a window\'s top', () => {
+  const window = (props: Record<string, unknown>) => one('overlay', { open: true, modal: false, label: 'Panel', ...props }, { slots: { top: [one('text', {}, { text: { text: 'Title' } })], body: [one('text', {}, { text: { text: 'Body' } })] } });
+  const room = async (props: Record<string, unknown>) => {
+    const page = await open([window(props)]);
+    const found = [await style(page, '[data-ir-part=top]', 'padding-bottom'), await style(page, '[data-ir-part=top]', 'padding-right'), await style(page, '[data-ir-part=top]', 'padding-left')];
+    await page.close();
+    return found;
+  };
+
+  test('is the shared step unless the top names its own below or at the end of its lines', async () => {
+    const plain = await room({});
+    const own = await room({ toppaddingend: '6', toppaddinginlineend: '8' });
+    expect(own[2]).toBe(plain[2]!);
+    expect(own[0]).not.toBe(plain[0]!);
+    expect(parseFloat(own[1]!)).toBeGreaterThan(parseFloat(plain[1]!));
+  }, 30_000);
+});
+
+describe('a table caption and a mark', () => {
+  const word = one('text', {}, { text: { text: 'A' } });
+  const table = (props: Record<string, unknown>) => one('table', props, { text: { caption: 'Cap' }, slots: { headers: [word], cells: [word] } });
+
+  test('the room beside a caption is as before unless the brand names it', async () => {
+    const plain = await open([table({}), table({ captionplace: 'below' })]);
+    expect(await style(plain, 'ir-table:nth-of-type(1) caption', 'padding-bottom')).toBe('0px');
+    expect(await style(plain, 'ir-table:nth-of-type(2) caption', 'padding-top')).not.toBe('10px');
+    await plain.close();
+    const page = await open([table({}), table({ captionplace: 'below' })], { brands: 'set' });
+    expect(await style(page, 'ir-table:nth-of-type(1) caption', 'padding-bottom')).toBe('10px');
+    expect(await style(page, 'ir-table:nth-of-type(2) caption', 'padding-top')).toBe('10px');
+    await page.close();
+  }, 30_000);
+
+  test('a highlight takes a leading step', async () => {
+    const page = await open([one('highlight', {}, { text: { text: 'Found' } }), one('highlight', { leading: 'loose' }, { text: { text: 'Found' } })]);
+    expect(await style(page, 'ir-highlight:nth-of-type(2) mark', 'line-height')).not.toBe(await style(page, 'ir-highlight:nth-of-type(1) mark', 'line-height'));
+    await page.close();
+  }, 30_000);
+});
+
+test('a picture may be a square at a step of the icon scale', async () => {
+  const dot = (iconsize: string) => one('image', { iconsize, picture: { src: '/none.png', alt: 'Red', width: 200, height: 100 } });
+  const page = await open([dot('tiny'), dot('large')]);
+  const [small, large] = [await box(page, 'ir-image:nth-of-type(1) img'), await box(page, 'ir-image:nth-of-type(2) img')];
+  expect(small.width).toBe(small.height);
+  expect(large.width).toBe(large.height);
+  expect(large.width).toBeGreaterThan(small.width);
+  await page.close();
+}, 30_000);

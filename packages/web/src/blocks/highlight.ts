@@ -39,11 +39,11 @@ export function foundIn(text: string, wanted: readonly string[], noaccents = fal
 }
 
 /**
- * `ir-highlight`: marks words as found or important. Text slot: `text`. Props: `size`, `wash` (the mark's own colour), and
+ * `ir-highlight`: marks words as found or important. Text slot: `text`. Props: `size`, `leading`, `wash` (the mark's own colour), and
  * `find` or `terms` (with `washes`, a colour for each in order, and `noaccents`): with either, the whole text is drawn as running words and only what is found in it is marked.
  */
 export class IrHighlight extends IrBlock {
-  static readonly observedAttributes = ['text', 'size', 'wash', 'find', 'terms', 'washes', 'noaccents'] as const;
+  static readonly observedAttributes = ['text', 'size', 'wash', 'find', 'terms', 'washes', 'noaccents', 'leading'] as const;
 
   declare text: string;
 
@@ -69,7 +69,7 @@ export class IrHighlight extends IrBlock {
     this.paint('ir:inline');
     const text = this.getAttribute('text') ?? '';
     const size = this.looks(['size']);
-    const sized = size === '' ? 'ir:text-ir-size-body' : size;
+    const sized = `${size === '' ? 'ir:text-ir-size-body' : size} ${this.looks(['leading'])}`.trim();
     const wash = this.scaleStep('wash', '');
     const fill = wash === '' ? 'ir:bg-ir-mark-surface ir:text-ir-mark-ink' : `ir-wash-${wash}`;
     const terms = this.#listed(this.terms);

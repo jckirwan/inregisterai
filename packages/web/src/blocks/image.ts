@@ -36,7 +36,7 @@ const PLACE_CLASSES: Readonly<Record<(typeof PLACES)[number], { framed: string; 
 
 /**
  * `ir-image`: a registered picture or logo, drawn by name, or a picture from content. Props: `name`, `picture`, `fit`,
- * `ratio`, `round`, `width`, `ring`, `glow`, `backing` (a step of the surface scale) and `padding` (a step of the space scale).
+ * `ratio`, `round`, `width`, `iconsize`, `ring`, `glow`, `backing` (a step of the surface scale) and `padding` (a step of the space scale).
  *
  * The page names the image; the registry says what file it is, how big it is and what it shows. Nothing else about the
  * picture is on the page: no address, no alt text typed in. A brand that has its own picture of the image shows that one:
@@ -76,7 +76,7 @@ const PLACE_CLASSES: Readonly<Record<(typeof PLACES)[number], { framed: string; 
 export class IrImage extends IrBlock {
   protected override readonly handsOn = true;
 
-  static readonly observedAttributes = ['name', 'picture', 'fit', 'ratio', 'round', 'width', 'maxheight', 'place', 'ring', 'glow', 'backing', 'padding', 'presses', 'loads', 'fitscreen', 'boxwidth', 'boxheight', 'stretch', 'faded', 'turn', 'flip'] as const;
+  static readonly observedAttributes = ['name', 'picture', 'fit', 'ratio', 'round', 'width', 'maxheight', 'place', 'ring', 'glow', 'backing', 'padding', 'presses', 'loads', 'fitscreen', 'boxwidth', 'boxheight', 'stretch', 'faded', 'turn', 'flip', 'iconsize'] as const;
 
   declare backing: string;
   declare padding: string;
@@ -122,7 +122,9 @@ export class IrImage extends IrBlock {
     const capped = this.scaleStep('maxheight', '') !== '';
     const boxWidth = this.space(['boxwidth']);
     const boxHeight = this.space(['boxheight']);
-    const shaped = this.hasAttribute('ratio') || this.hasAttribute('width') || boxWidth !== '' || boxHeight !== '' || capped;
+    // At a symbol's step the block is a square of that size, and the picture fills it.
+    const symbol = this.looks(['iconsize']);
+    const shaped = symbol !== '' || this.hasAttribute('ratio') || this.hasAttribute('width') || boxWidth !== '' || boxHeight !== '' || capped;
     const place = this.hasAttribute('place') ? PLACE_CLASSES[this.choice('place', PLACES, 'center')] : { framed: '', line: '' };
     const fit = this.choice('fit', ['cover', 'contain'] as const, 'cover') === 'contain' ? 'ir:object-contain' : 'ir:object-cover';
     // A ring and a glow are drawn together, each read from the brand, so a round photo can have both.
@@ -132,7 +134,7 @@ export class IrImage extends IrBlock {
     const whole = this.flag('fitscreen');
     // Stretched, the picture lies behind what is beside it or over it, and takes that height without giving any of its own.
     const stretched = this.flag('stretch');
-    const sized = stretched ? `ir:absolute ir:inset-0 ir:size-full ${fit} ${place.framed}` : whole ? FIT_SCREEN : shaped ? `ir:w-full ${fit} ${place.framed}` : `ir:h-auto ${place.line}`;
+    const sized = stretched ? `ir:absolute ir:inset-0 ir:size-full ${fit} ${place.framed}` : whole ? FIT_SCREEN : shaped ? `ir:w-full ${symbol === '' ? '' : 'ir:h-full'} ${fit} ${place.framed}` : `ir:h-auto ${place.line}`;
     const moved = `${TURNS[this.getAttribute('turn') ?? ''] ?? ''} ${FLIPS[this.getAttribute('flip') ?? ''] ?? ''} ${this.flag('faded') ? 'ir:opacity-50' : ''}`;
     // Turned a quarter in a shape, the block keeps the shape and the picture is laid on its side inside it, so a wide picture never
     // turns out over what is beside it.
@@ -151,7 +153,7 @@ export class IrImage extends IrBlock {
     delete this.dataset.irMissing;
     // A stretched picture's host is as tall as its line, and at least a named height where one is given, for a place on its own.
     const behind = stretched ? `ir:relative ir:self-stretch ${boxHeight} ${boxHeight === '' ? '' : 'ir:min-h-(--ir-box-height) ir:!h-auto'}` : '';
-    this.paint(`ir:block ir:min-w-0 ${this.looks(['width'])} ${boxWidth} ${behind} ${sideways ? `ir:relative ir:overflow-hidden ${this.looks(['ratio'])}` : ''} ${this.flag('presses') ? 'ir:cursor-zoom-in' : ''}`.replace(/\s+/g, ' ').trim());
+    this.paint(`ir:block ir:min-w-0 ${this.looks(['width'])} ${symbol} ${boxWidth} ${behind} ${sideways ? `ir:relative ir:overflow-hidden ${this.looks(['ratio'])}` : ''} ${this.flag('presses') ? 'ir:cursor-zoom-in' : ''}`.replace(/\s+/g, ' ').trim());
     this.#adopt(drawn.pictures.length, raise);
     const shown = this.#keep(drawn.pictures);
     sizeBox(this, boxWidth !== '', false);
