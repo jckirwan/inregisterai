@@ -28,8 +28,11 @@ const SAFE_CLASS = new RegExp(
   ].join('|')})$`,
 );
 
-/** What the page wrote between two places that would lose some of its look inside an atom, as it is named to a person. Undefined when nothing would. */
-export function losesItsLook(text: string, from: number, to: number, library: 'shadcn' | 'mui', replaced: (at: number) => boolean): string | undefined {
+/**
+ * What the page wrote between two places that would lose some of its look inside an atom, as it is named to a person. Undefined when nothing would.
+ * Only shadcn/ui stands on Tailwind's reset. Every other library's look comes from a theme and props, so nothing is known of a bare element or a class.
+ */
+export function losesItsLook(text: string, from: number, to: number, library: string, replaced: (at: number) => boolean): string | undefined {
   const inside = text.slice(from, to);
   // Children handed in from another file, and what a function draws, cannot be seen from here.
   for (const m of inside.matchAll(/\{\s*(?:[\w$]+\.)*(?:children|render\w*\([^{}]*\))\s*\}/g)) if (!replaced(from + m.index)) return 'content handed in from elsewhere';

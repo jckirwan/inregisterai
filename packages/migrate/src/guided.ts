@@ -17,7 +17,8 @@ import { planFixes, verifyCleared, writeFixes } from './fix.ts';
 import type { FixOptions, FixResult } from './fix.ts';
 import { leftToDoFiles, REST_FILE, shell } from './left-to-do.ts';
 import type { Connected } from './left-to-do.ts';
-import { libraryUsesIn, matchUses, readMatches } from './libraries.ts';
+import { isUsual, libraryUsesIn, matchUses, readMatches } from './libraries.ts';
+import { isTemplate, templateUses } from './templates.ts';
 import type { RecipeMatch } from './libraries.ts';
 import { unifiedDiff } from './line-diff.ts';
 import { filesUnder, findReleases, importSourceFolders, isCss, isInside, isSource, projectFile, ProjectError, readProjectConfig, tokenFiles } from './project.ts';
@@ -89,8 +90,8 @@ interface Plan extends Changes {
   /** The swap of the MUI provider, when it is made, or why it is not. */
   readonly mui: MuiConnect;
   readonly swapLeft: readonly SwapLeft[];
-  /** shadcn/ui and MUI imports with no rule to rewrite them, by file. */
-  readonly noRule: readonly { file: string; name: string; recipe?: string }[];
+  /** Library imports, and elements in templates, with no rule to rewrite them, by file. */
+  readonly noRule: readonly { file: string; name: string; recipe?: string; library?: string }[];
 }
 
 const THEME = /\b(createTheme|extendTheme)\b/;
@@ -153,7 +154,10 @@ function plan(site: Site, options: GuidedOptions, out: string, scratch: string):
   const wanted = (name: string): boolean => isSource(name) || isCss(name) || name.endsWith('.json');
   const folders = [scanned, ...config.libraries.map(p => resolve(root, p)), ...importSourceFolders(root, config.importSources), ...config.tokenCss.map(p => resolve(root, p.replace(/\*.*$/, '')))];
   const beside = ['drift-scan.config.json', 'tsconfig.json', 'tsconfig.app.json', 'jsconfig.json'].flatMap(name => filesUnder(join(root, name), () => true));
-  const files = new Set([...folders.filter(f => isInside(root, f)).flatMap(f => filesUnder(f, wanted)), ...tokens, ...beside]);
+  // Templates may stand outside the folder that was scanned. They are read only for the elements a recipe names.
+  const matches = readMatches(options.recipes);
+  const templates = matches.some(m => m.tag !== undefined) ? filesUnder(root, isTemplate).filter(path => !/^(?:vendor|drift-scan)[\\/]/.test(relative(root, path))) : [];
+  const files = new Set([...templates, ...folders.filter(f => isInside(root, f)).flatMap(f => filesUnder(f, wanted)), ...tokens, ...beside]);
   mkdirSync(join(pristine, site.scanned), { recursive: true });
   for (const path of files) {
     // A link that leads out of the site is not the site's file.
@@ -182,7 +186,6 @@ function plan(site: Site, options: GuidedOptions, out: string, scratch: string):
   const connect = connectFiles(sheets, root);
 
   // Then the swaps, on the files as the fixes left them.
-  const matches = readMatches(options.recipes);
   const can = drawable(root);
   const dark = hasDarkLook(filesUnder(root, isCss).filter(path => !/(^|[\\/])(vendor|\.next)[\\/]/.test(relative(root, path)) && projectFile(root, relative(root, path)) !== undefined).map(path => readFileSync(path, 'utf8')));
   // A brand is one look, so on a site with a dark one a swapped component would lose it.
@@ -242,9 +245,9 @@ function plan(site: Site, options: GuidedOptions, out: string, scratch: string):
   const at = (file: string): string => (site.scanned === '' ? file : `${site.scanned}/${file}`);
   // With swaps off every library use is left, so each is listed with its recipe.
   if (swapping) writeFixes(source, everything);
-  const noRule = matchUses(filesUnder(source, isSource).flatMap(path => libraryUsesIn(at(relative(source, path).split('\\').join('/')), readFileSync(path, 'utf8'))), matches)
+  const noRule = matchUses([...filesUnder(source, isSource).flatMap(path => libraryUsesIn(at(relative(source, path).split('\\').join('/')), readFileSync(path, 'utf8'), matches)), ...templateUses(copy, matches)], matches)
     .filter(entry => (!swapping || entry.swap === undefined) && entry.part !== true)
-    .map(entry => ({ file: entry.use.file, name: entry.use.name, ...(entry.recipe === undefined ? {} : { recipe: entry.recipe }) }));
+    .map(entry => ({ file: entry.use.file, name: entry.use.name, ...(entry.recipe === undefined ? {} : { recipe: entry.recipe }), ...(isUsual(entry.library ?? entry.use.library) ? {} : { library: entry.library ?? entry.use.library }) }));
   return {
     draft: { ...draft, out },
     swapping,
