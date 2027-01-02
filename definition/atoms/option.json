@@ -18,6 +18,7 @@
       "type": "boolean",
       "description": "A hairline is drawn above this row when another row comes before it, in a list with the options look. Give it to every row for rules between them."
     },
+    "tracking?": "scale:tracking",
     "size?": "scale:size",
     "disabled?": {
       "type": "boolean",

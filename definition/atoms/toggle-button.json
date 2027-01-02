@@ -38,6 +38,7 @@
     },
     "round?": "scale:radius",
     "paddinginline?": "scale:space",
+    "paddingblock?": "scale:space",
     "withform?": {
       "type": "boolean",
       "description": "Goes back to how it started when the form round it is sent or reset, and says it changed, so a shown password hides again."

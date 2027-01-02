@@ -15,6 +15,7 @@ import { floorNotAsked, looksNotAsked } from './asked-floors.ts';
 import { faintAsked, fillFloors } from './fill-floors.ts';
 import { rowFloors, toggleHoverFloors } from './row-floors.ts';
 import { checkButtonFills } from './button-floors.ts';
+import { clearEdgeFill, clearEdgeFloors } from './clear-edge-floors.ts';
 import { pressFloors } from './press-floors.ts';
 import { worstOverAnything } from './behind.ts';
 import { raisedFloor } from './contrast.ts';
@@ -143,6 +144,7 @@ function brandFloors(definition: Definition, tokens: Tokens, read: ReturnType<ty
   const onRows = { ...tokens, ...rows.tints };
   const onHover = { ...tokens, ...hover.tints };
   const press = pressFloors(definition, tokens);
+  const clear = clearEdgeFloors(definition, tokens);
   const at = (on: Tokens, floors: readonly Floor[], tinted = false): BrandFloor[] => floors.map(floor => ({ tokens: on, floor: raisedFloor(definition, floor), tinted }));
   const floors = [
     ...at(tokens, [...asked.filter(floor => !mixedTint(definition, tokens, floor)), ...washEdgeFloors(definition, tokens), ...fillFloors(definition, tokens, faint), ...fields, ...menus]),
@@ -154,6 +156,7 @@ function brandFloors(definition: Definition, tokens: Tokens, read: ReturnType<ty
     ...at(onRows, rows.floors, true),
     ...at(onHover, hover.floors, true),
     ...at({ ...tokens, ...press.tints }, press.floors, true),
+    ...at({ ...tokens, ...clear.tints }, clear.floors, true),
     ...at(onRows, tickFloors(ticks, tokens, shared, rowLooks), true),
   ];
   return { floors, hover };
@@ -672,7 +675,7 @@ function drawnFloor(floor: Floor, tokens: Tokens, shared: Tokens): Floor | undef
     setting !== undefined && steps < 4 && resolveToken(setting, tokens, shared) === 'initial' ? name(ownValue(floor.unset, setting), steps + 1) : setting;
   const text = name(floor.text);
   const on = name(floor.on);
-  return text === undefined || on === undefined ? undefined : { ...floor, text, on };
+  return text === undefined || on === undefined ? undefined : { ...floor, text: clearEdgeFill({ ...floor, text }, tokens, shared) ?? text, on };
 }
 
 function checkFloor(id: string, tokens: Tokens, shared: Tokens, asked: Floor, out: Problem[]): void {

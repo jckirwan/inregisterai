@@ -51,6 +51,17 @@
         "paddinginlineend": "padding-inline-end",
         "paddingend": "padding-block-end",
         "paddingstart": "padding-block-start",
+        "itempadding": {
+          "--tab-padding-block": "{setting}",
+          "--ir-item-room": "{setting}",
+          "--row-height": "calc(max(24px, 1lh + var({setting}) * 2))",
+          "--tab-height": "calc(max(24px, 1lh + var({setting}) * 2))",
+          "--pages-size": "calc(max(24px, 1lh + var({setting}) * 2))",
+          "--tap-min": "calc(max(24px, 1lh + var({setting}) * 2))"
+        },
+        "fieldpadding": {
+          "--field-padding-inline": "{setting}"
+        },
         "tagpadding": {
           "--ir-tag-padding": "{setting}"
         },
@@ -67,6 +78,8 @@
         "paddingblock",
         "paddingend",
         "paddingstart",
+        "itempadding",
+        "fieldpadding",
         "tagpadding",
         "overlap",
         "offset",

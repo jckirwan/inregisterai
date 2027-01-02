@@ -62,6 +62,7 @@
     },
     "readonly?": { "type": "boolean", "description": "The value is shown and read, and cannot be changed." },
     "tap?": "scale:tap",
+    "tracking?": "scale:tracking",
     "maxwidth?": "scale:maxwidth",
     "fullwidth?": {
       "type": "boolean",

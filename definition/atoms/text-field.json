@@ -162,6 +162,7 @@
     },
     "tap?": "scale:tap",
     "face?": "scale:face",
+    "fieldpadding?": "scale:space",
     "maxwidth?": "scale:maxwidth",
     "fullwidth?": {
       "type": "boolean",

@@ -23,6 +23,7 @@
       "description": "The name of the menu's button on the page, when it shows only a value, such as \"Newest\". A field-label with the same \"for\" must stand with it: a screen reader says the label and then the value."
     },
     "tap?": "scale:tap",
+    "itempadding?": "scale:space",
     "panelwidth?": "scale:extent",
     "keepopen?": {
       "type": "boolean",
@@ -131,6 +132,7 @@
         "children": [
           {
             "stack": {
+              "itempadding": "@props.itempadding",
               "look": { "@props.ticks": "match", "to": "bare", "then": "menu-ticks", "else": "menu" },
               "gap": 0,
               "handle": "list",

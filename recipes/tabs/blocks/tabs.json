@@ -56,6 +56,7 @@
       "description": "What the row does when the tabs do not fit on one line, as on a phone. Wrap puts them on a second line. Scroll keeps them on one line that scrolls sideways; the chosen tab is always brought into view, and the keys still move between them. The default is wrap."
     },
     "tap?": "scale:tap",
+    "itempadding?": "scale:space",
     "barside?": {
       "enum": ["start", "end"],
       "description": "With the underline look, the side of the chosen tab its bar and the rail stand on. Start stands them above a row of tabs, an inverted row."
@@ -128,6 +129,7 @@
           { "text": { "unseen": true, "text": "@text.label", "handle": "name" } },
           {
             "row": {
+              "itempadding": "@props.itempadding",
               "look": {
                 "@props.look": "match",
                 "to": "pill",

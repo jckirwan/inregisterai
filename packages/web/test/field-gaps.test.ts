@@ -326,6 +326,13 @@ describe('room and size by a named step', () => {
     }
   });
 
+  test('radios drawn as cards and joined stand in one frame', async () => {
+    await open(`document.documentElement.style.setProperty('--radius-control', '8px'); document.documentElement.style.setProperty('--radius-card', '8px');
+      show(block('row', { look: 'joined', fit: 'true' }, ['a', 'b', 'c'].map(value => block('radio', { name: 'r', value, label: value, look: 'card' }))));`);
+    const corners = await read<string[]>(`[...document.querySelectorAll('ir-radio label')].map(one => { const { borderStartStartRadius: start, borderStartEndRadius: end } = getComputedStyle(one); return start + ' ' + end; })`);
+    expect(corners).toEqual(['8px 0px', '0px 0px', '0px 8px']);
+  });
+
   test('joined buttons with an edge of their own are as tall as one button', async () => {
     await open(`const button = () => block('button', { label: 'A', emphasis: 'secondary' });
       show(block('row', { fit: 'true' }, [button()]), block('row', { id: 'joined', look: 'joined', fit: 'true' }, [button(), button()]));`);

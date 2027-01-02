@@ -46,6 +46,7 @@
       "description": "With hover it is unseen until a mouse is over what holds it, or focus is in it, such as the actions in the corner of a block of code. It is still read and still in the tab order, and where there is no pointer to hover with it is always seen. Left out, always."
     },
     "gap?": "scale:space per screen",
+    "itempadding?": "scale:space",
     "push?": "none | last-down",
     "align?": {
       "enum": ["start", "center", "end", "fit"],
@@ -139,6 +140,7 @@
   "slots": ["items"],
   "children": "free",
   "together": [
+    {"if": "itempadding", "needs": {"look": ["menu", "menu-ticks", "options"]}, "why": "It is the room above and below each part those looks draw."},
     { "if": "scrim", "needs": { "wash": "scrim" }, "why": "It picks which scrim, so the stack must be one." },
     {
       "if": "scrimstrength",

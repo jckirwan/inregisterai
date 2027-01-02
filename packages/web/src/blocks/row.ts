@@ -179,7 +179,7 @@ const NARROW_GAPS: Readonly<Record<(typeof NARROWS)[number], string>> = {
  * one line. Screen size plays no part.
  */
 export class IrRow extends IrBlock {
-  static readonly observedAttributes = ['react', 'spread', 'align', 'direction', 'grow', 'push', 'narrow', 'gap', 'overlap', 'gapinline', 'gapblock', 'fit', 'look', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'tap', 'density', 'overflow', 'numbers', 'tabpadding', 'numbergap', 'numbertone', 'upright', 'equal', 'raised', 'boxwidth', 'boxheight', 'dividers', 'markerfill', 'bartone', 'barside', 'chosentone', 'disabled', 'reason', 'shown', 'tabweight', 'chosenweight', 'barthickness', 'railthickness'] as const;
+  static readonly observedAttributes = ['react', 'spread', 'align', 'direction', 'grow', 'push', 'narrow', 'gap', 'overlap', 'gapinline', 'gapblock', 'fit', 'look', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'itempadding', 'tap', 'density', 'overflow', 'numbers', 'tabpadding', 'numbergap', 'numbertone', 'upright', 'equal', 'raised', 'boxwidth', 'boxheight', 'dividers', 'markerfill', 'bartone', 'barside', 'chosentone', 'disabled', 'reason', 'shown', 'tabweight', 'chosenweight', 'barthickness', 'railthickness'] as const;
 
   declare spread: string;
   declare align: string;
@@ -264,7 +264,7 @@ export class IrRow extends IrBlock {
     const look = this.choice('look', LOOKS, 'none');
     if (look === 'segments') {
       const chosen = this.scaleStep('chosentone', '');
-      this.paint(`${SEGMENTS} ${chosen === '' ? '' : `ir-ticktone-${chosen} ir:ir-chosen-toned`} ${this.getAttribute('markerfill') === 'surface' ? 'ir:ir-segments-surface' : ''} ${this.flag('raised') ? 'ir:ir-segments-raised' : ''} ${this.flag('upright') ? 'ir:ir-segments-upright' : ''} ${this.flag('equal') ? 'ir:ir-equal!' : ''}`);
+      this.paint(`${SEGMENTS} ${this.space(['itempadding'])} ${chosen === '' ? '' : `ir-ticktone-${chosen} ir:ir-chosen-toned`} ${this.getAttribute('markerfill') === 'surface' ? 'ir:ir-segments-surface' : ''} ${this.flag('raised') ? 'ir:ir-segments-raised' : ''} ${this.flag('upright') ? 'ir:ir-segments-upright' : ''} ${this.flag('equal') ? 'ir:ir-equal!' : ''}`);
       return;
     }
     if (TABBED.includes(look)) {
@@ -275,7 +275,7 @@ export class IrRow extends IrBlock {
       const side = this.getAttribute('barside');
       const barred = `${bar === '' ? '' : `ir-ticktone-${bar}`} ${side === 'start' ? 'ir:ir-tabs-bar-start!' : side === 'end' ? 'ir:ir-tabs-bar-end!' : ''} ${this.hasAttribute('spread') ? `${SPREAD_CLASSES[spread.first ?? 'start']} ${spread.classes}` : ''}`;
       this.paint(
-        `ir:flex ir:min-w-0 ir:max-w-full ${TAB} ${TAB_LOOKS[look as keyof typeof TAB_LOOKS]} ${this.flag('upright') ? 'ir:ir-tabs-upright!' : ''} ${this.flag('equal') ? 'ir:ir-equal!' : ''} ${OVERFLOW_CLASSES[this.choice('overflow', OVERFLOWS, 'wrap')]} ${numbered ? 'ir:ir-tabs-numbered' : ''} ${barred} ${gap === '' ? 'ir:gap-ir-1' : gap} ${each} ${this.space(numbered ? ['tabpadding', 'numbergap', 'numbertone'] : ['tabpadding'])} ${this.space(['tabweight', 'chosenweight', 'barthickness', 'railthickness'])}`,
+        `ir:flex ir:min-w-0 ir:max-w-full ${this.space(['itempadding'])} ${TAB} ${TAB_LOOKS[look as keyof typeof TAB_LOOKS]} ${this.flag('upright') ? 'ir:ir-tabs-upright!' : ''} ${this.flag('equal') ? 'ir:ir-equal!' : ''} ${OVERFLOW_CLASSES[this.choice('overflow', OVERFLOWS, 'wrap')]} ${numbered ? 'ir:ir-tabs-numbered' : ''} ${barred} ${gap === '' ? 'ir:gap-ir-1' : gap} ${each} ${this.space(numbered ? ['tabpadding', 'numbergap', 'numbertone'] : ['tabpadding'])} ${this.space(['tabweight', 'chosenweight', 'barthickness', 'railthickness'])}`,
       );
       return;
     }

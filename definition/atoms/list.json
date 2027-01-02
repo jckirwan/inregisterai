@@ -31,6 +31,7 @@
       "description": "A part that names the list, as @handle.name, such as the heading over a group of links. A screen reader says that name with the list."
     },
     "gap?": "scale:space",
+    "itempadding?": "scale:space",
     "marker?": { "enum": ["disc", "circle", "square"], "description": "The shape of a bullet. The default is disc." },
     "start?": { "type": "number", "description": "With kind numbered, the number of the first item." },
     "reversed?": {
@@ -74,6 +75,7 @@
     }
   },
   "together": [
+    {"if": "itempadding", "needs": {"look": ["pages", "trail"]}, "why": "It is the room above and below each part those looks draw."},
     { "if": "stepmarker", "needs": { "look": "steps" }, "why": "Only steps have a marker before their words." },
     { "if": "stepmarker", "refuses": "markersize", "why": "A dot has one size." },
     {

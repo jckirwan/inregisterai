@@ -116,10 +116,12 @@
       "description": "It cannot be used. It stays in the Tab order and says why, in its reason."
     },
     "density?": "scale:density",
+    "tracking?": "scale:tracking",
     "maxwidth?": "scale:maxwidth",
     "fullwidth?": "boolean",
     "boxheight?": "scale:extent",
     "labelunseen?": { "type": "boolean", "description": "The label is read and not shown." },
+    "iconsize?": "scale:icon",
     "branchicon?": "string:icon",
     "openicon?": "string:icon",
     "expandicon?": "string:icon",

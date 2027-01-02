@@ -72,6 +72,7 @@
       "description": "With hover it is unseen until a mouse is over what holds it, or focus is in it, such as the actions in the corner of a block of code. It is still read and still in the tab order, and where there is no pointer to hover with it is always seen. Left out, always."
     },
     "gap?": "scale:space per screen",
+    "itempadding?": "scale:space",
     "overlap?": "scale:space",
     "fit?": {
       "type": "boolean",
@@ -138,6 +139,7 @@
     }
   },
   "together": [
+    {"if": "itempadding", "needs": {"look": ["segments", "tabs", "pills", "track", "cards"]}, "why": "It is the room above and below each part those looks draw."},
     {
       "if": "tabweight",
       "needs": { "look": ["tabs", "pills", "track", "cards", "outline"] },

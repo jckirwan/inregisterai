@@ -504,7 +504,7 @@ export abstract class IrInputField extends IrField<HTMLInputElement> {
 
   protected override update(): void {
     // A maxwidth step stops the field short of its row, at the brand's step (issue 228). With none it takes the whole width.
-    this.paint(`${this.shape()} ir:min-w-0 ${fieldLook(this)} ${reaches(this.space(['maxwidth']), this.flag('fullwidth'))}`);
+    this.paint(`${this.shape()} ir:min-w-0 ${fieldLook(this)} ${this.space(['fieldpadding'])} ${reaches(this.space(['maxwidth']), this.flag('fullwidth'))}`);
     const input = this.control();
     input.className = this.drawnAs;
     // The room above and below and the size of the typed words are steps, as a text field's are. A field with no such setting keeps its look.

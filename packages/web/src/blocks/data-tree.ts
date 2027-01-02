@@ -6,7 +6,7 @@ import { IrBlock, reflect } from './base.ts';
 import { extras, loadExtras } from './data-tree-extras-load.ts';
 import { asData, byValue, chainOf, columnsOf, listIn, move, parse, rowsOfData, shown, tickStates, toggleTick, type Shown, type Tick, type TreeNode } from './data-tree-model.ts';
 import { FIELD_BASE, FIELD_CLASSES, fieldLook, markRequired, reaches, wireControl } from './field.ts';
-import { drawIcon } from './icons.ts';
+import { drawIcon, stepIcon } from './icons.ts';
 import { nextId } from './ids.ts';
 import { focusedIn } from './root.ts';
 
@@ -45,7 +45,7 @@ export class IrDataTree extends IrBlock {
     return !this.#is('drop');
   }
   static readonly observedAttributes = [
-    'label', 'items', 'data', 'longrows', 'layout', 'select', 'selected', 'tick', 'ticked', 'open', 'foldby', 'openon', 'move', 'lines', 'find', 'first', 'last',
+    'tracking', 'iconsize', 'label', 'items', 'data', 'longrows', 'layout', 'select', 'selected', 'tick', 'ticked', 'open', 'foldby', 'openon', 'move', 'lines', 'find', 'first', 'last',
     'drop', 'search', 'shows', 'endrows', 'name', 'required', 'readonly', 'disabled', 'reason', 'maxwidth', 'fullwidth', 'boxheight', 'density',
     'choosebranch', 'depth', 'rename', 'renamelabel', 'renamebutton', 'removelabel', 'removed', 'expandicon', 'collapseicon',
     'branchicon', 'openicon', 'leaficon', 'aftericon', 'arrowicon', 'look', 'labelunseen', 'placeholder', 'clear', 'hint', 'moved', 'loading', 'none', 'outside',
@@ -165,7 +165,7 @@ export class IrDataTree extends IrBlock {
     }
     delete this.dataset['irMissing'];
     const drop = this.#is('drop');
-    this.paint(`ir:flex ir:flex-col ir:gap-ir-1 ir:min-w-0 ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ${fieldLook(this)} ${reaches(this.space(['maxwidth']), this.#is('fullwidth'))}`);
+    this.paint(`ir:flex ir:flex-col ir:gap-ir-1 ir:min-w-0 ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ${this.looks(['tracking'])} ${fieldLook(this)} ${reaches(this.space(['maxwidth']), this.#is('fullwidth'))}`);
     // What a server drew from rows handed to it is left until they are handed over here, and so is one with ends until it is
     // said which rows they are for.
     if (this.#parts.size === 0 && ((this.items === '' && this.data === '' && this.querySelector('[role="treeitem"]') !== null) || (this.querySelector('[data-ir-end] > *') !== null && listIn(this.endrows).length === 0)) && this.leftToDrawer()) return;
@@ -585,7 +585,7 @@ export class IrDataTree extends IrBlock {
     }
     if (states !== undefined) row.append(mark('box'));
     const icon = this.#says(branch ? (open && this.#says('openicon') !== '' ? 'openicon' : 'branchicon') : 'leaficon');
-    if (icon !== '') row.append(drawIcon(icon));
+    if (icon !== '') row.append(this.#sized(drawIcon(icon)));
     const words = document.createElement('span');
     words.className = 'ir:min-w-0 ir:wrap-anywhere';
     words.textContent = node.label;
@@ -602,7 +602,7 @@ export class IrDataTree extends IrBlock {
       named.push(detail);
     }
     const after = this.#says('aftericon');
-    if (after !== '') row.append(drawIcon(after));
+    if (after !== '') row.append(this.#sized(drawIcon(after)));
     if (waiting && this.#says('loading') !== '') {
       const loading = document.createElement('span');
       loading.className = QUIET;
@@ -640,7 +640,12 @@ export class IrDataTree extends IrBlock {
 
   /** The mark of a folded or open branch: the brand's, or the one the use names. */
   #arrow(open: boolean): HTMLElement {
-    return drawIcon(this.#says(open ? 'collapseicon' : 'expandicon') || (open ? 'down' : 'next'));
+    return this.#sized(drawIcon(this.#says(open ? 'collapseicon' : 'expandicon') || (open ? 'down' : 'next')));
+  }
+
+  /** An icon of a row, at the step of the icon scale this use names, or at the brand's own size. */
+  #sized(icon: HTMLElement): HTMLElement {
+    return stepIcon(icon, this.scaleStep('iconsize', ''), '');
   }
 
   /** Changes a row's words in place (0255). */
