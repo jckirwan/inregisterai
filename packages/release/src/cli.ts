@@ -20,7 +20,7 @@
  */
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
-import { elementExport, loadDefinition } from '@inregister/definition';
+import { HELPER_FILES, elementExport, loadDefinition } from '@inregister/definition';
 import { check, formatReport, summarize } from '../../check/src/index.ts';
 import { createHash } from 'node:crypto';
 import type { BunPlugin } from 'bun';
@@ -116,10 +116,58 @@ writeFileSync(
     '',
   ].join('\n'),
 );
+// The helpers only some pages use, a file for each kind (0284), and what stands for the web's helpers/seldom.ts in the split build.
+const SELDOM = join(WEB_SOURCE, 'helpers', 'seldom.ts');
+const LAZY_SELDOM = join(entryDir, 'helpers-seldom.ts');
+const helperFiles = Object.keys(HELPER_FILES);
+mkdirSync(join(entryDir, 'helpers'), { recursive: true });
+for (const file of helperFiles) {
+  const at = join(entryDir, 'helpers');
+  writeFileSync(join(at, `${file}.ts`), [NOTE, `import { HELPERS } from '${from(at, join(WEB_SOURCE, 'helpers', `${file}.ts`))}';`, "import { keepHelpers } from '../helpers-seldom.ts';", `keepHelpers('${file}', HELPERS);`, ''].join('\n'));
+}
+writeFileSync(
+  LAZY_SELDOM,
+  [
+    NOTE,
+    '/** Every helper that is here: the core adds its own, and each file its own as it is loaded. */',
+    'export const SELDOM: Record<string, unknown> = {};',
+    'const files: Record<string, readonly [names: string, load: () => Promise<unknown>]> = {',
+    ...helperFiles.map(file => `  ${file}: ['${HELPER_FILES[file]?.join(' ')}', () => import('./helpers/${file}.ts')],`),
+    '};',
+    'const loading = new Map<string, Promise<boolean>>();',
+    'export function keepHelpers(file: string, helpers: Readonly<Record<string, unknown>>): void {',
+    '  Object.assign(SELDOM, helpers);',
+    '  delete files[file];',
+    '}',
+    'function load(file: string, get: () => Promise<unknown>): Promise<boolean> {',
+    '  let asked = loading.get(file);',
+    '  if (asked === undefined) {',
+    '    asked = get().then(',
+    '      () => true,',
+    '      (error: unknown) => {',
+    "        console.error('InRegisterAi: a file of helpers did not load, so they give nothing.', error);",
+    '        delete files[file];',
+    '        return false;',
+    '      },',
+    '    );',
+    '    loading.set(file, asked);',
+    '  }',
+    '  return asked;',
+    '}',
+    'export function askHelpers(names: Iterable<string>): Promise<boolean> | undefined {',
+    '  if (Object.keys(files).length === 0) return undefined;',
+    '  const found = new Set<Promise<boolean>>();',
+    "  for (const name of names) for (const [file, [held, get]] of Object.entries(files)) if (held.split(' ').includes(name)) found.add(load(file, get));",
+    '  return found.size === 0 ? undefined : Promise.all(found).then(came => came.includes(true));',
+    '}',
+    '',
+  ].join('\n'),
+);
 /** Only for the split build: the CommonJS files and the server's are one piece each, and register every behaviour at once. */
 const lazyBehaviours: BunPlugin = {
   name: 'lazy-behaviours',
   setup(build) {
+    build.onResolve({ filter: /(^|\/|\\)seldom\.ts$/ }, args => (resolve(dirname(args.importer), args.path) === SELDOM ? { path: LAZY_SELDOM } : undefined));
     build.onResolve({ filter: /(^|\/|\\)base\.ts$/ }, args => (resolve(dirname(args.importer), args.path) === join(WEB_SOURCE, 'behaviours', 'base.ts') ? { path: LAZY_BASE } : undefined));
   },
 };
@@ -158,7 +206,7 @@ for (const card of blocks) {
 const COMMON = (JSON.parse(readFileSync(join(ROOT, 'tools', 'size', 'page.json'), 'utf8')) as { behaviours: string[] }).behaviours;
 writeFileSync(
   join(entryDir, 'index.ts'),
-  [NOTE, "export * from './core.ts';", ...blocks.map(card => `import './blocks/${card.name}.ts';`), ...COMMON.map(name => `import './behaviours/${name}.ts';`), ''].join('\n'),
+  [NOTE, "export * from './core.ts';", ...blocks.map(card => `import './blocks/${card.name}.ts';`), ...COMMON.map(name => `import './behaviours/${name}.ts';`), ...helperFiles.map(name => `import './helpers/${name}.ts';`), ''].join('\n'),
 );
 // 2a2. The brand over a site's MUI theme (0099), an entry of its own so the provider in a site is only the component and the
 //      registry line. MUI is the site's: its createTheme is handed in. It needs no browser to be imported.
@@ -182,7 +230,7 @@ writeFileSync(
 const KEEP_MODE = { 'process.env.NODE_ENV': 'process.env.NODE_ENV' };
 const web = await Bun.build({
   define: KEEP_MODE,
-  entrypoints: [join(entryDir, 'core.ts'), join(entryDir, 'index.ts'), join(entryDir, 'mui.ts'), ...blocks.map(card => join(entryDir, 'blocks', `${card.name}.ts`)), ...behaviours.map(card => join(entryDir, 'behaviours', `${card.name}.ts`))],
+  entrypoints: [join(entryDir, 'core.ts'), join(entryDir, 'index.ts'), join(entryDir, 'mui.ts'), ...blocks.map(card => join(entryDir, 'blocks', `${card.name}.ts`)), ...behaviours.map(card => join(entryDir, 'behaviours', `${card.name}.ts`)), ...helperFiles.map(file => join(entryDir, 'helpers', `${file}.ts`))],
   plugins: [lazyBehaviours],
   root: entryDir,
   outdir: join(out, 'web'),
@@ -506,6 +554,7 @@ write(
         // One block each, by the package's name, so a site's generated blocks.js reaches the same copy as its import of `./core` (#125).
         ['./blocks/*', './web/blocks/*.js'],
         ['./behaviours/*', './web/behaviours/*.js'],
+        ['./helpers/*', './web/helpers/*.js'],
         [`./${STYLESHEET_FILE}`, `./web/${STYLESHEET_FILE}`],
         [`./${OLD_STYLESHEET_FILE}`, `./web/${OLD_STYLESHEET_FILE}`],
         ['./manifest.json', './web/manifest.json'],

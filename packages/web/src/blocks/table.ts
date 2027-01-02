@@ -7,15 +7,15 @@ import { screenWidth } from '../behaviours/screens.ts';
 import { arrange } from '../render/arrange.ts';
 
 /** A head that is read aloud and not drawn (0205): its cells take no room, and what is in them shows while it holds the focus. */
-const UNSEEN_HEAD = 'ir:relative ir:p-0 ir:border-0 ir:leading-none ir:[&>*]:sr-only ir:[&>*:focus-within]:not-sr-only';
+const UNSEEN_HEAD = 'ir:relative ir:p-0 ir:border-0 ir:leading-none ir:ir-head-unseen';
 /** A short mark between two column heads. */
-const HEAD_MARK = 'ir:[&:not(:last-child)]:after:absolute ir:[&:not(:last-child)]:after:inset-e-0 ir:[&:not(:last-child)]:after:top-1/2 ir:[&:not(:last-child)]:after:h-(--grid-head-mark-height) ir:[&:not(:last-child)]:after:-translate-y-1/2 ir:[&:not(:last-child)]:after:border-e ir:[&:not(:last-child)]:after:border-solid ir:[&:not(:last-child)]:after:border-ir-line ir:[&:not(:last-child)]:after:content-[\'\']';
+const HEAD_MARK = 'ir:ir-head-mark';
 /** A rule round the outside of the table. */
 const EDGE = 'ir:border-solid ir:border-(length:--rule-width) ir:border-ir-line';
 /** The blocks of a cell take its whole width, and so does the button or link in them. */
-const STRETCH = 'ir:[&>*]:flex! ir:[&>*]:w-full! ir:[&>*>:is(button,a)]:flex-1 ir:[&>*>:is(button,a)]:justify-center';
+const STRETCH = 'ir:ir-cell-stretch-over! ir:ir-cell-stretch';
 /** A row whose tick box is ticked takes the chosen tint. The tick is the cue that is not colour. */
-const TICKED = 'ir:[&:has(>*>ir-checkbox_input:checked)]:[--ir-row-fill:color-mix(in_srgb,var(--color-action)_var(--row-tint),transparent)] ir:[&:has(>*>ir-checkbox_input:checked)]:bg-(--ir-row-fill) ir:[:where(ir-band[tone=strong])_&]:bg-transparent';
+const TICKED = 'ir:ir-row-ticked ir:[:where(ir-band[tone=strong])_&]:bg-transparent';
 const HEAD =
   'ir:border-b-(length:--table-head-line-width) ir:border-solid ir:border-(color:--table-head-line) ir:font-ir-body ir:font-(weight:--table-head-weight) ir:leading-(--table-leading) ir:text-ir-ink ir:ir-head-size';
 /** The muted small look of a head (issue 352): regular weight, so bold words in it still stand out. */
@@ -47,12 +47,12 @@ const FOOT = 'ir:border-t-(length:--rule-width) ir:font-(weight:--table-head-wei
 const LAST = 'ir:border-b-(length:--table-last-rule-width)';
 /** The grid look: a frame round the table, a header of its own height, rows of one height, and a thin mark between header cells. */
 const GRID_BOX = 'ir:border-solid ir:border-(length:--rule-width) ir:border-ir-line ir:rounded-ir-control';
-const GRID_HEAD = 'ir:relative ir:align-middle ir:h-(--grid-head-height) ir:border-b-0 ir:px-(--grid-padding-inline) ir:after:absolute ir:after:inset-e-0 ir:after:top-1/2 ir:after:h-(--grid-head-mark-height) ir:after:-translate-y-1/2 ir:after:border-e ir:after:border-solid ir:after:border-ir-line ir:after:content-[\'\']';
+const GRID_HEAD = 'ir:relative ir:align-middle ir:ir-grid-head ir:border-b-0 ir:px-(--grid-padding-inline) ir:after:content-[\'\']';
 const GRID_CELL = 'ir:h-(--grid-row-height) ir:border-b-0 ir:px-(--grid-padding-inline) ir:align-middle';
 /** The rules of a grid are on its rows, so they run across the room left after fixed columns. */
 const GRID_RULE = 'ir:border-b-(length:--rule-width) ir:border-solid ir:border-ir-line';
 /** The rule under a grid's header is the table's own background, as tall as the header, so it runs across the room left after fixed columns and stays inside the header's height. */
-const GRID_HEAD_RULE = 'ir:bg-[linear-gradient(to_top,var(--table-head-line)_var(--table-head-line-width),transparent_var(--table-head-line-width))] ir:bg-size-[100%_var(--grid-head-height)] ir:bg-no-repeat';
+const GRID_HEAD_RULE = 'ir:ir-grid-head-rule';
 // A cell is aligned one way only: two alignments in one class list would leave the order of the stylesheet to choose.
 const START = 'ir:text-start';
 /** A number column sits at the end of its cell, its digits drawn as the brand's --table-numbers says (all one width unless it sets another). */
@@ -68,7 +68,7 @@ const ROOM = `${CELL_SIDES} ${CELL_BLOCK}`;
  * on whatever surface the table is on: the page, a card or an inverse panel. The check holds the words on each (`rowFloors`).
  * In a strong band, whose words have only the room its own pair holds, no row is tinted.
  */
-const TINTED = 'ir:bg-(--ir-row-fill) ir:[:where(ir-band[tone=strong])_&]:bg-transparent ir:[:where(ir-band[tone=strong])_&]:[--ir-row-fill:transparent]';
+const TINTED = 'ir:ir-row-tinted ir:[:where(ir-band[tone=strong])_&]:bg-transparent';
 const ROW_TINTS: Readonly<Record<string, string>> = {
   muted: `ir:[--ir-row-fill:color-mix(in_srgb,var(--color-text)_var(--row-tint),transparent)] ${TINTED}`,
   warning: `ir:[--ir-row-fill:color-mix(in_srgb,var(--color-warning)_var(--row-tint),transparent)] ${TINTED}`,
@@ -76,7 +76,7 @@ const ROW_TINTS: Readonly<Record<string, string>> = {
   chosen: `ir:[--ir-row-fill:color-mix(in_srgb,var(--color-action)_var(--row-tint),transparent)] ${TINTED}`,
 };
 /** The look of an untinted row under a pointer. A tinted row keeps its tint, which says something. */
-const ROW_HOVER = 'ir:hover:[--ir-row-fill:color-mix(in_srgb,var(--color-text)_var(--row-hover-tint),transparent)] ir:hover:bg-(--ir-row-fill) ir:[:where(ir-band[tone=strong])_&]:hover:bg-transparent';
+const ROW_HOVER = 'ir:ir-row-hover';
 
 /**
  * A head that stays in view (issue 354): on the brand's surface, so rows pass under it, and in the bar's layer, inside the

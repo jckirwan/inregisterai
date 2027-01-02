@@ -70,8 +70,8 @@ const SIDE_LOOK: Readonly<Record<Side, string>> = {
 
 /** Where one that gives way moves to while another window is open over it: away from that one, by the brand's `--drawer-push`. */
 const UNDER_LOOK: Readonly<Record<Side, string>> = {
-  end: 'ir:data-ir-under:[translate:calc(var(--drawer-push)*-1)_0]! ir:rtl:data-ir-under:[translate:var(--drawer-push)_0]!',
-  start: 'ir:data-ir-under:[translate:var(--drawer-push)_0]! ir:rtl:data-ir-under:[translate:calc(var(--drawer-push)*-1)_0]!',
+  end: 'ir:ir-under-end-over!',
+  start: 'ir:ir-under-start-over!',
   bottom: 'ir:data-ir-under:[translate:0_calc(var(--drawer-push)*-1)]!',
   top: 'ir:data-ir-under:[translate:0_var(--drawer-push)]!',
 };

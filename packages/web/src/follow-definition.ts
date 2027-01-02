@@ -15,6 +15,7 @@ import { brandParts } from './brand-parts.ts';
 import { useDefinition } from './defaults.ts';
 import type { WebContract, WebDefinition } from './definition.ts';
 import { followRegistry } from './follow.ts';
+import { helpersIn, loadHelpers } from './helpers.ts';
 import type { FollowOptions, Following, RegistryState } from './follow.ts';
 import { keep, kept, keptKey, take } from './last-good.ts';
 import type { Drawable, Keeper } from './last-good.ts';
@@ -208,6 +209,7 @@ export function followDefinition(url: string, options: FollowDefinitionOptions):
       dropped = signature;
       return cannotDraw(cause);
     }
+    if (waitsForHelpers(definition, signature, compare)) return;
     if (!apply(definition, next, key)) {
       dropped = signature;
       return;
@@ -243,6 +245,20 @@ export function followDefinition(url: string, options: FollowDefinitionOptions):
     const ask = missing.filter(name => !pending.has(name) && !gone.has(name)).slice(0, Math.max(0, room));
     for (const name of ask) pending.add(name);
     following.subscribe(ask.map(pieceKey));
+  };
+
+  /** What was waiting for the helpers' code last, so a definition waits for it once, whether or not it came. */
+  let helped: string | undefined;
+  /** Loads the helpers a new definition names (0284), so it is drawn whole. True while it waits, and then `again` is called. */
+  const waitsForHelpers = (definition: unknown, name: string, again: () => void): boolean => {
+    if (helped === name) return false;
+    const coming = loadHelpers(helpersIn(definition));
+    if (coming === undefined) return false;
+    void coming.then(() => {
+      helped = name;
+      again();
+    });
+    return true;
   };
 
   const late = (): void => {
@@ -308,7 +324,9 @@ export function followDefinition(url: string, options: FollowDefinitionOptions):
   };
 
   /** The whole definition, as a site followed it before there were pieces. */
+  let wholeText: string | undefined;
   const onWhole = (text: string): void => {
+    wholeText = text;
     if (!whole) {
       const value = read(text);
       if (!isRecord(value) || !isRecord(value['contract'])) return;
@@ -323,6 +341,8 @@ export function followDefinition(url: string, options: FollowDefinitionOptions):
     }
     const taken = take(text, drawable);
     if ('cause' in taken) return cannotDraw(taken.cause);
+    // A newer one may have come while this one waited.
+    if (waitsForHelpers(taken.value, text, () => wholeText === text && byWhole && onWhole(text))) return;
     const { contract, plan } = taken.value;
     const next: LiveApp = { contract, plan: planText === undefined ? (plan as Plan) : (JSON.parse(planText) as Plan) };
     if (!apply(taken.value, next, `${JSON.stringify(contract)}\n${planText ?? ''}`)) return;

@@ -156,7 +156,7 @@ describe("a site's own bundler over the release (issue 436)", () => {
   test('every browser entry the package names is tried here', () => {
     const { exports } = JSON.parse(readFileSync(join(release, 'package.json'), 'utf8')) as { exports: Record<string, unknown> };
     const code = Object.keys(exports).filter(key => !/\.(css|json)$|^\.\/(server|gateway|draw-worker|draw-block-worker|library|recipes|package)/.test(key)).sort();
-    expect(code).toEqual(['.', './behaviours/*', './blocks/*', './core', './editor', './mui', './react', './tools']);
+    expect(code).toEqual(['.', './behaviours/*', './blocks/*', './core', './editor', './helpers/*', './mui', './react', './tools']);
   });
 
   test('Bun, not minified', async () => expect(await withBun('bun-plain', false)).toEqual({}), 60_000);

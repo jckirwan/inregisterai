@@ -51,7 +51,7 @@ export class IrLayer extends IrBlock {
 
   protected override update(): void {
     // `hug` makes it as wide as what it holds. `inset` (`--ir-inset`, set by `ir-inset-<step>`) stands what sits at a spot back from the edge.
-    this.paint(`ir:relative ir:grid ir:min-w-0 ir:*:col-start-1 ir:*:row-start-1 ${this.hasAttribute('width') ? `${this.space(['width'])} ir:max-w-full` : this.flag('hug') ? 'ir:w-fit ir:max-w-full' : ''} ${this.space(['inset'])}`.trim());
+    this.paint(`ir:relative ir:grid ir:min-w-0 ir:ir-layered ${this.hasAttribute('width') ? `${this.space(['width'])} ir:max-w-full` : this.flag('hug') ? 'ir:w-fit ir:max-w-full' : ''} ${this.space(['inset'])}`.trim());
     this.#place();
     if (this.#watch === undefined && typeof MutationObserver === 'function') {
       this.#watch = new MutationObserver(() => this.#place());

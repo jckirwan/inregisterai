@@ -6,7 +6,7 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BREAKPOINT_NAMES, movesScreens, screenWidths, withScreens, borderImage, FONT_FAMILY, FONT_SYNTHESIS, aliasOwners, piecesOf, planOf, STRETCH_KEYWORDS, brandFont, brandIconSet, drawableTargets, elementExport, fallbackFace, findIcon, firstFamily, fontMetrics, iconsUsed, isPage, isSafeFace, printDefault, knownTargets, letsAreaThrough, measuredFace, ownValue, readCode, resolveToken, splitIconName, stepSetting, storedFaces, usedNames, variantKey } from '@inregister/definition';
+import { BREAKPOINT_NAMES, HELPER_FILES, SHIPPED_HELPERS, movesScreens, screenWidths, withScreens, borderImage, FONT_FAMILY, FONT_SYNTHESIS, aliasOwners, piecesOf, planOf, STRETCH_KEYWORDS, brandFont, brandIconSet, drawableTargets, elementExport, fallbackFace, findIcon, firstFamily, fontMetrics, iconsUsed, isPage, isSafeFace, printDefault, knownTargets, letsAreaThrough, measuredFace, ownValue, readCode, resolveToken, splitIconName, stepSetting, storedFaces, usedNames, variantKey } from '@inregister/definition';
 import type { Definition, FontAsset, IconNode, Owner, PieceIndex, Tokens, Scale } from '@inregister/definition';
 import type { SharedList } from './find.ts';
 import { borderPicture, imageFiles, imageRules, imageSettings, webImages } from './images.ts';
@@ -1015,6 +1015,21 @@ export function usedBehaviours(definition: Definition): string[] {
   return [...names].filter(name => definition.locked.includes(name) && Object.hasOwn(definition.behaviours ?? {}, name)).sort();
 }
 
+/** The files of helpers a definition uses that a release keeps out of its core (0284), by the helpers named anywhere in it. */
+export function usedHelperFiles(definition: Definition): string[] {
+  const names = new Set<string>();
+  const walk = (value: unknown): void => {
+    if (typeof value !== 'object' || value === null) return;
+    if (typeof (value as { via?: unknown }).via === 'string') names.add((value as { via: string }).via);
+    for (const inner of Object.values(value)) walk(inner);
+  };
+  // A card of the library is used only when a page reaches it. What a site registered itself is all counted.
+  const used = new Set(usedBlocks(definition));
+  for (const card of Object.values(definition.entries)) if (isPage(card) || used.has(card.name) || !definition.locked.includes(card.name)) walk(card.composition);
+  for (const [name, card] of Object.entries(definition.helpers)) if (!SHIPPED_HELPERS.includes(name)) walk(card);
+  return Object.keys(HELPER_FILES).filter(file => HELPER_FILES[file]?.some(name => names.has(name)));
+}
+
 /**
  * For a definition built on a released library: the library's blocks its pages use, as imports of the library's own block
  * modules. A site imports this file and the release's `web/core.js`, and loads only what its pages draw.
@@ -1033,12 +1048,16 @@ export function libraryBlocksFile(definition: Definition, outDir: string): strin
   // own import of the package reaches, and the page has one runtime (#125).
   const target = (name: string): string =>
     copy.useName ? `${copy.packageName}/blocks/${name}` : importPath(from, join(copy.root, 'web', 'blocks', `${name}.js`));
+  // A release from before 0284 has every helper in its core.
+  const helpers = existsSync(join(copy.root, 'web', 'helpers')) ? usedHelperFiles(definition) : [];
+  const helper = (name: string): string => (copy.useName ? `${copy.packageName}/helpers/${name}` : importPath(from, join(copy.root, 'web', 'helpers', `${name}.js`)));
   return [
     `// ${GENERATED_NOTE}`,
     `// The ${used.length} blocks of the library that this definition's pages use. Importing each one registers it.`,
     ...copy.note.map(line => `// ${line}`),
     ...used.map(name => `import '${target(name)}';`),
     ...(behaviours.length === 0 ? [] : [`// The ${behaviours.length} behaviours those pages use.`, ...behaviours.map(name => `import '${behaviour(name)}';`)]),
+    ...(helpers.length === 0 ? [] : ['// The helpers those pages use that are not in the core.', ...helpers.map(name => `import '${helper(name)}';`)]),
     '',
   ].join('\n');
 }

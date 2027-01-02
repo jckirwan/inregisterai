@@ -17,14 +17,10 @@ import { rootOf } from './root.ts';
  * With no summary nothing is drawn, so there is never a control with no name.
  */
 /** Each section under the brand's rule, the rule of the last one its own. A brand that draws raised sections sets a surface, a shadow and a radius, and no rules. */
-const SECTION = [
-  'ir:ir-motion-disclosure ir:group ir:relative ir:block ir:min-w-0 ir:bg-(--disclosure-surface) ir:shadow-(--disclosure-shadow) ir:border-b-(length:--disclosure-rule-width) ir:in-[ir-disclosure:last-child]:border-b-(length:--disclosure-last-rule-width) ir:border-solid ir:border-ir-line',
-  'ir:in-[ir-disclosure:first-child]:rounded-t-(--disclosure-radius) ir:in-[ir-disclosure:last-child]:rounded-b-(--disclosure-radius)',
-  "ir:in-[ir-disclosure:not(:first-child)]:before:absolute ir:in-[ir-disclosure:not(:first-child)]:before:inset-x-0 ir:in-[ir-disclosure:not(:first-child)]:before:-top-px ir:in-[ir-disclosure:not(:first-child)]:before:h-(--disclosure-join-width) ir:in-[ir-disclosure:not(:first-child)]:before:bg-ir-line ir:in-[ir-disclosure:not(:first-child)]:before:content-['']",
-].join(' ');
-const WORDS = 'ir:text-(length:--disclosure-size) ir:leading-(--disclosure-leading,inherit) ir:tracking-(--disclosure-tracking,inherit)';
-const SUMMARY = `ir:hover:[text-decoration-line:var(--disclosure-hover-line)] ir:ir-focus ir:flex ir:min-h-(--disclosure-summary-height) ir:cursor-pointer ir:list-none ir:[align-items:var(--disclosure-arrow-align)] ir:justify-between ir:gap-ir-3 ir:px-(--disclosure-padding-inline) ir:py-(--disclosure-padding-block) ir:font-ir-body ir:font-(weight:--disclosure-weight,inherit) ${WORDS} ir:text-ir-ink ir:[&::-webkit-details-marker]:hidden`;
-const BODY = `ir:flex ir:flex-col ir:gap-ir-3 ir:pt-(--disclosure-body-start) ir:pb-(--disclosure-padding-end) ir:px-(--disclosure-body-inline) ir:font-ir-body ${WORDS} ir:text-ir-ink`;
+const SECTION = 'ir:ir-motion-disclosure ir:group ir:relative ir:block ir:min-w-0 ir:ir-disclosure-section ir:border-solid ir:border-ir-line';
+const WORDS = 'ir:ir-disclosure-words';
+const SUMMARY = `ir:ir-disclosure-summary ir:ir-focus ir:flex ir:cursor-pointer ir:justify-between ir:gap-ir-3 ir:font-ir-body ${WORDS} ir:text-ir-ink`;
+const BODY = `ir:flex ir:flex-col ir:gap-ir-3 ir:ir-disclosure-body ir:px-(--disclosure-body-inline) ir:font-ir-body ${WORDS} ir:text-ir-ink`;
 // Which way the arrow points, closed and open, is the brand's. Closed it is mirrored right to left, so a right arrow points left.
 const ARROW = 'ir:rotate-(--disclosure-arrow-turn) ir:rtl:-rotate-(--disclosure-arrow-turn) ir:group-open:rotate-(--disclosure-arrow-open-turn) ir:group-data-open:rotate-(--disclosure-arrow-open-turn) ir:ir-motion-turn ir:text-(color:--disclosure-icon-tone)';
 

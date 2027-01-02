@@ -380,6 +380,50 @@ function withTailwindNamesRenamed(css: string): string {
   return root.toString();
 }
 
+/**
+ * Takes out each animation nothing plays, and each setting for one that nothing reads. `styles.css` has some for a company's own
+ * atoms, and those atoms are in a registry's sheet and not in a release's. `code` is the text of every atom the sheet is for, since
+ * an atom may play one from its script. A site's own build still gets them all, from `tailwind.css` (0284).
+ */
+export function withoutUnplayed(css: string, code: string): string {
+  const root = postcss.parse(css);
+  const said = new Set<string>(code.match(/[\w-]+/g) ?? []);
+  root.walkDecls(decl => {
+    for (const name of decl.value.match(/[\w-]+/g) ?? []) said.add(name);
+  });
+  root.walkAtRules('keyframes', at => {
+    if (at.params.startsWith('ir-') && !said.has(at.params)) at.remove();
+  });
+  const animated = new Set<string>();
+  root.walkAtRules('keyframes', at => at.walkDecls(decl => void animated.add(decl.prop)));
+  root.walkAtRules('property', at => {
+    if (at.params.startsWith('--ir-') && !said.has(at.params) && !animated.has(at.params)) at.remove();
+  });
+  root.walkDecls('--ir-spring', decl => {
+    if (said.has(decl.prop)) return;
+    const rule = decl.parent;
+    decl.remove();
+    if (rule?.nodes?.length === 0) rule.remove();
+  });
+  return root.toString();
+}
+
+/** A name only the sheet itself says: one Tailwind made (`--ir_…`), or one `styles.css` writes with two dashes (`--ir--…`). */
+const ONLY_THE_SHEETS = /--ir(?:_|--)[\w-]+/g;
+
+/**
+ * Writes each name only the sheet says as a short one, such as `--ir_a`. No atom, brand or page ever writes one, so nothing
+ * else has to know it: that is what the two dashes promise, and a test holds (0284).
+ */
+export function withShortNames(css: string): string {
+  const short = new Map<string, string>();
+  return css.replace(ONLY_THE_SHEETS, name => {
+    const known = short.get(name) ?? `--ir_${short.size.toString(36)}`;
+    short.set(name, known);
+    return known;
+  });
+}
+
 /** The Tailwind tests that every browser the product supports passes (Chrome 111, Firefox 128, Safari 16.4). */
 const ALWAYS_SUPPORTED = new Set(['(color:color-mix(in lab, red, red))', '(background-image:linear-gradient(in lab, red, red))']);
 
@@ -704,6 +748,10 @@ export function folded(css: string): string {
   joinNeighbours(root);
   nestPrefixes(root);
   joinNeighbours(root);
+  // A prefixed twin is sometimes written twice in one rule. The same line said again later in it says nothing.
+  root.walkDecls(decl => {
+    for (let next = decl.next(); next?.type === 'decl'; next = next.next()) if (next.toString() === decl.toString()) return void decl.remove();
+  });
   // A space after a comma says nothing in a property's own value. In a custom property it is part of the value, so it stays.
   root.walkDecls(decl => {
     if (!decl.prop.startsWith('--') && !/["']/.test(decl.value)) decl.value = decl.value.replace(/, (?=[^)\s])/g, ',');
@@ -729,8 +777,9 @@ export async function blocksStylesheet(webSource: string, tags: readonly string[
   const compiler = await compile(withExtra, { base: webSource, onDependency: () => undefined });
   const scanner = new Scanner({ sources: compiler.sources.map(entry => ({ base: entry.base, pattern: entry.pattern, negated: entry.negated })) });
   const built = compiler.build(scanner.scan());
+  const code = scanner.files.filter(file => /\.[jt]sx?$/.test(file)).map(file => readFileSync(file, 'utf8')).join('\n');
   if (tags.length === 0) throw new Error("The atoms stylesheet needs the atoms' element names, so its rules can be kept to the atoms.");
-  const css = folded(scopedToBlocks(withoutLayers(optimize(built, { minify: true }).code), tags));
+  const css = withShortNames(folded(scopedToBlocks(withoutUnplayed(withoutLayers(optimize(built, { minify: true }).code), code), tags)));
   assertParses(css);
   return css;
 }

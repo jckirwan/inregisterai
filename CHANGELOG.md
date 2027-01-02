@@ -6,7 +6,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ## 0.26.0 - 2027-01-02
 
-A release's core no longer holds every behaviour, so a page loads far less. The rest is what rebuilding other libraries' components showed was missing or broken in 0.25.0. Each new decision record, [0222](docs/decisions/0222-settings-are-refused-only-where-they-can-hold-together.md) to 0283, says what is left out, and why.
+A release's core no longer holds every behaviour, so a page loads far less. The rest is what rebuilding other libraries' components showed was missing or broken in 0.25.0. Each new decision record, [0222](docs/decisions/0222-settings-are-refused-only-where-they-can-hold-together.md) to 0284, says what is left out, and why.
 
 ### Added
 
@@ -68,6 +68,8 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - **The core holds less.** Each behaviour has its own file, and `generate` writes the ones your pages use ([0225](docs/decisions/0225-a-release-loads-a-behaviour-when-a-page-uses-it.md)).
 - A dialog or drawer with `modal: false` no longer holds Tab. It stays open at a press outside, unless `outside: true` ([0280](docs/decisions/0280-a-window-used-along-with-the-page-stays-open.md)).
 - A press made while a behaviour is still loading is held, and made once it has arrived ([0281](docs/decisions/0281-a-press-waits-for-a-behaviour-on-its-way.md)). `web/index.js`, for a site with no bundler, holds the behaviours a typical page uses ([0282](docs/decisions/0282-index-holds-the-behaviours-a-typical-page-uses.md)).
+- Helpers few pages use have files of their own, in `web/helpers/`, and `generate` writes the ones your pages use. The code that follows a registry is loaded when a site asks for it ([0284](docs/decisions/0284-the-first-load-holds-only-what-a-page-needs.md)). Run `generate` again after you update.
+- A `term-list` with a `gap` gives the value beside a name the same room as the name. It kept the small one, so the two did not line up.
 - A plot grid with a set cell size is only as tall as its grid.
 - The check refuses two settings only where they can really hold together ([0222](docs/decisions/0222-settings-are-refused-only-where-they-can-hold-together.md), [0247](docs/decisions/0247-fair-cases-the-check-no-longer-refuses.md)). A tone on a see-through button takes the area's colour there ([0223](docs/decisions/0223-a-tone-on-a-see-through-button-is-the-areas.md)).
 - A `registerFrom` block that takes a name your own block lists as another name is a warning (IR133), not an error.

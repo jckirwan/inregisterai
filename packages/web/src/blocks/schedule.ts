@@ -97,7 +97,7 @@ function same(drawn: Node, made: Node): boolean {
  * pressed or has the focus, over what is under it (WCAG 1.4.12).
  */
 const EVENT =
-  'ir:absolute ir:overflow-hidden ir:wrap-anywhere ir:hover:min-h-fit ir:hover:z-10 ir:focus:min-h-fit ir:focus:z-10 ir:ir-focus ir:rounded-ir-control ir:text-start ir:border-solid ir:border-(length:--rule-width) ir:cursor-pointer ir:p-ir-1';
+  'ir:absolute ir:overflow-hidden ir:wrap-anywhere ir:ir-event-shown ir:ir-focus ir:rounded-ir-control ir:text-start ir:border-solid ir:border-(length:--rule-width) ir:cursor-pointer ir:p-ir-1';
 
 /**
  * `ir-schedule`: events on a grid of time, by their start and end (0182). Props: `events`, `start`, `days`, `resources`,

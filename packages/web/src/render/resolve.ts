@@ -2,7 +2,7 @@ import { ownValue } from '../own.ts';
 import type { Bind, CompositionNode, PluralForms, TextValue, WordRef, Words } from '@inregister/definition';
 import { handleId } from '../handles.ts';
 import type { OverlayStack } from '../contract/overlays.ts';
-import { isOwn, oneValue, runHelper } from '../helpers.ts';
+import { helpersComing, isOwn, oneValue, runHelper } from '../helpers.ts';
 import type { HelperCard } from '../helpers.ts';
 import { formatValue, numberFormat } from '../format.ts';
 import type { Settings } from '../format.ts';
@@ -282,6 +282,8 @@ function workedOut(bind: Bind, name: string, value: unknown, args: Readonly<Reco
   const last = byValue.get(value);
   if (last !== undefined && last.language === language && last.cards === cards && alike(last.args, args)) return last.gave;
   let gave = runHelper(name, value, args, language, cards);
+  // Nothing stands for a helper whose code is not here yet, so that answer is not kept (0284).
+  if (helpersComing() !== undefined) return gave;
   const before = last?.gave;
   if (Array.isArray(gave) && Array.isArray(before) && gave.length === before.length && gave.every((item, index) => item === (before as unknown[])[index])) gave = before;
   byValue.set(value, { args, language, cards, gave });

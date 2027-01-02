@@ -23,12 +23,7 @@ const LOOKS = ['none', 'bar', 'side'] as const;
  * links sit in a size container, which counts as no width there, so the open links would be squeezed to nothing at the end of
  * the bar and spill past the screen.
  */
-const BAR = [
-  'ir:order-last ir:basis-full! ir:@2xl:order-none ir:@2xl:basis-auto! ir:@2xl:grow',
-  PILL_LINKS,
-  "ir:@max-2xl:[&_ir-row]:flex-col ir:@max-2xl:[&_ir-row]:items-stretch ir:@max-2xl:[&_ir-row]:gap-y-ir-1 ir:@max-2xl:[&_ir-link]:block ir:@max-2xl:nav-links:flex ir:@max-2xl:nav-links:justify-start ir:@max-2xl:nav-links:px-ir-2 ir:@max-2xl:nav-links:aria-[current=page]:after:hidden ir:@max-2xl:nav-links:aria-[current=page]:ir-nav-current",
-  'ir:@2xl:[&_ir-divider]:mx-ir-2 ir:@2xl:[&_ir-divider]:self-center ir:@2xl:[&_ir-divider_hr]:h-5 ir:@2xl:[&_ir-divider_hr]:w-px ir:@2xl:[&_ir-divider_hr]:border-0 ir:@2xl:[&_ir-divider_hr]:bg-ir-line ir:@max-2xl:[&_ir-divider]:my-ir-1',
-].join(' ');
+const BAR = `ir:ir-region-bar ir:basis-full! ir:@2xl:basis-auto! ${PILL_LINKS}`;
 
 /**
  * The `side` look: what a navigation down the side of a page gives what is placed in it, as the sidebar draws it. The groups
@@ -38,17 +33,11 @@ const BAR = [
  */
 const SIDE = [
   // Newly shown, it fades in and slides down a little, as the brand's motion says, and not at all for a person who asked for less.
-  'ir:ir-motion-reveal ir:[&>*]:flex ir:[&>*]:flex-col ir:[&>*]:gap-ir-4',
-  'ir:[&_:is(h1,h2,h3,h4,h5,h6)]:flex ir:[&_:is(h1,h2,h3,h4,h5,h6)]:min-h-(--group-label-height) ir:[&_:is(h1,h2,h3,h4,h5,h6)]:items-center ir:[&_:is(h1,h2,h3,h4,h5,h6)]:px-(--side-item-room)',
-  'ir:[&_:is(h1,h2,h3,h4,h5,h6)]:font-ir-body ir:[&_:is(h1,h2,h3,h4,h5,h6)]:text-ir-size-small ir:[&_:is(h1,h2,h3,h4,h5,h6)]:font-medium',
-  'ir:[&_:is(h1,h2,h3,h4,h5,h6)]:text-ir-muted ir:[&_:is(h1,h2,h3,h4,h5,h6)]:normal-case ir:[&_:is(h1,h2,h3,h4,h5,h6)]:tracking-normal',
-  'ir:[&_:is(h1,h2,h3,h4,h5,h6)]:not-italic ir:[&_:is(h1,h2,h3,h4,h5,h6)]:[font-stretch:normal] ir:[&_:is(h1,h2,h3,h4,h5,h6)]:leading-normal',
-  'ir:[&_[role=list]:not([gap])]:gap-0 ir:[&_[role=list]]:ps-0 ir:[&_[role=listitem]]:list-none!',
+  'ir:ir-motion-reveal ir:ir-region-side ir:[&_[role=listitem]]:list-none!',
   // Beside wide content in a row, a side column keeps its width (issue 375).
   'ir:[ir-row>&]:shrink-0',
-  'ir:[&_ir-link]:block',
   // A link drawn as a button (an outside-link with look button) is a button here too, not a row of the list (issue 375).
-  'ir:ir-side-links ir:[&_:not([tap],[look=button])>a]:min-h-(--row-height) ir:[&_:not([size],[look=button])>a]:text-ir-size-small',
+  'ir:ir-side-links',
 ].join(' ');
 
 const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = { none: '', bar: BAR, side: SIDE };

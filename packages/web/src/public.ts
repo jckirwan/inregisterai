@@ -58,11 +58,9 @@ export { inputOf, pageInputs } from './contract/input.ts';
 
 export { isSafeAddress, pictureAddressProblem } from './address.ts';
 export type { ContentPicture } from './blocks/image.ts';
-export { followRegistry } from './follow.ts';
-export { followDefinition } from './follow-definition.ts';
+export { followBrand, followDefinition, followRegistry } from './follow-later.ts';
 export type { FollowDefinitionOptions, LiveApp } from './follow-definition.ts';
 export type { Following } from './follow.ts';
-export { followBrand } from './follow-brand.ts';
 export type { FollowBrandOptions, ReadSetting } from './follow-brand.ts';
 export { adoptInstalled, checkStylesheets, installBlocksStylesheet, pageWideRules, stylesheetMode, stylesReady } from './stylesheet.ts';
 export type { StylesheetMode, StylesheetOptions, StylesheetRoot } from './stylesheet.ts';

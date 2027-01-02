@@ -117,7 +117,7 @@ export class IrHeading extends IrBlock {
       heading.replaceChildren(button);
     }
     button.type = 'button';
-    button.className = `ir:ir-focus ir:flex ir:min-h-ir-tap ir:cursor-pointer ir:items-center ir:gap-ir-2 ir:border-0 ir:bg-transparent ir:p-0 ir:text-start ir:[font:inherit] ir:[color:inherit] ir:[letter-spacing:inherit] ir:[text-transform:inherit] ${this.flag('cover') ? 'ir:ir-cover' : ''}`;
+    button.className = `ir:ir-focus ir:flex ir:min-h-ir-tap ir:cursor-pointer ir:items-center ir:gap-ir-2 ir:border-0 ir:bg-transparent ir:p-0 ir:text-start ir:ir-heading-inherits ${this.flag('cover') ? 'ir:ir-cover' : ''}`;
     // The same listener given twice is one, so a button a server drew gets it and no button gets two.
     button.addEventListener('click', this.#press);
     this.fillWith(button, held);

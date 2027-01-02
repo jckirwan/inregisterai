@@ -29,7 +29,7 @@ const ACROSS = { '2': 'ir:grid-cols-2', '3': 'ir:grid-cols-3', '4': 'ir:grid-col
  * named by `separatortone` (`--ir-separator-tone`, set by `ir-separatortone-<step>`).
  */
 const INLINE =
-  'ir:flex-row ir:flex-wrap ir:items-baseline ir:gap-x-ir-2 ir:gap-y-ir-1 ir:[&>*]:list-none! ir:[&>*]:inline-flex! ir:[&>*]:items-baseline ir:[&>*]:gap-x-ir-2 ir:[&>*:not(:last-child)]:after:text-[color:var(--ir-separator-tone,var(--color-muted))] ir:[&>*:not(:last-child)]:after:content-(--ir-separator)';
+  'ir:flex-row ir:flex-wrap ir:items-baseline ir:gap-x-ir-2 ir:gap-y-ir-1 ir:[&>*]:list-none! ir:[&>*]:inline-flex! ir:ir-list-inline';
 
 /**
  * The `trail` look (0055): the way back up from a page, as a breadcrumb draws it. The items run on in one line that wraps,
@@ -37,7 +37,7 @@ const INLINE =
  * plain, darker and underlined when hovered. The page being shown is darker, in the brand's `--trail-current-weight`. The gap round a symbol is `--trail-gap`. Every value is a brand setting.
  */
 const TRAIL =
-  'ir:flex-row ir:flex-wrap ir:items-center ir:gap-x-(--trail-gap) ir:gap-y-ir-1 ir:[&>*]:list-none! ir:[&_a]:min-h-(--row-height) ir:[&_a]:rounded-ir-control ir:[&_a]:text-ir-size-small ir:[&_a]:text-ir-muted ir:[&_a]:no-underline ir:[&_a]:ir-motion-colour ir:[&_a:hover]:text-ir-ink ir:[&_a:hover]:underline ir:[&_a[aria-current=page]]:font-(weight:--trail-current-weight) ir:[&_a[aria-current=page]]:text-ir-ink ir:[&_a[aria-current=page]]:no-underline';
+  'ir:flex-row ir:flex-wrap ir:items-center ir:ir-trail ir:gap-y-ir-1 ir:[&>*]:list-none! ir:[&_a]:rounded-ir-control ir:[&_a]:text-ir-size-small ir:[&_a]:no-underline';
 
 /**
  * The `pages` look (0055): links to the pages of a long list, as pagination draws them. One line of ghost links, each at

@@ -251,6 +251,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0281](0281-a-press-waits-for-a-behaviour-on-its-way.md) | Proposed: a press on an atom whose behaviour is on its way is held, and made again once it is there | Components: behaviours |
 | [0282](0282-index-holds-the-behaviours-a-typical-page-uses.md) | Proposed: `web/index.js` holds the behaviours a typical page uses and loads the others when named | Components: behaviours |
 | [0283](0283-a-colour-chip-shows-a-gradient.md) | Proposed: a colour chip shows a gradient from its stops | Components: atoms |
+| [0284](0284-the-first-load-holds-only-what-a-page-needs.md) | Proposed: a set of looks is one utility, and seldom used helpers and following are loaded when a page uses them | Components: atoms, releases |
 
 ## Status
 

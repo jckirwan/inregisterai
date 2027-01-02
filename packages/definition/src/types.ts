@@ -217,6 +217,17 @@ const SHIPPED = [
 export type ShippedHelper = (typeof SHIPPED)[number];
 export const SHIPPED_HELPERS: readonly string[] = SHIPPED;
 
+/**
+ * The helpers a release keeps out of its core, by the file each is in (0284): `web/helpers/<file>.js`. Most pages use none of
+ * them, so a site's `web/blocks.js` imports only the files of those its definition uses.
+ */
+export const HELPER_FILES: Readonly<Record<string, readonly ShippedHelper[]>> = {
+  dates: ['by-day', 'date-add', 'date-at', 'date-days', 'date-gap', 'date-part', 'date-test', 'day-refusal', 'now', 'time-out'],
+  groups: ['column-groups', 'computed', 'grouped', 'grouped-levels', 'number-run', 'numbered', 'pivot', 'share-cells'],
+  pages: ['grid-pages', 'grid-rows', 'page-range', 'page-step', 'page-window', 'place-of'],
+  words: ['read-number', 'text-changes', 'text-direction'],
+};
+
 /** The word every formatter shows for a value that is missing, in each language (0067). */
 export const MISSING_WORD = 'format.missing';
 

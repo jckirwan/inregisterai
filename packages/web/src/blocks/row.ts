@@ -62,7 +62,7 @@ const TABBED: readonly string[] = ['tabs', 'pills', 'track', 'cards', 'outline']
  * as `--bar-item-height`, with `--bar-item-padding-inline` of room, corners of `--bar-item-radius` and words of `--bar-item-weight`.
  */
 const BAR =
-  'ir:items-center ir:rounded-(--bar-radius) ir:border-(length:--rule-width) ir:border-solid ir:border-ir-line ir:p-(--bar-padding) ir:[&>ir-button>button]:min-h-(--bar-item-height) ir:[&>ir-button>button]:rounded-(--bar-item-radius) ir:[&>ir-button>button]:px-(--bar-item-padding-inline) ir:[&>ir-button>button]:py-0 ir:[&>ir-button>button]:font-(weight:--bar-item-weight)';
+  'ir:items-center ir:ir-row-bar ir:border-(length:--rule-width) ir:border-solid ir:border-ir-line';
 
 /**
  * A look for what is placed in the row (0055). With brand it holds a site's name and mark: the words in the heading face,
@@ -70,7 +70,7 @@ const BAR =
  */
 const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
   none: '',
-  brand: 'ir:font-ir-heading ir:text-ir-size-body ir:font-semibold ir:text-ir-ink ir:[&_a]:font-semibold ir:[&_a]:text-ir-ink ir:[&_a]:no-underline',
+  brand: 'ir:ir-row-brand ir:text-ir-size-body ir:font-semibold ir:text-ir-ink ir:[&_a]:no-underline',
   // Segments, tabs and pills have a layout of their own (see SEGMENTS and TAB_LOOKS), so they add nothing to the row's.
   segments: '',
   tabs: '',
@@ -92,18 +92,18 @@ const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
  * The chosen tab (`aria-selected`, set by `select-one`) is darker and heavier (the brand's `--tab-weight-selected`), so it never rests on colour.
  */
 const TAB =
-  'ir:[&_button]:normal-case ir:[&_:where(button)]:tracking-normal ir:[&_button]:inline-flex ir:[&_button]:w-auto ir:[&_button]:min-h-(--tab-height) ir:[&_button]:cursor-pointer ir:[&_button]:items-center ir:[&_button]:justify-center ir:[&_button]:gap-ir-2 ir:[&_button]:border-0 ir:[&_button]:bg-transparent ir:[&_button]:shadow-none ir:[&_button]:py-(--tab-padding-block) ir:[&_button]:leading-(--tab-leading,inherit) ir:[&_button]:px-[var(--ir-tab-padding,var(--tab-padding-inline))] ir:[&_button]:font-(weight:--tab-weight) ir:[&_button]:text-ir-muted ir:[&_button]:no-underline ir:[&_button]:ir-focus-inset ir:[&_button]:ir-motion-colour ir:[&_button:hover]:text-ir-ink ir:[&_button:focus-visible]:text-ir-ink ir:[&_button[aria-selected=true]]:font-(weight:--tab-weight-selected) ir:[&_button[aria-selected=true]]:text-(--tab-selected-text) ir:[&_button[aria-selected=true]]:ir-tab-chosen';
+  'ir:ir-row-tabs ir:[&_button]:ir-focus-inset';
 
 /** Tabs: one row on a thin rule, the chosen one with a bar in the action colour over the rule. */
 const TABS_UNDERLINE =
-  "ir:border-b-(length:--tab-rail-width,var(--rule-width)) ir:border-solid ir:border-ir-line ir:[&_button]:rounded-none ir:[&_button[aria-selected=true]]:after:pointer-events-none ir:[&_button[aria-selected=true]]:after:absolute ir:[&_button[aria-selected=true]]:after:inset-x-0 ir:[&_button[aria-selected=true]]:after:bottom-(--tab-bar-offset) ir:[&_button[aria-selected=true]]:after:h-[max(2px,var(--ir-tab-bar,var(--rule-width)))] ir:[&_button[aria-selected=true]]:after:bg-ir-action ir:[&_button[aria-selected=true]]:after:content-['']";
+  'ir:ir-row-tabs-line ir:border-solid ir:border-ir-line';
 
 /** Pills: no rule. Each tab is a rounded shape in the control radius, the chosen one filled with the highlight surface. */
 const TABS_PILL = 'ir:[&_button]:rounded-ir-control ir:[--ir-tab-fill:var(--highlight-surface)]';
 
 /** Track: the tabs sit in one muted rounded track, the chosen one lifted onto the surface with the low shadow, as a segmented control is drawn. */
 const TABS_TRACK =
-  'ir:w-fit ir:rounded-ir-control ir:bg-ir-highlight ir:p-[3px] ir:[&_button]:rounded-ir-control ir:[--ir-tab-fill:var(--color-surface)] ir:[&_button[aria-selected=true]]:shadow-(--shadow-low)';
+  'ir:w-fit ir:rounded-ir-control ir:bg-ir-highlight ir:ir-row-tabs-track ir:[&_button]:rounded-ir-control';
 
 const TAB_LOOKS: Readonly<Record<'tabs' | 'pills' | 'track' | 'cards' | 'outline', string>> = {
   tabs: TABS_UNDERLINE,
@@ -123,7 +123,7 @@ const OVERFLOWS = ['wrap', 'scroll'] as const;
 const OVERFLOW_CLASSES: Readonly<Record<(typeof OVERFLOWS)[number], string>> = {
   wrap: 'ir:flex-wrap',
   scroll:
-    'ir:flex-nowrap ir:overflow-x-auto ir:overscroll-x-contain ir:[scrollbar-width:thin] ir:[scrollbar-color:var(--color-muted)_transparent] ir:[&>*]:shrink-0 ir:[&_button]:whitespace-nowrap ir:[&_button[aria-selected=true]]:after:bottom-0',
+    'ir:flex-nowrap ir:overflow-x-auto ir:ir-row-tabs-scroll ir:[scrollbar-width:thin] ir:[scrollbar-color:var(--color-muted)_transparent]',
 };
 
 /**
@@ -146,7 +146,7 @@ const NARROWS = ['stack', 'wrap', 'keep'] as const;
 
 // What a narrow row does: give every item its own line, or let short items such as links share lines.
 const NARROW_CLASSES: Readonly<Record<(typeof NARROWS)[number], string>> = {
-  stack: 'ir:*:basis-full ir:@sm:*:basis-auto ir:flex-wrap',
+  stack: 'ir:ir-row-stacks ir:flex-wrap',
   wrap: 'ir:*:basis-auto ir:flex-wrap',
   // Keep: one line however narrow, as a symbol beside a message; the growing item shrinks to fit (0055).
   keep: 'ir:*:basis-auto ir:flex-nowrap',

@@ -37,6 +37,7 @@ import type { WebDefinition } from '../definition.ts';
 import { CONTAINER_ATTRIBUTE } from '../responsive.ts';
 import { adoptInstalled, stylesheetReady } from '../stylesheet.ts';
 import { livePaths, pathsIn, reads } from './bindings.ts';
+import { helpersIn, loadHelpers } from '../helpers.ts';
 import { behaving, host, itemKeys, notePart } from './behave.ts';
 import type { Behaving, Host } from './behave.ts';
 import { followPress, followSaid } from './put-back.ts';
@@ -93,6 +94,8 @@ export interface Drawing {
    * they ask for wait and are made as one (issue 445): `held` while they wait, `asked` once one has been asked for.
    */
   walks?: 'held' | 'asked' | undefined;
+  /** The helpers' code it waits for, to be walked again with (0284). */
+  helpers?: Promise<boolean> | undefined;
   /** Makes a walk that waits, now. */
   catchUp?: () => void;
   /** How many elements this drawing has made, in order. A server writes each one's place in the HTML (issue 184). */
@@ -555,6 +558,9 @@ function runSteps(steps: readonly OnRef[], scope: Scope, origin: Element, drawin
   const whole = (run?: Promise<boolean>): Promise<boolean> | undefined => (raised.length === 0 ? run : Promise.all(run === undefined ? raised : [...raised, run]).then(ends => ends.every(Boolean)));
   for (const [index, ref] of steps.entries()) {
     if (now?.(ref) === false) continue;
+    // A step is never taken with nothing in the place of a helper: it waits for the helper's code (0284).
+    const coming = loadHelpers(helpersIn(ref, drawing.language.helpers));
+    if (coming !== undefined) return whole(coming.then(() => drawing.gone !== true && (runSteps(steps.slice(index), scope, origin, drawing, later, now) ?? true)));
     if (!isAction(ref)) {
       const run = answerOwn(ref, scope, drawing.overlays);
       if (run !== undefined) raised.push(run);

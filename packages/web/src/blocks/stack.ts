@@ -49,7 +49,7 @@ const LOOKS = ['none', 'quiet', 'side', 'rail', 'menu', 'menu-ticks', 'options',
  */
 /** Where the notices stand when a use names a place (0183): a corner or the middle of an edge. Start and end follow the reading direction. */
 const PINS = ['bottom-end', 'bottom', 'bottom-start', 'end', 'start', 'top-end', 'top', 'top-start'] as const;
-const NOTICES = `ir:fixed ir:ir-layer-toast ir:w-[min(var(--notice-width),calc(100vw-var(--space-4)*2))] ir:pointer-events-none ir:*:pointer-events-auto ir:[&>*]:w-full ir:[&>*]:max-w-none ir:end-(--notice-inset) ir:bottom-[calc(var(--ir-bar-bottom,0px)+var(--notice-inset))]`;
+const NOTICES = `ir:fixed ir:ir-layer-toast ir:ir-notices ir:[&>*]:w-full ir:[&>*]:max-w-none ir:pointer-events-none`;
 
 /**
  * The menu look (0055): every button placed in the stack is drawn as a row of a list, as a menu's items are, not as a brand button.
@@ -77,7 +77,7 @@ const OPTION_ROWS = [
  * the room after a heading placed straight in it is the brand's --section-heading-gap, so a heading sits with what it names.
  * The flex gap is the section gap; after a heading a margin takes back the difference. Every value is a brand setting.
  */
-const SECTIONS = 'ir:gap-(--section-gap) ir:[&>ir-heading+*]:mt-[calc(var(--section-heading-gap)-var(--section-gap))]';
+const SECTIONS = 'ir:ir-stack-sections';
 
 /**
  * The two label looks (0055): the first thing placed is a name drawn over the box of the control after it, as a label inside
@@ -94,7 +94,7 @@ const RAISED = 'ir:relative ir:ir-named ir:ir-named-raised ir-labels-on-edge';
 const RAIL_CURRENT = 'ir:[&_a]:rounded-ir-control ir:[&_a[aria-current=page]]:ir-nav-current';
 
 // Its width is the sidebar's, not a share of its place, so a column or a row that holds it is that wide too.
-const SIDE = 'ir:h-full ir:w-(--sidebar-width) ir:max-w-full ir:[ir-row>&]:shrink-0 ir:p-ir-2 ir:border-e-(length:--rule-width) ir:border-solid ir:border-ir-line ir:[&:has(>[hidden])]:w-(--sidebar-folded-width,fit-content)';
+const SIDE = 'ir:h-full ir:ir-stack-side ir:border-e-(length:--rule-width) ir:max-w-full ir:[ir-row>&]:shrink-0 ir:p-ir-2 ir:border-solid ir:border-ir-line';
 
 /** A look for what is placed in the stack (0055). With quiet the words are in the muted colour, at normal line height, as a message's longer words are. */
 const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {

@@ -3,7 +3,9 @@
  * once, and what no supported browser reads is left out. Every rule keeps its place, matches the same and weighs the same.
  */
 import { describe, expect, test } from 'bun:test';
-import { folded, scopedToBlocks } from '../src/css.ts';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { folded, scopedToBlocks, withShortNames, withoutUnplayed } from '../src/css.ts';
 
 const of = (css: string): string => folded(scopedToBlocks(css, ['ir-button'], '1.0.0')).replace(/\s*\n\s*/g, '');
 
@@ -78,4 +80,41 @@ describe('what no supported browser reads', () => {
     expect(css).toContain('@property --ir_shadow');
     expect(css).toContain('--ir_shadow:0 0 red');
   });
+});
+
+describe('a name only the sheet says (0284)', () => {
+  test('is written short, the same wherever it is said, and a name an atom or a brand writes stays', () => {
+    expect(withShortNames('@property --ir_shadow{}.a{--ir--was-text:red;--ir-gap:1px;box-shadow:var(--ir_shadow)}.b{color:var(--ir--was-text,var(--ir-gap))}')).toBe(
+      '@property --ir_0{}.a{--ir_1:red;--ir-gap:1px;box-shadow:var(--ir_0)}.b{color:var(--ir_1,var(--ir-gap))}',
+    );
+  });
+
+  test('is said by nothing else in the repository, and is set in the sheet', () => {
+    const root = join(import.meta.dir, '..', '..', '..');
+    const sheet = readFileSync(join(root, 'packages', 'web', 'src', 'styles.css'), 'utf8');
+    const own = [...new Set(sheet.match(/--ir--[\w-]+/g) ?? [])];
+    expect(own.length).toBeGreaterThan(20);
+    expect(own.filter(name => !new RegExp(`${name}\\s*:`).test(sheet))).toEqual([]);
+    // A script writes some names from parts, so the name with one dash is looked for too: an atom that writes it means this one.
+    const files = ['packages/*/src/**/*.ts', 'registered/**/*.ts', 'definition/**/*.json', 'recipes/**/*.json'].flatMap(pattern => [...new Bun.Glob(pattern).scanSync(root)]).filter(file => !file.startsWith('packages/release/src/css'));
+    const said = files.map(file => readFileSync(join(root, file), 'utf8')).join('\n');
+    const words = new Set(said.match(/--ir-[\w-]+/g));
+    // What the saved HTML was recorded with is a list of older drawings, not a writer.
+    expect(own.filter(name => words.has(name) || words.has(name.replace('--ir--', '--ir-')))).toEqual([]);
+  });
+});
+
+describe('an animation (0284)', () => {
+  const css = ':root{--ir-spring:linear(0,1)}@property --ir-m{syntax:"<number>";inherits:true;initial-value:1}@keyframes ir-morph{to{--ir-m:1}}@keyframes ir-turn{to{rotate:1turn}}@keyframes spin{to{rotate:1turn}}.ir\\:x{animation:ir-turn 1s}';
+  test('nothing plays is left out, with the settings only it had', () => {
+    expect(withoutUnplayed(css, '')).toBe('@keyframes ir-turn{to{rotate:1turn}}@keyframes spin{to{rotate:1turn}}.ir\\:x{animation:ir-turn 1s}');
+  });
+
+  test("an atom's own script plays stays", () => {
+    expect(withoutUnplayed(css, "this.style.animation = 'ir-morph 1s var(--ir-spring) both'")).toBe(css);
+  });
+});
+
+test('a declaration said twice in one rule is said once, in its later place', () => {
+  expect(of('.ir\\:x{-webkit-text-decoration:none;color:red;-webkit-text-decoration:none}')).toContain('.ir\\:x{color:red!important;-webkit-text-decoration:none!important}');
 });

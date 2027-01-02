@@ -12,7 +12,7 @@ const BARS = ['thin', 'auto', 'hover'] as const;
 const BAR_CLASSES: Readonly<Record<(typeof BARS)[number], string>> = {
   thin: 'ir:[scrollbar-color:var(--color-muted)_transparent] ir:[scrollbar-width:thin]',
   auto: 'ir:[scrollbar-color:var(--color-muted)_transparent]',
-  hover: 'ir:[scrollbar-width:thin] ir:[scrollbar-color:transparent_transparent] ir:hover:[scrollbar-color:var(--color-muted)_transparent] ir:focus-within:[scrollbar-color:var(--color-muted)_transparent]',
+  hover: 'ir:[scrollbar-width:thin] ir:ir-bar-on-hover',
 };
 /** It takes what the others in its column leave, in place of growing to the brand's greatest height. */
 const REST = 'ir:ir-rest';
@@ -32,15 +32,15 @@ const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
  * in view, and over the box's own room below the words, down to its edge. It is not drawn in forced colours. It is gone once the box is scrolled to its end, so the last words are never covered.
  */
 const FADE =
-  "ir:after:pointer-events-none ir:after:sticky ir:after:-bottom-ir-3 ir:after:-mx-ir-3 ir:after:-mt-ir-5 ir:after:block ir:after:h-ir-5 ir:after:bg-linear-to-t ir:after:from-(--ir-fade) ir:after:to-transparent ir:after:content-[''] ir:data-ir-end:after:invisible ir:forced-colors:after:hidden";
+  "ir:ir-fade-end ir:ir-fade-framed-end ir:after:content-['']";
 
 /** A bare box has no room of its own to reach past, so its fade is as wide as what it holds and ends where that does, inside its ring when it has one. */
-const BARE_FADE = FADE.replace('ir:after:-bottom-ir-3 ir:after:-mx-ir-3', 'ir:after:bottom-0 ir:focus-visible:after:bottom-(--tier-border-width) ir:focus-visible:after:mx-(--tier-border-width)');
+const BARE_FADE = FADE.replace('ir:ir-fade-framed-end', 'ir:ir-fade-bare-end');
 
 /** The fade below the start, drawn as the one above the end is, and gone while the box is at its start. */
 const START_FADE =
-  "ir:before:pointer-events-none ir:before:sticky ir:before:-top-ir-3 ir:before:-mx-ir-3 ir:before:-mb-ir-5 ir:before:block ir:before:h-ir-5 ir:before:shrink-0 ir:before:bg-linear-to-b ir:before:from-(--ir-fade) ir:before:to-transparent ir:before:content-[''] ir:data-ir-start:before:invisible ir:forced-colors:before:hidden";
-const BARE_START_FADE = START_FADE.replace('ir:before:-top-ir-3 ir:before:-mx-ir-3', 'ir:before:top-0');
+  "ir:ir-fade-start ir:ir-fade-framed-start ir:forced-colors:before:hidden";
+const BARE_START_FADE = START_FADE.replace('ir:ir-fade-framed-start', 'ir:before:top-0');
 
 /**
  * `ir-scroll-box`: an area that scrolls inside itself. Props: `look`, `height`, `contentwidth`, `follow`, `fade` (a step of the surface scale: the surface the box sits on, for a
