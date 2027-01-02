@@ -90,6 +90,8 @@ export interface SwapAttribute {
 const NAME = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)+$/;
 const ATTR = /^[a-z][\w-]*$/;
 const VALUE = /^(?!__proto__$)[\w-]+$/;
+/** A step, then a step at each screen size where it changes, such as `1 md:2` (0040). */
+const SCREENS = /^[\w-]+(?: [a-z0-9]+:[\w-]+)+$/;
 const PROP = /^[A-Za-z][\w-]*$/;
 /** A value as the source writes it, which may hold dots, such as `text.secondary`. */
 const SOURCE = /^(?!__proto__$)[\w.-]+$/;
@@ -126,11 +128,18 @@ function attrOf(value: unknown, at: string, event = false): string {
   return name;
 }
 
+/** A setting's value as an attribute holds it. A card writes a step as text or as a number, a yes or no plainly, or a step for each screen. */
+function settingOf(value: unknown, at: string): string {
+  if (typeof value === 'boolean' || (typeof value === 'number' && Number.isFinite(value))) return String(value);
+  if (typeof value === 'string' && SCREENS.test(value)) return value;
+  return plain(value, VALUE, at, 'a plain value');
+}
+
 /** Fixed attributes. */
 function fixedOf(raw: unknown, at: string): Record<string, string> {
   if (raw === undefined) return {};
   const out: Record<string, string> = {};
-  for (const [k, v] of Object.entries(fields(raw, at))) out[attrOf(k, `${at} key`)] = plain(v, VALUE, `${at}.${k}`, 'a plain value');
+  for (const [k, v] of Object.entries(fields(raw, at))) out[attrOf(k, `${at} key`)] = settingOf(v, `${at}.${k}`);
   return out;
 }
 
@@ -141,7 +150,7 @@ function looksOf(variants: unknown, names: readonly string[], at: string): Recor
     const one = isRecord(variants) && Object.hasOwn(variants, name) ? variants[name] : undefined;
     if (!isRecord(one) || !isRecord(one['settings'])) return refuse(at, `names the variant ${said(name)}, and the recipe's card has no settings for it`);
     const settings: Record<string, string> = {};
-    for (const [k, v] of Object.entries(one['settings'])) settings[attrOf(k, `the variant ${said(name)} has a setting that`)] = plain(typeof v === 'boolean' ? String(v) : v, VALUE, `the variant ${said(name)} has the setting ${said(k)}, which`, 'a plain value');
+    for (const [k, v] of Object.entries(one['settings'])) settings[attrOf(k, `the variant ${said(name)} has a setting that`)] = settingOf(v, `the variant ${said(name)} has the setting ${said(k)}, which`);
     out[name] = settings;
   }
   return out;
@@ -162,8 +171,8 @@ function attributeOf(prop: string, raw: unknown, variants: unknown, at: string):
   const to = attrOf(a['to'], `${at}.to`, handler !== undefined);
   if (a['scale'] !== undefined && a['scale'] !== 'spacing') refuse(`${at}.scale`, 'is not "spacing"');
   const values: Record<string, string> = {};
-  if (a['values'] !== undefined) for (const [from, value] of Object.entries(fields(a['values'], `${at}.values`))) values[plain(from, SOURCE, `${at}.values key`, 'a plain value')] = plain(value, VALUE, `${at}.values.${from}`, 'a plain value');
-  const whenAbsent = a['whenAbsent'] === undefined ? undefined : plain(a['whenAbsent'], VALUE, `${at}.whenAbsent`, 'a plain value');
+  if (a['values'] !== undefined) for (const [from, value] of Object.entries(fields(a['values'], `${at}.values`))) values[plain(from, SOURCE, `${at}.values key`, 'a plain value')] = settingOf(value, `${at}.values.${from}`);
+  const whenAbsent = a['whenAbsent'] === undefined ? undefined : settingOf(a['whenAbsent'], `${at}.whenAbsent`);
   const child = a['child'] === undefined ? undefined : fields(a['child'], `${at}.child`);
   return {
     to,

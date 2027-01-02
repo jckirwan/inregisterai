@@ -179,3 +179,28 @@ describe('a clock face', () => {
     await page.close();
   }, 30_000);
 });
+
+describe("a tree's rows", () => {
+  const items = [{ label: 'Docs', value: 'docs', items: [{ label: 'A', value: 'a' }] }];
+
+  test('may drop the fold arrow, with two symbols that say whether a branch is open', async () => {
+    const page = await open([one('data-tree', { items, open: ['docs'], noarrow: true, branchicon: 'next', openicon: 'down' }, { text: { label: 'Files' } })]);
+    await page.waitForSelector('ir-data-tree [role="treeitem"]');
+    expect(await page.locator('[data-at="arrow"]').count()).toBe(0);
+    expect(await page.locator('[role="treeitem"][aria-expanded="true"]').count()).toBe(1);
+    await page.close();
+  }, 30_000);
+});
+
+describe('a page of years', () => {
+  test('may stand three to a row, and the arrows follow', async () => {
+    const page = await open([one('day-grid', { unit: 'year', month: '2026-06', perrow: 3 }, { text: { label: 'Year' } })]);
+    await page.waitForSelector('ir-day-grid td');
+    expect(await page.locator('ir-day-grid tr').first().locator('td').count()).toBe(3);
+    await page.locator('ir-day-grid td[tabindex="0"]').focus();
+    const before = await run<number>(page, "Number(document.activeElement.dataset.irDay.slice(0, 4))");
+    await page.keyboard.press('ArrowDown');
+    expect(await run<number>(page, "Number(document.activeElement.dataset.irDay.slice(0, 4))")).toBe(before + 3);
+    await page.close();
+  }, 30_000);
+});

@@ -509,9 +509,10 @@ export class IrTable extends IrBlock {
     const all = this.scaleStep('padding', '');
     const sides = this.scaleStep('paddinginline', '');
     const ends = this.scaleStep('paddingblock', '');
-    if (sides === '' && ends === '') return all === '' ? ROOM : this.space(['padding']);
+    // The gap step draws nothing on a cell. It tells a link as tall as its words how much room the cell leaves it.
+    if (sides === '' && ends === '') return all === '' ? ROOM : `${this.space(['padding'])} ir-gap-${all}`;
     const inline = sides !== '' ? `ir-paddinginline-${sides}` : all !== '' ? `ir-paddinginline-${all}` : CELL_SIDES;
-    const block = ends !== '' ? `ir-paddingblock-${ends}` : all !== '' ? `ir-paddingblock-${all}` : CELL_BLOCK;
+    const block = ends !== '' ? `ir-paddingblock-${ends} ir-gap-${ends}` : all !== '' ? `ir-paddingblock-${all} ir-gap-${all}` : CELL_BLOCK;
     return `${inline} ${block}`;
   }
 

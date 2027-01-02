@@ -340,7 +340,7 @@ export class IrButton extends IrBlock {
     const row = this.hasAttribute('data-ir-row');
     // A text button has no padding to its sides, so its words line up with the words around it. It keeps the tap height,
     // but at the compact density it is only as tall as the brand's compact height (set by the density class) or its words.
-    // With reach set to words it is only as tall as its words, held by the spacing exception the gate measures (0048).
+    // With reach set to words it is only as tall as its words, with room round it that keeps other targets out of reach (0048, WCAG 2.5.8).
     const words = bare && this.choice('reach', ['tap', 'words'] as const, 'tap') === 'words';
     // A button's height and padding are the brand's (issue 228): with no density step it is the brand's button height, and a
     // density step sets the height itself, so the button adds none of its own.
@@ -355,7 +355,7 @@ export class IrButton extends IrBlock {
     const given = this.looks(['paddinginline', 'paddingblock']);
     // With padded, a text button takes the room the brand's buttons have, so only its look is a link's.
     const plain = bare && !this.flag('padded');
-    const room = plain && given !== '' && !field ? given : field ? `ir:min-h-ir-field ${across} ${down}` : plain ? `${NAV_ITEM} ${compact || words ? '' : 'ir:min-h-ir-tap ir:py-ir-2'}` : compact ? `ir:px-ir-button-x-compact ${down}` : stepped ? `${across} ${down}` : `ir:min-h-ir-button ${across} ${down}`;
+    const room = plain && given !== '' && !field ? given : field ? `ir:min-h-ir-field ${across} ${down}` : plain ? `${NAV_ITEM} ${words ? 'ir:ir-words-target' : compact ? '' : 'ir:min-h-ir-tap ir:py-ir-2'}` : compact ? `ir:px-ir-button-x-compact ${down}` : stepped ? `${across} ${down}` : `ir:min-h-ir-button ${across} ${down}`;
     const look = `${sized ? this.looks(['size']) : ''} ${this.looks(['weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'shadow', 'leading', 'controlsize', 'round'])} ${this.letterCase()} ${ownToneClass(this.scaleStep('wash', ''))} ${inherits(this, emphasis)} ${bare ? '' : this.looks(['paddinginline'])}`;
     // `align: start` sets the words at the start of the button, as a row of a list reads, and `gap` is the room between the icon and the words.
     const frame = (sized ? BUTTON_FRAME : BUTTON_LOOK).replace('ir:justify-center', this.choice('align', ['center', 'start'] as const, 'center') === 'start' ? 'ir:justify-start' : 'ir:justify-center').replace('ir:text-center', this.choice('align', ['center', 'start'] as const, 'center') === 'start' ? 'ir:text-start' : 'ir:text-center').replace('ir:text-ir-size-button', compact ? 'ir:text-(length:--button-size-compact)' : 'ir:text-ir-size-button').replace('ir:gap-ir-2', this.scaleStep('gap', '') === '' ? 'ir:gap-ir-2' : this.looks(['gap']));

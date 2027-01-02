@@ -1,0 +1,12 @@
+{
+  "story": "An AI tool overlapped short links in a row, so one press area lies over the next.",
+  "entries": [
+    {
+      "name": "short-links",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "A short link in a row that overlaps.",
+      "composition": [{ "row": { "overlap": 2, "children": [{ "outside-link": { "href": "https://example.com", "reach": "words", "label": "#nav.pricing" } }, { "text": { "text": "#nav.pricing" } }] } }]
+    }
+  ]
+}

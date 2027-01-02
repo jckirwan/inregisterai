@@ -454,7 +454,7 @@ Starts an action when pressed. A search button with a key hint is a card with ma
 | `iconsize` | any | `tiny`, `small`, `small-5`, `small-75`, `regular`, `regular-5`, `large`, `huge` | no |  |
 | `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `cardhover` | any | `none`, `nudge` | no | What the button's icon does when the card it sits in is hovered or something in it has focus. With nudge the icon slides a little toward the reading end, by the brand's nudge, and the words stay still. The move does not run for a person who asked for less motion. The default is none. |
-| `reach` | any | `tap`, `words` | no | How tall a text button is. Tap keeps the tap height. Words makes it only as tall as its words, which may be under 24px: WCAG 2.2 allows that only when a 24px circle round it touches no other target (2.5.8), and the WCAG gate measures that on every page. Only for the text emphasis, with no density and no tap. Tap is the default. |
+| `reach` | any | `tap`, `words` | no | How tall a text button is. Tap keeps the tap height. Words makes it only as tall as its words, and where its line is under 24px, unseen room above and below keeps other targets out of reach, as WCAG 2.2 asks (2.5.8). Only for the text emphasis, with no density and no tap. Tap is the default. |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason: beside it, or for a button drawn as its icon alone, such as a pager's end arrow, in a box shown on focus, under a pointer or on a touch press. Not for a save under way: while the action a press runs is running, the button waits by itself. For a pager's arrows on the first and last page, use the pagination recipe with keepends, which needs no reason. |
 | `dashed` | boolean |  | no | Draws a second button's edge dashed, in its edge colour, such as a button that adds another item. Only for the secondary emphasis. |
 | `padded` | boolean |  | no | Gives a text button the room round its words that the brand's buttons have, so a button drawn as a link lines up with the buttons beside it. Only for the text emphasis. |
@@ -1036,6 +1036,8 @@ A tree of any depth drawn from nested data or a data value, as rows or as column
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
 | `fullwidth` | boolean |  | no |  |
 | `boxheight` | any | `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl`, `full` | no |  |
+| `noarrow` | boolean |  | no | No arrow is drawn before a branch. Its two symbols, branchicon and openicon, say whether it is open, so both are needed. |
+| `endplace` | any | `end`, `words` | no | Where the block at a row's end stands: at the far end, the default, or right after the row's words. |
 | `labelunseen` | boolean |  | no | The label is read and not shown. |
 | `iconsize` | any | `tiny`, `small`, `small-5`, `small-75`, `regular`, `regular-5`, `large`, `huge` | no |  |
 | `branchicon` | string (icon) |  | no |  |
@@ -1053,6 +1055,10 @@ A tree of any depth drawn from nested data or a data value, as rows or as column
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `noarrow` needs `branchicon`. A closed branch must still look like one.
+- `noarrow` needs `openicon`. An open branch must look open.
+- `noarrow` cannot go with `foldby`. There is no arrow to fold by.
+- `endplace` needs `endrows`. It places the block at a row's end.
 - `endrows` cannot go with `drop`. In a field the keys stay on the field, so a control in a row could not be reached.
 - `data` cannot go with `items`. The rows come from one of the two.
 - `tick` cannot go with `select`, unless `foldby: arrow`. A press on a row does one thing. With foldby arrow the words choose, the box ticks and the arrow folds, so a tree on the page may have both.
@@ -1232,6 +1238,7 @@ The days of one month, or two, to pick one day, a week, a first and a last, or s
 | `months` | any | `1`, `2` | no | How many months are shown side by side, 1 by default. They stack where there is no room. |
 | `disabled` | boolean |  | no | No day can be picked. The grid stays in the Tab order and says why, in its reason. |
 | `readonly` | boolean |  | no | The days picked are shown and read, and cannot be changed. The keys still move. |
+| `perrow` | any | `2`, `3`, `4`, `5` | no | How many months, quarters, years or decades stand in a row. Left out, three months, four quarters, five years or two decades. |
 | `unit` | any | `day`, `month`, `quarter`, `year`, `decade` | no | What a cell is and what is picked, day by default. A month is written 2026-12, a quarter 2026-Q4, a year 2026 and a decade by its first year, such as 2020. |
 | `view` | string |  | no | A level above unit, shown to move about by: a press goes down a level, picks nothing and raises view. One of day, month, quarter, year and decade. Bind it to a value the heading button sets, from the view event. Empty or equal to unit, the grid picks. |
 | `notes` | list of { date: string, label: string } |  | no | Words drawn in a day under its number, and read out with it. Two for one day are both written. |
@@ -1251,6 +1258,7 @@ The days of one month, or two, to pick one day, a week, a first and a last, or s
 - `pick: weeks` cannot go with `unit: month` or `unit: quarter` or `unit: year` or `unit: decade`. Only days make a week.
 - `pick: weekrange` cannot go with `unit: month` or `unit: quarter` or `unit: year` or `unit: decade`. Only days make a week.
 - `unpick` cannot go with `pick: range` or `pick: weekrange` or `pick: several` or `pick: weeks`. A range starts again on a press, and several are already let go by one.
+- `perrow` needs `unit: month` or `unit: quarter` or `unit: year` or `unit: decade`. A week of days has seven.
 - `contentdates` cannot go with `unit: month` or `unit: quarter` or `unit: year` or `unit: decade`. Blocks are put in days.
 - `outside` cannot go with `unit: month` or `unit: quarter` or `unit: year` or `unit: decade`. Only days have months either side.
 - `weekends` cannot go with `unit: month` or `unit: quarter` or `unit: year` or `unit: decade`. Only days have a weekend.
@@ -2163,7 +2171,7 @@ Goes to another page.
 | `badgeplace` | any | `end`, `words`, `start` | no | Where the count sits: at the end of the line, as in a side navigation, right after the words, or before them. The default is end. |
 | `badgetone` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim`, `solid`, `info`, `pale`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8`, `faint`, `success-solid`, `warning-solid`, `danger-solid`, `info-solid`, `secondary-solid` | no |  |
 | `tap` | any | `compact`, `roomy` | no |  |
-| `reach` | any | `tap`, `words` | no | How tall the link is. Tap keeps the tap height. Words makes it only as tall as its words, such as a name in a long table whose rows should not grow. That may be under 24px: WCAG 2.2 allows it only when a 24px circle round it touches no other target (2.5.8), and the WCAG gate measures that on every page. Tap is the default. |
+| `reach` | any | `tap`, `words` | no | How tall the link is. Tap keeps the tap height. Words makes it only as tall as its words, such as a name in a long table whose rows should not grow. Where its line is under 24px, unseen room above and below keeps other targets out of reach, as WCAG 2.2 asks (2.5.8). Tap is the default. |
 | `disabled` | boolean |  | no | The link cannot be followed. It is still said as a link, stays in the Tab order and says why, in its reason. |
 | `underline` | any | `line`, `hover`, `none` | no | Whether a line stands under the words: always (line, the default), only under a pointer and the keyboard (hover), or never (none). A link that stands alone, such as a card's title or a link of a navigation, may drop its line. Among words on one line, such as beside a text in a row, it keeps it unless its weight is bold or heavy (WCAG 1.4.1, IR197). |
 | `currentmark` | any | `bar`, `line`, `fill`, `solid`, `underline`, `beside` | no | How the current one (aria-current) is marked: bar, a bar down its start edge; line, a line under it, at the foot of the link; underline, a line under the words themselves; beside, a bar before the link, outside it; fill, a fill and heavier words; solid, the action colour filled behind the words. The brand's --current-mark-width says how thick a line or bar is, and --current-mark-offset how far underline and beside stand from the words. Each takes the colours of a navigation's current item. |
@@ -2583,7 +2591,7 @@ Goes to an address on another site, or to one this site serves that has no page 
 | `current` | boolean |  | no | This link is where the person is, such as a page this site serves that has no page in the definition. It is said as the current page (aria-current) and marked as currentmark says. |
 | `currentmark` | any | `bar`, `line`, `fill`, `solid`, `underline`, `beside` | no | How the current link is marked, as on link. Line is the default where current is true. |
 | `leading` | any | `tight`, `snug`, `normal`, `loose`, or one per screen such as `"5 lg:6"` | no |  |
-| `reach` | any | `tap`, `words` | no | How tall the link is. Tap keeps the tap height. Words makes it only as tall as its words, such as a name in a long table whose rows should not grow. That may be under 24px: WCAG 2.2 allows it only when a 24px circle round it touches no other target (2.5.8), and the WCAG gate measures that on every page. Tap is the default. |
+| `reach` | any | `tap`, `words` | no | How tall the link is. Tap keeps the tap height. Words makes it only as tall as its words, such as a name in a long table whose rows should not grow. Where its line is under 24px, unseen room above and below keeps other targets out of reach, as WCAG 2.2 asks (2.5.8). Tap is the default. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `disabled` | boolean |  | no | The link cannot be followed. It is still said as a link, stays in the Tab order and says why, in its reason. |
 

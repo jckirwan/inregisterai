@@ -45,7 +45,7 @@ export class IrDataTree extends IrBlock {
     return !this.#is('drop');
   }
   static readonly observedAttributes = [
-    'tracking', 'iconsize', 'label', 'items', 'data', 'longrows', 'layout', 'select', 'selected', 'tick', 'ticked', 'open', 'foldby', 'openon', 'move', 'lines', 'find', 'first', 'last',
+    'noarrow', 'endplace', 'tracking', 'iconsize', 'label', 'items', 'data', 'longrows', 'layout', 'select', 'selected', 'tick', 'ticked', 'open', 'foldby', 'openon', 'move', 'lines', 'find', 'first', 'last',
     'drop', 'search', 'shows', 'endrows', 'name', 'required', 'readonly', 'disabled', 'reason', 'maxwidth', 'fullwidth', 'boxheight', 'density', 'size', 'labelsize', 'indent', 'tap',
     'choosebranch', 'depth', 'rename', 'renamelabel', 'renamebutton', 'removelabel', 'removed', 'expandicon', 'collapseicon',
     'branchicon', 'openicon', 'leaficon', 'aftericon', 'arrowicon', 'look', 'labelunseen', 'placeholder', 'clear', 'hint', 'moved', 'loading', 'none', 'outside',
@@ -511,7 +511,7 @@ export class IrDataTree extends IrBlock {
       // is taken over, and every other goes.
       const made = document.createElement('span');
       made.setAttribute('data-ir-end', '');
-      made.className = 'ir:flex ir:items-center ir:gap-ir-2 ir:ms-auto ir:ps-ir-2';
+      made.className = `ir:flex ir:items-center ir:gap-ir-2 ir:ps-ir-2${this.#says('endplace') === 'words' ? '' : ' ir:ms-auto'}`;
       const ends = [...row.querySelectorAll<HTMLElement>(':scope > [data-ir-end]')];
       const ours = this.#ends.get(value);
       const drawn = this.#endValues.includes(value) ? ends.find(one => one.localName === 'span' && one.getAttributeNames().length === 2 && one.getAttribute('data-ir-end') === '' && one.getAttribute('class') === made.className) : undefined;
@@ -588,8 +588,8 @@ export class IrDataTree extends IrBlock {
         row.append(guide);
       }
       // Before the box: the arrow, turned down when open.
-      const arrow = mark('arrow', branch ? this.#arrow(open) : undefined);
-      row.append(arrow);
+      // With `noarrow` the branch's own symbols say whether it is open, and no room is kept for an arrow.
+      if (!this.#is('noarrow')) row.append(mark('arrow', branch ? this.#arrow(open) : undefined));
     }
     if (states !== undefined) row.append(mark('box'));
     const icon = this.#says(branch ? (open && this.#says('openicon') !== '' ? 'openicon' : 'branchicon') : 'leaficon');

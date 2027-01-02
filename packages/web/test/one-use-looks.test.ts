@@ -281,20 +281,73 @@ describe('a look for one use', () => {
     await page.context().close();
   });
 
-  test('crumbs only as tall as their words stand 24px apart from middle to middle, side by side and where they wrap', async () => {
-    const crumb = (reach?: string) => ({ 'outside-link': { label: 'I', href: '/x', underline: 'none', ...(reach === undefined ? {} : { reach }) } });
-    const trail = (more: object, reach?: string) => ({ list: { look: 'trail', ...more, children: Array.from({ length: 24 }, () => crumb(reach)) } });
-    const page = await open([trail({}, 'words'), trail({ size: 'small', leading: 'tight' }, 'words'), trail({ size: 'tiny', leading: 'tight' }, 'words'), trail({ size: 'tiny', leading: 'tight' })], { '--leading-tight': '1.1', '--trail-gap': '0px' });
-    await page.setViewportSize({ width: 420, height: 800 });
-    const all = await page.$$eval('ir-list', lists => lists.map(list => [...list.querySelectorAll('a')].map(a => { const { left, top, width, height } = a.getBoundingClientRect(); return { x: left + width / 2, y: top + height / 2, height, line: parseFloat(getComputedStyle(a).lineHeight) }; })));
-    for (const [at, crumbs] of all.slice(0, 3).entries()) {
-      expect([at, new Set(crumbs.map(one => Math.round(one.y))).size > 1]).toEqual([at, true]);
-      // No taller than their words.
-      for (const one of crumbs) expect(one.height).toBeCloseTo(one.line, 0);
-      const nearest = Math.min(...crumbs.flatMap((one, i) => crumbs.slice(i + 1).map(other => Math.hypot(one.x - other.x, one.y - other.y))));
-      expect([at, nearest >= 23.99]).toEqual([at, true]);
-    }
+  test('a file field that is off has the tint every field that is off has', async () => {
+    const off = { name: 'a', disabled: true, reason: 'SKU' };
+    const page = await open([{ 'text-field': { ...off, label: 'SKU' } }, { 'field-label': { for: 'b', text: 'SKU' } }, { 'file-field': { ...off, field: 'b', name: 'b', drawn: 'box', placeholder: 'SKU' } }, { 'field-label': { for: 'c', text: 'SKU' } }, { 'file-field': { ...off, field: 'c', name: 'c', drawn: 'area', button: 'SKU' } }], { '--field-disabled-tint': '6%' });
+    const [plain] = await css(page, 'ir-text-field input', 'background-color');
+    expect(await css(page, '[data-ir-file-face]', 'background-color')).toEqual([plain!, plain!]);
     await page.context().close();
+  });
+
+  test('a label resting in a field stands on its middle at each density', async () => {
+    const fields = [undefined, 'compact', 'regular', 'roomy'].flatMap(density => ['inside', 'within'].map(labelplace => ({ 'text-field': { name: `${density}${labelplace}`, label: 'SKU', labelplace, ...(density === undefined ? {} : { density }) } })));
+    const page = await open(fields, { '--control-height-compact': '32px', '--control-height-roomy': '56px' });
+    const off = await page.$$eval('ir-text-field', all => all.map(one => { const mid = (part: Element) => { const { top, height } = part.getBoundingClientRect(); return top + height / 2; }; return Math.abs(mid(one.querySelector('label')!) - mid(one.querySelector('input')!)); }));
+    expect(off.map(one => Math.round(one))).toEqual(off.map(() => 0));
+    await page.context().close();
+  });
+
+  describe('links only as tall as their words keep what comes next out of reach of their middles', () => {
+    const LINE = { '--leading-tight': '1.1', '--trail-gap': '0px', '--table-cell-padding-block': '0px' };
+    const link = (more: object = {}) => ({ 'outside-link': { label: 'I', href: '/x', underline: 'none', reach: 'words', size: 'tiny', leading: 'tight', ...more } });
+    const many = (count: number) => Array.from({ length: count }, () => link());
+    /** The least room from the middle of a short link to another middle, and to the edge of any other control; the lines they stand on; and how tall the links are over their line. */
+    const measured = async (composition: readonly object[], width = 420) => {
+      const page = await open(composition, LINE);
+      await page.setViewportSize({ width, height: 800 });
+      const found = await page.evaluate(() => {
+        const boxes = [...document.querySelectorAll('a, button')].map(one => ({ box: one.getBoundingClientRect(), line: parseFloat(getComputedStyle(one).lineHeight), short: one.closest("[reach='words']") !== null }));
+        const short = boxes.filter(one => one.short).map(({ box, line }) => ({ x: box.left + box.width / 2, y: box.top + box.height / 2, over: Math.abs(box.height - line) }));
+        const others = boxes.filter(one => !one.short).map(one => one.box);
+        const between = short.flatMap((one, at) => short.slice(at + 1).map(two => Math.hypot(one.x - two.x, one.y - two.y)));
+        const edges = short.flatMap(one => others.map(box => Math.hypot(Math.max(box.left - one.x, 0, one.x - box.right), Math.max(box.top - one.y, 0, one.y - box.bottom))));
+        return { between: Math.min(...between), edge: Math.min(...edges), lines: new Set(short.map(one => Math.round(one.y))).size, over: Math.max(...short.map(one => one.over)) };
+      });
+      await page.context().close();
+      expect(found.over).toBeLessThan(1);
+      expect(found.lines).toBeGreaterThan(1);
+      expect(found.between).toBeGreaterThanOrEqual(23.95);
+      return found;
+    };
+    test('in a trail that wraps', async () => {
+      await measured([{ list: { look: 'trail', children: many(24) } }]);
+    });
+    test('in a stack, which adds only the room that is missing', async () => {
+      const close = await measured([{ stack: { gap: 0, children: many(4) } }]);
+      expect(close.between).toBeLessThan(24.5);
+      const part = await measured([{ stack: { gap: 1, children: many(4) } }]);
+      expect(part.between).toBeLessThan(24.5);
+      const far = await measured([{ stack: { gap: 4, children: many(4) } }]);
+      // The step and the line, and nothing more.
+      expect(far.between).toBeCloseTo(20 + 13 * 1.1, 0);
+    });
+    test('in a plain list', async () => {
+      await measured([{ list: { kind: 'bare', gap: 0, children: many(4) } }]);
+    });
+    test('in the rows of a table, with the brand\'s room in a cell and with its own', async () => {
+      for (const padding of [{}, { padding: 0 }, { paddingblock: 1 }]) await measured([{ table: { caption: 'SKU', ...padding, headers: [{ text: { text: 'SKU' } }], cells: many(3) } }]);
+    });
+    test('in a row that wraps', async () => {
+      await measured([{ row: { narrow: 'wrap', gap: 0, children: many(40) } }]);
+    });
+    test('with a control close above and close below', async () => {
+      const button = { button: { label: 'SKU' } };
+      const close = (...children: readonly object[]) => ({ stack: { gap: 0, children: [button, ...children, button] } });
+      for (const held of [[link()], [{ row: { gap: 0, children: [link()] } }], [{ stack: { gap: 4, children: [link(), link()] } }], [{ list: { look: 'trail', children: [link(), link()] } }]]) {
+        const found = await measured([close(...held), close(...held)]);
+        expect(found.edge).toBeGreaterThanOrEqual(11.95);
+      }
+    });
   });
 
   test('a window on a side may have its edge only where it faces the page', async () => {

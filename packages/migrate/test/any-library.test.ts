@@ -74,6 +74,20 @@ describe('a library is what a recipe names', () => {
     const root = put({ 'acme/one/recipe.json': recipe('called', rule('first')), 'acme/one/blocks/aaa.json': variants('other'), 'acme/one/blocks/called.json': variants('second'), 'acme/one/blocks/one.json': variants('first'), 'acme/two/recipe.json': recipe('called', rule('second')), 'acme/two/blocks/aaa.json': variants('other'), 'acme/two/blocks/called.json': variants('second') });
     expect(readMatches(root).map(m => m.swap?.attributes['look']?.looks)).toEqual([{ first: { tone: 'first' } }, { second: { tone: 'second' } }]);
   });
+  test('a look takes every value a set of looks may hold: a step that is a number, a yes or no, and a step for each screen', () => {
+    const set = { variants: { snug: { settings: { paddingblock: 1, bare: true, gap: '1 md:2' } } } };
+    const look = { library: 'acme', component: 'Box', importFrom: '@acme/ui', swap: { tag: 'ir-card', set: { padding: 0 }, attributes: { size: { to: 'variant', variant: true, values: { small: 'snug' } } } } };
+    const one = readMatches(put({ 'acme/box/recipe.json': recipe('box', look), 'acme/box/blocks/box.json': JSON.stringify(set) }));
+    expect(one[0]?.swap?.attributes['size']?.looks).toEqual({ snug: { paddingblock: '1', bare: 'true', gap: '1 md:2' } });
+    expect(one[0]?.swap?.set).toEqual({ padding: '0' });
+    const project = put({ 'src/App.tsx': "import { Box } from '@acme/ui';\nexport const A = () => <Box size=\"small\" />;\n" });
+    writeFixes(project, planSwaps(project, one, SITE));
+    expect(readFileSync(join(project, 'src/App.tsx'), 'utf8')).toContain('paddingblock="1" bare="true" gap="1 md:2"');
+    for (const value of [null, ['1'], { a: 1 }, '1"', 'url(x)', Number.NaN]) {
+      const bad = readMatches(put({ 'acme/box/recipe.json': recipe('box', look), 'acme/box/blocks/box.json': JSON.stringify({ variants: { snug: { settings: { gap: value } } } }) }));
+      expect(bad[0]?.swap).toBeUndefined();
+    }
+  });
   test('the package itself, a path inside it, a default import and a renamed one', () => {
     expect(names("import { Button } from '@acme/ui';")).toEqual(['acme:Button']);
     expect(names("import { Button as B } from '@acme/ui/button';")).toEqual(['acme:Button as B']);
