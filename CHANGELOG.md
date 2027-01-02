@@ -87,6 +87,7 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - Settings that drew nothing: `text-area` `rows` and `maxrows`, `joined`, `boxgap` and `boxwidth` of a code in boxes, `invalidtone`, plot `shown` as a list, data-tree `boxheight`, list `thickness` with steps, disclosure `tap`, badge `dashed`, an avatar's `late` wait, and a month's `boxheight`.
 - Rules lost from `ir-atoms.css`: numbered code lines, fold corners, text wrap, the titled divider, the spotlight of `anchor-position`, and the schedule's line for now.
 - The plate that slides under raised segments has the chosen fill, so the chosen words can be read.
+- A box with a pale wash inside a filled area or an inverse panel gives the page's words, links, edges and controls back to what stands in it. Before, a link there was white on a pale grey. A framed icon, a key, a button and a toggle button with a pale wash keep their own tones there too.
 - The current page button keeps its fill under a pointer, and a button with no fill on a bare overlay takes the scrim's words colour.
 - A page's handle reaches a window that is a composition of a composition, however many wrap it, and `resize-parts` and `move-panel` work on one.
 - A button with `when` and `otherwise` passes the check again, and the share-bar recipe no longer clashes with `copy-button`.

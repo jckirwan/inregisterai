@@ -1,7 +1,7 @@
 import { inline, sizeBox } from './inline.ts';
 import { IrBlock, reflect } from './base.ts';
 import { TIP_LOOK } from './floating.ts';
-import { FILLED, FILLING_WASHES, tintWords } from './panel.ts';
+import { FILLED, FILLING_WASHES, groundClass, tintWords } from './panel.ts';
 
 const EMPHASES = ['normal', 'picked', 'plain', 'dashed', 'overlay', 'menu', 'tip', 'bare', 'raised'] as const;
 
@@ -127,7 +127,7 @@ export class IrCard extends IrBlock {
     const wash = this.scaleStep('wash', '');
     if (wash === '') return '';
     const edge = this.flag('washedge') ? (edgeless ? 'ir-washedge' : 'ir-washline') : '';
-    return `ir-wash-${wash} ${FILLING_WASHES.includes(wash) ? FILLED : ''} ${tintWords(wash)} ${edge}`;
+    return `ir-wash-${wash} ${FILLING_WASHES.includes(wash) ? FILLED : groundClass(wash)} ${tintWords(wash)} ${edge}`;
   }
 
   /** A full data colour in place of the card's surface, with its words for everything inside. */

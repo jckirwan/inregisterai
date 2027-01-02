@@ -1,7 +1,7 @@
 import { inline } from './inline.ts';
 import { IrBlock, reflect } from './base.ts';
 import { passComing } from './whole-page.ts';
-import { FILLED, FILLING_WASHES, surfaceClasses, tintWords } from './panel.ts';
+import { FILLED, FILLING_WASHES, groundClass, surfaceClasses, tintWords } from './panel.ts';
 
 const STICKS = ['top', 'bottom'] as const;
 
@@ -77,7 +77,7 @@ export class IrBar extends IrBlock {
     // Filled buttons bring their own surface, so the page may show round them, and a press beside them reaches it (0122).
     const bare = hug && this.flag('bare');
     const wash = this.scaleStep('wash', '');
-    const tinted = wash === '' ? '' : `ir-wash-${wash} ${FILLING_WASHES.includes(wash) ? FILLED : ''} ${tintWords(wash)} ${this.flag('washedge') ? 'ir-washedge' : ''}`;
+    const tinted = wash === '' ? '' : `ir-wash-${wash} ${FILLING_WASHES.includes(wash) ? FILLED : groundClass(wash)} ${tintWords(wash)} ${this.flag('washedge') ? 'ir-washedge' : ''}`;
     const fill = bare ? 'ir:pointer-events-none ir:[&>*]:pointer-events-auto' : tinted || surfaceClasses(step, 'ir:bg-ir-surface');
     // Off a phone's own strips: the one at the side when it hugs a corner, and the one at the bottom when it is there.
     const fixed = this.flag('fixed');

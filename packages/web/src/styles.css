@@ -403,6 +403,7 @@
   --nav-current-surface: var(--inverse-nav-current-surface);
   --nav-current-mark: var(--inverse-nav-current-mark);
   --side-link-text: var(--inverse-side-link-text);
+  --color-disabled: var(--ir-page-tone-disabled);
   --ir-area-fill: var(--inverse-panel);
   --ir-area-words: var(--inverse-text);
 }

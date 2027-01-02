@@ -1,5 +1,6 @@
 import { IrBlock, reflect } from './base.ts';
 import { drawIcon } from './icons.ts';
+import { ownToneClass } from './panel.ts';
 
 /**
  * `ir-key`: a keyboard key, such as Enter. Props: `size`, `face`, `weight`, `tone`, `wash`, `washedge`, `round`, `edge`, `icon`, `iconalone`. Text slot: `label`.
@@ -31,7 +32,7 @@ export class IrKey extends IrBlock {
     const size = this.scaleStep('size', '') === '' ? 'ir:text-ir-size-small' : '';
     const colour = this.scaleStep('tone', '') === '' ? 'ir:text-ir-ink' : '';
     const round = this.scaleStep('round', '') === '' ? 'ir:rounded-ir-control' : '';
-    key.className = `${frame} ${icon === '' ? 'ir:inline-block' : 'ir:inline-flex ir:items-center ir:gap-ir-1'} ${round} ir:bg-ir-surface ir:px-ir-2 ${face} ${size} ${colour} ${this.looks(['size', 'face', 'weight', 'tone', 'wash', 'round'])}${this.flag('washedge') ? ' ir-washedge' : ''}`.replace(/\s+/g, ' ').trim();
+    key.className = `${frame} ${icon === '' ? 'ir:inline-block' : 'ir:inline-flex ir:items-center ir:gap-ir-1'} ${round} ir:bg-ir-surface ir:px-ir-2 ${face} ${size} ${colour} ${this.looks(['size', 'face', 'weight', 'tone', 'wash', 'round'])} ${ownToneClass(this.scaleStep('wash', ''))}${this.flag('washedge') ? ' ir-washedge' : ''}`.replace(/\s+/g, ' ').trim();
     const label = this.getAttribute('label') ?? '';
     if (icon === '') {
       this.setText(key, label);
