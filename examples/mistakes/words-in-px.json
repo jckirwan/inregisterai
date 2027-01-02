@@ -1,0 +1,8 @@
+{
+  "story": "A brand copied from a design file kept the body size in px, so a person who set larger words in their browser got none.",
+  "brands": {
+    "a": {
+      "--text-body": "15px"
+    }
+  }
+}

@@ -70,7 +70,7 @@ describe('a brand may have a dark side (0130)', () => {
     expect(print.startsWith('--print-')).toBe(true);
     for (const name of [print, '--print-nope']) expect(codes(dark({ [name]: unsafe }))).toEqual(['IR540']);
     for (const name of ['--color-surface', '--palette-night']) expect(codes(dark({ [name]: unsafe }))).toEqual(['IR514']);
-    expect(codes(dark({ '--palette-night': unsafe, '--heading-size': '40px' })).sort()).toEqual(['IR514', 'IR540']);
+    expect(codes(dark({ '--palette-night': unsafe, '--heading-size': '2.5rem' })).sort()).toEqual(['IR514', 'IR540']);
     expect(codes(dark({ '--color-nope': unsafe })).sort()).toEqual(['IR539']);
   });
 

@@ -24,8 +24,8 @@ describe('per-use tap steps (0029, 0024)', () => {
     expect(SAMPLE.scales['tap']?.steps).toEqual(['compact', 'roomy']);
     expect(SAMPLE.scales['tap']?.minPixels).toBe(24);
     for (const id of ['a', 'b', 'c']) {
-      expect(SAMPLE.brands[id]?.['--tap-compact']).toBe('32px');
-      expect(SAMPLE.brands[id]?.['--tap-roomy']).toBe('56px');
+      expect(SAMPLE.brands[id]?.['--tap-compact']).toBe('2rem');
+      expect(SAMPLE.brands[id]?.['--tap-roomy']).toBe('3.5rem');
     }
   });
 

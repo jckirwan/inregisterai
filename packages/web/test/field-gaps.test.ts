@@ -121,7 +121,7 @@ describe('a field and what stands at its ends', () => {
   });
 
   test('a select with less room above and below its words is as tall as the brand says a field is', async () => {
-    await open(`document.documentElement.style.cssText = '--field-height:32px;--control-height:32px;--text-body:14px;--leading-normal:1.43';
+    await open(`document.documentElement.style.cssText = '--field-height:32px;--control-height:32px;--text-body:0.875rem;--leading-normal:1.43';
       show(...['select', 'text-field'].flatMap(tag => [{}, { paddingblock: '0' }].map(room => block(tag, { label: 'A', field: tag + room.paddingblock, name: tag, ...room }, tag === 'select' ? [block('option', { value: 'a', label: 'A' })] : []))));`);
     const [plain, less, ...typed] = await read<number[]>(`[...document.querySelectorAll('select, input')].map(one => one.getBoundingClientRect().height)`);
     expect(plain).toBeGreaterThan(32);
@@ -321,7 +321,7 @@ describe('room and size by a named step', () => {
   test('a file field drawn plain is as tall as a field and has its words', async () => {
     await open(`show(block('text-field', { id: 'typed', label: 'A', field: 'a', name: 'a', paddingblock: '0' }), block('file-field', { id: 'file', field: 'b', name: 'b', drawn: 'plain' }));`);
     for (const tall of ['32px', '40px', '56px']) {
-      await read(`document.documentElement.style.cssText = '--field-height:${tall};--control-height:${tall};--text-body:14px'`);
+      await read(`document.documentElement.style.cssText = '--field-height:${tall};--control-height:${tall};--text-body:0.875rem'`);
       expect(await read<unknown>(`[${height('#file input')}, getComputedStyle(document.querySelector('#file input')).fontSize]`)).toEqual([Number.parseInt(tall, 10), '14px']);
     }
   });

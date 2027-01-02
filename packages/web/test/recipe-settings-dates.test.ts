@@ -11,7 +11,7 @@ import { blockElementNames, blocksStylesheet } from '../../release/src/css.ts';
 /** The settings of the calendar's days and the data tree (0312, 0313), in Chromium. Left out, each draws as before. */
 
 const ROOT = join(import.meta.dir, '..', '..', '..');
-const SET: Record<string, string> = { '--text-small': '14px', '--text-tiny': '12px', '--tap-min': '32px', '--space-2': '0px', '--day-gap-inline': '4px', '--day-gap-block': '2px', '--day-size': '36px', '--tree-selected-weight': '500', '--tree-selected-mark': '#111a34', '--schedule-today-surface': '#1f4fa8', '--schedule-today-text': '#ffffff', '--dial-size': '220px', '--dial-thumb': '36px', '--dial-dot': '6px', '--dial-surface': '#eeeeee', '--dial-chosen-weight': '400' };
+const SET: Record<string, string> = { '--text-small': '0.875rem', '--text-tiny': '0.75rem', '--tap-min': '32px', '--space-2': '0px', '--day-gap-inline': '4px', '--day-gap-block': '2px', '--day-size': '36px', '--tree-selected-weight': '500', '--tree-selected-mark': '#111a34', '--schedule-today-surface': '#1f4fa8', '--schedule-today-text': '#ffffff', '--dial-size': '220px', '--dial-thumb': '36px', '--dial-dot': '6px', '--dial-surface': '#eeeeee', '--dial-chosen-weight': '400' };
 
 let browser: Browser;
 let server: ReturnType<typeof Bun.serve>;

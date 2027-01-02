@@ -73,7 +73,9 @@ describe("the room at the sides of a table's cells", () => {
 
   test("is the brand's third space until the brand says, for heads and cells alike", async () => {
     const page = await open(table(''));
-    expect(await sides(page)).toEqual([await page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--space-3'))]);
+    // The step is written in rem (0303), and a page draws it in px.
+    const third = await page.evaluate(() => `${Number.parseFloat(getComputedStyle(document.body).getPropertyValue('--space-3')) * 16}px`);
+    expect(await sides(page)).toEqual([third]);
     await brand(page, '--table-cell-padding-inline: 20px');
     expect(await sides(page)).toEqual(['20px']);
     await page.close();
@@ -256,7 +258,7 @@ describe("the size of a table's heads", () => {
     for (const [look, size] of [['', 'var(--text-body)'], ['headlook="muted"', 'var(--text-small)']] as const) {
       const page = await open(`${table(look)}<p id="as" style="font-size: ${size}">x</p>`);
       expect(await css(page, 'th p', 'font-size')).toBe(await css(page, '#as', 'font-size'));
-      await brand(page, '--table-head-size: 11px');
+      await brand(page, '--table-head-size: 0.6875rem');
       expect(await css(page, 'th p', 'font-size')).toBe('11px');
       expect(await css(page, 'td p', 'font-size')).not.toBe('11px');
       await page.close();
@@ -265,7 +267,7 @@ describe("the size of a table's heads", () => {
 
   test('gives way to a size and a tone the use names', async () => {
     const page = await open('<ir-table caption="T" headlook="muted"><ir-text text="A" size="title" tone="danger" data-ir-slot="headers"></ir-text><ir-text text="x" data-ir-slot="cells"></ir-text></ir-table><ir-text id="as" text="A" size="title" tone="danger"></ir-text>');
-    await brand(page, '--table-head-size: 11px');
+    await brand(page, '--table-head-size: 0.6875rem');
     for (const name of ['font-size', 'color']) expect(await css(page, 'th p', name)).toBe(await css(page, '#as p', name));
     await page.close();
   });

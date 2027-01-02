@@ -116,8 +116,8 @@ describe('a release library', () => {
   test('a site built on it may choose words under 12px: warnings, check ends well, and the stylesheet gets its steps (0082)', () => {
     put('small/inregister.json', { ...(siteManifest() as object), smallWords: { least: '10px', reason: 'Second lines on a dense screen.' } });
     put('small/words/en.json', { 'press.note': 'Note' });
-    put('small/brands/scales.json', { scales: { size: { purpose: '', reads: '', steps: ['micro', 'mini'], before: { micro: 'small', mini: 'small' } } } });
-    put('small/brands/site.css', `${brandFile()}\n--text-micro: 10px;\n--text-mini: 11px;\n--text-small: 12px;`);
+    put('small/brands/scales.json', { scales: { size: { purpose: '', reads: '', steps: ['micro', 'mini'], before: { micro: 'tiny', mini: 'tiny' } } } });
+    put('small/brands/site.css', `${brandFile()}\n--text-micro: 0.625rem;\n--text-mini: 0.6875rem;\n--text-small: 0.75rem;`);
     put('small/pages/press.json', { ...PAGE, composition: [...PAGE.composition, { use: 'badge', props: { size: 'micro' }, text: { label: { $word: 'press.note' } } }, { use: 'text', props: { size: 'mini' }, text: { text: { $word: 'press.note' } } }] });
     const definition = loadDefinition(join(dir, 'small'));
     expect(definition.loadProblems).toEqual([]);
