@@ -269,6 +269,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0313](0313-a-trees-rows-take-steps.md) | Proposed: a tree's rows and label take named steps, and a brand the weight of the chosen row | UI config and brand, Components: atoms |
 | [0314](0314-a-clock-face-takes-the-brands-size-and-fill.md) | Proposed: a brand sets a clock face's size, thumb, middle dot, fill, ring and chosen weight | UI config and brand, Components: atoms |
 | [0315](0315-a-schedules-day-heads-week-number-and-today.md) | Proposed: a schedule heads a day on one line, numbers the week and takes the brand's today colours | Components: atoms, UI config and brand |
+| [0316](0316-a-tree-may-drop-its-arrow-and-end-after-the-words.md) | Proposed: a tree may drop its fold arrow and end a row after its words | Components: atoms |
 | [0320](0320-a-double-press-is-a-second-way-to-press-a-button.md) | Proposed: the `double-press` behaviour presses a button that is always there when a person presses twice on the atom | Components: behaviours |
 
 ## Status

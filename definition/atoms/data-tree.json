@@ -120,6 +120,14 @@
     "maxwidth?": "scale:maxwidth",
     "fullwidth?": "boolean",
     "boxheight?": "scale:extent",
+    "noarrow?": {
+      "type": "boolean",
+      "description": "No arrow is drawn before a branch. Its two symbols, branchicon and openicon, say whether it is open, so both are needed."
+    },
+    "endplace?": {
+      "enum": ["end", "words"],
+      "description": "Where the block at a row's end stands: at the far end, the default, or right after the row's words."
+    },
     "labelunseen?": { "type": "boolean", "description": "The label is read and not shown." },
     "iconsize?": "scale:icon",
     "branchicon?": "string:icon",
@@ -147,6 +155,10 @@
     }
   },
   "together": [
+    { "if": "noarrow", "needs": "branchicon", "why": "A closed branch must still look like one." },
+    { "if": "noarrow", "needs": "openicon", "why": "An open branch must look open." },
+    { "if": "noarrow", "refuses": "foldby", "why": "There is no arrow to fold by." },
+    { "if": "endplace", "needs": "endrows", "why": "It places the block at a row's end." },
     {
       "if": "endrows",
       "refuses": "drop",
