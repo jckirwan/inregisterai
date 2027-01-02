@@ -53,6 +53,7 @@
     "ratio?": "scale:ratio",
     "round?": "scale:radius",
     "width?": "scale:media",
+    "iconsize?": "scale:icon",
     "maxheight?": "scale:mediaheight",
     "place?": {
       "enum": ["center", "top", "bottom", "start", "end", "top-start", "top-end", "bottom-start", "bottom-end"],
@@ -100,6 +101,36 @@
       "if": { "turn": ["quarter", "three-quarters"] },
       "needs": "ratio",
       "why": "A quarter turn swaps the picture's sides, so it needs a shape that holds it."
+    },
+    {
+      "if": "iconsize",
+      "refuses": "width",
+      "why": "It draws a square at a size of the icon scale, so it takes no other size."
+    },
+    {
+      "if": "iconsize",
+      "refuses": "boxwidth",
+      "why": "It draws a square at a size of the icon scale, so it takes no other size."
+    },
+    {
+      "if": "iconsize",
+      "refuses": "boxheight",
+      "why": "It draws a square at a size of the icon scale, so it takes no other size."
+    },
+    {
+      "if": "iconsize",
+      "refuses": "ratio",
+      "why": "It draws a square at a size of the icon scale, so it takes no other size."
+    },
+    {
+      "if": "iconsize",
+      "refuses": "stretch",
+      "why": "It draws a square at a size of the icon scale, so it takes no other size."
+    },
+    {
+      "if": "iconsize",
+      "refuses": "fitscreen",
+      "why": "It draws a square at a size of the icon scale, so it takes no other size."
     },
     { "if": "boxwidth", "refuses": "width", "why": "Both say how wide the picture is, so only one of them can." },
     { "if": "boxheight", "refuses": "maxheight", "why": "Both say how tall the picture is, so only one of them can." },

@@ -303,3 +303,13 @@ describe('a table caption and a mark', () => {
     await page.close();
   }, 30_000);
 });
+
+test('a picture may be a square at a step of the icon scale', async () => {
+  const dot = (iconsize: string) => one('image', { iconsize, picture: { src: '/none.png', alt: 'Red', width: 200, height: 100 } });
+  const page = await open([dot('tiny'), dot('large')]);
+  const [small, large] = [await box(page, 'ir-image:nth-of-type(1) img'), await box(page, 'ir-image:nth-of-type(2) img')];
+  expect(small.width).toBe(small.height);
+  expect(large.width).toBe(large.height);
+  expect(large.width).toBeGreaterThan(small.width);
+  await page.close();
+}, 30_000);

@@ -1963,6 +1963,7 @@ A registered picture or logo, drawn by its name, or a picture whose address and 
 | `ratio` | any | `square`, `wide`, `classic`, `tall`, `portrait` | no |  |
 | `round` | any | `none`, `small`, `medium`, `control`, `card`, `round` | no |  |
 | `width` | any | `icon`, `avatar`, `thumb`, `card`, `full` | no |  |
+| `iconsize` | any | `tiny`, `small`, `small-5`, `small-75`, `regular`, `regular-5`, `large`, `huge` | no |  |
 | `maxheight` | any | `short`, `regular`, `tall` | no |  |
 | `place` | any | `center`, `top`, `bottom`, `start`, `end`, `top-start`, `top-end`, `bottom-start`, `bottom-end` | no | Where the picture sits in its box. A picture with a ratio, a width or a height cap is placed inside its frame, such as top for a screenshot cut from the top. A picture that keeps its own shape moves to the start, middle or end of its line, such as end for a logo in a corner. Start and end follow the reading direction. |
 | `ring` | any | `none`, `thin`, `thick` | no |  |
@@ -1979,6 +1980,12 @@ A registered picture or logo, drawn by its name, or a picture whose address and 
 - `stretch` cannot go with `maxheight`. A stretched picture takes its height from what is beside it, so a cap of its own would fight it.
 - `stretch` cannot go with `fitscreen`. One fills its line and the other fits the screen, so only one of them can.
 - `turn: quarter` or `turn: three-quarters` needs `ratio`. A quarter turn swaps the picture's sides, so it needs a shape that holds it.
+- `iconsize` cannot go with `width`. It draws a square at a size of the icon scale, so it takes no other size.
+- `iconsize` cannot go with `boxwidth`. It draws a square at a size of the icon scale, so it takes no other size.
+- `iconsize` cannot go with `boxheight`. It draws a square at a size of the icon scale, so it takes no other size.
+- `iconsize` cannot go with `ratio`. It draws a square at a size of the icon scale, so it takes no other size.
+- `iconsize` cannot go with `stretch`. It draws a square at a size of the icon scale, so it takes no other size.
+- `iconsize` cannot go with `fitscreen`. It draws a square at a size of the icon scale, so it takes no other size.
 - `boxwidth` cannot go with `width`. Both say how wide the picture is, so only one of them can.
 - `boxheight` cannot go with `maxheight`. Both say how tall the picture is, so only one of them can.
 - `boxheight` cannot go with `ratio`. A ratio gives the picture its height from its width, so a height of its own would fight it.
