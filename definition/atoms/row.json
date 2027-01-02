@@ -139,7 +139,11 @@
     }
   },
   "together": [
-    {"if": "itempadding", "needs": {"look": ["segments", "tabs", "pills", "track", "cards"]}, "why": "It is the room above and below each part those looks draw."},
+    {
+      "if": "itempadding",
+      "needs": { "look": ["segments", "tabs", "pills", "track", "cards"] },
+      "why": "It is the room above and below each part those looks draw."
+    },
     {
       "if": "tabweight",
       "needs": { "look": ["tabs", "pills", "track", "cards", "outline"] },

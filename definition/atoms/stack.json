@@ -140,7 +140,11 @@
   "slots": ["items"],
   "children": "free",
   "together": [
-    {"if": "itempadding", "needs": {"look": ["menu", "menu-ticks", "options"]}, "why": "It is the room above and below each part those looks draw."},
+    {
+      "if": "itempadding",
+      "needs": { "look": ["menu", "menu-ticks", "options"] },
+      "why": "It is the room above and below each part those looks draw."
+    },
     { "if": "scrim", "needs": { "wash": "scrim" }, "why": "It picks which scrim, so the stack must be one." },
     {
       "if": "scrimstrength",

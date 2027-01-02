@@ -75,7 +75,11 @@
     }
   },
   "together": [
-    {"if": "itempadding", "needs": {"look": ["pages", "trail"]}, "why": "It is the room above and below each part those looks draw."},
+    {
+      "if": "itempadding",
+      "needs": { "look": ["pages", "trail"] },
+      "why": "It is the room above and below each part those looks draw."
+    },
     { "if": "stepmarker", "needs": { "look": "steps" }, "why": "Only steps have a marker before their words." },
     { "if": "stepmarker", "refuses": "markersize", "why": "A dot has one size." },
     {
