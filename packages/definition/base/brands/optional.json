@@ -3062,7 +3062,7 @@
     "step": "1px"
   },
   "--schedule-week-height": {
-    "purpose": "How tall a week of a schedule's month is at least, such as 100px. Left unset, as tall as its events ask for.",
+    "purpose": "How tall a week of a schedule's month is at least, such as 100px. Left unset, as tall as its events ask for. A month given a boxheight shares that height instead.",
     "default": "initial",
     "kind": "length",
     "least": "24px",

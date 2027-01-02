@@ -395,6 +395,8 @@ export function axes(given: PlotGiven): Drawing {
           const over = rect();
           over.setAttribute('fill', `url(#${given.id}-1)`);
           parts.push(paint(rect(), colourOf(one.fall!)), over);
+        } else if (one.solidfall) {
+          parts.push(fell ? paint(rect(), colourOf(one.fall!)) : paint(rect(), SURFACE, colourOf(one.colour)));
         } else if (fell) {
           // A bar that fell is hollow as well as of another colour.
           parts.push(paint(rect(), SURFACE, colourOf(one.fall!)));
