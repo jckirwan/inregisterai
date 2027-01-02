@@ -9,6 +9,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 ### Added
 
 - `field-hint` takes `tone`, the colour of its words, a step of the tone scale. Left out, it stays muted.
+- `segment-field` takes `leadingzero: drop`, which writes a month, a day or an hour under ten with no zero before it.
 
 ## 0.26.0 - 2027-01-02
 

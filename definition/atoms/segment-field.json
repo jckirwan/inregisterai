@@ -48,6 +48,10 @@
       "enum": ["12", "24"],
       "description": "A 12 hour clock with a part for before and after noon, or 24 hours. Left out, the page's region decides."
     },
+    "leadingzero?": {
+      "enum": ["keep", "drop"],
+      "description": "Whether a month, a day or an hour under ten has a zero before it. Drop writes 6, not 06. Minutes and seconds always keep theirs, and the value that is sent does not change. Keep is the default."
+    },
     "seconds?": { "type": "boolean", "description": "The time has a part for seconds." },
     "step?": {
       "enum": ["1", "5", "10", "15", "30"],

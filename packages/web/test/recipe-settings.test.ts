@@ -79,3 +79,16 @@ describe('the tone of a line of help', () => {
     await page.close();
   }, 30_000);
 });
+
+describe('segment-field', () => {
+  test('a leading zero is kept, and drop takes it from the month, day and hour only', async () => {
+    const words = { emptylabel: 'Empty' };
+    const field = (name: string, props: Record<string, unknown> = {}) => one('segment-field', { name, field: name, holds: 'date-time', value: '2026-06-05T07:08', order: 'dmy', hourcycle: '24', ...props }, { text: words });
+    const page = await open([field('a'), field('b', { leadingzero: 'drop' })]);
+    const parts = (at: number) => run<string[]>(page, `[...document.querySelectorAll('ir-segment-field')[${at}].querySelectorAll('[role=spinbutton]')].map(one => one.textContent)`);
+    expect(await parts(0)).toEqual(['05', '06', '2026', '07', '08']);
+    expect(await parts(1)).toEqual(['5', '6', '2026', '7', '08']);
+    expect((await box(page, 'ir-segment-field:nth-of-type(2) [role=spinbutton]')).width).toBeGreaterThanOrEqual(24);
+    await page.close();
+  }, 30_000);
+});

@@ -3444,6 +3444,7 @@ A date, a time, or both, typed part by part in the brand's own look, with one ed
 | `order` | any | `dmy`, `mdy`, `ymd` | no | The order of a date's parts. Left out, as the page's language and region write it. |
 | `separator` | any | `slash`, `dot`, `hyphen`, `space` | no | The mark between the parts of a date. Left out, as the page's language and region write it. |
 | `hourcycle` | any | `12`, `24` | no | A 12 hour clock with a part for before and after noon, or 24 hours. Left out, the page's region decides. |
+| `leadingzero` | any | `keep`, `drop` | no | Whether a month, a day or an hour under ten has a zero before it. Drop writes 6, not 06. Minutes and seconds always keep theirs, and the value that is sent does not change. Keep is the default. |
 | `seconds` | boolean |  | no | The time has a part for seconds. |
 | `step` | any | `1`, `5`, `10`, `15`, `30` | no | How far Up and Down move the minutes. Any minute can still be typed. |
 | `min` | string |  | no | The least value, written as value is. |
