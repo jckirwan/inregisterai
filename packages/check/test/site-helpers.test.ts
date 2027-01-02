@@ -170,6 +170,7 @@ describe('IR184 the parts of a card everything reads', () => {
   test('one nothing could read is said, and the check goes on', () => {
     expect(broken(entries => void ((entries['tabs'] as Card)['composition'] = 5))).toContain('IR184');
     expect(broken(entries => void ((entries['tabs'] as Card)['aliases'] = [5]))).toContain('IR184');
+    for (const slots of [{ body: {} }, 'body', [1]]) expect(broken(entries => void ((entries['tabs'] as Card)['slots'] = slots))).toContain('IR184');
     expect(broken((_, whole) => void ((whole.contract.calls['plans.list'] as unknown as Card)['backend'] = null))).toContain('IR184');
     expect(codes(check({ ...SAMPLE, helpers: { ...SAMPLE.helpers, 'sum.twice': { ...TWICE, cases: [null] } } } as never))).toEqual(['IR184']);
     expect(codes(check({ ...SAMPLE, helpers: { ...SAMPLE.helpers, 'sum.twice': { ...TWICE, returns: undefined } } } as never))).toEqual(['IR184']);

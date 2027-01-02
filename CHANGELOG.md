@@ -91,6 +91,7 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - IR528 reads a button in a pale box on that box, and not on the dark area round it. An emphasis or a tone chosen by a `match` is each step the match can give, and no other. A `bar` filled with a dark wash is an area too, so an unreadable button on one is now refused.
 - An icon named by a field with a fixed list is known through every list helper: `numbered`, `computed`, `grouped`, `grouped-levels`, `by-day`, `values` and the rows of `grid-rows`. Only the ones that keep the shape of a list passed before (IR806).
 - A field with two `field-error` blocks is marked and described by the one that has words, whichever comes first. Both had the same id, so an empty first one left the field with no error for a screen reader.
+- A card whose `slots` is not a list of names is refused with its place (IR184). It stopped the check.
 - The current page button keeps its fill under a pointer, and a button with no fill on a bare overlay takes the scrim's words colour.
 - A page's handle reaches a window that is a composition of a composition, however many wrap it, and `resize-parts` and `move-panel` work on one.
 - A button with `when` and `otherwise` passes the check again, and the share-bar recipe no longer clashes with `copy-button`.

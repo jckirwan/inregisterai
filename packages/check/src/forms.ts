@@ -24,10 +24,11 @@ interface Part {
 }
 const PURPOSE: Part = { fits: isText, is: 'one plain sentence that says what it is for' };
 const ALIASES: Part = { fits: optional(value => Array.isArray(value) && value.every(isText)), is: 'a list of other names, such as ["callout"]', stops: true };
+const SLOTS: Part = { fits: optional(value => Array.isArray(value) && value.every(isText)), is: 'a list of slot names, such as ["body"]', stops: true };
 const SHAPE: Part = { fits: optional(isGroup), is: 'a shape, such as "number" or { "few": "integer" }', stops: true };
 
 const PARTS = {
-  entries: { purpose: PURPOSE, aliases: ALIASES, composition: { fits: (value, card) => (card['kind'] === 'composition' ? Array.isArray(value) : optional(Array.isArray)(value)), is: 'a list of placed blocks', stops: true } },
+  entries: { purpose: PURPOSE, aliases: ALIASES, slots: SLOTS, composition: { fits: (value, card) => (card['kind'] === 'composition' ? Array.isArray(value) : optional(Array.isArray)(value)), is: 'a list of placed blocks', stops: true } },
   // A behaviour with no purpose is IR150.
   behaviours: { aliases: ALIASES },
   variants: { purpose: PURPOSE },
