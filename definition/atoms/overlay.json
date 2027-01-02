@@ -60,6 +60,10 @@
       "enum": ["card", "line", "strong", "none"],
       "description": "The edge round it. Card is the brand's card edge and shadow. Line is a thin edge in the brand's line colour. Strong is the card's edge in the brand's strong line colour, with the card's shadow. None draws no edge. The default is card."
     },
+    "edgeside?": {
+      "enum": ["all", "page"],
+      "description": "Where the edge of an overlay on a side is drawn. All is every side. Page is only the side that faces the page, across from the one it stands on, as a drawer that touches the edge of the screen often has. The default is all."
+    },
     "backdropblur?": "scale:blur",
     "toppaddingend?": "scale:space",
     "toppaddinginlineend?": "scale:space",
@@ -118,6 +122,11 @@
     },
     { "if": "drawback", "needs": "giveway", "why": "It draws back as it gives way, so it must give way." },
     { "if": "drawback", "needs": "side", "why": "A centred window draws back as it gives way already." },
+    { "if": "edgeside", "needs": "side", "why": "Only an overlay on a side has one side that faces the page." },
+    { "if": { "edgeside": "page" }, "refuses": "float", "why": "One that floats shows the page all round it." },
+    { "if": { "edgeside": "page" }, "refuses": "bare", "why": "A bare window has no edge." },
+    { "if": { "edgeside": "page" }, "refuses": { "edge": "none" }, "why": "With no edge there is none to place." },
+    { "if": { "edgeside": "page" }, "refuses": { "width": "full" }, "why": "An overlay at the full width fills the screen, so no side of it faces the page." },
     { "if": "float", "needs": "side", "why": "Only an overlay on a side stands against an edge to float off." },
     {
       "if": { "width": "full" },

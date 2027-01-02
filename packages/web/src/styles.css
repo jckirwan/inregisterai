@@ -6444,6 +6444,11 @@ ir-stack[scrimstrength='strong'][wash='scrim'] {
   }
 }
 
+/* A link or a button only as tall as its words is never narrower than a target, so two side by side keep 24px between their middles. */
+:where(ir-link, ir-outside-link, ir-button):where([reach='words']) > :is(a, button) {
+  min-width: var(--ir-target-least);
+}
+
 /* A trail of links, the page being shown heavier. */
 @utility ir-trail {
   --tw-sort: forced-color-adjust;
@@ -6451,6 +6456,19 @@ ir-stack[scrimstrength='strong'][wash='scrim'] {
   /* A link that reaches as far as its words says so itself, and is no taller. */
   & a:not(:where([reach='words'] > *)) {
     min-height: var(--row-height);
+  }
+  /*
+   * Such links wrap onto lines at least 24px apart from middle to middle, so each keeps its own target whatever the page (WCAG
+   * 2.2, 2.5.8). One line is as tall as it was. The trail takes its links' size here, so `1lh` is the height of one of them.
+   */
+  &:has([reach='words']) {
+    row-gap: max(var(--space-1), var(--ir-target-least) - 1lh);
+    &:not([size]) {
+      font-size: var(--text-small);
+      & > [data-ir-separator] {
+        font-size: var(--text-body);
+      }
+    }
   }
   & a {
     color: var(--color-muted);
