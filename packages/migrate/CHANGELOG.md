@@ -18,6 +18,8 @@ For release 0.26.0 of InRegisterAi.
 - A MUI component stays when a group or form control it listens to stands around it at any depth, not only right around it.
 - `swap` reads each file with TypeScript's parser, which is in the package. A component in a comment or a string is no use, and one whose name is the file's own there stays with the reason. A file with a syntax error is not changed.
 - In a library other than shadcn/ui and MUI, a use handed to a call, held in a variable or drawn by a function that is no component stays.
+- An import goes only when nothing in the file stands for it, and only its own text goes. A state is looked up where its name is used, so a prop of the same name in another component is not taken for it.
+- The words of a swapped component keep a no-break space, and a space after a component written over several lines stays. A file keeps its own line ends.
 - A swap rule may name the `group` its component reads, and a recipe may name a component with an underscore, such as `UNSTABLE_Toast`.
 
 ### Fixed

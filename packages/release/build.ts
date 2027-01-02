@@ -8,6 +8,7 @@
 import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
+import { refuseMachinePaths } from '../../tools/machine-paths/machine-paths.ts';
 import { holdFolder } from './src/hold-folder.ts';
 import { inBrowser } from './src/in-browser/plugin.ts';
 
@@ -101,6 +102,8 @@ const pack = {
   bugs: { url: 'https://github.com/jckirwan/inregisterai/issues' },
 };
 writeFileSync(file, `${JSON.stringify(pack, null, 2)}\n`);
+
+refuseMachinePaths(out);
 
 // The size report: what a site downloads and what lands on its disk.
 const kb = (bytes: number): string => Math.ceil(bytes / 1024).toLocaleString('en-US');
