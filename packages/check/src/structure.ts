@@ -876,7 +876,11 @@ function checkBoundProp(visit: Visit, used: Card, name: string, bind: Bind, want
   // A step or a listed value written as an answer is held like one written on the setting, or the default is drawn in silence.
   if (wanted.scale !== undefined || wanted.enum !== undefined) {
     const before = out.length;
-    for (const answer of writtenAnswers(bind)) checkLiteralProp(visit, used, name, answer, wanted, out);
+    for (const answer of writtenAnswers(bind)) {
+      // A step is read as text, so "4" draws as 4 does.
+      const step = wanted.scale === undefined ? undefined : wanted.enum?.find(one => String(one) === answer);
+      checkLiteralProp(visit, used, name, step ?? answer, wanted, out);
+    }
     if (out.length > before) return;
   }
   const { card, scope, where } = visit;
