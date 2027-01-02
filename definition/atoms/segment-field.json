@@ -67,6 +67,7 @@
     "readonly?": { "type": "boolean", "description": "The value is shown and read, and cannot be changed." },
     "tap?": "scale:tap",
     "tracking?": "scale:tracking",
+    "labeltone?": "scale:tone",
     "maxwidth?": "scale:maxwidth",
     "fullwidth?": {
       "type": "boolean",
@@ -110,6 +111,7 @@
     { "if": "hourcycle", "needs": [{ "holds": "time" }, { "holds": "date-time" }], "why": "Only a time has a clock." },
     { "if": "step", "needs": [{ "holds": "time" }, { "holds": "date-time" }], "why": "It moves the minutes of a time." },
     { "if": "labelplace", "needs": "label", "why": "There must be words to place." },
+    { "if": "labeltone", "needs": "label", "why": "It is the colour of the field's own label." },
     { "if": "endsnamed", "needs": "range", "why": "Only a range has two ends." },
     { "if": "divider", "needs": "range", "why": "Only a range has two ends." }
   ],

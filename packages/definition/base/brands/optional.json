@@ -105,6 +105,13 @@
     "default": "40rem"
   },
   "--button-fill-box": {"purpose": "Where a button's fill stops, for every kind and state of button and a link drawn as one. padding-box, the default, stops it inside the edge, so a clear edge shows a thin ring of what is behind the button. border-box runs it under the edge, out to the button's outside, so a clear edge looks like the fill. The button stays the same size. A half clear edge is then seen over the fill, and the check measures it so.", "default": "padding-box", "kind": "keyword", "values": ["padding-box", "border-box"]},
+  "--button-open-look": {"purpose": "What the main button looks like while the menu, popover or panel it opens is open. none keeps its look at rest, hover holds the fill, words and edge it has under a pointer, and press holds those it has while pressed. The other kinds follow this unless they set their own. A toggle button and a disclosure keep their own look.", "default": "none", "kind": "keyword", "values": ["none", "hover", "press"]},
+  "--button-secondary-open-look": {"purpose": "What a secondary button looks like while the menu, popover or panel it opens is open. none keeps its look at rest, hover holds the fill, words and edge it has under a pointer, and press holds those it has while pressed.", "default": "var(--button-open-look)", "kind": "keyword", "values": ["none", "hover", "press"]},
+  "--button-quiet-open-look": {"purpose": "What a quiet button looks like while the menu, popover or panel it opens is open. none keeps its look at rest, hover holds the fill, words and edge it has under a pointer, and press holds those it has while pressed.", "default": "var(--button-open-look)", "kind": "keyword", "values": ["none", "hover", "press"]},
+  "--button-danger-open-look": {"purpose": "What a danger button looks like while the menu, popover or panel it opens is open. none keeps its look at rest, hover holds the fill, words and edge it has under a pointer, and press holds those it has while pressed.", "default": "var(--button-open-look)", "kind": "keyword", "values": ["none", "hover", "press"]},
+  "--button-success-open-look": {"purpose": "What a success button looks like while the menu, popover or panel it opens is open. none keeps its look at rest, hover holds the fill, words and edge it has under a pointer, and press holds those it has while pressed.", "default": "var(--button-open-look)", "kind": "keyword", "values": ["none", "hover", "press"]},
+  "--button-warning-open-look": {"purpose": "What a warning button looks like while the menu, popover or panel it opens is open. none keeps its look at rest, hover holds the fill, words and edge it has under a pointer, and press holds those it has while pressed.", "default": "var(--button-open-look)", "kind": "keyword", "values": ["none", "hover", "press"]},
+  "--button-bare-open-look": {"purpose": "What a button drawn as words alone looks like while the menu, popover or panel it opens is open. none keeps its look at rest, hover holds the fill, words and edge it has under a pointer, and press holds those it has while pressed. A button in a menu bar has --menubar-open-surface.", "default": "var(--button-open-look)", "kind": "keyword", "values": ["none", "hover", "press"]},
   "--button-quiet-border-width": {
     "purpose": "How thick the edge of a quiet button is, drawn in --button-quiet-border-color and, under a pointer and while pressed, in its hover and press edge colours. A quiet button's words already mark it, so this edge has no contrast floor and may be faint. 0px draws no edge.",
     "default": "0px",
@@ -441,6 +448,19 @@
     "least": "0px",
     "most": "160px",
     "step": "2px"
+  },
+  "--segment-width": {
+    "purpose": "The least width of each part of a date or a time in a segment-field, such as 24px. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029). The default, initial, leaves it unset, so a part is as wide as the tap size.",
+    "default": "initial",
+    "kind": "length",
+    "least": "0px",
+    "most": "160px",
+    "step": "2px"
+  },
+  "--field-text": {
+    "purpose": "The colour of what is typed or chosen in a field, such as darker than the words of the page. The default, initial, leaves it unset, so it is the brand's text colour.",
+    "default": "initial",
+    "kind": "colour"
   },
   "--field-height": {
     "purpose": "The least height of a field with no density step: a text field, a select, a number, date, time, file or colour field. It is apart from the button height, so a brand can draw 56px fields beside 36px buttons. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029). A use given a tap step takes that step's size instead. The default is the tap size.",
