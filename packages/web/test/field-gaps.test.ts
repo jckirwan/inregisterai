@@ -317,4 +317,12 @@ describe('room and size by a named step', () => {
     await read(`document.documentElement.dir = 'rtl'`);
     expect(await read<unknown>(`(one => [one.paddingLeft, one.paddingRight])(getComputedStyle(document.querySelector('#side')))`)).toEqual(['4px', '16px']);
   });
+
+  test('a file field drawn plain is as tall as a field and has its words', async () => {
+    await open(`show(block('text-field', { id: 'typed', label: 'A', field: 'a', name: 'a', paddingblock: '0' }), block('file-field', { id: 'file', field: 'b', name: 'b', drawn: 'plain' }));`);
+    for (const tall of ['32px', '40px', '56px']) {
+      await read(`document.documentElement.style.cssText = '--field-height:${tall};--control-height:${tall};--text-body:14px'`);
+      expect(await read<unknown>(`[${height('#file input')}, getComputedStyle(document.querySelector('#file input')).fontSize]`)).toEqual([Number.parseInt(tall, 10), '14px']);
+    }
+  });
 });

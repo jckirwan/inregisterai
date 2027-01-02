@@ -105,7 +105,11 @@ export class IrFileField extends IrInputField {
     const field = this.getAttribute('field') ?? '';
     if (face === undefined) {
       input.removeAttribute('aria-labelledby');
-      if (drawn === 'plain') input.classList.add('ir-file-plain');
+      if (drawn === 'plain') {
+        // With no button drawn, its words are the field's own: the brand's body size, in the middle of the brand's field height.
+        input.classList.replace('ir:text-ir-size-small', 'ir:text-ir-size-body');
+        input.classList.add('ir:ir-file-plain');
+      }
       return;
     }
     const box = this.#box!;

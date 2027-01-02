@@ -2838,10 +2838,13 @@ input[type='range'][data-ir-disabled] {
 }
 
 /* The browser's file control with its button as plain words, in the colour of the text (0194). */
-.ir-file-plain::file-selector-button {
-  padding-inline: 0;
-  border: 0;
-  background: transparent;
+@utility ir-file-plain {
+  line-height: calc(var(--field-height) - (var(--space-1) + var(--field-border-width)) * 2);
+  &::file-selector-button {
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
 }
 
 /*
