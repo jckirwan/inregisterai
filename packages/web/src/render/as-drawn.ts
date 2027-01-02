@@ -199,6 +199,11 @@ function clearInside(page: Taken, atom: HTMLElement, behaves: boolean): void {
       if (element.localName.includes('-') || page.made(element)) break;
       // A tab pressed before the runtime came says so here, and the set of tabs reads it, then writes it anew (0145).
       if (name === 'aria-selected' && atom.closest('[data-ir-early-tab]') !== null) continue;
+      // Words only heard are no paragraph, which the atom says here (0321), whatever role the page's HTML had.
+      if (name === 'role' && atom.localName === 'ir-text' && atom.hasAttribute('unseen') && atom.getAttribute('unseen') !== 'false') {
+        if (element.getAttribute(name) !== 'none') element.setAttribute(name, 'none');
+        continue;
+      }
       // Its second line and why it is off are tied to it by the atom, each with an id of its own.
       const ties = name === 'aria-describedby' ? [atom.hasAttribute('description') ? element.querySelector('[data-ir-description]')?.id : undefined, atom.querySelector(':scope > [data-ir-reason]')?.id].filter(Boolean).join(' ') : '';
       if (ties === '') element.removeAttribute(name);
