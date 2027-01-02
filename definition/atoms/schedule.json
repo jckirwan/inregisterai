@@ -129,6 +129,29 @@
     "hourheight?": {
       "enum": ["regular", "large", "xlarge"],
       "description": "How tall an hour is, and a row of a timeline. Large gives a one hour event room for its two lines."
+    },
+    "columngap?": {
+      "type": "string",
+      "scale": "space",
+      "description": "The room between the columns of the time view. Step 0 joins them, with one line between two."
+    },
+    "headsize?": {
+      "type": "string",
+      "scale": "size",
+      "description": "The size of the words that head the columns of the time view."
+    },
+    "headweight?": {
+      "type": "string",
+      "scale": "weight",
+      "description": "How heavy the words that head the columns of the time view are."
+    },
+    "eventsize?": { "type": "string", "scale": "size", "description": "The size of the words of an event." },
+    "eventweight?": { "type": "string", "scale": "weight", "description": "How heavy an event's title is." },
+    "eventround?": { "type": "string", "scale": "radius", "description": "How round the corners of an event are." },
+    "eventpadding?": { "type": "string", "scale": "space", "description": "The room inside an event." },
+    "notime?": {
+      "type": "boolean",
+      "description": "Events show their title only. A screen reader still hears the time."
     }
   },
   "together": [
@@ -151,6 +174,21 @@
       "if": "headlook",
       "refuses": { "view": ["timeline", "days", "month"] },
       "why": "Only the time view has column heads."
+    },
+    {
+      "if": "columngap",
+      "refuses": { "view": ["timeline", "days", "month"] },
+      "why": "Only the time view has column heads and columns side by side."
+    },
+    {
+      "if": "headsize",
+      "refuses": { "view": ["timeline", "days", "month"] },
+      "why": "Only the time view has column heads and columns side by side."
+    },
+    {
+      "if": "headweight",
+      "refuses": { "view": ["timeline", "days", "month"] },
+      "why": "Only the time view has column heads and columns side by side."
     }
   ],
   "events": {

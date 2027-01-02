@@ -126,7 +126,7 @@ export class IrSchedule extends IrBlock {
   protected override get ownTurn(): boolean {
     return true;
   }
-  static readonly observedAttributes = ['label', 'events', 'start', 'days', 'resources', 'from', 'to', 'step', 'edit', 'hint', 'tint', 'view', 'span', 'now', 'hourcycle', 'headlook', 'hourheight', 'follows', 'boxheight', 'cut', 'firstday', 'weekends', 'daypress', 'allday', 'resourcehead'] as const;
+  static readonly observedAttributes = ['label', 'events', 'start', 'days', 'resources', 'from', 'to', 'step', 'edit', 'hint', 'tint', 'view', 'span', 'now', 'hourcycle', 'headlook', 'hourheight', 'follows', 'boxheight', 'cut', 'firstday', 'weekends', 'daypress', 'allday', 'resourcehead', 'columngap', 'headsize', 'headweight', 'eventsize', 'eventweight', 'eventround', 'eventpadding', 'notime'] as const;
 
   declare label: string;
   declare events: unknown;
@@ -417,9 +417,26 @@ export class IrSchedule extends IrBlock {
     const percent = (minutes: number, lane: Column): string => `${Math.round(((minutes - lane.from) / (lane.to - lane.from)) * 10_000) / 100}%`;
     const share = (length: number, lane: Column): string => `${Math.round((length / (lane.to - lane.from)) * 10_000) / 100}%`;
     const corner = '4.5em';
+    // A step a use names, as its class. Left out, nothing is added and the schedule keeps its own.
+    const stepped = (name: string, scale: string): string => {
+      const found = this.scaleStep(name, '');
+      return found === '' ? '' : `ir-${scale}-${found}`;
+    };
+    const columngap = stepped('columngap', 'gap');
+    const between = columngap || 'ir:gap-ir-1';
+    const headed = [stepped('headsize', 'size'), stepped('headweight', 'weight')].filter(Boolean).join(' ');
+    const round = stepped('eventround', 'round');
+    const padding = stepped('eventpadding', 'padding');
+    let dressed = round === '' ? EVENT : EVENT.replace('ir:rounded-ir-control', round);
+    if (padding !== '') dressed = dressed.replace('ir:p-ir-1', padding);
+    const worded = stepped('eventsize', 'size');
+    if (worded !== '') dressed = `${dressed} ${worded}`;
+    const titled = stepped('eventweight', 'weight');
+    // How tall one step of the time view is. A brand may give it a height of its own.
+    const rowheight = 'var(--schedule-row-height, var(--tap-compact))';
     if (!turned) {
       const head = part(root, 'div', 'head');
-      head.className = 'ir:flex ir:w-full ir:gap-ir-1';
+      head.className = `ir:flex ir:w-full ${between}`;
       head.setAttribute('aria-hidden', 'true');
       this.fillWith(head, [undefined, ...columns].map((column, at) => {
         const cell = document.createElement('div');
@@ -432,6 +449,7 @@ export class IrSchedule extends IrBlock {
           weekday.textContent = new Intl.DateTimeFormat(this.locale(), { weekday: 'short', timeZone: 'UTC' }).format(column.base * 60_000);
           cell.append(weekday, this.#number(column.base));
         } else cell.textContent = column.name;
+        if (headed !== '') cell.className += ` ${headed}`;
         const tinted = this.flag('weekends') && weekendDays(this.locale()).includes(new Date(column.base * 60_000).getUTCDay());
         if (tinted) cell.style.setProperty('background', WEEKEND);
         return cell;
@@ -473,7 +491,10 @@ export class IrSchedule extends IrBlock {
       } else {
         box.style.setProperty('flex', '1 1 0');
         // The hour is a setting of its own: a server's document drops a gradient with a sum of settings written inside it.
-        box.style.setProperty('--ir-hour', `calc(var(--tap-compact) * ${tall * (60 / step)})`);
+        box.style.setProperty('--ir-hour', `calc(${rowheight} * ${tall * (60 / step)})`);
+        // With no room between the columns, two edges would stand side by side. Important, as the atoms' borders are.
+        if (columngap === 'ir-gap-0' && box.previousElementSibling?.hasAttribute('data-ir-column')) box.style.setProperty('border-inline-start-width', '0', 'important');
+        else box.style.removeProperty('border-inline-start-width');
         box.style.setProperty('background', `repeating-linear-gradient(to bottom, var(--color-line) 0 var(--rule-width), transparent var(--rule-width) var(--ir-hour))${this.#weekend(column, 'to right')}`);
       }
       const day = column.step === DAY;
@@ -517,7 +538,7 @@ export class IrSchedule extends IrBlock {
         const { lane: row, lanes: wide } = lanes[index]!;
         if (flat) tile.dataset['irRow'] = String(row);
         const span = spans[index]!;
-        tile.className = EVENT;
+        tile.className = dressed;
         const where = turned ? (column.resource === '' ? (view === 'timeline' ? column.name : '') : column.name) : column.name;
         // Where no column heads a day, the day is said with the hours.
         const dated = (day || column.tracks !== undefined) && !item.allday && dayEnd(item) - floorDay(item.start) === DAY ? this.#date(item.start) : '';
@@ -550,9 +571,13 @@ export class IrSchedule extends IrBlock {
         // Cut to one line each, and whole again under the pointer and in focus.
         // Only a change is written: taking off a class that is not there leaves an empty `class` on a server.
         const cut = this.flag('cut');
-        for (const line of [tile.children[0]!, tile.children[1]!]) if (line.classList.contains('ir:ir-cut-line') !== cut) line.classList.toggle('ir:ir-cut-line', cut);
+        for (const [at, line] of [tile.children[0]!, tile.children[1]!].entries()) {
+          const wanted = [cut ? 'ir:ir-cut-line' : '', at === 0 ? titled : ''].filter(Boolean).join(' ');
+          if (line.className !== wanted) line.className = wanted;
+        }
         this.setText(tile.children[0] as HTMLElement, item.title);
-        this.setText(tile.children[1] as HTMLElement, this.#when(item));
+        // The name of the tile says the time, so a screen reader has it whether or not it is drawn.
+        this.setText(tile.children[1] as HTMLElement, this.flag('notime') ? '' : this.#when(item));
         return tile;
       });
       box.querySelectorAll<HTMLElement>(':scope > [data-ir-event]').forEach(one => !tiles.includes(one as HTMLDivElement) && one.remove());
@@ -564,10 +589,10 @@ export class IrSchedule extends IrBlock {
     };
 
     if (!turned) {
-      body.className = 'ir:flex ir:w-full ir:gap-ir-1';
+      body.className = `ir:flex ir:w-full ${between}`;
       // The grid a timeline or a month laid out goes with it.
       for (const name of ['grid-template-columns', 'grid-template-rows']) if (body.style.getPropertyValue(name) !== '') body.style.removeProperty(name);
-      body.style.setProperty('block-size', `calc(var(--tap-compact) * ${(tall * (to - from)) / step})`);
+      body.style.setProperty('block-size', `calc(${rowheight} * ${(tall * (to - from)) / step})`);
       const scale = part(body, 'div', 'scale');
       scale.setAttribute('aria-hidden', 'true');
       scale.className = 'ir:relative ir:shrink-0 ir:text-ir-muted';
@@ -584,7 +609,7 @@ export class IrSchedule extends IrBlock {
       if (whole.length === 0) above?.remove();
       else {
         above = part(root, 'div', 'allday');
-        above.className = 'ir:flex ir:w-full ir:gap-ir-1';
+        above.className = `ir:flex ir:w-full ${between}`;
         above.setAttribute('role', 'application');
         const words = this.getAttribute('allday') ?? '';
         above.setAttribute('aria-label', words === '' ? label : `${label}, ${words}`);

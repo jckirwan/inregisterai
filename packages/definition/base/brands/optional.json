@@ -2987,6 +2987,14 @@
     "most": "200px",
     "step": "1px"
   },
+  "--schedule-row-height": {
+    "purpose": "How tall one step of the time view of a schedule is, such as 30px for half an hour. Never under 24px. Left unset, the compact tap size.",
+    "default": "initial",
+    "kind": "length",
+    "least": "24px",
+    "most": "160px",
+    "step": "1px"
+  },
   "--controlsize-small": {
     "purpose": "The height of a control given controlsize small: a button, a toggle or a tab, and the row of a checkbox, radio or switch. It may not be under 24px (WCAG 2.2 AA 2.5.8).",
     "default": "32px"
