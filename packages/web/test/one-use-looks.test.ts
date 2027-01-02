@@ -297,6 +297,21 @@ describe('a look for one use', () => {
     await page.context().close();
   });
 
+  test('a window may open with the words of its first field picked out', async () => {
+    const field = (name: string) => ({ 'text-field': { name, label: 'SKU', value: 'SKU-1' } });
+    const page = await open([{ overlay: { handle: 'rename', label: 'SKU', selectfirst: true, body: [field('a')] } }, { overlay: { handle: 'plain', label: 'SKU', body: [field('b')] } }, { overlay: { handle: 'none', label: 'SKU', selectfirst: true, body: [say], footer: [{ button: { label: 'SKU', 'on press': { close: 'none' } } }] } }, ...['rename', 'plain', 'none'].map(one => ({ button: { label: 'SKU', 'on press': { open: one } } }))]);
+    const picked = async (at: number) => {
+      await page.locator('main > ir-button button, ir-button:not(dialog *) button').nth(at).click();
+      await page.waitForSelector('dialog[open]');
+      const said = await page.evaluate(() => { const one = document.activeElement; return one instanceof HTMLInputElement ? one.value.slice(one.selectionStart ?? 0, one.selectionEnd ?? 0) : one?.localName; });
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => document.querySelector('dialog[open]') === null);
+      return said;
+    };
+    expect([await picked(0), await picked(1), await picked(2)]).toEqual(['SKU-1', '', 'button']);
+    await page.context().close();
+  });
+
   test('a side that shows nothing takes no room, and the button outside it brings it back', async () => {
     const link = { link: { to: '/', label: '#nav.pricing' } };
     const side = (look: string, more: object, held: object) => ({ stack: { look, ...more, children: [held] } });

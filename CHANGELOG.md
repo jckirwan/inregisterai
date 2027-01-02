@@ -143,6 +143,7 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - `file-field` drawn `plain` is as tall as the brand's fields and its words are the body size. They were small, in the room of a button it does not draw.
 - A field's description, and the label of every kind of field, take `--small-leading`.
 - A filled button may have a fully clear edge (`--button-border-color: transparent`, and the same for each kind and state). Its fill is then held at 3 to 1 in the edge's place (IR505).
+- An `overlay` may pick out the words of the field it opens on: `selectfirst`.
 - An `overlay` on a side may have its edge only where it faces the page: `edgeside: "page"`.
 - Brand setting `--focus-ring-offset`: how far the focus ring stands from what it goes round, from 0px to 4px.
 - `outside-link` takes `tracking`, a step of letter spacing, as `link` does.

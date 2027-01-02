@@ -76,6 +76,11 @@ const ONE_EDGE: Readonly<Record<Side, string>> = {
   top: 'ir:border-x-0! ir:border-t-0!',
 };
 
+/** Picks out the words of the field that has focus, so typing takes their place. Anything else with focus stays as it is. */
+function selectWords(focused: Element | null): void {
+  if (focused instanceof HTMLTextAreaElement || (focused instanceof HTMLInputElement && !focused.matches('[type=checkbox],[type=radio],[type=range],[type=color],[type=file]'))) focused.select();
+}
+
 /** Where one that gives way moves to while another window is open over it: away from that one, by the brand's `--drawer-push`. */
 const UNDER_LOOK: Readonly<Record<Side, string>> = {
   end: 'ir:ir-under-end-over!',
@@ -202,7 +207,7 @@ type Part = (typeof PARTS)[number];
  * scale), `labelledby` (the id of the heading inside that names it), `hug` (as wide as what it holds), `scrolling` (`dialog` or `body`),
  * `resettabs`, `side` (`end`, `start`, `bottom` or `top`), `motion` (`slide`, `spring`, `fade` or `none`, with a side), `place` (`center`, `top`, or an edge or corner such as `bottom-end`, with no side), `surface` (a step of
  * the surface scale), `alert` (an alert window, role `alertdialog`), `describedby` (the id of the words inside that describe it),
- * `firstfocus` (`start`, `body`, `footer` or `window`) and `stacking`, which only the overlay stack reads. Text slot: `label`. Slots: `top`,
+ * `firstfocus` (`start`, `body`, `footer` or `window`), `selectfirst` and `stacking`, which only the overlay stack reads. Text slot: `label`. Slots: `top`,
  * `body` and `footer`. Event: `close`.
  *
  * With `modal` false the page behind stays usable: it is shown, not made modal, and Escape anywhere closes it. With `bare` it has
@@ -242,7 +247,7 @@ export class IrOverlay extends IrBlock {
   protected override readonly drawsOnConnect = true;
   protected override readonly handsOn = true;
 
-  static readonly observedAttributes = ['open', 'width', 'height', 'size', 'padding', 'round', 'edge', 'edgeside', 'backdropblur', 'label', 'labelledby', 'stacking', 'hug', 'scrolling', 'resettabs', 'side', 'motion', 'surface', 'alert', 'describedby', 'firstfocus', 'shadow', 'footerbar', 'place', 'float', 'backdrop', 'modal', 'bare', 'giveway', 'drawback', 'toppaddingend', 'toppaddinginlineend'] as const;
+  static readonly observedAttributes = ['open', 'width', 'height', 'size', 'padding', 'round', 'edge', 'edgeside', 'selectfirst', 'backdropblur', 'label', 'labelledby', 'stacking', 'hug', 'scrolling', 'resettabs', 'side', 'motion', 'surface', 'alert', 'describedby', 'firstfocus', 'shadow', 'footerbar', 'place', 'float', 'backdrop', 'modal', 'bare', 'giveway', 'drawback', 'toppaddingend', 'toppaddinginlineend'] as const;
 
   declare open: string;
   declare width: string;
@@ -264,6 +269,7 @@ export class IrOverlay extends IrBlock {
   declare alert: string;
   declare describedby: string;
   declare firstfocus: string;
+  declare selectfirst: string;
   declare footerbar: string;
 
   /** The dialog the close listener is on. */
@@ -673,6 +679,7 @@ export class IrOverlay extends IrBlock {
       } else dialog.showModal();
       this.#makeWay(true);
       this.#focusFirst(dialog);
+      if (this.flag('selectfirst')) selectWords(deepFocus(dialog.ownerDocument));
       quietFocus(dialog.ownerDocument);
       this.#atEnd();
       this.#standBeside(dialog);
