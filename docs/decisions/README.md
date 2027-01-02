@@ -277,6 +277,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0324](0324-a-tilt-may-follow-the-device.md) | Proposed: with `device`, `tilt` turns its atom as the phone is turned, for decoration alone | Components: behaviours |
 | [0325](0325-a-chosen-row-may-take-a-fill-and-words-of-its-own.md) | Proposed: a brand gives a chosen table row its own fill and words, and a bar marks it | UI config and brand: brand settings |
 | [0326](0326-a-brand-rounds-its-dialogs-and-drawers.md) | Proposed: `--overlay-radius` rounds the corners of a dialog, a drawer or a sheet that face the page | UI config and brand: brand settings |
+| [0327](0327-a-brand-may-stand-the-required-mark-first.md) | Proposed: `--required-mark-place` stands the required mark of a field's label before its words | UI config and brand: brand settings |
 
 ## Status
 

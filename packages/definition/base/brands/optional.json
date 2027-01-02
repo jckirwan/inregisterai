@@ -967,6 +967,15 @@
       "asterisk-danger"
     ]
   },
+  "--required-mark-place": {
+    "purpose": "Where the required mark of a field's own label stands: after the words (end, the default) or before them (start).",
+    "default": "end",
+    "kind": "keyword",
+    "values": [
+      "end",
+      "start"
+    ]
+  },
   "--term-width": {
     "purpose": "How wide the names column of a list of terms is on a wide container, such as 12rem. The definitions take the rest.",
     "default": "12rem",

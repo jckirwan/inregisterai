@@ -598,6 +598,7 @@
       "--radio-dot": "34%",
       "--arrow-outset": "0px",
       "--row-tint": "6%",
+      "--required-mark-place": "end",
       "--label-leading": "initial",
       "--tick-wrong-box-surface": "initial",
       "--button-tone-hover": "own",

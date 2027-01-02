@@ -317,10 +317,17 @@ function smallTrackingRules(definition: Definition): string {
   return all.length === 0 ? '' : [...all, ''].join('\n');
 }
 
-/** The mark on a required field's label (`--required-mark`), as the stylesheet reads it: the symbol and its colour. */
+/**
+ * The mark on a required field's label (`--required-mark`), as the stylesheet reads it: the symbol and its colour. Where some
+ * brand stands it before the words (`--required-mark-place`), each brand also says which end draws it.
+ */
 function requiredMark(definition: Definition, brand: string): Tokens {
   const mark = setting(definition, brand, '--required-mark')?.trim() ?? 'none';
-  return { '--ir-required-mark': mark.startsWith('asterisk') ? '"*"' : 'none', '--ir-required-mark-color': mark === 'asterisk-danger' ? 'var(--color-danger)' : 'currentColor' };
+  const symbol = mark.startsWith('asterisk') ? '"*"' : 'none';
+  const drawn = { '--ir-required-mark': symbol, '--ir-required-mark-color': mark === 'asterisk-danger' ? 'var(--color-danger)' : 'currentColor' };
+  const first = (id: string): boolean => setting(definition, id, '--required-mark-place')?.trim() === 'start';
+  if (!definition.manifest.brands.some(first)) return drawn;
+  return { ...drawn, '--ir-required-mark-before': first(brand) ? symbol : 'none', '--ir-required-mark-after': first(brand) ? 'none' : symbol };
 }
 
 const FONT_ROLES = ['heading', 'body', 'code'] as const;

@@ -59,3 +59,21 @@ describe('the corners of a dialog, a drawer and a sheet (0326)', () => {
     expect(await corners({ side: 'end' })).toEqual(['0px', '0px', '0px', '0px']);
   });
 });
+
+describe('the required mark before the words (0327)', () => {
+  const drawn = async (brand: Record<string, string>) => {
+    const { page, problems } = await h.open([{ 'text-field': { name: 'n', label: 'Name', required: true } }], { brand });
+    const marks = await page.locator('ir-text-field label').evaluate(label => [getComputedStyle(label, '::before').content, getComputedStyle(label.querySelector('[data-ir-required]') as Element, '::after').content]);
+    return { marks, problems: problems.filter(one => !one.startsWith('IR201')) };
+  };
+
+  test('a brand stands it first, and left unset it ends the words', async () => {
+    const first = await drawn({ '--required-mark': 'asterisk', '--required-mark-place': 'start' });
+    expect(first).toEqual({ marks: ['"*"', 'none'], problems: [] });
+    expect((await drawn({ '--required-mark': 'asterisk' })).marks).toEqual(['none', '"*"']);
+  });
+
+  test('a place that is neither is refused', async () => {
+    expect((await drawn({ '--required-mark-place': 'middle' })).problems.join('\n')).toContain('--required-mark-place');
+  });
+});

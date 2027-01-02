@@ -403,6 +403,7 @@
 --nav-link-hover-surface: #F4F6FE;
 --nav-link-line-colour: var(--color-action);
 --row-tint: 5%;
+--required-mark-place: start;
 --overlay-radius: 1.5rem;
 --row-chosen-surface: #1F4FA8;
 --row-chosen-text: #FFFFFF;
