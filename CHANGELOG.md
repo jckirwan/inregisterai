@@ -8,6 +8,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Added
 
+- A behaviour `double-press` presses the button it reads when a person presses twice on the atom, such as a table cell that starts editing. The button stays the keyboard's and the single press's way.
 - `segment-field` takes `leadingzero: drop`, which writes a month, a day or an hour under ten with no zero before it.
 - A brand may set `--field-parts: inside`, so a button or a part of a date in a field's frame gives up the frame's edges and the frame keeps `--field-height`. Never under 24px.
 - `image` takes `iconsize`, a square at a step of the icon scale, such as a small flag or swatch.

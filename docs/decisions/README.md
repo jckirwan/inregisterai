@@ -262,6 +262,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0300](0300-a-brand-may-keep-a-frames-height-round-its-buttons-and-parts.md) | Proposed: with `--field-parts: inside`, a button or part in a field's frame gives up the frame's edges, never under 24px | UI config and brand, Components: atoms |
 | [0301](0301-a-brand-may-draw-a-tick-row-as-tall-as-its-words.md) | Proposed: with `--choice-row: words`, the row of a checkbox, radio or switch is as tall as its words and takes a press within 24px | UI config and brand, Components: atoms |
 | [0302](0302-the-size-scale-has-a-step-under-small.md) | Proposed: the size scale has a step `tiny` before `small`, set by the brand, as small while unset | UI config and brand, Components: atoms |
+| [0320](0320-a-double-press-is-a-second-way-to-press-a-button.md) | Proposed: the `double-press` behaviour presses a button that is always there when a person presses twice on the atom | Components: behaviours |
 
 ## Status
 

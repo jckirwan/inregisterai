@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A behaviour draws nothing and does one thing (record 0053). A composition attaches it to an atom with a `behaviours` list on the node, and two on one atom run in the order written. It writes only the ARIA its card names, onto the atom's control, its items, or a part a read points at. One key and one ARIA attribute have one owner on an atom (IR152). This definition has 97 behaviours.
+A behaviour draws nothing and does one thing (record 0053). A composition attaches it to an atom with a `behaviours` list on the node, and two on one atom run in the order written. It writes only the ARIA its card names, onto the atom's control, its items, or a part a read points at. One key and one ARIA attribute have one owner on an atom (IR152). This definition has 98 behaviours.
 
 ```json
 { "overlay": { "open": "@props.open", "behaviours": [{ "dismiss": { "active": "@props.open" } }, { "trap-focus": { "active": "@props.open" } }], "on dismiss": "dialog.close" } }
@@ -22,6 +22,7 @@ A behaviour draws nothing and does one thing (record 0053). A composition attach
 | [dictate](#dictate) | Makes a button write what a person says into a field. A press starts the browser's own speech recognition, which asks for the microphone, and another press or Escape stops it. Words go in at the caret. It raises listening, heard with each run of words, and failed when the browser could not listen. Where the browser has no speech recognition the button is not shown. Nothing is heard before a press. Some browsers send the sound to their maker to turn it into words, so say so where that matters. |
 | [disclose](#disclose) | Makes a button show and hide one part of the page. A press raises expand with the open value it asks for; the page sets open. It keeps the button's expanded state and its tie to the part true, and hides the part while it is closed. The part fades in with the brand's motion, and appears at once for a person who asked for less. It can ask once, when first drawn, to start folded or open, by a setting or by the screen's width, and then follows the person. With escape, Escape folds the open part and puts focus back on the button. It may also open under a resting pointer or on keyboard focus, and from a field beside it, never instead of the press. On a link the press follows the link, and a resting pointer and keyboard focus open the part, so the part may hold links and buttons of its own: put it straight after the link, with dismiss on it (the link as its besides) and focus-restore. On a text-field with no button, such as a typed date with a calendar, the field itself opens the part: a press in it, or the Down arrow, which goes into the part, or Alt with the Down arrow, which keeps focus in the field. The field is then heard as a combobox that opens a dialog. Give the part dismiss with the field in besides, and escape. |
 | [dismiss](#dismiss) | Lets a person put away what the atom shows, with Escape or a press outside it. A panel opened by a button, named in besides, is also put away when focus leaves both. It closes nothing itself: it raises dismiss, and the page sets the value that shows the atom back to false. On the browser's own modal window it holds the browser's own close, so the page stays the one owner of whether it is open. A part that sits beside what opened it, as a submenu does, is put away by the arrow toward the start too. |
+| [double-press](#double-press) | A second, quicker way to what a button beside the words does, such as a double press on a table cell that starts editing it. A double press on the atom presses the button it reads, so there is one action and one state. A double press on a button, a link or a field inside the atom is left to that control. The button is always there, so the keyboard and a person who presses once reach the same thing. |
 | [drop-files](#drop-files) | Files let go over the atom, or pasted while focus is in it, are given to the file field "field" points at, which tells the page as if they had been chosen there. The field takes as many as it would by itself and only the kinds it accepts, and refused says how many were left out. It raises over as a file is carried over the atom and as it leaves, and fits says whether the field takes what is carried, judged by its kind alone. With words, text let go over the atom or pasted on it raises words. With kinds, an item that is neither a file nor words, such as a card of the page's own, raises item with its kind and what it holds. A file let go beside it does not open in place of the page. |
 | [edit-keys](#edit-keys) | For a field that takes the place of the words it changes. It takes focus as it comes, with its words chosen. Enter raises save with the words, or Control with Enter in a field of several lines, and Escape raises giveup. It also sits on a select or a date field, so Escape gives up that editor too. When the field goes, focus goes back to the button that began it. |
 | [field-helper](#field-helper) | For a button that helps a field, such as one that clears it, opens its list or steps its number. The button is taken out of the Tab order because a key does the same from the field, and a press leaves focus in the field. With repeat it presses again and again while held. |
@@ -499,6 +500,27 @@ Lets a person put away what the atom shows, with Escape or a press outside it. A
 | 2.4.11 Focus Not Obscured (Minimum) | A panel opened by a button is put away when focus leaves it, so it never lies over what has focus. |  |
 | 1.4.13 Content on Hover or Focus | What it shows can be put away without moving the pointer or focus. |  |
 | 2.4.3 Focus Order | With a group, a panel a person has just left is still there when they go back to it with Shift and Tab. |  |
+
+## double-press
+
+A second, quicker way to what a button beside the words does, such as a double press on a table cell that starts editing it. A double press on the atom presses the button it reads, so there is one action and one state. A double press on a button, a link or a field inside the atom is left to that control. The button is always there, so the keyboard and a person who presses once reach the same thing.
+
+- **Other names:** `double-click`, `dblclick`, `double-click-to-edit`
+- **Defined in:** `definition/behaviours/double-press.json`
+- **Gestures:** double-press
+
+**Reads**
+
+| Name | Kind | Needed | What it is |
+|---|---|---|---|
+| `button` | handle | yes | The button that does the same with one press, which is always there. |
+
+**WCAG 2.2**
+
+| Criterion | How | Needs beside it |
+|---|---|---|
+| 2.1.1 Keyboard | The button it reads does the same from the keyboard. | The button it reads, reached with Tab and pressed with Enter or Space. |
+| 2.5.1 Pointer Gestures | A double press is never the only way. | The button it reads, which does the same with one press. |
 
 ## drop-files
 
