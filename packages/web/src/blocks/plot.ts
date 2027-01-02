@@ -18,7 +18,7 @@ const PARTS: readonly string[] = ['pie', 'donut', 'funnel', 'pyramid', 'tree', '
 /** The parts whose note also says each one's share of the whole. */
 const SHARED_OUT: readonly string[] = ['pie', 'donut', 'pyramid', 'tree', 'waffle', 'sunburst'];
 /** The settings of a plot that only say how it is drawn, read off its attributes. */
-const SETTINGS = ['keyplace', 'keyalign', 'nokey', 'note', 'follow', 'xmin', 'xmax', 'barwidth', 'round', 'grid', 'axes', 'scale', 'endscale', 'values', 'valueplace', 'shown', 'turnlabels', 'cellsize', 'cellgap', 'shade', 'shape', 'projection', 'source', 'target', 'within', 'zoom', 'maxwidth', 'xtitle', 'ytitle', 'thickness', 'columntop', 'barfill', 'rowheight'] as const;
+const SETTINGS = ['keyplace', 'keyalign', 'nokey', 'note', 'follow', 'xmin', 'xmax', 'barwidth', 'round', 'grid', 'axes', 'scale', 'endscale', 'values', 'valueplace', 'shown', 'turnlabels', 'cellsize', 'cellgap', 'shade', 'shape', 'projection', 'source', 'target', 'within', 'zoom', 'maxwidth', 'xtitle', 'ytitle', 'thickness', 'columntop', 'barfill', 'rowheight', 'axisline', 'griddash', 'flush'] as const;
 /** The buttons a plot that can be zoomed takes, by the slot each is put in. */
 const TOOLS = ['zoomin', 'zoomout', 'earlier', 'later'] as const;
 type Tool = (typeof TOOLS)[number];
@@ -45,6 +45,8 @@ interface Measured {
   direction: string | undefined;
   /** How wide a thickness step is, in the drawing's own pixels. */
   thick: number | undefined;
+  /** The room the brand sets for the axes, in pixels, which the stylesheet carries as the box's scroll padding. */
+  room?: PlotGiven['room'];
 }
 
 /** One watcher of sizes for every plot of a page. */
@@ -502,6 +504,10 @@ export class IrPlot extends IrBlock {
       banded: this.getAttribute('shade') === 'bands',
       soft: this.getAttribute('barfill') === 'soft' && this.getAttribute('valueplace') === 'inside' && this.flag('across'),
       tight: this.hasAttribute('rowheight'),
+      room: read.room,
+      axisline: this.flag('axisline'),
+      griddash: this.flag('griddash'),
+      flush: this.flag('flush'),
     };
     const drawing = this.#drawn(told.look, given);
     const svg = shape('svg', { viewBox: `0 0 ${width} ${height}`, width: '100%', height: '100%', fill: 'none', 'aria-hidden': 'true', focusable: 'false' });
@@ -542,7 +548,11 @@ export class IrPlot extends IrBlock {
     });
     const read = plots.map(([plot, , sized], at): Measured => {
       const style = plot.isConnected && typeof getComputedStyle === 'function' ? getComputedStyle(plot) : undefined;
-      return { width: sized.clientWidth, height: sized.clientHeight, fontSize: style?.fontSize, direction: style?.direction, thick: probes[at]?.offsetWidth || undefined };
+      const room = (side: string): number | undefined => {
+        const set = Number.parseFloat(style?.getPropertyValue(`scroll-padding-${side}`) ?? '');
+        return Number.isFinite(set) ? set : undefined;
+      };
+      return { width: sized.clientWidth, height: sized.clientHeight, fontSize: style?.fontSize, direction: style?.direction, thick: probes[at]?.offsetWidth || undefined, room: { start: room('inline-start'), end: room('inline-end'), top: room('block-start'), bottom: room('block-end') } };
     });
     for (const probe of probes) probe?.remove();
     return read;

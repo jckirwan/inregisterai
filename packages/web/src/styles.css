@@ -4960,6 +4960,22 @@ ir-row > ir-plot[data-ir-atom] {
   inline-size: var(--media-height-regular);
 }
 
+/* A brand's own heights for the weeks of a schedule's month and the names of its days. */
+ir-schedule [data-ir-view='month'] > [data-ir-column] {
+  min-block-size: var(--schedule-week-height, auto);
+}
+
+ir-schedule [data-ir-view='month'] > [data-ir-part='days'] > * {
+  align-content: center;
+  min-block-size: var(--schedule-head-height, auto);
+}
+
+/* The room a brand keeps for a plot's axes. A plot scrolls nothing, so its scroll padding only carries the four lengths, as pixels. */
+ir-plot[data-ir-atom] {
+  scroll-padding-block: var(--plot-room-top, auto) var(--plot-room-bottom, auto);
+  scroll-padding-inline: var(--plot-room-start, auto) var(--plot-room-end, auto);
+}
+
 ir-stack[align*='center'] > ir-plot[data-ir-atom] {
   align-self: stretch;
 }
