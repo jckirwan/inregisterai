@@ -11,10 +11,28 @@ const plain = (words: string): string => words.toLocaleLowerCase().replace(/\s+/
  */
 export function spokenName(host: HTMLElement, label: string): string {
   const spoken = host.getAttribute('spokenlabel') ?? '';
-  if (spoken === '') return label;
-  if (plain(spoken).includes(plain(label))) return spoken;
-  console.warn(`InRegisterAi: <${host.localName}> left out its spokenlabel ${JSON.stringify(spoken)}: it does not hold the words shown, ${JSON.stringify(label)}.`);
-  return label;
+  const fits = spoken === '' || plain(spoken).includes(plain(label));
+  say(host, fits ? '' : `InRegisterAi: <${host.localName}> left out its spokenlabel ${JSON.stringify(spoken)}: it does not hold the words shown, ${JSON.stringify(label)}.`);
+  return spoken !== '' && fits ? spoken : label;
+}
+
+/** What each control has yet to be warned of. */
+const owed = new WeakMap<HTMLElement, string>();
+
+/**
+ * Warns once a change is all in. A page sets a control's words and its spoken name one after the other, so between the two
+ * they do not match, and there is nothing to mend. What still does not match then is said.
+ */
+function say(host: HTMLElement, warning: string): void {
+  const waiting = owed.has(host);
+  if (warning === '' && !waiting) return;
+  owed.set(host, warning);
+  if (waiting) return;
+  queueMicrotask(() => {
+    const now = owed.get(host);
+    owed.delete(host);
+    if (now) console.warn(now);
+  });
 }
 
 /** An id of a second line, with whatever a drawing of its own starts its ids with. */
