@@ -3068,6 +3068,39 @@ select[aria-invalid='true']:is(.ir\:ir-frame-field, [data-ir-framed]):not(:has(o
   padding-block: 1.25em 0;
 }
 
+/*
+ * A field's own label beside it (`labelplace: beside`). Each label is as wide as the brand says, so the fields of a form line up. Where
+ * the two do not fit side by side the row wraps, and the label stands above, with nothing measured and nothing said per screen.
+ */
+:is(ir-text-field, ir-text-area, ir-select, ir-number-field, ir-date-field, ir-time-field, ir-segment-field)[labelplace='beside'] {
+  flex-flow: row wrap;
+  align-items: center;
+  > label {
+    flex: 0 1 var(--field-label-width, 10rem);
+  }
+  > :is(input, textarea, select, div, [data-ir-mid]) {
+    flex: 1 1 14rem;
+    inline-size: auto;
+    min-inline-size: 0;
+  }
+  > [data-ir-reason] {
+    flex: 1 0 100%;
+  }
+  &[characters] {
+    inline-size: auto;
+    > :is(input, div) {
+      flex: none;
+    }
+  }
+}
+/* Beside several lines, the label stands by the first. */
+:is(ir-text-area, ir-select[multiple])[labelplace='beside'] {
+  align-items: flex-start;
+  > label {
+    padding-block-start: var(--space-2);
+  }
+}
+
 /* The parts of a date wait under a label that rests on them (0192). They keep their places and can be pressed. */
 [data-ir-resting] > :is(div, span) {
   opacity: 0;

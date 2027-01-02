@@ -189,6 +189,25 @@ test('a scroll bar shown on hover stays for a named time after the pointer has g
   await page.close();
 }, 30_000);
 
+test('a label beside its field lines up with the others, and stands above where there is no room', async () => {
+  const page = await open('labels');
+  const places = (): Promise<{ name: string; label: number[]; field: number[] }[]> => run(page, `[...document.querySelectorAll('ir-stack > [label]')].map(host => {
+    const label = host.querySelector('label').getBoundingClientRect();
+    const field = host.querySelector(':scope > [data-ir-field-box], :scope > [data-ir-mid], :scope > input:not([type=hidden]), :scope > textarea, :scope > select, :scope > div').getBoundingClientRect();
+    return { name: host.getAttribute('label'), label: [label.left, label.right, label.top, label.bottom].map(Math.round), field: [field.left, field.right, field.top, field.bottom].map(Math.round) };
+  })`);
+  const wide = await places();
+  expect(wide.length).toBe(10);
+  for (const { name, label, field } of wide) {
+    // 10rem of label and the gap between, in every kind of field, with the label on the field's first line.
+    expect({ name, label: label[1]! - label[0]!, starts: field[0]!, beside: label[2]! >= field[2]! && label[2]! < field[2]! + 30 }).toEqual({ name, label: 160, starts: wide[0]!.field[0]!, beside: true });
+  }
+  await page.setViewportSize({ width: 320, height: 700 });
+  // A field of a few characters still has room beside its label there.
+  for (const { name, label, field } of (await places()).filter(one => one.name !== 'Code')) expect({ name, above: label[3]! <= field[2]!, starts: field[0], fits: field[1]! <= 320 }).toEqual({ name, above: true, starts: label[0], fits: true });
+  await page.close();
+}, 30_000);
+
 test('the mark of a navigation may follow the open button alone, past the link of the current page', async () => {
   const page = await open('marked');
   await settle(page);

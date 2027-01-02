@@ -23,6 +23,7 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - The `time-left` behaviour counts down to a moment (`until`) or up from one (`since`).
 - The rich text editor has highlight, subscript, superscript, clear, rule and alignment ([0264](docs/decisions/0264-an-editor-sets-a-side-and-no-first-level-heading.md)).
 - `listbox-select` takes `lettertakes`, as do `pick-option` and `active-descendant`: a letter on the closed button picks its match, as a browser's own select does ([0286](docs/decisions/0286-panels-of-one-group-and-a-letter-that-picks.md)).
+- A field's own label may stand beside it: `labelplace: beside` on `text-field`, `text-area`, `select` and the number, date, time and segment fields. Labels are as wide as `--field-label-width`, so a form lines up, and stand above by themselves where there is no room.
 
 **Buttons, links and marks**
 

@@ -2248,6 +2248,14 @@
     "most": "480px",
     "step": "4px"
   },
+  "--field-label-width": {
+    "purpose": "How wide a field's own label is where it stands beside the field (labelplace beside), so the fields of a form line up. Where the label and the field do not fit side by side, the label stands above.",
+    "default": "10rem",
+    "kind": "length",
+    "least": "48px",
+    "most": "480px",
+    "step": "4px"
+  },
   "--field-padding-inline": {
     "purpose": "How much room a typed field has at each side of its words, edge not counted. The default is the third space step, so a brand whose fields sit closer to or further from their words can say so.",
     "default": "var(--space-3)",

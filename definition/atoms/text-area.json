@@ -10,8 +10,8 @@
     "labeltone?": "scale:tone",
     "face?": "scale:face",
     "labelplace?": {
-      "enum": ["above", "inside", "raised", "within"],
-      "description": "Where the field's own label sits. Above is the default. Inside draws it as a floating label in the field's box, which lifts onto the border while the field has focus or something in it. Raised keeps it on the border. It needs the label words. Within is inside with the label lifted over the typed words, in the box and not on its border, as a filled or underlined field wants it."
+      "enum": ["above", "beside", "inside", "raised", "within"],
+      "description": "Where the field's own label sits. Above is the default. Beside puts it at the field's side, as wide as the brand's --field-label-width so the fields of a form line up, and above it by itself where there is no room for both. Inside draws it as a floating label in the field's box, which lifts onto the border while the field has focus or something in it. Raised keeps it on the border. It needs the label words. Within is inside with the label lifted over the typed words, in the box and not on its border, as a filled or underlined field wants it."
     },
     "field": {
       "type": "string",
@@ -95,8 +95,8 @@
     },
     {
       "if": "description",
-      "refuses": { "labelplace": ["inside", "raised", "within"] },
-      "why": "A label in the box is placed from the top of the field, where the description would stand."
+      "refuses": { "labelplace": ["beside", "inside", "raised", "within"] },
+      "why": "The description stands between the label and the field, which a label in the box or beside it leaves no room for. Use a field-hint."
     }
   ],
   "slots": ["start", "end"],
