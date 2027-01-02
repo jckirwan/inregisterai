@@ -16,6 +16,7 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - The icon scale has a step `regular-5` between `regular` and `large` (`--icon-size-regular-5`), half way between them unless the brand says another, such as 24px between 16px and 32px. So has every `iconsize`, and the `size` of `busy`.
 - `day-grid` takes `weekrows: month`, which draws only the weeks its month has. Six weeks stay the default.
 - Room above and below on one use, by a step of the space scale: `itempadding` on a row of tabs or segments, a list of pages or a trail and a stack of menu rows or options, and on the recipes `tabs`, `segmented`, `pagination`, `menu` and `listbox-select`; `paddingblock` on `toggle-button`. Each part is then as tall as its words and that room, and never under 24px.
+- A brand may ask for thinner letters in the browsers that draw them, `--letter-smoothing: antialiased`. Nothing is written for a brand that does not.
 - A brand may set how thick the line under a link is, `--link-line-width`: a length, `auto` or `from-font`. The default is the rule width, as before.
 - `field-hint` takes `tone`, `option` takes `weight`, `day-grid` takes `headweight` and `headtone` for the names of the weekdays, and `plot` takes `iconsize` for the marks of its key.
 - `segment-field`, `data-tree`, `option` and `plot` take `tracking`, and `data-tree` takes `iconsize` for the icons of its rows.

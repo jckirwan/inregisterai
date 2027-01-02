@@ -22,6 +22,7 @@
   },
   "brands": {
     "chip": {
+      "--letter-smoothing": "auto",
       "--link-line-width": "var(--rule-width)",
       "--scrollbar-stay-short": "600ms",
       "--scrollbar-stay-long": "1500ms",
@@ -684,6 +685,7 @@
       "--day-content-height": "initial"
     },
     "pill": {
+      "--letter-smoothing": "auto",
       "--link-line-width": "var(--rule-width)",
       "--scrollbar-stay-short": "600ms",
       "--scrollbar-stay-long": "1500ms",
@@ -1346,6 +1348,7 @@
       "--day-content-height": "initial"
     },
     "tab-strip": {
+      "--letter-smoothing": "auto",
       "--link-line-width": "var(--rule-width)",
       "--scrollbar-stay-short": "600ms",
       "--scrollbar-stay-long": "1500ms",
@@ -2008,6 +2011,7 @@
       "--day-content-height": "initial"
     },
     "modal": {
+      "--letter-smoothing": "auto",
       "--link-line-width": "var(--rule-width)",
       "--scrollbar-stay-short": "600ms",
       "--scrollbar-stay-long": "1500ms",

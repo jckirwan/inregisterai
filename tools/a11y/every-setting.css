@@ -122,6 +122,7 @@
 --heading-3-tracking: -0.005em;
 --heading-4-tracking: -0.005em;
 --font-synthesis: none;
+--letter-smoothing: antialiased;
 --icon-size-tiny: 15px;
 --toggle-hover-tint: 2%;
 --chosen-surface: #FDFDFE;

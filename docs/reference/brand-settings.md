@@ -333,6 +333,7 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--heading-2-tracking` | tracking, -0.1em to 0.5em | `var(--heading-tracking)` | The letter spacing of a rank 2 heading. The default is the letter spacing of every heading. | `-0.01em` | `0` | `0.01em` |
 | `--heading-3-tracking` | tracking, -0.1em to 0.5em | `var(--heading-tracking)` | The letter spacing of a rank 3 heading. The default is the letter spacing of every heading. | `-0.01em` | `0` | `0.01em` |
 | `--heading-4-tracking` | tracking, -0.1em to 0.5em | `var(--heading-tracking)` | The letter spacing of a rank 4 heading. The default is the letter spacing of every heading. | `-0.01em` | `0` | `0.01em` |
+| `--letter-smoothing` | keyword, `auto` `antialiased` | `auto` | How the edges of letters are smoothed. antialiased draws them a little thinner, in the browsers that take it (on a Mac or an iPhone). Everything in the brand follows it, the words in a drawing too. auto, the default, writes nothing, so the site's own choice stands. | `auto` | `auto` | `auto` |
 | `--font-synthesis` | synthesis | `auto` | Whether the browser may draw a bold or an italic the font does not have, as a CSS font-synthesis value: none, or any of weight, style, small-caps and position. auto, the default, writes nothing, so the site's own choice stands. | `auto` | `auto` | `auto` |
 | `--icon-size-regular-5` | length, 0px to 160px | `calc((var(--icon-size) + var(--icon-size-large)) / 2)` | How big a symbol is at the regular-5 step of the icon scale, between regular and large. The default is half way between them. | `calc((20px + 32px) / 2)` | `calc((20px + 32px) / 2)` | `calc((20px + 32px) / 2)` |
 | `--icon-size-tiny` | length, 0px to 160px | `14px` | How big a symbol is at the tiny step of the icon scale, for a mark in a long list. It may not be larger than the small step. | `14px` | `14px` | `14px` |
@@ -858,6 +859,7 @@ A page may change a setting while it runs, on the element that carries `data-bra
 | `--font-heading` | `--ir-font-heading` |
 | `--font-synthesis` | Read when the stylesheet is written, so a page cannot change it |
 | `--icon-set` | Read when the stylesheet is written, so a page cannot change it |
+| `--letter-smoothing` | Read when the stylesheet is written, so a page cannot change it |
 | `--print-margin` | Read when the stylesheet is written, so a page cannot change it |
 | `--reason-place` | Read when the stylesheet is written, so a page cannot change it |
 | `--required-mark` | Read when the stylesheet is written, so a page cannot change it |

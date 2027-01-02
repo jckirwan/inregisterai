@@ -37,11 +37,12 @@ export function webSettingName(name: string): string {
 /**
  * Brand settings the registry reads when it writes the stylesheet, not the page while it runs (#151). Setting one on a page
  * changes nothing: `--icon-set` picks which set's icons are shown, `--font-synthesis` is written as `font-synthesis`,
+ * `--letter-smoothing` as the two properties browsers have for it,
  * `--card-border-image` is written with the address of the image it names,
  * `--reason-place` and `--required-mark` are written as what the stylesheet reads for them, and
  * `--print-margin` is the page's `@page` margin. Every other setting is changed live under its live name (`webSettingName`).
  */
-export const BUILT_SETTINGS: readonly string[] = ['--icon-set', '--font-synthesis', '--card-border-image', '--print-margin', '--reason-place', '--required-mark', '--tap-min-coarse'];
+export const BUILT_SETTINGS: readonly string[] = ['--icon-set', '--font-synthesis', '--letter-smoothing', '--card-border-image', '--print-margin', '--reason-place', '--required-mark', '--tap-min-coarse'];
 
 /** A value as the generated stylesheet writes it: every `var(--font-*)` it reads is the prefixed name. */
 export function webSettingValue(value: string): string {
@@ -66,6 +67,14 @@ function block(selector: string, tokens: Tokens): string {
 function synthesis(definition: Definition, brand: string): Tokens {
   const value = setting(definition, brand, '--font-synthesis')?.trim();
   return value === undefined || value === 'auto' || !FONT_SYNTHESIS.test(value) ? {} : { 'font-synthesis': value };
+}
+
+/**
+ * How a brand asks for its letters to be smoothed: two inherited properties on the brand's own rule, so nothing is written for
+ * one element. `auto`, the default, writes nothing, so a site's own choice stands.
+ */
+function letterSmoothing(definition: Definition, brand: string): Tokens {
+  return setting(definition, brand, '--letter-smoothing')?.trim() === 'antialiased' ? { '-webkit-font-smoothing': 'antialiased', '-moz-osx-font-smoothing': 'grayscale' } : {};
 }
 
 /**
@@ -410,7 +419,7 @@ function shownSet(definition: Definition, id: string): Tokens {
 function brandBlock(definition: Definition, rules: FontRules, id: string, fontBase: string, side?: 'dark'): Tokens {
   const own = definition.brands[id] ?? {};
   const { [COARSE_TAP]: _coarse, ...said } = fontStacks(definition, rules, id, own, true);
-  return { ...said, ...shownSet(definition, id), ...imageSettings(definition, id, fontBase, side), ...borderPicture(definition, id, own, fontBase, side), ...synthesis(definition, id), ...reasonPlace(definition, id), ...requiredMark(definition, id) };
+  return { ...said, ...shownSet(definition, id), ...imageSettings(definition, id, fontBase, side), ...borderPicture(definition, id, own, fontBase, side), ...synthesis(definition, id), ...letterSmoothing(definition, id), ...reasonPlace(definition, id), ...requiredMark(definition, id) };
 }
 
 /** One run of the brand stylesheet, in its place. The registry sends each by itself, so one brand's change sends its own. */
