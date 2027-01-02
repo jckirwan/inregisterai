@@ -949,6 +949,14 @@
     "most": "160px",
     "step": "1px"
   },
+  "--side-item-room-block": {
+    "purpose": "The room above and below the words of a row in a navigation down the side of a page (a region with look side): a link, a button drawn as words, and a group heading. The row is then as tall as one line of its words with that room, and never under 24px. 10px round a 21px line is a 41px row. The default, initial, leaves it unset, so a link is as tall as --row-height, a button as --tap-min and a heading as --group-label-height. A link or a button with a tap step of its own keeps it.",
+    "default": "initial",
+    "kind": "length",
+    "least": "0px",
+    "most": "160px",
+    "step": "0.5px"
+  },
   "--side-item-gap": {
     "purpose": "The room between the icon and the words of a link in a navigation down the side of a page (a region with look side), and between its words and a count beside them. The default is step 2 of the space scale.",
     "default": "var(--space-2)",
