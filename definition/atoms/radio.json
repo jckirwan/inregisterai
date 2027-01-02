@@ -76,6 +76,11 @@
       "type": "boolean",
       "description": "With markicon, in a set side by side in one row: every symbol up to the chosen one is filled, as a star rating is, and under a mouse every symbol up to the one pointed at. Each is still one radio of the set, with its own words."
     },
+    "clears?": {
+      "type": "boolean",
+      "description": "With upto, a press or Space on the chosen symbol lets it go, so a rating can go back to none. change then says an empty value. Left out, as in any set of radios, one that is chosen stays chosen until another is."
+    },
+    "emptytone?": "scale:tone",
     "markpart?": {
       "enum": ["first", "second"],
       "description": "With markicon, draws only that half of the symbol, so two radios side by side with no gap make one symbol with half steps. Each half is at least 24px wide."
@@ -98,6 +103,13 @@
     },
     { "if": "chosenfill", "needs": { "look": "card" }, "why": "It fills the chosen card." },
     { "if": "upto", "needs": "markicon", "why": "It fills symbols." },
+    {
+      "if": "clears",
+      "needs": "upto",
+      "why": "None is a value of a rating. In any other set a choice is let go by choosing another."
+    },
+    { "if": "clears", "refuses": "required", "why": "A rating that must be given cannot be taken back." },
+    { "if": "emptytone", "needs": "markicon", "why": "It colours the empty symbol, as tone does the filled one." },
     { "if": "markpart", "needs": "markicon", "why": "It draws half of a symbol." },
     { "if": "iconsize", "needs": "markicon", "why": "It sizes the symbol in place of the box." },
     { "if": "markicon", "refuses": "drawn", "why": "The symbol stands where the box would." },

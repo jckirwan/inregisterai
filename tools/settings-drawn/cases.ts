@@ -424,9 +424,11 @@ export const CASES: Readonly<Record<string, AtomCase>> = {
   },
   radio: {
     base: { props: { name: 'r', value: '1' } },
+    unseen: { clears: 'It is what a press on the chosen symbol does, and draws nothing.' },
     when: {
       chosenfill: { props: { look: 'card', checked: true } },
       chosentone: { props: { look: 'card', checked: true } },
+      emptytone: { props: { markicon: 'close' } },
       upto: { props: { markicon: 'close' }, wrap: node => [row(use('radio', { name: 'r', value: '0', markicon: 'close' }, { label: 'None' }), node, use('radio', { name: 'r', value: '2', markicon: 'close', checked: true }, { label: 'Two' }))] },
       spokenlabel: { values: ['The label and more'] },
       reason: { props: { disabled: true } },
