@@ -249,6 +249,30 @@ describe('a look for one use', () => {
     await page.context().close();
   });
 
+  test('the focus ring stands as far off as the brand says, and is never cut short or thinner', async () => {
+    const uses = [{ button: { label: 'SKU', 'on press': { close: 'win' } } }, { 'outside-link': { label: 'SKU', href: '/x' } }, { 'text-field': { name: 'a', label: 'SKU' } }, { checkbox: { name: 'b', label: 'SKU' } }, { radio: { name: 'c', value: 'x', label: 'SKU', look: 'card' } }, { overlay: { handle: 'win', label: 'SKU', body: [say] } }];
+    const read = async (brand: Readonly<Record<string, string>>) => {
+      const page = await open(uses, brand);
+      const out: string[][] = [];
+      for (let at = 0; at < 5; at += 1) {
+        await page.keyboard.press('Tab');
+        out.push(await page.evaluate(() => {
+          let one: Element | null = document.activeElement;
+          while (one !== null && getComputedStyle(one).outlineStyle !== 'solid') one = one.parentElement;
+          const style = one === null ? undefined : getComputedStyle(one);
+          return style === undefined ? [] : [style.outlineOffset, style.outlineWidth, style.outlineColor];
+        }));
+      }
+      await page.context().close();
+      return out;
+    };
+    const plain = await read({});
+    expect(plain.map(one => one[0])).toEqual(['4px', '4px', '4px', '4px', '2px']);
+    const close = await read({ '--focus-ring-offset': '0px' });
+    expect(close.map(one => one[0])).toEqual(['0px', '0px', '0px', '0px', '0px']);
+    expect(close.map(one => one.slice(1))).toEqual(plain.map(one => one.slice(1)));
+  });
+
   test('a panel leaves its top line to what is above it', async () => {
     const page = await open([{ stack: { wash: 'muted', washedge: true, joinedabove: true, children: [say] } }]);
     expect([...(await css(page, 'ir-stack', 'border-top-width')), ...(await css(page, 'ir-stack', 'border-bottom-width'))]).toEqual(['0px', '1px']);
