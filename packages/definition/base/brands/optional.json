@@ -2097,6 +2097,14 @@
     "most": "160px",
     "step": "2px"
   },
+  "--disclosure-summary-height-open": {
+    "purpose": "The least height of the summary of a disclosure while it is open, such as a taller one. It may not be under 24px, as --disclosure-summary-height may not. The default, initial, leaves it unset, so an open summary is as tall as a closed one.",
+    "default": "initial",
+    "kind": "length",
+    "least": "0px",
+    "most": "160px",
+    "step": "2px"
+  },
   "--disclosure-size": {
     "purpose": "The size of the words of a disclosure, its summary and what opens. The default is the body text size.",
     "default": "var(--text-body)",

@@ -11,7 +11,7 @@ import { blockElementNames, blocksStylesheet } from '../../release/src/css.ts';
 /** Settings a recipe needs to look like the one it matches: named steps and choices, in Chromium. Left out, each draws as before. */
 
 const ROOT = join(import.meta.dir, '..', '..', '..');
-const SET: Record<string, string> = { '--field-parts': 'inside', '--choice-row': 'words', '--colour-knob': '18px', '--colour-strip-height': '26px', '--tick-size': '14px', '--radio-size': '14px', '--switch-height': '16px', '--switch-width': '28px', '--switch-thumb': '12px', '--text-body': '12px', '--field-height': '32px', '--tap-min': '32px', '--space-2': '0px' };
+const SET: Record<string, string> = { '--field-parts': 'inside', '--choice-row': 'words', '--disclosure-summary-height-open': '56px', '--colour-knob': '18px', '--colour-strip-height': '26px', '--tick-size': '14px', '--radio-size': '14px', '--switch-height': '16px', '--switch-width': '28px', '--switch-thumb': '12px', '--text-body': '12px', '--field-height': '32px', '--tap-min': '32px', '--space-2': '0px' };
 
 let browser: Browser;
 let server: ReturnType<typeof Bun.serve>;
@@ -28,7 +28,7 @@ beforeAll(async () => {
   Object.assign(site.brands['a'] ?? {}, SET);
   // The same brand with and without the choice, so only the choice differs.
   const plain = structuredClone(definition);
-  Object.assign(plain.brands['a'] ?? {}, { ...SET, '--field-parts': 'full', '--choice-row': 'tap', '--colour-knob': 'var(--tap-min)', '--colour-strip-height': 'var(--tap-min)' });
+  Object.assign(plain.brands['a'] ?? {}, { ...SET, '--field-parts': 'full', '--choice-row': 'tap', '--disclosure-summary-height-open': 'initial', '--colour-knob': 'var(--tap-min)', '--colour-strip-height': 'var(--tap-min)' });
   plainSheet = brandStylesheet(plain);
   const sheets: Record<string, string> = { '/atoms.css': atoms, '/plain.css': plainSheet, '/set.css': brandStylesheet(site) };
   server = Bun.serve({
@@ -180,5 +180,21 @@ describe('colour-area', () => {
     expect((await area(set, 1, '[data-ir-knob]')).width).toBe(18);
     expect((await area(set, 3, '[data-ir-strip]')).height).toBe(26);
     await set.close();
+  }, 30_000);
+});
+
+describe('a disclosure that is open', () => {
+  const parts = [one('disclosure', {}, { text: { summary: 'Closed' } }), one('disclosure', { open: true }, { text: { summary: 'Open' } })];
+
+  test('is as tall as a closed one unless the brand gives it a height of its own', async () => {
+    const heights = async (brands: string) => {
+      const page = await open(parts, { brands });
+      const found = [(await box(page, 'ir-disclosure:nth-of-type(1) summary')).height, (await box(page, 'ir-disclosure:nth-of-type(2) summary')).height];
+      await page.close();
+      return found;
+    };
+    const [closed, opened] = await heights('plain');
+    expect(opened).toBe(closed!);
+    expect(await heights('set')).toEqual([closed!, 56]);
   }, 30_000);
 });

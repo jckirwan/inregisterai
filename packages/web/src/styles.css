@@ -6259,6 +6259,10 @@ ir-stack[scrimstrength='strong'][wash='scrim'] {
 @utility ir-disclosure-summary {
   --tw-sort: forced-color-adjust;
   min-height: var(--disclosure-summary-height);
+  /* Its own height while it is open, where the brand gives one. Unset, the one above stands, a use's own tap step with it. */
+  :where(details[open]) > & {
+    min-height: var(--disclosure-summary-height-open, var(--disclosure-summary-height));
+  }
   list-style-type: none;
   align-items: var(--disclosure-arrow-align);
   padding-inline: var(--disclosure-padding-inline);
