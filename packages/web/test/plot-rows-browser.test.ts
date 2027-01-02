@@ -87,6 +87,8 @@ describe('a plot', () => {
     await page.close();
     const round = await open(plot({ look: 'radial', rows: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Nov'].map((name, at) => ({ name, v: at + 1 })) }));
     await round.setViewportSize({ width: 332, height: 700 });
+    // A font wider than the brand's, as a visitor's own may be before the brand's has loaded.
+    await round.addStyleTag({ content: 'ir-plot svg text { font-family: Verdana, "DejaVu Sans", sans-serif !important }' });
     await round.waitForTimeout(200);
     const cut = await round.evaluate(() => {
       const box = document.querySelector('ir-plot > [role="application"]')!.getBoundingClientRect();

@@ -42,7 +42,7 @@ export function radar(given: PlotGiven): Drawing {
   const cx = width / 2;
   const cy = height / 2;
   const room = Math.min(Math.max(0, ...labels.map(label => wide(label, em))), width / 4);
-  const outer = Math.max(Math.min(width / 2 - room - em, height / 2 - em * 1.8), 1);
+  const outer = Math.max(Math.min(width / 2 - room - em * 1.5, height / 2 - em * 1.8), 1);
   const count = Math.max(rows.length, 1);
   const at = (row: number, radius: number): readonly [number, number] => {
     const [x, y] = onCircle(cx, cy, radius, row / count);
@@ -101,9 +101,9 @@ export function radial(given: PlotGiven): Drawing {
   const scale = scaleOf(low, high, given.min, given.max);
   const cx = width / 2;
   const cy = height / 2;
-  // Round the outside, the names need room at the sides as well as above and below.
+  // Round the outside, the names need room at the sides as well as above and below. The room is a guess, so it has some to spare for a wide font.
   const room = across ? 0 : Math.min(Math.max(0, ...labels.map(label => wide(label, em))), width / 4);
-  const outer = Math.max(across ? Math.min(width, height) / 2 - 2 : Math.min(width / 2 - room - em, height / 2 - em * 1.8), 1);
+  const outer = Math.max(across ? Math.min(width, height) / 2 - 2 : Math.min(width / 2 - room - em * 1.5, height / 2 - em * 1.8), 1);
   const slots = [...new Set(series.flatMap((one, index) => (one.value === '' ? [] : [one.stack === '' ? `${index}` : one.stack])))];
   const count = Math.max(rows.length, 1);
   const side = (x: number): number => (rtl ? round(width - x) : round(x));
