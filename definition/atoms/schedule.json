@@ -118,8 +118,12 @@
       "description": "A 12 hour clock with a part for before and after noon, or 24 hours. Left out, the page's region decides."
     },
     "headlook?": {
-      "enum": ["plain", "number"],
-      "description": "How the column heads of the time view are drawn. Number sets the day's number large under its weekday, filled in a circle on today."
+      "enum": ["plain", "number", "line"],
+      "description": "How the column heads of the time view are drawn. Number sets the day's number large under its weekday, filled in a circle on today. Line sets the weekday and the number on one line, such as Mon 15."
+    },
+    "weeknumbers?": {
+      "type": "boolean",
+      "description": "The number of the week, counted from Monday as ISO 8601 does, at the corner of the time view."
     },
     "boxheight?": "scale:extent",
     "cut?": {
@@ -188,6 +192,11 @@
       "if": "headlook",
       "refuses": { "view": ["timeline", "days", "month"] },
       "why": "Only the time view has column heads."
+    },
+    {
+      "if": "weeknumbers",
+      "refuses": { "view": ["timeline", "days", "month"] },
+      "why": "Only the time view has a corner for it."
     },
     {
       "if": "columngap",

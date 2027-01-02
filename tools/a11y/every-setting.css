@@ -155,6 +155,8 @@
   --schedule-row-height: 30px;
   --schedule-week-height: 100px;
   --schedule-head-height: 36px;
+  --schedule-today-surface: #1F4FA8;
+  --schedule-today-text: #FFFFFF;
   --day-gap-inline: 4px;
   --day-gap-block: 2px;
   --tree-selected-weight: 500;

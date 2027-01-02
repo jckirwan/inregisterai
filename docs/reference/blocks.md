@@ -3382,7 +3382,8 @@ Events on a grid of time, by their start and end, over one to seven days or over
 | `span` | any | `week`, `fortnight`, `month` | no | How many days the days view shows: seven from start, the default, fourteen from start, or the whole month of start. |
 | `now` | boolean |  | no | A line at the present time, by the clock of the person's machine. |
 | `hourcycle` | any | `12`, `24` | no | A 12 hour clock with a part for before and after noon, or 24 hours. Left out, the page's region decides. |
-| `headlook` | any | `plain`, `number` | no | How the column heads of the time view are drawn. Number sets the day's number large under its weekday, filled in a circle on today. |
+| `headlook` | any | `plain`, `number`, `line` | no | How the column heads of the time view are drawn. Number sets the day's number large under its weekday, filled in a circle on today. Line sets the weekday and the number on one line, such as Mon 15. |
+| `weeknumbers` | boolean |  | no | The number of the week, counted from Monday as ISO 8601 does, at the corner of the time view. |
 | `boxheight` | any | `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl`, `full` | no |  |
 | `cut` | boolean |  | no | Each event's title and time are one line each, cut where they do not fit. The whole of both is shown under the pointer and in focus, and a screen reader always has it. |
 | `hourheight` | any | `regular`, `large`, `xlarge` | no | How tall an hour is, and a row of a timeline. Large gives a one hour event room for its two lines. |
@@ -3408,6 +3409,7 @@ Events on a grid of time, by their start and end, over one to seven days or over
 - `boxheight` needs `view: month`. Only the weeks of a month share a height. An hour takes its height from size.
 - `span` needs `view: days`. Only the days view has a span of days.
 - `headlook` cannot go with `view: timeline` or `view: days` or `view: month`. Only the time view has column heads.
+- `weeknumbers` cannot go with `view: timeline` or `view: days` or `view: month`. Only the time view has a corner for it.
 - `columngap` cannot go with `view: timeline` or `view: days` or `view: month`. Only the time view has columns side by side.
 - `headsize` cannot go with `view: timeline` or `view: days`. Only the time view and a month have these column heads.
 - `headweight` cannot go with `view: timeline` or `view: days`. Only the time view and a month have these column heads.

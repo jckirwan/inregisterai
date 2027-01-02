@@ -40,6 +40,8 @@
       "--day-gap-block": "initial",
       "--tree-selected-mark": "initial",
       "--tree-selected-weight": "initial",
+      "--schedule-today-surface": "initial",
+      "--schedule-today-text": "initial",
       "--button-leading": "initial",
       "--button-open-look": "none",
       "--button-secondary-open-look": "var(--button-open-look)",

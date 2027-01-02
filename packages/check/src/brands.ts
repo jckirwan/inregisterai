@@ -160,6 +160,7 @@ function brandFloors(definition: Definition, tokens: Tokens, read: ReturnType<ty
     ...at(tokens, navFloors(definition, tokens)),
     ...at(tokens, dayFloors(tokens, shared)),
     ...at(tokens, treeFloors(tokens, shared)),
+    ...at(tokens, todayFloors(tokens, shared)),
     ...at(onRows, rows.floors, true),
     ...at(onHover, hover.floors, true),
     ...at({ ...tokens, ...press.tints }, press.floors, true),
@@ -601,6 +602,17 @@ function checkReasonPlace(id: string, tokens: Tokens, out: Problem[]): void {
 function treeFloors(tokens: Tokens, shared: Tokens): readonly Floor[] {
   if ((resolveToken('--tree-selected-mark', tokens, shared) ?? 'initial') === 'initial') return [];
   return [{ text: '--tree-selected-mark', on: '--color-surface', min: 3, kind: 'non-text', why: 'The bar down a chosen row of a tree must be visible on the page.' }];
+}
+
+/** Today's circle in a schedule, held where a brand colours it. */
+function todayFloors(tokens: Tokens, shared: Tokens): readonly Floor[] {
+  const set = (name: string): boolean => (resolveToken(name, tokens, shared) ?? 'initial') !== 'initial';
+  if (!set('--schedule-today-surface') && !set('--schedule-today-text')) return [];
+  const surface = set('--schedule-today-surface') ? '--schedule-today-surface' : '--color-text';
+  return [
+    { text: set('--schedule-today-text') ? '--schedule-today-text' : '--color-surface', on: surface, min: 4.5, kind: 'text', why: "Today's number must be readable in its circle." },
+    { text: surface, on: '--color-surface', min: 3, kind: 'non-text', why: "The circle round today's number must be seen on the page." },
+  ];
 }
 
 /** A chosen row that is not heavier needs a mark, or only its fill, which may be very pale, would say it is chosen. */

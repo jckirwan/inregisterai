@@ -39,3 +39,10 @@ describe("a tree's chosen row", () => {
     expect(codes(set({ '--tree-selected-mark': '#fefefe' }))).toEqual(['IR505']);
   });
 });
+
+describe("today's circle in a schedule", () => {
+  test('its number is readable and the circle is seen', () => {
+    expect(set({ '--schedule-today-surface': '#1f4fa8', '--schedule-today-text': '#ffffff' })).toEqual([]);
+    expect(codes(set({ '--schedule-today-surface': '#eeeeee' }))).toContain('IR505');
+  });
+});

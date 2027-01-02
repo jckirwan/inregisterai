@@ -11,7 +11,7 @@ import { blockElementNames, blocksStylesheet } from '../../release/src/css.ts';
 /** The settings of the calendar's days and the data tree (0312, 0313), in Chromium. Left out, each draws as before. */
 
 const ROOT = join(import.meta.dir, '..', '..', '..');
-const SET: Record<string, string> = { '--text-small': '14px', '--text-tiny': '12px', '--tap-min': '32px', '--space-2': '0px', '--day-gap-inline': '4px', '--day-gap-block': '2px', '--day-size': '36px', '--tree-selected-weight': '500', '--tree-selected-mark': '#111a34' };
+const SET: Record<string, string> = { '--text-small': '14px', '--text-tiny': '12px', '--tap-min': '32px', '--space-2': '0px', '--day-gap-inline': '4px', '--day-gap-block': '2px', '--day-size': '36px', '--tree-selected-weight': '500', '--tree-selected-mark': '#111a34', '--schedule-today-surface': '#1f4fa8', '--schedule-today-text': '#ffffff' };
 
 let browser: Browser;
 let server: ReturnType<typeof Bun.serve>;
@@ -28,7 +28,7 @@ beforeAll(async () => {
   Object.assign(site.brands['a'] ?? {}, SET);
   // The same brand with and without the choices, so only they differ.
   const plain = structuredClone(definition);
-  Object.assign(plain.brands['a'] ?? {}, { ...SET, '--day-gap-inline': 'initial', '--day-gap-block': 'initial', '--day-size': 'initial', '--tree-selected-weight': 'initial', '--tree-selected-mark': 'initial' });
+  Object.assign(plain.brands['a'] ?? {}, { ...SET, '--day-gap-inline': 'initial', '--day-gap-block': 'initial', '--day-size': 'initial', '--tree-selected-weight': 'initial', '--tree-selected-mark': 'initial', '--schedule-today-surface': 'initial', '--schedule-today-text': 'initial' });
   plainSheet = brandStylesheet(plain);
   const sheets: Record<string, string> = { '/atoms.css': atoms, '/plain.css': plainSheet, '/set.css': brandStylesheet(site) };
   server = Bun.serve({
@@ -102,6 +102,60 @@ describe('the days of a calendar and the rows of a tree', () => {
     const page = await open([tree({ size: 'tiny', labelsize: 'tiny', indent: 1, tap: 'compact' })], { brands: 'set' });
     await page.waitForSelector('[data-at=guide]', { state: 'attached' });
     expect(await drawn(page)).toEqual({ bar: '3px', words: '12px', label: '12px', indent: '4px', row: '32px', chosen: '500' });
+    await page.close();
+  }, 30_000);
+});
+
+describe('a room planner', () => {
+  const resources = [{ id: 'r1', name: 'Boardroom' }, { id: 'r2', name: 'Studio' }];
+  const events = [
+    { id: 'a', title: 'Planning', resource: 'r1', start: '2026-06-15T09:00', end: '2026-06-15T12:00' },
+    { id: 'b', title: 'Offsite', resource: 'r2', start: '2026-06-16', end: '2026-06-18', allday: true },
+    { id: 'c', title: 'Review', resource: 'r2', start: '2026-06-17', end: '2026-06-17', allday: true },
+  ];
+  const schedule = (props: object) => one('schedule', { start: '2026-06-15', resources, events, edit: true, ...props }, { text: { label: 'Rooms', hint: 'Arrows move it' } });
+  const box = (page: Page, selector: string) => page.locator(selector).first().boundingBox().then(found => found!);
+
+  test('a month by resource sizes events by their days, stacks those that overlap and takes a drag', async () => {
+    const page = await open([schedule({ view: 'days', span: 'month', weekends: true })], { width: 1600 });
+    await page.waitForSelector('[data-ir-event="b"]');
+    const offsite = await box(page, '[data-ir-event="b"]');
+    const review = await box(page, '[data-ir-event="c"]');
+    const planning = await box(page, '[data-ir-event="a"]');
+    expect(Math.round(offsite.width / planning.width)).toBe(3);
+    expect(review.y).toBeGreaterThanOrEqual(offsite.y + offsite.height - 1);
+    await run(page, `window.raised = []; for (const name of ['move', 'make']) document.querySelector('ir-schedule').addEventListener(name, event => window.raised.push([name, event.detail]));`);
+    await page.mouse.move(planning.x + 10, planning.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(planning.x + 10 + planning.width * 2, planning.y + 10, { steps: 4 });
+    await page.mouse.up();
+    const lane = await box(page, '[data-ir-column="0"]');
+    await page.mouse.click(lane.x + 10, lane.y + 10);
+    const raised = await run<[string, { start: string; resource: string }][]>(page, 'window.raised');
+    expect(raised.map(([name]) => name)).toEqual(['move', 'make']);
+    expect(raised[0]![1]).toMatchObject({ start: '2026-06-17T09:00', resource: 'r1' });
+    expect(raised[1]![1]).toMatchObject({ start: '2026-06-01T00:00', resource: 'r1' });
+    await page.close();
+  }, 30_000);
+
+  test('a week by resource has hour columns under each day', async () => {
+    const page = await open([schedule({ view: 'timeline', days: 7, from: 8, to: 18, weekends: true })], { width: 1200 });
+    await page.waitForSelector('[data-ir-event="a"]');
+    const planning = await box(page, '[data-ir-event="a"]');
+    const day = await box(page, '[data-ir-column="0"]');
+    expect(Math.round((planning.width / day.width) * 10)).toBe(3);
+    expect(await page.locator('[data-ir-part="days"] > *').count()).toBe(7);
+    await page.close();
+  }, 30_000);
+
+  test('the time view heads a day on one line, numbers the week and takes the brand today colour', async () => {
+    const today = new Date().toISOString().slice(0, 10);
+    const page = await open([one('schedule', { start: today, days: 2, headlook: 'line', weeknumbers: true }, { text: { label: 'Week' } })], { brands: 'set' });
+    await page.waitForSelector('[data-ir-part="head"] > *');
+    const drawn = await run<{ corner: string; head: number; fill: string }>(page, `(() => { const cells = document.querySelectorAll('[data-ir-part="head"] > *'); const name = cells[1].firstElementChild.getBoundingClientRect(); const number = cells[1].lastElementChild.getBoundingClientRect(); return { corner: cells[0].textContent, head: number.left - name.right, fill: getComputedStyle(document.querySelector('[data-ir-today]')).backgroundColor }; })()`);
+    expect(Number(drawn.corner)).toBeGreaterThan(0);
+    expect(drawn.head).toBeGreaterThanOrEqual(0);
+    expect(drawn.fill).toBe('rgb(31, 79, 168)');
     await page.close();
   }, 30_000);
 });
