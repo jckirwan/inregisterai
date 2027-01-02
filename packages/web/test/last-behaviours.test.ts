@@ -79,3 +79,59 @@ test('a press on the words that name a button over a list puts focus on the butt
   expect(await page.getByRole('combobox', { name: 'Town' }).getAttribute('aria-expanded')).toBe('false');
   await page.close();
 }, 30_000);
+
+const opened = (page: Page): Promise<string[]> => run(page, `[...document.querySelectorAll('button[aria-expanded="true"]')].map(one => one.textContent.trim())`);
+
+test('a popover of a group stays open on the next button, and Shift and Tab goes back into it', async () => {
+  const page = await open('group');
+  await page.getByRole('button', { name: 'One', exact: true }).focus();
+  await page.keyboard.press('Enter');
+  await settle(page);
+  const walked: string[] = [];
+  for (const key of ['Tab', 'Tab', 'Tab', 'Shift+Tab', 'Tab']) {
+    await page.keyboard.press(key);
+    walked.push(await focused(page));
+  }
+  expect(walked).toEqual(['One first', 'One last', 'Two', 'One last', 'Two']);
+  expect(await opened(page)).toEqual(['One']);
+  // Escape on another button of the group puts it away, and focus stays where the person is.
+  await page.keyboard.press('Escape');
+  await settle(page);
+  expect({ open: await opened(page), at: await focused(page) }).toEqual({ open: [], at: 'Two' });
+  await page.close();
+}, 30_000);
+
+test('one popover of a group is open at a time, and none once focus leaves the group', async () => {
+  const page = await open('group');
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  await button('One').focus();
+  await page.keyboard.press('Enter');
+  await settle(page);
+  await button('Two').focus();
+  await page.keyboard.press('Enter');
+  await settle(page);
+  expect(await opened(page)).toEqual(['Two']);
+  expect(await run<boolean>(page, `document.activeElement.closest('ir-card') !== null`)).toBe(true);
+  await button('Three').click();
+  await settle(page);
+  expect(await opened(page)).toEqual(['Three']);
+  await button('One').focus();
+  expect(await opened(page)).toEqual(['Three']);
+  await button('After').focus();
+  await settle(page);
+  expect(await opened(page)).toEqual([]);
+  await page.close();
+}, 30_000);
+
+test('a popover with no group, or one that would hide the button focus went to, is put away', async () => {
+  for (const name of ['alone', 'covers']) {
+    const page = await open(name);
+    await page.getByRole('button', { name: 'One', exact: true }).focus();
+    await page.keyboard.press('Enter');
+    await settle(page);
+    await page.getByRole('button', { name: 'Two', exact: true }).focus();
+    await settle(page);
+    expect({ name, open: await opened(page) }).toEqual({ name, open: [] });
+    await page.close();
+  }
+}, 30_000);

@@ -54,6 +54,7 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - `row` takes `direction` by screen, `columns` takes `auto` and `grow`, `columns` and `masonry` can be read as a list, and `row` and `stack` can show on hover ([0228](docs/decisions/0228-direction-and-shares-by-screen-lists-and-actions-shown-on-hover.md)). The sidebar opens as a sheet on a narrow screen ([0229](docs/decisions/0229-a-side-bar-opens-as-a-sheet-with-one-copy.md)). The sidebar recipe takes `side`, `surface` and `closelabel`. `disclose` unfolds sideways, and `page-contents` and `mark-in-view` take `line` ([0230](docs/decisions/0230-sideways-unfold-and-the-line-a-contents-list-reads-by.md)). Notices and toasts take `jumpkeys`, `cornerlabel` and `notelabel`, and a tooltip takes `keylabel`.
 - `disclosure` takes `closedicon`, `openicon`, `arrowturn`, `arrowgap` and `look: filled-summary`. `stack` takes `scrimstrength`, and `stack` and `card` take `joinedabove` ([0275](docs/decisions/0275-one-use-takes-more-named-looks.md)).
 - Behaviour `print-when-asked` ([0265](docs/decisions/0265-a-rule-across-two-inputs-and-printing-asked-from-elsewhere.md)).
+- `dismiss` takes `group`, as do the recipes `popover` and `nav-disclosure`: a panel stays open while focus is on another button of its group, so Shift with Tab goes back into it, and one panel of the group is open at a time ([0286](docs/decisions/0286-panels-of-one-group-and-a-letter-that-picks.md)).
 
 **Charts, pictures and words**
 

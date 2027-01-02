@@ -482,6 +482,7 @@ Lets a person put away what the atom shows, with Escape or a press outside it. A
 | `besides` | handle | no | A part that counts as inside too, as @handle.name, such as the button that opened it: a press on it is not a press outside, and Escape on it puts the atom away. |
 | `side` | `below`, `end` | no | Where the atom sits beside what opened it. With end, as a submenu, the arrow toward the start (Left, or Right in a language read right to left) puts it away too, and goes no further. Left out, below, and only Escape does. |
 | `onpick` | boolean | no | With true, picking a radio or an option inside puts it away too, by a press, Enter or Space. The arrow keys, which move between radios, close nothing. |
+| `group` | string | no | A name the panels of one set of buttons share, such as site-menu. The panel then stays open while focus is on another button of the group, so Shift with Tab from there goes back into it. It is put away when focus leaves the group, when another panel of the group opens, and by Escape on any of the buttons. A button the panel would hide puts it away. |
 
 **Raises**
 
@@ -496,6 +497,7 @@ Lets a person put away what the atom shows, with Escape or a press outside it. A
 | 2.1.1 Keyboard | Escape puts it away, so a person who cannot press outside it can still close it. |  |
 | 2.4.11 Focus Not Obscured (Minimum) | A panel opened by a button is put away when focus leaves it, so it never lies over what has focus. |  |
 | 1.4.13 Content on Hover or Focus | What it shows can be put away without moving the pointer or focus. |  |
+| 2.4.3 Focus Order | With a group, a panel a person has just left is still there when they go back to it with Shift and Tab. |  |
 
 ## drop-files
 

@@ -47,6 +47,10 @@
       "type": "boolean",
       "description": "With true keyboard focus on its button also opens it, and focus stays on the button."
     },
+    "group?": {
+      "type": "string",
+      "description": "A name the popovers of one set share, such as tools. A panel then stays open while keyboard focus is on another button of the set, so Shift with Tab goes back into it, and one panel of the set is open at a time."
+    },
     "closeonpick?": {
       "type": "boolean",
       "description": "With true picking a radio or an option in the panel closes it, by a press, Enter or Space."
@@ -124,7 +128,8 @@
             "dismiss": {
               "active": { "@props.shown": "or", "else": "@local.open" },
               "besides": "@handle.trigger",
-              "onpick": "@props.closeonpick"
+              "onpick": "@props.closeonpick",
+              "group": "@props.group"
             }
           },
           { "focus-restore": { "active": { "@props.shown": "or", "else": "@local.open" }, "into": true } }

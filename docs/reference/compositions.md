@@ -2173,6 +2173,7 @@ A button in a site's navigation that shows a panel of links under it, such as "G
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `tap` | any | `compact`, `roomy` | no |  |
+| `group` | string |  | no | A name the buttons of one navigation share, such as site-menu. A panel then stays open while keyboard focus is on another button of the navigation, so Shift with Tab goes back into it, and one panel is open at a time. |
 | `openonhover` | boolean |  | no | With true a mouse that rests on its button also opens the panel, and resting on the next button moves to that one. A press and the keyboard work as before. |
 
 **Words**
@@ -2671,6 +2672,7 @@ A panel tied to a button that opens beside it, and holds anything, including thi
 | `side` | any | `below`, `above`, `start`, `end` | no | The side of its button the panel opens on first. The default is below. |
 | `openonhover` | boolean |  | no | With true a mouse that rests on its button also opens it. A press and the keyboard work as before. |
 | `openonfocus` | boolean |  | no | With true keyboard focus on its button also opens it, and focus stays on the button. |
+| `group` | string |  | no | A name the popovers of one set share, such as tools. A panel then stays open while keyboard focus is on another button of the set, so Shift with Tab goes back into it, and one panel of the set is open at a time. |
 | `closeonpick` | boolean |  | no | With true picking a radio or an option in the panel closes it, by a press, Enter or Space. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)

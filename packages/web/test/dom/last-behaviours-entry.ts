@@ -53,6 +53,9 @@ const own = [
 
 const cases: Record<string, unknown[]> = {
   kept: [{ 'x-kept': {} }],
+  group: [{ row: { gap: 2, children: ['One', 'Two', 'Three'].map(label => ({ popover: { label, group: 'tools', body: [button(`${label} first`), button(`${label} last`)] } })) } }, button('After')],
+  alone: [{ row: { gap: 2, children: ['One', 'Two'].map(label => ({ popover: { label, body: [button(`${label} first`)] } })) } }],
+  covers: [{ stack: { gap: 4, align: 'start', children: ['One', 'Two'].map(label => ({ popover: { label, group: 'tools', panelwidth: '3xl', body: [button(`${label} first`), button(`${label} last`)] } })) } }],
   named: [{ 'x-button-list': {} }],
 };
 
@@ -68,4 +71,3 @@ document.body.append(target);
 drawPage(target, { definition: definition as never, page: 't-page' });
 Reflect.set(window, 'problems', problems);
 document.body.dataset.ready = 'true';
-void button;
