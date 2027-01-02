@@ -76,7 +76,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [rich-text-editor](#rich-text-editor) | atom | A box for formatted text: paragraphs, headings, lists, quotations and code, with bold, emphasis, links and other marks. Its value is the structured value rich-text draws, never markup, and pasted or dropped content is taken as plain text. Put buttons with the format-text behaviour in a toolbar above it. |
 | [row](#row) | atom | Places blocks side by side when there is room, and stacks them when there is not. A row on a wide screen that is a stack on a phone is narrow stack: below 24rem of its own width each item takes a full line. With overlap small pictures sit partly over each other, such as the people on a task. paddingstart is room above what is inside and paddingend room below it; the sides are paddinginline. |
 | [schedule](#schedule) | atom | Events on a grid of time, by their start and end, over one to seven days or over several resources on one day, or with view as a timeline, a span of days or a month. Events that overlap stand side by side. The grid is one stop of the Tab key, the arrows go from event to event, and End goes to a free time. With edit, an event is moved and made longer or shorter by dragging, by Alt with the arrows or by the buttons in its slots, and empty time makes a new one. For one month of days to pick from, use the calendar recipe. view timeline puts a row for each resource, or each day, with the hours across; view days puts a row for each resource with the days across, span of them, and each event a bar as long as it runs; view month puts a week in each row. In those the arrows are turned: left and right go along time, up and down between rows. An event with allday stands in a row over the time grid, and end names its last day. An event that lists others in after has a line from each in a timeline or days view, and moves when they are moved. A resource may stand under another by parent, and in a timeline or days view the resources are then a tree that opens and closes. A timeline takes days with resources, each day with its hours. In a month, firstday starts the weeks and daypress makes each day's number a thing to press. weekends tints the days of the weekend. |
-| [scroll-box](#scroll-box) | atom | An area that scrolls inside itself. With follow it starts at its end and stays there as rows are added, unless the person has scrolled up, as a chat or a log does. It may fade its words out above its end, in the colour of the surface it sits on, until it is scrolled to the end. With look bare it has no frame and no padding. How tall it may grow is --scroll-max, set in brands/shared.css or in every brand; it may follow the height of the screen, such as min(60dvh, 32rem). A group of rows in a card that would squeeze on a phone goes in one with look bare, height all and a contentwidth: it scrolls sideways, by touch or with the arrow keys once it has focus, and the page does not. |
+| [scroll-box](#scroll-box) | atom | An area that scrolls inside itself. With follow it starts at its end and stays there as rows are added, unless the person has scrolled up, as a chat or a log does. It may fade its words out above its end, in the colour of the surface it sits on, until it is scrolled to the end. With fade, a box that scrolls sideways also fades at each side that has more, while it does not hold the focus. With look bare it has no frame and no padding. How tall it may grow is --scroll-max, set in brands/shared.css or in every brand; it may follow the height of the screen, such as min(60dvh, 32rem). A group of rows in a card that would squeeze on a phone goes in one with look bare, height all and a contentwidth: it scrolls sideways, by touch or with the arrow keys once it has focus, and the page does not. |
 | [segment-field](#segment-field) | atom | A date, a time, or both, typed part by part in the brand's own look, with one edge round them, or a start and an end in one edge. Use date-field or time-field first: they are the browser's own, with a phone's own picker. Use this one where the parts must be in the page's language and region whatever the browser is set to, where seconds or a range are typed, or where the brand must draw the parts. It sends the value as date-field does, so required, min and max work in a form. |
 | [select](#select) | atom | Pick one from a list. To start with nothing chosen and no words, give value "" and no placeholder. An iPhone zooms the page in when a person enters a field whose words are under 16px, so where size is smaller on a wide screen keep 16px on a phone, such as "lede md:small"; the check warns (IR535). |
 | [skip-link](#skip-link) | atom | Lets a keyboard user jump past the navigation. |
@@ -392,6 +392,7 @@ Shows that something is loading.
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `fill` | any | `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `size` | any | `tiny`, `small`, `small-5`, `small-75`, `regular`, `regular-5`, `large`, `huge` | no |  |
 | `look` | any | `ring`, `dots`, `bars`, `square` | no | A turning ring, the default, three dots or three bars that take turns, or four dots in a square that turns. They stand still for a person who asked for less motion. |
 | `thickness` | any | `hairline`, `thin`, `regular`, `thick`, `heavy` | no |  |
@@ -399,6 +400,7 @@ Shows that something is loading.
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `fill` cannot go with `tone`. A ring has one colour.
 - `thickness` cannot go with `look: dots` or `look: bars` or `look: square`. Only a ring is a line with a thickness.
 - `track` cannot go with `look: dots` or `look: bars` or `look: square`. Only a ring turns over a track.
 
@@ -1697,6 +1699,7 @@ Choose a file to send. It uses the browser's own file control. With drawn set to
 | `emphasis` | any | `primary`, `secondary`, `quiet`, `danger`, `success`, `warning`, `text` | no |  |
 | `size` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `icon` | string (icon) |  | no | An icon before the words, by name from the brand's icon set. It is hidden from a screen reader. Only with drawn set to button, box or area. |
+| `iconsize` | any | `tiny`, `small`, `small-5`, `small-75`, `regular`, `regular-5`, `large`, `huge` | no |  |
 | `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `iconalone` | boolean |  | no | With an icon, only the icon shows, such as a paperclip to attach a file. The button words stay required: they are the control's name. |
 | `tap` | any | `compact`, `roomy` | no |  |
@@ -1704,6 +1707,7 @@ Choose a file to send. It uses the browser's own file control. With drawn set to
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `iconsize` needs `icon`. It sizes the symbol.
 - `drawn: button` needs `button`. A button with no words says nothing, to the eye or to a screen reader.
 - `drawn: area` needs `button`. An area with no words says nothing, to the eye or to a screen reader.
 - `drawn: box` needs `placeholder`. A box with no words looks like an empty field, and has no words for its name.
@@ -3462,7 +3466,7 @@ Events on a grid of time, by their start and end, over one to seven days or over
 
 ### scroll-box
 
-An area that scrolls inside itself. With follow it starts at its end and stays there as rows are added, unless the person has scrolled up, as a chat or a log does. It may fade its words out above its end, in the colour of the surface it sits on, until it is scrolled to the end. With look bare it has no frame and no padding. How tall it may grow is --scroll-max, set in brands/shared.css or in every brand; it may follow the height of the screen, such as min(60dvh, 32rem). A group of rows in a card that would squeeze on a phone goes in one with look bare, height all and a contentwidth: it scrolls sideways, by touch or with the arrow keys once it has focus, and the page does not.
+An area that scrolls inside itself. With follow it starts at its end and stays there as rows are added, unless the person has scrolled up, as a chat or a log does. It may fade its words out above its end, in the colour of the surface it sits on, until it is scrolled to the end. With fade, a box that scrolls sideways also fades at each side that has more, while it does not hold the focus. With look bare it has no frame and no padding. How tall it may grow is --scroll-max, set in brands/shared.css or in every brand; it may follow the height of the screen, such as min(60dvh, 32rem). A group of rows in a card that would squeeze on a phone goes in one with look bare, height all and a contentwidth: it scrolls sideways, by touch or with the arrow keys once it has focus, and the page does not.
 
 - **Level:** atom
 - **Web element:** `<ir-scroll-box>`, exported as `IrScrollBox`

@@ -286,6 +286,9 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0331](0331-a-card-may-edge-in-the-action-colour.md) | Proposed: a card's `tone` takes `action` | Components: atoms |
 | [0332](0332-a-button-may-show-words-beside-its-picture.md) | Proposed: `showlabel` draws a button's words beside its picture, and `arrow: still` holds its arrow | Components: atoms |
 | [0333](0333-a-badge-may-draw-its-symbol-last.md) | Proposed: a badge takes `iconplace` | Components: atoms |
+| [0336](0336-a-file-fields-symbol-takes-a-size.md) | Proposed: a file field's symbol takes a size | Components: atoms |
+| [0337](0337-a-busy-sign-may-take-a-data-colour.md) | Proposed: a busy sign may take a data colour | Components: atoms |
+| [0338](0338-a-scroll-box-fades-at-a-side-that-has-more.md) | Proposed: a scroll box fades at a side that has more | Components: atoms |
 
 ## Status
 

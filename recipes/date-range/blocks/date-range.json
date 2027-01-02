@@ -34,7 +34,12 @@
       "description": "Days that cannot be picked, each with why. The range never passes over one. What a form sends must be checked again by the backend, since a day may be taken while the page is open."
     },
     "required?": { "type": "boolean", "description": "Both dates must be given before the form is sent." },
-    "tap?": "scale:tap"
+    "tap?": "scale:tap",
+    "months?": {
+      "enum": ["1", "2"],
+      "description": "How many months the calendar shows. Two stand side by side in a panel wide enough for both, so give panelwidth with it, such as wide. On a narrow screen they stack."
+    },
+    "panelwidth?": "scale:extent"
   },
   "text": {
     "label": {
@@ -190,6 +195,7 @@
                   "card": {
                     "emphasis": "overlay",
                     "padding": 3,
+                    "boxwidth": "@props.panelwidth",
                     "handle": "panel",
                     "behaviours": [
                       { "dialog-role": { "by": "@handle.trigger" } },
@@ -215,6 +221,7 @@
                           "max": "@props.max",
                           "unavailable": "@props.unavailable",
                           "tap": "@props.tap",
+                          "months": "@props.months",
                           "previouslabel": "@text.previouslabel",
                           "nextlabel": "@text.nextlabel",
                           "startprompt": "@text.startprompt",
