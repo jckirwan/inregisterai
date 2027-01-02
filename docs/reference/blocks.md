@@ -2486,6 +2486,7 @@ A named group of options, such as buttons or ticks, that a listbox, a menu or a 
 |---|---|---|---|---|
 | `direction` | any | `column`, `row` | no | Whether the options stand one under another (column) or side by side, wrapping when there is no room (row). The default is column. |
 | `gap` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
+| `ruleabove` | boolean |  | no | A line over the group, in the brand's rule width and line colour, with a little room under it. It parts one group from the one before, so leave it off the first. |
 
 **Words**
 
@@ -3687,6 +3688,8 @@ Places blocks one under another. With surface it is drawn on a surface of its ow
 | `padding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `paddinginline` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `paddingblock` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
+| `paddinginlinestart` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
+| `paddinginlineend` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `paddingstart` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `paddingend` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `wash` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim`, `solid`, `info`, `pale`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8`, `faint`, `success-solid`, `warning-solid`, `danger-solid`, `info-solid`, `secondary-solid` | no |  |

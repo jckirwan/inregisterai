@@ -12,6 +12,7 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 
 **Fields and choices**
 
+- `option-group` takes `ruleabove`, a line that parts it from the group before. `stack` takes `paddinginlinestart` and `paddinginlineend`, room at one side of its lines.
 - The icon scale has a step `regular-5` between `regular` and `large` (`--icon-size-regular-5`), half way between them unless the brand says another, such as 24px between 16px and 32px. So has every `iconsize`, and the `size` of `busy`.
 - `day-grid` takes `weekrows: month`, which draws only the weeks its month has. Six weeks stay the default.
 - `field-label` takes a `leading` step, as `text` does.

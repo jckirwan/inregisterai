@@ -306,4 +306,15 @@ describe('room and size by a named step', () => {
     await read(`document.documentElement.style.cssText = '--icon-size:16px;--icon-size-large:32px'`);
     expect(await read<number>(`document.querySelectorAll('ir-busy [aria-hidden]')[3].offsetWidth`)).toBe(24);
   });
+
+  test('a group of options may have a rule above it, and a stack room at one side of its lines', async () => {
+    await open(`const text = () => block('text', { value: 'A' });
+      show(block('option-group', { id: 'plain', label: 'One' }, [text()]), block('option-group', { id: 'ruled', label: 'Two', ruleabove: 'true' }, [text()]), block('stack', { id: 'side', paddinginline: '1', paddinginlinestart: '4' }, [text()]));
+      document.documentElement.style.cssText = '--rule-width:1px;--space-1:4px;--space-4:16px';`);
+    expect(await read<number>(`${height('#ruled')} - ${height('#plain')}`)).toBe(5);
+    expect(await read<unknown>(`(one => [one.borderTopWidth, one.borderBottomWidth, one.borderLeftWidth])(getComputedStyle(document.querySelector('#ruled')))`)).toEqual(['1px', '0px', '0px']);
+    expect(await read<unknown>(`(one => [one.paddingLeft, one.paddingRight])(getComputedStyle(document.querySelector('#side')))`)).toEqual(['16px', '4px']);
+    await read(`document.documentElement.dir = 'rtl'`);
+    expect(await read<unknown>(`(one => [one.paddingLeft, one.paddingRight])(getComputedStyle(document.querySelector('#side')))`)).toEqual(['4px', '16px']);
+  });
 });
