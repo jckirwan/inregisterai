@@ -277,6 +277,9 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0322](0322-a-more-button-may-stand-in-the-last-line.md) | Proposed: with `inline`, the button of `unfold-cut` stands at the end of the last cut line, after the ellipsis | Components: behaviours |
 | [0323](0323-a-read-only-field-may-be-a-picker.md) | Proposed: with `picker`, `disclose` opens its part from a read-only field on a press, the Down arrow, Enter or Space | Components: behaviours |
 | [0324](0324-a-tilt-may-follow-the-device.md) | Proposed: with `device`, `tilt` turns its atom as the phone is turned, for decoration alone | Components: behaviours |
+| [0325](0325-a-chosen-row-may-take-a-fill-and-words-of-its-own.md) | Proposed: a brand gives a chosen table row its own fill and words, and a bar marks it | UI config and brand: brand settings |
+| [0326](0326-a-brand-rounds-its-dialogs-and-drawers.md) | Proposed: `--overlay-radius` rounds the corners of a dialog, a drawer or a sheet that face the page | UI config and brand: brand settings |
+| [0327](0327-a-brand-may-stand-the-required-mark-first.md) | Proposed: `--required-mark-place` stands the required mark of a field's label before its words | UI config and brand: brand settings |
 | [0330](0330-a-rule-that-names-one-of-the-products-own-elements-needs-no-mark.md) | Proposed: a rule of the stylesheet that names one of the product's own elements says no mark and is written once | Components: atoms (the shared stylesheet) |
 
 ## Status
