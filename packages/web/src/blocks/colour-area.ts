@@ -175,14 +175,23 @@ export class IrColourArea extends IrBlock {
     }
     this.#root = root;
     if (root.parentNode !== this) this.prepend(root);
-    // Says that what was typed beside it is no colour. Only a chip with those words has the alert: a row of swatches has none.
-    if (shape === 'chip' && this.#word('badwords') !== '') {
-      const note = (this.#note = this.claim(said, 'span'));
-      note.setAttribute('role', 'alert');
-      note.className = 'ir:font-ir-body ir:text-ir-size-small ir:text-ir-ink';
-      if (note.previousSibling !== root) root.after(note);
-    }
+    if (shape === 'chip') this.#warn(said);
     this.keepOnly(this, root, this.#note, this.#written, ...this.#sent);
+  }
+
+  /** What says that the words typed beside it are no colour. Only a chip with `badwords` has the alert: a row of swatches has none. */
+  #warn(drawn?: Element): void {
+    const root = this.#root;
+    if (root === undefined || this.#word('badwords') === '') {
+      this.#note?.remove();
+      this.#note = undefined;
+      return;
+    }
+    if (this.#note !== undefined) return;
+    const note = (this.#note = this.claim(drawn, 'span'));
+    note.setAttribute('role', 'alert');
+    note.className = 'ir:font-ir-body ir:text-ir-size-small ir:text-ir-ink';
+    if (note.previousSibling !== root) root.after(note);
   }
 
   /** The chip's `stops` as a gradient's, in order along it. Fewer than two colours are no gradient. */
@@ -216,6 +225,7 @@ export class IrColourArea extends IrBlock {
       const named = this.#word('label') !== '' && this.closest('label') === null;
       if (this.#root !== undefined) this.pass(this.#root, 'role', named ? 'img' : null);
       if (this.#root !== undefined) this.pass(this.#root, 'aria-label', named ? this.#word('label') : null);
+      this.#warn();
       const typed = this.getAttribute('value') ?? '';
       if (this.#note !== undefined) this.setText(this.#note, typed !== '' && readColour(typed) === undefined ? this.#word('badwords') : '');
       this.#send();
@@ -290,7 +300,7 @@ export class IrColourArea extends IrBlock {
       // What it would itself write for the colour it holds keeps the hue of a grey.
       if (value !== null && value !== writeColour(this.#colour, this.#format())) this.#colour = readColour(value) ?? this.#colour;
     }
-    const made = `${this.#shape()} ${this.#word('badwords') !== ''}`;
+    const made = this.#shape();
     if (made !== this.#made || this.#root?.parentElement !== this) {
       this.#made = made;
       this.#build();

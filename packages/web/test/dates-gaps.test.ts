@@ -223,6 +223,9 @@ describe('days that hold blocks', () => {
     const page = await open('t-content');
     const day = (date: string) => page.locator(`td[data-ir-day="${date}"]`);
     expect(await day('2027-05-04').locator('ir-tag').allTextContents()).toEqual(['Review', 'Lunch']);
+    // The block of a month that is not shown waits in the grid, out of sight and unread.
+    expect(await page.getByText('Later', { exact: true }).count()).toBe(1);
+    expect(await page.getByText('Later', { exact: true }).isVisible()).toBe(false);
     expect((await day('2027-05-04').ariaSnapshot()).replaceAll('\n', ' ')).toContain('May 4, 2027');
     expect((await day('2027-05-04').boundingBox())!.height).toBeGreaterThan(80);
     await page.getByRole('button', { name: 'Next' }).click();

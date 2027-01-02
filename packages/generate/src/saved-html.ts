@@ -12,7 +12,7 @@ import platformList from './platform-words.json';
 import written from './written.json';
 
 /** The same expression as `placementOf` in the web target's `saved-html.ts`. A test holds them to one. */
-const PLACEMENT = /^ir:(?:.*:)?-?(?:fixed|absolute|sticky|inset-.*|(?:top|bottom|left|right|start|end|z)-.*|[wh]-screen|ir-cover|ir-layer-.*)!?$/;
+const PLACEMENT = /^ir:(?:.*:)?-?(?:fixed|absolute|sticky|inset-.*|(?:top|bottom|left|right|start|end|z)-.*|[wh]-screen|ir-cover|ir-layer-.*|ir-(?:notices|kept|stays|off-foot|skip-shown|event-shown|grid-head|head-(?:mark|unseen)|row-tabs-.*|disclosure-section|fade-(?:.*-)?(?:start|end)))!?$/;
 
 /** What an attribute holds. A list names the few values it may have. */
 type Holds = string | readonly string[];

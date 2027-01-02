@@ -81,6 +81,9 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 
 ### Fixed
 
+- A page a server drew keeps, as it wakes, the shape of a picture turned on its side and the least width of a card. Both were taken off.
+- A popover that starts open is not drawn in the corner of the screen before the page wakes. A calendar keeps the blocks of days it does not show, for when their month comes.
+- A saved page with a window's corner part is refused, as with anything else put over the page.
 - Settings that drew nothing: `text-area` `rows` and `maxrows`, `joined`, `boxgap` and `boxwidth` of a code in boxes, `invalidtone`, plot `shown` as a list, data-tree `boxheight`, list `thickness` with steps, disclosure `tap`, badge `dashed`, an avatar's `late` wait, and a month's `boxheight`.
 - Rules lost from `ir-atoms.css`: numbered code lines, fold corners, text wrap, the titled divider, the spotlight of `anchor-position`, and the schedule's line for now.
 - The plate that slides under raised segments has the chosen fill, so the chosen words can be read.

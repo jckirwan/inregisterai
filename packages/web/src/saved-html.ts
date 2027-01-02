@@ -82,7 +82,7 @@ const PIECE = /<style>([^<]*)<\/style>|<textarea((?: [A-Za-z][A-Za-z0-9:-]*="[^"
 const ATTRIBUTE = / ([A-Za-z][A-Za-z0-9:-]*)="([^"]*)"/g;
 const ENTITIES: Readonly<Record<string, string>> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&nbsp;': '\u00a0' };
 /** A class that takes an element out of its place in the page, or puts it over others. */
-export const PLACEMENT = /^ir:(?:.*:)?-?(?:fixed|absolute|sticky|inset-.*|(?:top|bottom|left|right|start|end|z)-.*|[wh]-screen|ir-cover|ir-layer-.*)!?$/;
+export const PLACEMENT = /^ir:(?:.*:)?-?(?:fixed|absolute|sticky|inset-.*|(?:top|bottom|left|right|start|end|z)-.*|[wh]-screen|ir-cover|ir-layer-.*|ir-(?:notices|kept|stays|off-foot|skip-shown|event-shown|grid-head|head-(?:mark|unseen)|row-tabs-.*|disclosure-section|fade-(?:.*-)?(?:start|end)))!?$/;
 /** Those of an element, in one order: they are allowed as a set, since two that are harmless apart may cover the page together. */
 export const placementOf = (classes: string): string => [...new Set(classes.split(/\s+/).filter(one => PLACEMENT.test(one)))].sort().join(' ');
 

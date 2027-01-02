@@ -123,16 +123,16 @@ export function tookAtom<T>(element: HTMLElement, given: (name: string) => boole
  * property. An atom that writes one of these writes it at every draw, or takes it away, so a wrong value is put right by the atom.
  * An atom not here writes none.
  */
-const WRITES: Readonly<Record<string, readonly string[]>> = {
+export const WRITES: Readonly<Record<string, readonly string[]>> = {
   'ir-bar': ['style:margin-inline-start', 'style:margin-inline-end', 'style:inset-block-start', 'style:inset-block-end', 'style:inset-inline-start', 'style:inset-inline-end'],
   'ir-container': ['style:inline-size'],
-  'ir-image': ['style:inline-size', 'style:max-inline-size'],
+  'ir-image': ['style:inline-size', 'style:max-inline-size', 'style:container-type', 'style:contain-intrinsic-width'],
   'ir-embed': ['style:inline-size', 'style:max-inline-size'],
   'ir-placeholder': ['style:inline-size', 'style:max-inline-size'],
   'ir-stack': ['style:top', 'style:bottom', 'style:inset-inline-start', 'style:inset-inline-end', 'style:margin-inline-start', 'style:margin-inline-end', 'style:translate', 'style:inline-size', 'style:max-inline-size', 'style:block-size', 'style:min-block-size', 'tabindex'],
   'ir-row': ['style:inline-size', 'style:max-inline-size', 'style:block-size', 'style:min-block-size'],
   'ir-brand-section': ['data-brand'],
-  'ir-card': ['role', 'aria-label', 'aria-labelledby', 'style:inline-size', 'style:min-block-size', 'style:max-inline-size'],
+  'ir-card': ['role', 'aria-label', 'aria-labelledby', 'style:inline-size', 'style:min-inline-size', 'style:min-block-size', 'style:max-inline-size'],
   'ir-columns': ['style:grid-template-columns'],
   'ir-disclosure': ['open'],
   'ir-list': ['role', 'aria-labelledby', 'style:counter-reset'],

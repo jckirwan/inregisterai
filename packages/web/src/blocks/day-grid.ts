@@ -96,6 +96,8 @@ export class IrDayGrid extends IrBlock {
   #cells: readonly HTMLTableCellElement[] = [];
   #prompt: HTMLElement | undefined;
   #why: HTMLElement | undefined;
+  /** Holds the blocks of days that are not shown, out of sight, so each is kept as it was for when its month comes. */
+  #spare: HTMLElement | undefined;
   #error: HTMLElement | undefined;
   /** The blocks of each day, from the slot `content` and `contentdates`. */
   #content: ReadonlyMap<string, readonly HTMLElement[]> = new Map();
@@ -332,10 +334,24 @@ export class IrDayGrid extends IrBlock {
     this.#draw();
     // Put on the page once it is written, so the browser hears of one new table and not of each cell's every name.
     if (this.#row?.parentElement !== this) this.replaceChildren(this.#row as HTMLElement, this.#prompt as HTMLElement, this.#error as HTMLElement, this.#why as HTMLElement);
+    this.#keep();
     if (had && !this.contains(rootOf(this).activeElement)) this.#cells.find(cell => cell.getAttribute('tabindex') === '0')?.focus();
     // Why the grid is off is written by the base after this draw, and is tied to each month then.
     if (this.flag('disabled')) queueMicrotask(() => this.#tie());
     else this.#tie();
+  }
+
+  /** Puts each block of the slot that no day shows out of sight, and takes their holder away when there is none. */
+  #keep(): void {
+    const left = this.#loose.filter(block => this.#row?.contains(block) !== true);
+    if (left.length === 0) {
+      this.#spare?.remove();
+      return;
+    }
+    this.#spare ??= document.createElement('div');
+    this.#spare.className = 'ir:hidden';
+    if (left.length !== this.#spare.childNodes.length || left.some((block, at) => this.#spare?.childNodes[at] !== block)) this.#spare.replaceChildren(...left);
+    if (this.#spare.parentElement !== this) this.append(this.#spare);
   }
 
   #tie(): void {

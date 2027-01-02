@@ -16,17 +16,18 @@ const out = mkdtempSync(join(tmpdir(), 'inregister-behaviour-split-'));
 const release = join(out, 'release');
 const web = join(release, 'web');
 
-const PAGE = {
-  name: 'split-page',
-  level: 'page',
+const PART = {
+  name: 'split-part',
+  level: 'block',
   kind: 'composition',
-  route: '/split',
   purpose: 'A button that shows one part.',
+  local: { open: { shape: { type: 'boolean' }, start: false, purpose: 'Whether the part is shown.' } },
   composition: [
-    { use: 'button', text: { label: 'More' }, behaviours: [{ use: 'disclose', with: { open: false, panel: { $bind: 'handle.part' } } }] },
+    { use: 'button', text: { label: 'More' }, on: { expand: [{ set: { 'local.open': { $bind: 'event.open' } } }] }, behaviours: [{ use: 'disclose', with: { open: { $bind: 'local.open' }, panel: { $bind: 'handle.part' } } }] },
     { use: 'text', handle: 'part', text: { text: 'Inside' } },
   ],
 };
+const PAGE = { name: 'split-page', level: 'page', kind: 'composition', route: '/split', purpose: 'A page with one part to open.', composition: [{ use: 'split-part' }] };
 
 beforeAll(() => {
   const built = Bun.spawnSync([process.execPath, 'packages/release/src/cli.ts', release], { cwd: ROOT, stdout: 'pipe', stderr: 'pipe' });
@@ -38,6 +39,7 @@ afterAll(() => rmSync(out, { recursive: true, force: true }));
 async function drawn(imports: string[]): Promise<{ registered: string[]; atOnce: string | null; later: string | null; hidden: boolean; asked: string[] }> {
   const definition = JSON.parse(readFileSync(join(ROOT, 'generated', 'web', 'definition.json'), 'utf8')) as { entries: Record<string, unknown> };
   definition.entries['split-page'] = PAGE;
+  definition.entries['split-part'] = PART;
   const asked: string[] = [];
   const server = Bun.serve({
     port: 0,
@@ -110,6 +112,7 @@ describe("the release's behaviours (0225)", () => {
   test('a press made before its behaviour has arrived is made again once it has (0281)', async () => {
     const definition = JSON.parse(readFileSync(join(ROOT, 'generated', 'web', 'definition.json'), 'utf8')) as { entries: Record<string, unknown> };
     definition.entries['split-page'] = PAGE;
+    definition.entries['split-part'] = PART;
     let arrive = (): void => {};
     const held = new Promise<void>(done => void (arrive = done));
     const server = Bun.serve({
@@ -150,7 +153,7 @@ describe("the release's behaviours (0225)", () => {
   }, 60_000);
 
   test("generate imports the ones a definition's pages use", () => {
-    const definition = { ...SAMPLE, locked: Object.keys(SAMPLE.behaviours ?? {}), entries: { 'split-page': PAGE as never } };
+    const definition = { ...SAMPLE, locked: Object.keys(SAMPLE.behaviours ?? {}), entries: { 'split-page': PAGE as never, 'split-part': PART as never } };
     expect(usedBehaviours(definition)).toEqual(['disclose']);
   });
 });

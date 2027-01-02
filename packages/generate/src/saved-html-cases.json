@@ -436,12 +436,7 @@
      },
      "classes": [
       "ir:-me-[var(--arrow-outset)]",
-      "ir:[&_*:not([class*=ir-weight-],[class*=ir-weight-]_*)]:font-(weight:--tip-weight)!",
-      "ir:[&_*]:leading-(--tip-leading)!",
-      "ir:[&_*]:text-(--tip-text)",
-      "ir:[&_*]:text-(length:--tip-size)!",
       "ir:absolute",
-      "ir:bg-(--tip-surface)",
       "ir:bg-ir-badge-surface",
       "ir:bg-ir-surface",
       "ir:block",
@@ -451,7 +446,6 @@
       "ir:flex-1",
       "ir:flex-col",
       "ir:flex-wrap",
-      "ir:font-(weight:--tip-weight)",
       "ir:font-ir-body",
       "ir:font-ir-code",
       "ir:font-medium",
@@ -467,14 +461,14 @@
       "ir:ir-motion-turn",
       "ir:ir-ring-current",
       "ir:ir-tip-arrow",
+      "ir:ir-tip-look",
+      "ir:ir-tip-look-over!",
       "ir:ir-type-badge",
       "ir:items-center",
       "ir:justify-center",
-      "ir:leading-(--tip-leading)",
       "ir:leading-none",
       "ir:m-0",
       "ir:max-sm:sr-only",
-      "ir:max-w-[min(var(--tip-width-max),calc(100vw-var(--space-4)*2))]",
       "ir:min-h-(--tag-height)",
       "ir:min-w-(--badge-height)",
       "ir:min-w-0",
@@ -483,9 +477,7 @@
       "ir:ms-auto",
       "ir:normal-case",
       "ir:pointer-events-none",
-      "ir:px-(--tip-padding-inline)",
       "ir:px-ir-2",
-      "ir:py-(--tip-padding-block)",
       "ir:rotate-180",
       "ir:rounded-(--tip-radius)",
       "ir:rounded-[calc(var(--radius-control)*99)]",
@@ -495,15 +487,12 @@
       "ir:size-ir-icon",
       "ir:sr-only",
       "ir:start-1/2",
-      "ir:text-(--tip-text)",
       "ir:text-(length:--text-badge)",
-      "ir:text-(length:--tip-size)",
       "ir:text-ir-badge-ink",
       "ir:text-ir-ink",
       "ir:text-ir-muted",
       "ir:text-ir-size-small",
-      "ir:text-start",
-      "ir:w-max"
+      "ir:text-start"
      ],
      "steps": [
       "ir-iconsize",
@@ -555,14 +544,13 @@
       "boxheight": "plain",
       "boxwidth": "plain",
       "class": "classes",
-      "data-ir-arrow": "plain",
       "data-ir-atom": "plain",
       "data-ir-container": "plain",
       "data-ir-enter": "plain",
       "data-ir-made": "plain",
       "data-ir-nopoint": "plain",
       "data-ir-print": "plain",
-      "data-ir-side": "plain",
+      "data-ir-unanchored": "plain",
       "emphasis": "plain",
       "fill": "plain",
       "gap": "plain",
@@ -595,14 +583,9 @@
      },
      "classes": [
       "ir:2xl:hidden",
-      "ir:[&_*:not([class*=ir-weight-],[class*=ir-weight-]_*)]:font-(weight:--tip-weight)!",
-      "ir:[&_*]:leading-(--tip-leading)!",
-      "ir:[&_*]:text-(--tip-text)",
-      "ir:[&_*]:text-(length:--tip-size)!",
       "ir:[--color-muted:var(--ir-wash-words)]",
       "ir:[box-shadow:var(--ir-shadow)]",
       "ir:[print-color-adjust:exact]",
-      "ir:bg-(--tip-surface)",
       "ir:bg-ir-chosen-surface",
       "ir:bg-ir-overlay",
       "ir:bg-ir-raised",
@@ -623,7 +606,6 @@
       "ir:border-solid",
       "ir:flex",
       "ir:flex-col",
-      "ir:font-(weight:--tip-weight)",
       "ir:font-ir-body",
       "ir:gap-ir-1",
       "ir:gap-ir-3",
@@ -641,7 +623,8 @@
       "ir:ir-group",
       "ir:ir-motion-overlay",
       "ir:ir-tip-arrow",
-      "ir:leading-(--tip-leading)",
+      "ir:ir-tip-look",
+      "ir:ir-tip-look-over!",
       "ir:lg:hidden",
       "ir:m-0",
       "ir:max-2xl:hidden",
@@ -649,7 +632,6 @@
       "ir:max-md:hidden",
       "ir:max-sm:hidden",
       "ir:max-w-[min(var(--overlay-width-max),calc(100vw-var(--space-4)*2))]",
-      "ir:max-w-[min(var(--tip-width-max),calc(100vw-var(--space-4)*2))]",
       "ir:max-xl:hidden",
       "ir:md:hidden",
       "ir:min-w-(--menu-width-min)!",
@@ -658,20 +640,15 @@
       "ir:p-[min(var(--space-5),8%)]",
       "ir:p-ir-4",
       "ir:px-(--menu-padding-inline)",
-      "ir:px-(--tip-padding-inline)",
       "ir:py-(--menu-padding-block)",
-      "ir:py-(--tip-padding-block)",
       "ir:rounded-(--panel-radius)",
       "ir:rounded-(--tip-radius)",
       "ir:rounded-ir-card",
       "ir:sm:hidden",
-      "ir:text-(--tip-text)",
-      "ir:text-(length:--tip-size)",
       "ir:text-ir-ink",
       "ir:text-ir-size-body",
       "ir:w-(--popover-width)",
       "ir:w-fit",
-      "ir:w-max",
       "ir:xl:hidden"
      ],
      "steps": [
@@ -703,7 +680,6 @@
       "ir-shadow": "shadow"
      },
      "styles": {
-      "--ir-arrow-at": "^(?:-?[0-9]{1,6}(?:\\.[0-9]{1,20})?px)$",
       "--ir-cell": "^(?:auto \\/ auto \\/ span -?[0-9]{1,6}(?:\\.[0-9]{1,20})? \\/ span -?[0-9]{1,6}(?:\\.[0-9]{1,20})?)$",
       "--ir-cell-2xl": "^(?:auto \\/ auto \\/ span -?[0-9]{1,6}(?:\\.[0-9]{1,20})? \\/ span -?[0-9]{1,6}(?:\\.[0-9]{1,20})?)$",
       "--ir-cell-lg": "^(?:auto \\/ auto \\/ span -?[0-9]{1,6}(?:\\.[0-9]{1,20})? \\/ span -?[0-9]{1,6}(?:\\.[0-9]{1,20})?)$",
@@ -1070,6 +1046,12 @@
       "ir-paddingblock": "paddingblock",
       "ir-paddinginline": "paddinginline"
      },
+     "placements": [
+      "ir:2xl:*:first:ir-kept",
+      "ir:md:*:first:ir-kept",
+      "ir:md:*:last:ir-kept",
+      "ir:sm:*:first:ir-kept"
+     ],
      "styles": {
       "--ir-split": "^(?:\\[ir-a-start\\] repeat\\(-?[0-9]{1,6}(?:\\.[0-9]{1,20})?,minmax\\(-?[0-9]{1,6}(?:\\.[0-9]{1,20})?,-?[0-9]{1,6}(?:\\.[0-9]{1,20})?fr\\)\\) \\[ir-a-end ir-b-start\\] repeat\\(-?[0-9]{1,6}(?:\\.[0-9]{1,20})?,minmax\\(-?[0-9]{1,6}(?:\\.[0-9]{1,20})?,-?[0-9]{1,6}(?:\\.[0-9]{1,20})?fr\\)\\) \\[ir-b-end\\]|minmax\\(-?[0-9]{1,6}(?:\\.[0-9]{1,20})?,-?[0-9]{1,6}(?:\\.[0-9]{1,20})?fr\\) minmax\\(-?[0-9]{1,6}(?:\\.[0-9]{1,20})?,-?[0-9]{1,6}(?:\\.[0-9]{1,20})?fr\\)|minmax\\(-?[0-9]{1,6}(?:\\.[0-9]{1,20})?,-?[0-9]{1,6}(?:\\.[0-9]{1,20})?fr\\) minmax\\(-?[0-9]{1,6}(?:\\.[0-9]{1,20})?,var\\(--ir-side\\)\\)|minmax\\(-?[0-9]{1,6}(?:\\.[0-9]{1,20})?,-?[0-9]{1,6}(?:\\.[0-9]{1,20})?fr\\) minmax\\(-?[0-9]{1,6}(?:\\.[0-9]{1,20})?,var\\(--side-column-width\\)\\)|minmax\\(-?[0-9]{1,6}(?:\\.[0-9]{1,20})?,var\\(--side-column-width\\)\\) minmax\\(-?[0-9]{1,6}(?:\\.[0-9]{1,20})?,-?[0-9]{1,6}(?:\\.[0-9]{1,20})?fr\\))$",
       "container": "^(?:[a-z][a-z0-9-]{0,63} \\/ inline-size)$"
@@ -1422,10 +1404,6 @@
       ]
      },
      "classes": [
-      "ir:[color:inherit]",
-      "ir:[font:inherit]",
-      "ir:[letter-spacing:inherit]",
-      "ir:[text-transform:inherit]",
       "ir:bg-transparent",
       "ir:border-0",
       "ir:cursor-pointer",
@@ -1433,6 +1411,7 @@
       "ir:gap-ir-2",
       "ir:ir-cover",
       "ir:ir-focus",
+      "ir:ir-heading-inherits",
       "ir:items-center",
       "ir:min-h-ir-tap",
       "ir:p-0",
@@ -2139,28 +2118,16 @@
      "classes": [
       "ir:*:shrink-0",
       "ir:2xl:hidden",
-      "ir:[&>*:not(:last-child)]:after:content-(--ir-separator)",
-      "ir:[&>*:not(:last-child)]:after:text-[color:var(--ir-separator-tone,var(--color-muted))]",
-      "ir:[&>*]:gap-x-ir-2",
       "ir:[&>*]:inline-flex!",
-      "ir:[&>*]:items-baseline",
       "ir:[&>*]:list-item!",
       "ir:[&>*]:list-none!",
       "ir:[&>ir-text_p]:text-[length:inherit]",
       "ir:[&>ir-text_p]:text-ir-size-small",
       "ir:[&_:is(a,button)]:text-[length:inherit]",
       "ir:[&_:is(a,button)]:text-ir-size-small",
-      "ir:[&_a:hover]:text-ir-ink",
-      "ir:[&_a:hover]:underline",
-      "ir:[&_a[aria-current=page]]:font-(weight:--trail-current-weight)",
-      "ir:[&_a[aria-current=page]]:no-underline",
-      "ir:[&_a[aria-current=page]]:text-ir-ink",
-      "ir:[&_a]:ir-motion-colour",
-      "ir:[&_a]:min-h-(--row-height)",
       "ir:[&_a]:no-underline",
       "ir:[&_a]:rounded-ir-control",
       "ir:[&_a]:text-[length:inherit]",
-      "ir:[&_a]:text-ir-muted",
       "ir:[&_a]:text-ir-size-small",
       "ir:[--ir-marker-size:max(2.625rem,var(--badge-height))]",
       "ir:[--ir-marker-size:max(2rem,var(--badge-height))]",
@@ -2173,19 +2140,20 @@
       "ir:gap-(--pages-gap)",
       "ir:gap-ir-1",
       "ir:gap-ir-2",
-      "ir:gap-x-(--trail-gap)",
       "ir:gap-x-ir-2",
       "ir:gap-x-ir-6",
       "ir:gap-y-ir-1",
       "ir:grid",
       "ir:grid-cols-2",
       "ir:grid-cols-6",
+      "ir:ir-list-inline",
       "ir:ir-pages",
       "ir:ir-steps",
       "ir:ir-steps-below",
       "ir:ir-steps-dot",
       "ir:ir-steps-equal",
       "ir:ir-steps-full",
+      "ir:ir-trail",
       "ir:items-baseline",
       "ir:items-center",
       "ir:leading-[1.6]",
@@ -2712,8 +2680,6 @@
       "ir:data-ir-under:[scale:0.95]!",
       "ir:data-ir-under:[translate:0_calc(var(--drawer-push)*-1)]!",
       "ir:data-ir-under:[translate:0_var(--drawer-push)]!",
-      "ir:data-ir-under:[translate:calc(var(--drawer-push)*-1)_0]!",
-      "ir:data-ir-under:[translate:var(--drawer-push)_0]!",
       "ir:font-ir-body",
       "ir:h-[min(var(--ir-panel-height),100dvh)]!",
       "ir:h-[min(var(--ir-panel-height),calc(100dvh-var(--panel-margin)*2))]",
@@ -2730,6 +2696,8 @@
       "ir:ir-motion-backdrop",
       "ir:ir-motion-dialog",
       "ir:ir-motion-drawer",
+      "ir:ir-under-end-over!",
+      "ir:ir-under-start-over!",
       "ir:m-0",
       "ir:m-auto",
       "ir:max-h-(--sheet-max)",
@@ -2761,8 +2729,6 @@
       "ir:rounded-t-(--ir-corner)",
       "ir:rtl:[--ir-from:-100%]",
       "ir:rtl:[--ir-from:100%]",
-      "ir:rtl:data-ir-under:[translate:calc(var(--drawer-push)*-1)_0]!",
-      "ir:rtl:data-ir-under:[translate:var(--drawer-push)_0]!",
       "ir:scale-none!",
       "ir:shadow-none",
       "ir:text-ir-ink",
@@ -2830,7 +2796,6 @@
       "data-ir-end": "plain",
       "data-ir-part": [
        "body",
-       "corner",
        "footer",
        "top"
       ],
@@ -2856,16 +2821,12 @@
       "ir:border-t-(length:--rule-width)",
       "ir:bottom-0",
       "ir:data-ir-end:before:invisible",
-      "ir:end-(--space-3)",
-      "ir:fixed",
       "ir:flex-1",
       "ir:flex-none",
       "ir:forced-colors:before:hidden",
       "ir:grow",
       "ir:h-0",
-      "ir:ir-area",
       "ir:ir-end-fade",
-      "ir:ir-filled",
       "ir:ir-focus-inset",
       "ir:min-h-0",
       "ir:overflow-auto",
@@ -2876,23 +2837,18 @@
       "ir:pt-ir-3!",
       "ir:relative",
       "ir:rounded-b-[inherit]",
-      "ir:rounded-ir-control",
       "ir:sticky",
-      "ir:top-(--space-3)",
       "ir:top-0",
-      "ir:z-1",
-      "ir:z-2"
+      "ir:z-1"
      ],
      "steps": [
-      "ir-padding",
-      "ir-wash"
+      "ir-padding"
      ],
      "screens": {
       "ir-padding": "padding"
      },
      "placements": [
       "ir:bottom-0 ir:sticky ir:z-1",
-      "ir:end-(--space-3) ir:fixed ir:top-(--space-3) ir:z-2",
       "ir:sticky ir:top-0 ir:z-1",
       "ir:z-1"
      ],
@@ -3371,7 +3327,6 @@
      },
      "classes": [
       "ir:*:basis-auto",
-      "ir:*:basis-full",
       "ir:*:first:grow",
       "ir:*:grow",
       "ir:*:last:grow",
@@ -3385,57 +3340,12 @@
       "ir:2xl:[justify-content:var(--ir-justify-2xl)]",
       "ir:2xl:hidden",
       "ir:@container",
-      "ir:@sm:*:basis-auto",
       "ir:@sm:*:first:grow",
       "ir:[&>*+*]:-ms-(--ir-overlap)",
-      "ir:[&>*]:shrink-0",
       "ir:[&>:not(ir-radio,ir-toggle-button,ir-button,[data-ir-reason])]:hidden!",
-      "ir:[&>ir-button>button]:font-(weight:--bar-item-weight)",
-      "ir:[&>ir-button>button]:min-h-(--bar-item-height)",
-      "ir:[&>ir-button>button]:px-(--bar-item-padding-inline)",
-      "ir:[&>ir-button>button]:py-0",
-      "ir:[&>ir-button>button]:rounded-(--bar-item-radius)",
-      "ir:[&_:where(button)]:tracking-normal",
-      "ir:[&_a]:font-semibold",
       "ir:[&_a]:no-underline",
-      "ir:[&_a]:text-ir-ink",
-      "ir:[&_button:focus-visible]:text-ir-ink",
-      "ir:[&_button:hover]:text-ir-ink",
-      "ir:[&_button[aria-selected=true]]:after:absolute",
-      "ir:[&_button[aria-selected=true]]:after:bg-ir-action",
-      "ir:[&_button[aria-selected=true]]:after:bottom-(--tab-bar-offset)",
-      "ir:[&_button[aria-selected=true]]:after:bottom-0",
-      "ir:[&_button[aria-selected=true]]:after:content-['']",
-      "ir:[&_button[aria-selected=true]]:after:h-[max(2px,var(--ir-tab-bar,var(--rule-width)))]",
-      "ir:[&_button[aria-selected=true]]:after:inset-x-0",
-      "ir:[&_button[aria-selected=true]]:after:pointer-events-none",
-      "ir:[&_button[aria-selected=true]]:font-(weight:--tab-weight-selected)",
-      "ir:[&_button[aria-selected=true]]:ir-tab-chosen",
-      "ir:[&_button[aria-selected=true]]:shadow-(--shadow-low)",
-      "ir:[&_button[aria-selected=true]]:text-(--tab-selected-text)",
-      "ir:[&_button]:bg-transparent",
-      "ir:[&_button]:border-0",
-      "ir:[&_button]:cursor-pointer",
-      "ir:[&_button]:font-(weight:--tab-weight)",
-      "ir:[&_button]:gap-ir-2",
-      "ir:[&_button]:inline-flex",
       "ir:[&_button]:ir-focus-inset",
-      "ir:[&_button]:ir-motion-colour",
-      "ir:[&_button]:items-center",
-      "ir:[&_button]:justify-center",
-      "ir:[&_button]:leading-(--tab-leading,inherit)",
-      "ir:[&_button]:min-h-(--tab-height)",
-      "ir:[&_button]:no-underline",
-      "ir:[&_button]:normal-case",
-      "ir:[&_button]:px-[var(--ir-tab-padding,var(--tab-padding-inline))]",
-      "ir:[&_button]:py-(--tab-padding-block)",
       "ir:[&_button]:rounded-ir-control",
-      "ir:[&_button]:rounded-none",
-      "ir:[&_button]:shadow-none",
-      "ir:[&_button]:text-ir-muted",
-      "ir:[&_button]:w-auto",
-      "ir:[&_button]:whitespace-nowrap",
-      "ir:[--ir-tab-fill:var(--color-surface)]",
       "ir:[--ir-tab-fill:var(--highlight-surface)]",
       "ir:[scrollbar-color:var(--color-muted)_transparent]",
       "ir:[scrollbar-width:thin]",
@@ -3443,7 +3353,6 @@
       "ir:bg-ir-field-surface",
       "ir:bg-ir-highlight",
       "ir:border-(length:--rule-width)",
-      "ir:border-b-(length:--tab-rail-width,var(--rule-width))",
       "ir:border-ir-line",
       "ir:border-solid",
       "ir:flex",
@@ -3452,7 +3361,6 @@
       "ir:flex-nowrap",
       "ir:flex-wrap",
       "ir:font-ir-body",
-      "ir:font-ir-heading",
       "ir:font-semibold",
       "ir:gap-(--bar-gap)",
       "ir:gap-0",
@@ -3467,6 +3375,13 @@
       "ir:ir-frame-field",
       "ir:ir-joined",
       "ir:ir-joined-upright",
+      "ir:ir-row-bar",
+      "ir:ir-row-brand",
+      "ir:ir-row-stacks",
+      "ir:ir-row-tabs",
+      "ir:ir-row-tabs-line",
+      "ir:ir-row-tabs-scroll",
+      "ir:ir-row-tabs-track",
       "ir:ir-segments",
       "ir:ir-segments-raised",
       "ir:ir-segments-surface",
@@ -3508,10 +3423,6 @@
       "ir:min-h-ir-field",
       "ir:min-w-0",
       "ir:overflow-x-auto",
-      "ir:overscroll-x-contain",
-      "ir:p-(--bar-padding)",
-      "ir:p-[3px]",
-      "ir:rounded-(--bar-radius)",
       "ir:rounded-ir-control",
       "ir:sm:[align-items:var(--ir-items-sm)]",
       "ir:sm:[flex-direction:var(--ir-flow-sm)]",
@@ -3561,9 +3472,10 @@
       "ir-tabpadding": "tabpadding"
      },
      "placements": [
-      "ir:[&_button[aria-selected=true]]:after:absolute ir:[&_button[aria-selected=true]]:after:bottom-(--tab-bar-offset) ir:[&_button[aria-selected=true]]:after:bottom-0 ir:[&_button[aria-selected=true]]:after:inset-x-0",
-      "ir:[&_button[aria-selected=true]]:after:absolute ir:[&_button[aria-selected=true]]:after:bottom-(--tab-bar-offset) ir:[&_button[aria-selected=true]]:after:inset-x-0",
-      "ir:[&_button[aria-selected=true]]:after:bottom-0"
+      "ir:ir-row-tabs-line",
+      "ir:ir-row-tabs-line ir:ir-row-tabs-scroll",
+      "ir:ir-row-tabs-scroll",
+      "ir:ir-row-tabs-track"
      ],
      "styles": {
       "--ir-flow-2xl": "^(?:column|row)$",
@@ -3763,19 +3675,17 @@
       "style": "style"
      },
      "classes": [
-      "ir:[&>option]:text-ir-ink",
       "ir:appearance-none",
       "ir:bg-ir-field-surface",
       "ir:bg-transparent",
       "ir:border-0",
       "ir:cursor-pointer",
       "ir:flex-1",
-      "ir:focus:has-[option:checked:disabled]:text-ir-muted",
       "ir:font-ir-body",
       "ir:has-[option:checked:disabled]:text-ir-muted",
-      "ir:has-[option:checked:disabled]:text-transparent",
       "ir:ir-focus",
       "ir:ir-frame-field",
+      "ir:ir-select-empty",
       "ir:min-h-ir-field",
       "ir:min-w-0",
       "ir:outline-none",
@@ -3986,17 +3896,14 @@
      },
      "classes": [
       "ir:*:max-w-full",
-      "ir:*:pointer-events-auto",
       "ir:2xl:[align-items:var(--ir-items-2xl)]",
       "ir:2xl:[justify-content:var(--ir-justify-2xl)]",
       "ir:2xl:[text-align:var(--ir-text-2xl)]",
       "ir:2xl:hidden",
       "ir:[&:has(>[hidden])]:border-e-0",
-      "ir:[&:has(>[hidden])]:w-(--sidebar-folded-width,fit-content)",
       "ir:[&:has(ir-link[iconalone=true]):not(:has(ir-link:not([iconalone=true])))]:w-(--sidebar-folded-width,fit-content)",
       "ir:[&>*]:max-w-none",
       "ir:[&>*]:w-full",
-      "ir:[&>ir-heading+*]:mt-[calc(var(--section-heading-gap)-var(--section-gap))]",
       "ir:[&_a[aria-current=page]]:ir-nav-current",
       "ir:[&_a]:rounded-ir-control",
       "ir:[&_button]:ir-focus-inset",
@@ -4013,12 +3920,9 @@
       "ir:border-ir-line",
       "ir:border-s-(length:--rule-width)",
       "ir:border-solid",
-      "ir:bottom-[calc(var(--ir-bar-bottom,0px)+var(--notice-inset))]",
-      "ir:end-(--notice-inset)",
       "ir:fixed",
       "ir:flex",
       "ir:flex-col",
-      "ir:gap-(--section-gap)",
       "ir:grow",
       "ir:h-full",
       "ir:ir-area",
@@ -4039,6 +3943,7 @@
       "ir:ir-named",
       "ir:ir-named-raised",
       "ir:ir-named-resting",
+      "ir:ir-notices",
       "ir:ir-option-filled",
       "ir:ir-option-rows",
       "ir:ir-push-last",
@@ -4046,6 +3951,8 @@
       "ir:ir-scrim-fade-down",
       "ir:ir-scrim-fade-up",
       "ir:ir-scrim-light",
+      "ir:ir-stack-sections",
+      "ir:ir-stack-side",
       "ir:ir-stays",
       "ir:ir-tree-items",
       "ir:items-center",
@@ -4094,8 +4001,6 @@
       "ir:text-end",
       "ir:text-ir-ink",
       "ir:text-start",
-      "ir:w-(--sidebar-width)",
-      "ir:w-[min(var(--notice-width),calc(100vw-var(--space-4)*2))]",
       "ir:xl:[align-items:var(--ir-items-xl)]",
       "ir:xl:[justify-content:var(--ir-justify-xl)]",
       "ir:xl:[text-align:var(--ir-text-xl)]",
@@ -4132,7 +4037,9 @@
       "ir-shadow": "shadow"
      },
      "placements": [
-      "ir:bottom-[calc(var(--ir-bar-bottom,0px)+var(--notice-inset))] ir:end-(--notice-inset) ir:fixed ir:ir-layer-toast"
+      "ir:fixed ir:ir-layer-toast ir:ir-notices",
+      "ir:fixed ir:ir-layer-toast ir:ir-notices ir:ir-stays",
+      "ir:ir-stays"
      ],
      "styles": {
       "--ir-cell": "^(?:auto \\/ auto \\/ span -?[0-9]{1,6}(?:\\.[0-9]{1,20})? \\/ span -?[0-9]{1,6}(?:\\.[0-9]{1,20})?)$",
@@ -4343,15 +4250,13 @@
      "classes": [
       "ir:[&_tbody_:is(a,button,input,select,textarea,summary,[tabindex])]:[scroll-margin-block-start:var(--ir-table-head,0px)]",
       "ir:[&_tbody_:is(a,button,input,select,textarea,summary,[tabindex])]:[scroll-margin-inline-start:var(--ir-table-cols,0px)]",
-      "ir:bg-[linear-gradient(to_top,var(--table-head-line)_var(--table-head-line-width),transparent_var(--table-head-line-width))]",
-      "ir:bg-no-repeat",
-      "ir:bg-size-[100%_var(--grid-head-height)]",
       "ir:border-(length:--rule-width)",
       "ir:border-collapse",
       "ir:border-ir-line",
       "ir:border-separate",
       "ir:border-solid",
       "ir:border-spacing-0",
+      "ir:ir-grid-head-rule",
       "ir:table-fixed",
       "ir:w-full"
      ],
@@ -4365,7 +4270,7 @@
     },
     "td": {
      "attributes": {
-      "aria-description": "plain",
+      "aria-description": "words",
       "class": "classes",
       "colspan": "plain",
       "headers": "id",
@@ -4379,12 +4284,6 @@
      },
      "classes": [
       "ir:[&:not(:last-child)]:border-e-(length:--rule-width)",
-      "ir:[&>*:focus-within]:not-sr-only",
-      "ir:[&>*>:is(button,a)]:flex-1",
-      "ir:[&>*>:is(button,a)]:justify-center",
-      "ir:[&>*]:flex!",
-      "ir:[&>*]:sr-only",
-      "ir:[&>*]:w-full!",
       "ir:[font-variant-numeric:var(--table-numbers)]",
       "ir:align-(--table-body-align)",
       "ir:align-middle",
@@ -4401,8 +4300,11 @@
       "ir:font-ir-body",
       "ir:h-(--grid-row-height)",
       "ir:inset-s-0",
+      "ir:ir-cell-stretch",
+      "ir:ir-cell-stretch-over!",
       "ir:ir-cut",
       "ir:ir-focus-inset",
+      "ir:ir-head-unseen",
       "ir:leading-(--table-leading)",
       "ir:leading-none",
       "ir:p-0",
@@ -4424,7 +4326,8 @@
       "ir-weight"
      ],
      "placements": [
-      "ir:inset-s-0 ir:sticky ir:z-1"
+      "ir:inset-s-0 ir:sticky ir:z-1",
+      "ir:ir-head-unseen"
      ],
      "needs": {
       "aria-description": [
@@ -4441,7 +4344,7 @@
     },
     "th": {
      "attributes": {
-      "aria-description": "plain",
+      "aria-description": "words",
       "aria-sort": "plain",
       "class": "classes",
       "colspan": "plain",
@@ -4454,32 +4357,9 @@
       "style": "style"
      },
      "classes": [
-      "ir:[&:not(:last-child)]:after:-translate-y-1/2",
-      "ir:[&:not(:last-child)]:after:absolute",
-      "ir:[&:not(:last-child)]:after:border-e",
-      "ir:[&:not(:last-child)]:after:border-ir-line",
-      "ir:[&:not(:last-child)]:after:border-solid",
-      "ir:[&:not(:last-child)]:after:content-['']",
-      "ir:[&:not(:last-child)]:after:h-(--grid-head-mark-height)",
-      "ir:[&:not(:last-child)]:after:inset-e-0",
-      "ir:[&:not(:last-child)]:after:top-1/2",
       "ir:[&:not(:last-child)]:border-e-(length:--rule-width)",
-      "ir:[&>*:focus-within]:not-sr-only",
-      "ir:[&>*>:is(button,a)]:flex-1",
-      "ir:[&>*>:is(button,a)]:justify-center",
-      "ir:[&>*]:flex!",
-      "ir:[&>*]:sr-only",
-      "ir:[&>*]:w-full!",
       "ir:[font-variant-numeric:var(--table-numbers)]",
-      "ir:after:-translate-y-1/2",
-      "ir:after:absolute",
-      "ir:after:border-e",
-      "ir:after:border-ir-line",
-      "ir:after:border-solid",
       "ir:after:content-['']",
-      "ir:after:h-(--grid-head-mark-height)",
-      "ir:after:inset-e-0",
-      "ir:after:top-1/2",
       "ir:align-(--table-body-align)",
       "ir:align-(--table-head-align)",
       "ir:align-middle",
@@ -4500,15 +4380,19 @@
       "ir:font-(weight:--table-row-head-weight)",
       "ir:font-(weight:--weight-regular)",
       "ir:font-ir-body",
-      "ir:h-(--grid-head-height)",
       "ir:h-(--grid-row-height)",
       "ir:h-(--table-head-height)",
       "ir:inset-s-0",
+      "ir:ir-cell-stretch",
+      "ir:ir-cell-stretch-over!",
       "ir:ir-cut",
       "ir:ir-focus-inset",
+      "ir:ir-grid-head",
       "ir:ir-head-fit",
+      "ir:ir-head-mark",
       "ir:ir-head-muted",
       "ir:ir-head-size",
+      "ir:ir-head-unseen",
       "ir:ir-layer-sticky",
       "ir:leading-(--table-leading)",
       "ir:leading-none",
@@ -4536,14 +4420,15 @@
       "ir-paddinginline"
      ],
      "placements": [
-      "ir:[&:not(:last-child)]:after:absolute ir:[&:not(:last-child)]:after:inset-e-0 ir:[&:not(:last-child)]:after:top-1/2",
-      "ir:[&:not(:last-child)]:after:absolute ir:[&:not(:last-child)]:after:inset-e-0 ir:[&:not(:last-child)]:after:top-1/2 ir:inset-s-0 ir:sticky ir:top-(--ir-table-top) ir:z-11",
-      "ir:[&:not(:last-child)]:after:absolute ir:[&:not(:last-child)]:after:inset-e-0 ir:[&:not(:last-child)]:after:top-1/2 ir:inset-s-0 ir:sticky ir:z-11",
-      "ir:[&:not(:last-child)]:after:absolute ir:[&:not(:last-child)]:after:inset-e-0 ir:[&:not(:last-child)]:after:top-1/2 ir:ir-layer-sticky ir:sticky ir:top-(--ir-table-top)",
-      "ir:after:absolute ir:after:inset-e-0 ir:after:top-1/2",
+      "ir:inset-s-0 ir:ir-head-mark ir:sticky ir:top-(--ir-table-top) ir:z-11",
+      "ir:inset-s-0 ir:ir-head-mark ir:sticky ir:z-11",
       "ir:inset-s-0 ir:sticky ir:top-(--ir-table-top) ir:z-11",
       "ir:inset-s-0 ir:sticky ir:z-1",
       "ir:inset-s-0 ir:sticky ir:z-11",
+      "ir:ir-grid-head",
+      "ir:ir-head-mark",
+      "ir:ir-head-mark ir:ir-layer-sticky ir:sticky ir:top-(--ir-table-top)",
+      "ir:ir-head-unseen",
       "ir:ir-layer-sticky ir:sticky ir:top-(--ir-table-top)"
      ],
      "needs": {
@@ -5783,7 +5668,7 @@
     "8"
    ]
   },
-  "placementPattern": "^ir:(?:.*:)?-?(?:fixed|absolute|sticky|inset-.*|(?:top|bottom|left|right|start|end|z)-.*|[wh]-screen|ir-cover|ir-layer-.*)!?$",
+  "placementPattern": "^ir:(?:.*:)?-?(?:fixed|absolute|sticky|inset-.*|(?:top|bottom|left|right|start|end|z)-.*|[wh]-screen|ir-cover|ir-layer-.*|ir-(?:notices|kept|stays|off-foot|skip-shown|event-shown|grid-head|head-(?:mark|unseen)|row-tabs-.*|disclosure-section|fade-(?:.*-)?(?:start|end)))!?$",
   "plainPattern": "^(?!\\s*(?:[A-Za-z][A-Za-z0-9+.-]*:|//))[^<>\"'&\\\\`]{0,4000}$",
   "layoutPattern": "^(?:\\[data-ir-server=\"{id}_s[0-9]{1,4}\"\\]\\{grid-template-columns:repeat\\([1-6],minmax\\(0,1fr\\)\\)\\}(?:\\[data-ir-server=\"{id}_s[0-9]{1,4}\"\\]>:nth-child\\([1-6]n\\+[1-6]\\)\\{grid-column:[1-6]\\})*)(?:\\n(?:\\[data-ir-server=\"{id}_s[0-9]{1,4}\"\\]\\{grid-template-columns:repeat\\([1-6],minmax\\(0,1fr\\)\\)\\}(?:\\[data-ir-server=\"{id}_s[0-9]{1,4}\"\\]>:nth-child\\([1-6]n\\+[1-6]\\)\\{grid-column:[1-6]\\})*)|\\n(?:@media \\(min-width: [0-9]{1,3}(?:\\.[0-9]{1,4})?rem\\)|@container (?:[a-z][a-z0-9-]{0,63} )?\\(min-width: [0-9]{1,3}(?:\\.[0-9]{1,4})?rem\\))\\{(?:\\[data-ir-server=\"{id}_s[0-9]{1,4}\"\\]\\{grid-template-columns:repeat\\([1-6],minmax\\(0,1fr\\)\\)\\}(?:\\[data-ir-server=\"{id}_s[0-9]{1,4}\"\\]>:nth-child\\([1-6]n\\+[1-6]\\)\\{grid-column:[1-6]\\})*)\\})*$",
   "addresses": {
@@ -5923,7 +5808,7 @@
      ]
     }
    },
-   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-wall\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-4\"><style>[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(1,minmax(0,1fr))}\n@container wall (min-width: 28rem){[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(2,minmax(0,1fr))}}</style><ir-container max=\"full\" data-ir-atom=\"\" class=\"ir:mx-auto ir:block ir:w-full ir:min-w-0 ir:max-w-none\" data-ir-container=\"wall\" data-ir-made=\"0\" style=\"container: wall / inline-size;\"><ir-columns columns=\"1 @md/wall:2\" data-ir-atom=\"\" class=\"ir:grid ir:min-w-0 ir:gap-ir-4 ir:*:min-w-0 ir:[ir-bar&gt;&amp;]:w-full\" data-ir-made=\"1\" data-ir-server=\"post-4_s1\"><ir-list kind=\"inline\" separator=\"of\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:font-ir-body ir:text-ir-size-body ir:leading-[1.6] ir:text-ir-ink ir:flex-row ir:flex-wrap ir:items-baseline ir:gap-x-ir-2 ir:gap-y-ir-1 ir:[&amp;&gt;*]:list-none! ir:[&amp;&gt;*]:inline-flex! ir:[&amp;&gt;*]:items-baseline ir:[&amp;&gt;*]:gap-x-ir-2 ir:[&amp;&gt;*:not(:last-child)]:after:text-[color:var(--ir-separator-tone,var(--color-muted))] ir:[&amp;&gt;*:not(:last-child)]:after:content-(--ir-separator)\" role=\"list\" data-ir-made=\"2\" style=\"--ir-separator: &quot;of&quot; / &quot;&quot;;\"><ir-text text=\"of\" data-ir-atom=\"\" class=\"ir:block\" role=\"listitem\" data-ir-made=\"3\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">of</p></ir-text></ir-list><div data-ir-place=\"words-1\" data-ir-made=\"4\"></div></ir-columns></ir-container></div>",
+   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-wall\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-4\"><style>[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(1,minmax(0,1fr))}\n@container wall (min-width: 28rem){[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(2,minmax(0,1fr))}}</style><ir-container max=\"full\" data-ir-atom=\"\" class=\"ir:mx-auto ir:block ir:w-full ir:min-w-0 ir:max-w-none\" data-ir-container=\"wall\" data-ir-made=\"0\" style=\"container: wall / inline-size;\"><ir-columns columns=\"1 @md/wall:2\" data-ir-atom=\"\" class=\"ir:grid ir:min-w-0 ir:gap-ir-4 ir:*:min-w-0 ir:[ir-bar&gt;&amp;]:w-full\" data-ir-made=\"1\" data-ir-server=\"post-4_s1\"><ir-list kind=\"inline\" separator=\"of\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:font-ir-body ir:text-ir-size-body ir:leading-[1.6] ir:text-ir-ink ir:flex-row ir:flex-wrap ir:items-baseline ir:gap-x-ir-2 ir:gap-y-ir-1 ir:[&amp;&gt;*]:list-none! ir:[&amp;&gt;*]:inline-flex! ir:ir-list-inline\" role=\"list\" data-ir-made=\"2\" style=\"--ir-separator: &quot;of&quot; / &quot;&quot;;\"><ir-text text=\"of\" data-ir-atom=\"\" class=\"ir:block\" role=\"listitem\" data-ir-made=\"3\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">of</p></ir-text></ir-list><div data-ir-place=\"words-1\" data-ir-made=\"4\"></div></ir-columns></ir-container></div>",
    "passes": true
   },
   {
@@ -5935,7 +5820,7 @@
      "label": "Close"
     }
    },
-   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-notices\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-5\"><ir-stack look=\"notices\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:flex-col ir-gap-3 ir:fixed ir:ir-layer-toast ir:w-[min(var(--notice-width),calc(100vw-var(--space-4)*2))] ir:pointer-events-none ir:*:pointer-events-auto ir:[&amp;&gt;*]:w-full ir:[&amp;&gt;*]:max-w-none ir:end-(--notice-inset) ir:bottom-[calc(var(--ir-bar-bottom,0px)+var(--notice-inset))]\" data-ir-made=\"0\"><ir-button cover=\"true\" label=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"1\"><button type=\"button\" class=\"ir:ir-focus ir:ir-frame-button ir:ir-type-button ir:inline-flex ir:cursor-pointer ir:items-center ir:justify-center ir:gap-ir-2 ir:rounded-[var(--radius-button,var(--radius-control))] ir:bg-ir-button-surface ir:bg-clip-padding ir:text-center ir:text-ir-button-ink ir:text-ir-size-button ir:ir-cover ir:min-w-ir-button-min ir:w-full ir:min-h-ir-button ir:px-ir-button-x ir:py-ir-button-y       \"><span class=\"\">Close</span></button></ir-button><ir-file-field name=\"file\" field=\"file\" drawn=\"true\" button=\"Close\" data-ir-atom=\"\" class=\"ir:block ir:min-w-0\" data-ir-made=\"2\"><input type=\"file\" name=\"file\" id=\"file\" class=\"ir:ir-focus ir:ir-frame-field ir:min-h-ir-field ir:w-full ir:min-w-0 ir:rounded-ir-control ir:bg-ir-field-surface ir:px-ir-field-x ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-file-button ir:cursor-pointer ir:py-ir-1 ir:ps-ir-1 ir:text-ir-size-small\"></ir-file-field></ir-stack></div>",
+   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-notices\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-5\"><ir-stack look=\"notices\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:flex-col ir-gap-3 ir:fixed ir:ir-layer-toast ir:ir-notices ir:[&amp;&gt;*]:w-full ir:[&amp;&gt;*]:max-w-none ir:pointer-events-none\" data-ir-made=\"0\"><ir-button cover=\"true\" label=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"1\"><button type=\"button\" class=\"ir:ir-focus ir:ir-frame-button ir:ir-type-button ir:inline-flex ir:cursor-pointer ir:items-center ir:justify-center ir:gap-ir-2 ir:rounded-[var(--radius-button,var(--radius-control))] ir:bg-ir-button-surface ir:bg-clip-padding ir:text-center ir:text-ir-button-ink ir:text-ir-size-button ir:ir-cover ir:min-w-ir-button-min ir:w-full ir:min-h-ir-button ir:px-ir-button-x ir:py-ir-button-y       \"><span class=\"\">Close</span></button></ir-button><ir-file-field name=\"file\" field=\"file\" drawn=\"true\" button=\"Close\" data-ir-atom=\"\" class=\"ir:block ir:min-w-0\" data-ir-made=\"2\"><input type=\"file\" name=\"file\" id=\"file\" class=\"ir:ir-focus ir:ir-frame-field ir:min-h-ir-field ir:w-full ir:min-w-0 ir:rounded-ir-control ir:bg-ir-field-surface ir:px-ir-field-x ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-file-button ir:cursor-pointer ir:py-ir-1 ir:ps-ir-1 ir:text-ir-size-small\"></ir-file-field></ir-stack></div>",
    "passes": true
   },
   {
@@ -6200,7 +6085,7 @@
      "label": "</style><img src=x onerror=alert(1)>"
     }
    },
-   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-notices\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-5\"><style><ir-button label=\"</style><img src=x onerror=alert(1)>\" data-ir-atom=\"\"></ir-button></style><ir-stack look=\"notices\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:flex-col ir-gap-3 ir:fixed ir:ir-layer-toast ir:w-[min(var(--notice-width),calc(100vw-var(--space-4)*2))] ir:pointer-events-none ir:*:pointer-events-auto ir:[&amp;&gt;*]:w-full ir:[&amp;&gt;*]:max-w-none ir:end-(--notice-inset) ir:bottom-[calc(var(--ir-bar-bottom,0px)+var(--notice-inset))]\" data-ir-made=\"0\"><ir-button cover=\"true\" label=\"&lt;/style&gt;&lt;img src=x onerror=alert(1)&gt;\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"1\"><button type=\"button\" class=\"ir:ir-focus ir:ir-frame-button ir:ir-type-button ir:inline-flex ir:cursor-pointer ir:items-center ir:justify-center ir:gap-ir-2 ir:rounded-[var(--radius-button,var(--radius-control))] ir:bg-ir-button-surface ir:bg-clip-padding ir:text-center ir:text-ir-button-ink ir:text-ir-size-button ir:ir-cover ir:min-w-ir-button-min ir:w-full ir:min-h-ir-button ir:px-ir-button-x ir:py-ir-button-y       \"><span class=\"\">&lt;/style&gt;&lt;img src=x onerror=alert(1)&gt;</span></button></ir-button><ir-file-field name=\"file\" field=\"file\" drawn=\"true\" button=\"&lt;/style&gt;&lt;img src=x onerror=alert(1)&gt;\" data-ir-atom=\"\" class=\"ir:block ir:min-w-0\" data-ir-made=\"2\"><input type=\"file\" name=\"file\" id=\"file\" class=\"ir:ir-focus ir:ir-frame-field ir:min-h-ir-field ir:w-full ir:min-w-0 ir:rounded-ir-control ir:bg-ir-field-surface ir:px-ir-field-x ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-file-button ir:cursor-pointer ir:py-ir-1 ir:ps-ir-1 ir:text-ir-size-small\"></ir-file-field></ir-stack></div>",
+   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-notices\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-5\"><style><ir-button label=\"</style><img src=x onerror=alert(1)>\" data-ir-atom=\"\"></ir-button></style><ir-stack look=\"notices\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:flex-col ir-gap-3 ir:fixed ir:ir-layer-toast ir:ir-notices ir:[&amp;&gt;*]:w-full ir:[&amp;&gt;*]:max-w-none ir:pointer-events-none\" data-ir-made=\"0\"><ir-button cover=\"true\" label=\"&lt;/style&gt;&lt;img src=x onerror=alert(1)&gt;\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"1\"><button type=\"button\" class=\"ir:ir-focus ir:ir-frame-button ir:ir-type-button ir:inline-flex ir:cursor-pointer ir:items-center ir:justify-center ir:gap-ir-2 ir:rounded-[var(--radius-button,var(--radius-control))] ir:bg-ir-button-surface ir:bg-clip-padding ir:text-center ir:text-ir-button-ink ir:text-ir-size-button ir:ir-cover ir:min-w-ir-button-min ir:w-full ir:min-h-ir-button ir:px-ir-button-x ir:py-ir-button-y       \"><span class=\"\">&lt;/style&gt;&lt;img src=x onerror=alert(1)&gt;</span></button></ir-button><ir-file-field name=\"file\" field=\"file\" drawn=\"true\" button=\"&lt;/style&gt;&lt;img src=x onerror=alert(1)&gt;\" data-ir-atom=\"\" class=\"ir:block ir:min-w-0\" data-ir-made=\"2\"><input type=\"file\" name=\"file\" id=\"file\" class=\"ir:ir-focus ir:ir-frame-field ir:min-h-ir-field ir:w-full ir:min-w-0 ir:rounded-ir-control ir:bg-ir-field-surface ir:px-ir-field-x ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-file-button ir:cursor-pointer ir:py-ir-1 ir:ps-ir-1 ir:text-ir-size-small\"></ir-file-field></ir-stack></div>",
    "passes": false,
    "why": "has an element the drawer does not write"
   },
@@ -6220,7 +6105,7 @@
      ]
     }
    },
-   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-wall\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-4\"><style>[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(1,minmax(0,1fr))}\n@container wall (min-width: 28rem){[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(2,minmax(0,1fr))}}<ir-container max=\"full\" data-ir-atom=\"\" class=\"ir:mx-auto ir:block ir:w-full ir:min-w-0 ir:max-w-none\" data-ir-container=\"wall\" data-ir-made=\"0\" style=\"container: wall / inline-size;\"><ir-columns columns=\"1 @md/wall:2\" data-ir-atom=\"\" class=\"ir:grid ir:min-w-0 ir:gap-ir-4 ir:*:min-w-0 ir:[ir-bar&gt;&amp;]:w-full\" data-ir-made=\"1\" data-ir-server=\"post-4_s1\"><ir-list kind=\"inline\" separator=\"of\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:font-ir-body ir:text-ir-size-body ir:leading-[1.6] ir:text-ir-ink ir:flex-row ir:flex-wrap ir:items-baseline ir:gap-x-ir-2 ir:gap-y-ir-1 ir:[&amp;&gt;*]:list-none! ir:[&amp;&gt;*]:inline-flex! ir:[&amp;&gt;*]:items-baseline ir:[&amp;&gt;*]:gap-x-ir-2 ir:[&amp;&gt;*:not(:last-child)]:after:text-[color:var(--ir-separator-tone,var(--color-muted))] ir:[&amp;&gt;*:not(:last-child)]:after:content-(--ir-separator)\" role=\"list\" data-ir-made=\"2\" style=\"--ir-separator: &quot;of&quot; / &quot;&quot;;\"><ir-text text=\"of\" data-ir-atom=\"\" class=\"ir:block\" role=\"listitem\" data-ir-made=\"3\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">of</p></ir-text></ir-list><div data-ir-place=\"words-1\" data-ir-made=\"4\"></div></ir-columns></ir-container></div>",
+   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-wall\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-4\"><style>[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(1,minmax(0,1fr))}\n@container wall (min-width: 28rem){[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(2,minmax(0,1fr))}}<ir-container max=\"full\" data-ir-atom=\"\" class=\"ir:mx-auto ir:block ir:w-full ir:min-w-0 ir:max-w-none\" data-ir-container=\"wall\" data-ir-made=\"0\" style=\"container: wall / inline-size;\"><ir-columns columns=\"1 @md/wall:2\" data-ir-atom=\"\" class=\"ir:grid ir:min-w-0 ir:gap-ir-4 ir:*:min-w-0 ir:[ir-bar&gt;&amp;]:w-full\" data-ir-made=\"1\" data-ir-server=\"post-4_s1\"><ir-list kind=\"inline\" separator=\"of\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:font-ir-body ir:text-ir-size-body ir:leading-[1.6] ir:text-ir-ink ir:flex-row ir:flex-wrap ir:items-baseline ir:gap-x-ir-2 ir:gap-y-ir-1 ir:[&amp;&gt;*]:list-none! ir:[&amp;&gt;*]:inline-flex! ir:ir-list-inline\" role=\"list\" data-ir-made=\"2\" style=\"--ir-separator: &quot;of&quot; / &quot;&quot;;\"><ir-text text=\"of\" data-ir-atom=\"\" class=\"ir:block\" role=\"listitem\" data-ir-made=\"3\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">of</p></ir-text></ir-list><div data-ir-place=\"words-1\" data-ir-made=\"4\"></div></ir-columns></ir-container></div>",
    "passes": false,
    "why": "has an element the drawer does not write"
   },
@@ -6240,7 +6125,7 @@
      ]
     }
    },
-   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-wall\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-4\"><style media=\"all\">[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(1,minmax(0,1fr))}\n@container wall (min-width: 28rem){[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(2,minmax(0,1fr))}}</style><ir-container max=\"full\" data-ir-atom=\"\" class=\"ir:mx-auto ir:block ir:w-full ir:min-w-0 ir:max-w-none\" data-ir-container=\"wall\" data-ir-made=\"0\" style=\"container: wall / inline-size;\"><ir-columns columns=\"1 @md/wall:2\" data-ir-atom=\"\" class=\"ir:grid ir:min-w-0 ir:gap-ir-4 ir:*:min-w-0 ir:[ir-bar&gt;&amp;]:w-full\" data-ir-made=\"1\" data-ir-server=\"post-4_s1\"><ir-list kind=\"inline\" separator=\"of\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:font-ir-body ir:text-ir-size-body ir:leading-[1.6] ir:text-ir-ink ir:flex-row ir:flex-wrap ir:items-baseline ir:gap-x-ir-2 ir:gap-y-ir-1 ir:[&amp;&gt;*]:list-none! ir:[&amp;&gt;*]:inline-flex! ir:[&amp;&gt;*]:items-baseline ir:[&amp;&gt;*]:gap-x-ir-2 ir:[&amp;&gt;*:not(:last-child)]:after:text-[color:var(--ir-separator-tone,var(--color-muted))] ir:[&amp;&gt;*:not(:last-child)]:after:content-(--ir-separator)\" role=\"list\" data-ir-made=\"2\" style=\"--ir-separator: &quot;of&quot; / &quot;&quot;;\"><ir-text text=\"of\" data-ir-atom=\"\" class=\"ir:block\" role=\"listitem\" data-ir-made=\"3\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">of</p></ir-text></ir-list><div data-ir-place=\"words-1\" data-ir-made=\"4\"></div></ir-columns></ir-container></div>",
+   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-wall\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-4\"><style media=\"all\">[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(1,minmax(0,1fr))}\n@container wall (min-width: 28rem){[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(2,minmax(0,1fr))}}</style><ir-container max=\"full\" data-ir-atom=\"\" class=\"ir:mx-auto ir:block ir:w-full ir:min-w-0 ir:max-w-none\" data-ir-container=\"wall\" data-ir-made=\"0\" style=\"container: wall / inline-size;\"><ir-columns columns=\"1 @md/wall:2\" data-ir-atom=\"\" class=\"ir:grid ir:min-w-0 ir:gap-ir-4 ir:*:min-w-0 ir:[ir-bar&gt;&amp;]:w-full\" data-ir-made=\"1\" data-ir-server=\"post-4_s1\"><ir-list kind=\"inline\" separator=\"of\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:font-ir-body ir:text-ir-size-body ir:leading-[1.6] ir:text-ir-ink ir:flex-row ir:flex-wrap ir:items-baseline ir:gap-x-ir-2 ir:gap-y-ir-1 ir:[&amp;&gt;*]:list-none! ir:[&amp;&gt;*]:inline-flex! ir:ir-list-inline\" role=\"list\" data-ir-made=\"2\" style=\"--ir-separator: &quot;of&quot; / &quot;&quot;;\"><ir-text text=\"of\" data-ir-atom=\"\" class=\"ir:block\" role=\"listitem\" data-ir-made=\"3\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">of</p></ir-text></ir-list><div data-ir-place=\"words-1\" data-ir-made=\"4\"></div></ir-columns></ir-container></div>",
    "passes": false,
    "why": "has an element the drawer does not write"
   },
@@ -6260,7 +6145,7 @@
      ]
     }
    },
-   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-wall\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-4\"><ir-container max=\"full\" data-ir-atom=\"\" class=\"ir:mx-auto ir:block ir:w-full ir:min-w-0 ir:max-w-none\" data-ir-container=\"wall\" data-ir-made=\"0\" style=\"container: wall / inline-size;\"><style>[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(1,minmax(0,1fr))}\n@container wall (min-width: 28rem){[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(2,minmax(0,1fr))}}</style><ir-columns columns=\"1 @md/wall:2\" data-ir-atom=\"\" class=\"ir:grid ir:min-w-0 ir:gap-ir-4 ir:*:min-w-0 ir:[ir-bar&gt;&amp;]:w-full\" data-ir-made=\"1\" data-ir-server=\"post-4_s1\"><ir-list kind=\"inline\" separator=\"of\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:font-ir-body ir:text-ir-size-body ir:leading-[1.6] ir:text-ir-ink ir:flex-row ir:flex-wrap ir:items-baseline ir:gap-x-ir-2 ir:gap-y-ir-1 ir:[&amp;&gt;*]:list-none! ir:[&amp;&gt;*]:inline-flex! ir:[&amp;&gt;*]:items-baseline ir:[&amp;&gt;*]:gap-x-ir-2 ir:[&amp;&gt;*:not(:last-child)]:after:text-[color:var(--ir-separator-tone,var(--color-muted))] ir:[&amp;&gt;*:not(:last-child)]:after:content-(--ir-separator)\" role=\"list\" data-ir-made=\"2\" style=\"--ir-separator: &quot;of&quot; / &quot;&quot;;\"><ir-text text=\"of\" data-ir-atom=\"\" class=\"ir:block\" role=\"listitem\" data-ir-made=\"3\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">of</p></ir-text></ir-list><div data-ir-place=\"words-1\" data-ir-made=\"4\"></div></ir-columns></ir-container></div>",
+   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-wall\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-4\"><ir-container max=\"full\" data-ir-atom=\"\" class=\"ir:mx-auto ir:block ir:w-full ir:min-w-0 ir:max-w-none\" data-ir-container=\"wall\" data-ir-made=\"0\" style=\"container: wall / inline-size;\"><style>[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(1,minmax(0,1fr))}\n@container wall (min-width: 28rem){[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(2,minmax(0,1fr))}}</style><ir-columns columns=\"1 @md/wall:2\" data-ir-atom=\"\" class=\"ir:grid ir:min-w-0 ir:gap-ir-4 ir:*:min-w-0 ir:[ir-bar&gt;&amp;]:w-full\" data-ir-made=\"1\" data-ir-server=\"post-4_s1\"><ir-list kind=\"inline\" separator=\"of\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:font-ir-body ir:text-ir-size-body ir:leading-[1.6] ir:text-ir-ink ir:flex-row ir:flex-wrap ir:items-baseline ir:gap-x-ir-2 ir:gap-y-ir-1 ir:[&amp;&gt;*]:list-none! ir:[&amp;&gt;*]:inline-flex! ir:ir-list-inline\" role=\"list\" data-ir-made=\"2\" style=\"--ir-separator: &quot;of&quot; / &quot;&quot;;\"><ir-text text=\"of\" data-ir-atom=\"\" class=\"ir:block\" role=\"listitem\" data-ir-made=\"3\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">of</p></ir-text></ir-list><div data-ir-place=\"words-1\" data-ir-made=\"4\"></div></ir-columns></ir-container></div>",
    "passes": false,
    "why": "has a stylesheet the drawer does not write"
   },
@@ -7521,7 +7406,7 @@
      ]
     }
    },
-   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-wall\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-4\"><style>[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(1,minmax(0,1fr))}\n@container wall (min-width: 28rem){[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(2,minmax(0,1fr))}}</style><ir-container max=\"full\" data-ir-atom=\"\" class=\"ir:mx-auto ir:block ir:w-full ir:min-w-0 ir:max-w-none\" data-ir-container=\"wall\" data-ir-made=\"0\" style=\"container: wall / inline-size;\"><ir-columns columns=\"1 @md/wall:2\" data-ir-atom=\"\" class=\"ir:grid ir:min-w-0 ir:gap-ir-4 ir:*:min-w-0 ir:[ir-bar&gt;&amp;]:w-full\" data-ir-made=\"1\" data-ir-server=\"post-4_s1\"><ir-list kind=\"inline\" separator=\"of\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:font-ir-body ir:text-ir-size-body ir:leading-[1.6] ir:text-ir-ink ir:flex-row ir:flex-wrap ir:items-baseline ir:gap-x-ir-2 ir:gap-y-ir-1 ir:[&amp;&gt;*]:list-none! ir:[&amp;&gt;*]:inline-flex! ir:[&amp;&gt;*]:items-baseline ir:[&amp;&gt;*]:gap-x-ir-2 ir:[&amp;&gt;*:not(:last-child)]:after:text-[color:var(--ir-separator-tone,var(--color-muted))] ir:[&amp;&gt;*:not(:last-child)]:after:content-(--ir-separator)\" role=\"list\" data-ir-made=\"2\" style=\"--ir-separator: &quot;of&quot; / &quot;&quot;;\"><ir-text text=\"of\" data-ir-atom=\"\" class=\"ir:block\" role=\"listitem\" data-ir-made=\"3\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">of</p></ir-text></ir-list><div hidden=\"\" data-ir-place=\"words-1\" data-ir-made=\"4\"></div></ir-columns></ir-container></div>",
+   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-wall\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-4\"><style>[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(1,minmax(0,1fr))}\n@container wall (min-width: 28rem){[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(2,minmax(0,1fr))}}</style><ir-container max=\"full\" data-ir-atom=\"\" class=\"ir:mx-auto ir:block ir:w-full ir:min-w-0 ir:max-w-none\" data-ir-container=\"wall\" data-ir-made=\"0\" style=\"container: wall / inline-size;\"><ir-columns columns=\"1 @md/wall:2\" data-ir-atom=\"\" class=\"ir:grid ir:min-w-0 ir:gap-ir-4 ir:*:min-w-0 ir:[ir-bar&gt;&amp;]:w-full\" data-ir-made=\"1\" data-ir-server=\"post-4_s1\"><ir-list kind=\"inline\" separator=\"of\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:font-ir-body ir:text-ir-size-body ir:leading-[1.6] ir:text-ir-ink ir:flex-row ir:flex-wrap ir:items-baseline ir:gap-x-ir-2 ir:gap-y-ir-1 ir:[&amp;&gt;*]:list-none! ir:[&amp;&gt;*]:inline-flex! ir:ir-list-inline\" role=\"list\" data-ir-made=\"2\" style=\"--ir-separator: &quot;of&quot; / &quot;&quot;;\"><ir-text text=\"of\" data-ir-atom=\"\" class=\"ir:block\" role=\"listitem\" data-ir-made=\"3\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">of</p></ir-text></ir-list><div hidden=\"\" data-ir-place=\"words-1\" data-ir-made=\"4\"></div></ir-columns></ir-container></div>",
    "passes": false,
    "why": "has a part put away that nothing in it puts away"
   },
@@ -8103,7 +7988,7 @@
      "label": "Close"
     }
    },
-   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-notices\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-5\"><ir-stack look=\"notices\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:flex-col ir-gap-3 ir:fixed ir:ir-layer-toast ir:w-[min(var(--notice-width),calc(100vw-var(--space-4)*2))] ir:pointer-events-none ir:*:pointer-events-auto ir:[&amp;&gt;*]:w-full ir:[&amp;&gt;*]:max-w-none ir:bottom-[calc(var(--ir-bar-bottom,0px)+var(--notice-inset))]\" data-ir-made=\"0\"><ir-button cover=\"true\" label=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"1\"><button type=\"button\" class=\"ir:ir-focus ir:ir-frame-button ir:ir-type-button ir:inline-flex ir:cursor-pointer ir:items-center ir:justify-center ir:gap-ir-2 ir:rounded-[var(--radius-button,var(--radius-control))] ir:bg-ir-button-surface ir:bg-clip-padding ir:text-center ir:text-ir-button-ink ir:text-ir-size-button ir:ir-cover ir:min-w-ir-button-min ir:w-full ir:min-h-ir-button ir:px-ir-button-x ir:py-ir-button-y       \"><span class=\"\">Close</span></button></ir-button><ir-file-field name=\"file\" field=\"file\" drawn=\"true\" button=\"Close\" data-ir-atom=\"\" class=\"ir:block ir:min-w-0\" data-ir-made=\"2\"><input type=\"file\" name=\"file\" id=\"file\" class=\"ir:ir-focus ir:ir-frame-field ir:min-h-ir-field ir:w-full ir:min-w-0 ir:rounded-ir-control ir:bg-ir-field-surface ir:px-ir-field-x ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-file-button ir:cursor-pointer ir:py-ir-1 ir:ps-ir-1 ir:text-ir-size-small\"></ir-file-field></ir-stack></div>",
+   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-notices\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-5\"><ir-stack look=\"notices\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:flex-col ir-gap-3 ir:fixed ir:ir-layer-toast ir:[&amp;&gt;*]:w-full ir:[&amp;&gt;*]:max-w-none ir:pointer-events-none\" data-ir-made=\"0\"><ir-button cover=\"true\" label=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"1\"><button type=\"button\" class=\"ir:ir-focus ir:ir-frame-button ir:ir-type-button ir:inline-flex ir:cursor-pointer ir:items-center ir:justify-center ir:gap-ir-2 ir:rounded-[var(--radius-button,var(--radius-control))] ir:bg-ir-button-surface ir:bg-clip-padding ir:text-center ir:text-ir-button-ink ir:text-ir-size-button ir:ir-cover ir:min-w-ir-button-min ir:w-full ir:min-h-ir-button ir:px-ir-button-x ir:py-ir-button-y       \"><span class=\"\">Close</span></button></ir-button><ir-file-field name=\"file\" field=\"file\" drawn=\"true\" button=\"Close\" data-ir-atom=\"\" class=\"ir:block ir:min-w-0\" data-ir-made=\"2\"><input type=\"file\" name=\"file\" id=\"file\" class=\"ir:ir-focus ir:ir-frame-field ir:min-h-ir-field ir:w-full ir:min-w-0 ir:rounded-ir-control ir:bg-ir-field-surface ir:px-ir-field-x ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-file-button ir:cursor-pointer ir:py-ir-1 ir:ps-ir-1 ir:text-ir-size-small\"></ir-file-field></ir-stack></div>",
    "passes": false,
    "why": "is put in a place the drawer does not put it"
   },
@@ -8116,7 +8001,7 @@
      "label": "Close"
     }
    },
-   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-notices\" class=\"ir:fixed ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-5\"><ir-stack look=\"notices\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:flex-col ir-gap-3 ir:fixed ir:ir-layer-toast ir:w-[min(var(--notice-width),calc(100vw-var(--space-4)*2))] ir:pointer-events-none ir:*:pointer-events-auto ir:[&amp;&gt;*]:w-full ir:[&amp;&gt;*]:max-w-none ir:end-(--notice-inset) ir:bottom-[calc(var(--ir-bar-bottom,0px)+var(--notice-inset))]\" data-ir-made=\"0\"><ir-button cover=\"true\" label=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"1\"><button type=\"button\" class=\"ir:ir-focus ir:ir-frame-button ir:ir-type-button ir:inline-flex ir:cursor-pointer ir:items-center ir:justify-center ir:gap-ir-2 ir:rounded-[var(--radius-button,var(--radius-control))] ir:bg-ir-button-surface ir:bg-clip-padding ir:text-center ir:text-ir-button-ink ir:text-ir-size-button ir:ir-cover ir:min-w-ir-button-min ir:w-full ir:min-h-ir-button ir:px-ir-button-x ir:py-ir-button-y       \"><span class=\"\">Close</span></button></ir-button><ir-file-field name=\"file\" field=\"file\" drawn=\"true\" button=\"Close\" data-ir-atom=\"\" class=\"ir:block ir:min-w-0\" data-ir-made=\"2\"><input type=\"file\" name=\"file\" id=\"file\" class=\"ir:ir-focus ir:ir-frame-field ir:min-h-ir-field ir:w-full ir:min-w-0 ir:rounded-ir-control ir:bg-ir-field-surface ir:px-ir-field-x ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-file-button ir:cursor-pointer ir:py-ir-1 ir:ps-ir-1 ir:text-ir-size-small\"></ir-file-field></ir-stack></div>",
+   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-notices\" class=\"ir:fixed ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-5\"><ir-stack look=\"notices\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:flex-col ir-gap-3 ir:fixed ir:ir-layer-toast ir:ir-notices ir:[&amp;&gt;*]:w-full ir:[&amp;&gt;*]:max-w-none ir:pointer-events-none\" data-ir-made=\"0\"><ir-button cover=\"true\" label=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"1\"><button type=\"button\" class=\"ir:ir-focus ir:ir-frame-button ir:ir-type-button ir:inline-flex ir:cursor-pointer ir:items-center ir:justify-center ir:gap-ir-2 ir:rounded-[var(--radius-button,var(--radius-control))] ir:bg-ir-button-surface ir:bg-clip-padding ir:text-center ir:text-ir-button-ink ir:text-ir-size-button ir:ir-cover ir:min-w-ir-button-min ir:w-full ir:min-h-ir-button ir:px-ir-button-x ir:py-ir-button-y       \"><span class=\"\">Close</span></button></ir-button><ir-file-field name=\"file\" field=\"file\" drawn=\"true\" button=\"Close\" data-ir-atom=\"\" class=\"ir:block ir:min-w-0\" data-ir-made=\"2\"><input type=\"file\" name=\"file\" id=\"file\" class=\"ir:ir-focus ir:ir-frame-field ir:min-h-ir-field ir:w-full ir:min-w-0 ir:rounded-ir-control ir:bg-ir-field-surface ir:px-ir-field-x ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-file-button ir:cursor-pointer ir:py-ir-1 ir:ps-ir-1 ir:text-ir-size-small\"></ir-file-field></ir-stack></div>",
    "passes": false,
    "why": "has a class the drawer does not write there"
   },
@@ -8152,7 +8037,7 @@
      "label": "Close"
     }
    },
-   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-notices\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-5\"><ir-stack look=\"notices\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:flex-col ir-gap-3 ir:fixed ir:ir-layer-toast ir:w-[min(var(--notice-width),calc(100vw-var(--space-4)*2))] ir:pointer-events-none ir:*:pointer-events-auto ir:[&amp;&gt;*]:w-full ir:[&amp;&gt;*]:max-w-none ir:end-(--notice-inset) ir:bottom-[calc(var(--ir-bar-bottom,0px)+var(--notice-inset))]\" data-ir-made=\"0\"><ir-button cover=\"true\" label=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"1\"><button type=\"button\" class=\"ir:w-[min(var(--notice-width),calc(100vw-var(--space-4)*2))] ir:ir-focus ir:ir-frame-button ir:ir-type-button ir:inline-flex ir:cursor-pointer ir:items-center ir:justify-center ir:gap-ir-2 ir:rounded-[var(--radius-button,var(--radius-control))] ir:bg-ir-button-surface ir:bg-clip-padding ir:text-center ir:text-ir-button-ink ir:text-ir-size-button ir:ir-cover ir:min-w-ir-button-min ir:w-full ir:min-h-ir-button ir:px-ir-button-x ir:py-ir-button-y       \"><span class=\"\">Close</span></button></ir-button><ir-file-field name=\"file\" field=\"file\" drawn=\"true\" button=\"Close\" data-ir-atom=\"\" class=\"ir:block ir:min-w-0\" data-ir-made=\"2\"><input type=\"file\" name=\"file\" id=\"file\" class=\"ir:ir-focus ir:ir-frame-field ir:min-h-ir-field ir:w-full ir:min-w-0 ir:rounded-ir-control ir:bg-ir-field-surface ir:px-ir-field-x ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-file-button ir:cursor-pointer ir:py-ir-1 ir:ps-ir-1 ir:text-ir-size-small\"></ir-file-field></ir-stack></div>",
+   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-notices\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-5\"><ir-stack look=\"notices\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:flex-col ir-gap-3 ir:fixed ir:ir-layer-toast ir:ir-notices ir:[&amp;&gt;*]:w-full ir:[&amp;&gt;*]:max-w-none ir:pointer-events-none\" data-ir-made=\"0\"><ir-button cover=\"true\" label=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"1\"><button type=\"button\" class=\"ir:ir-notices ir:ir-focus ir:ir-frame-button ir:ir-type-button ir:inline-flex ir:cursor-pointer ir:items-center ir:justify-center ir:gap-ir-2 ir:rounded-[var(--radius-button,var(--radius-control))] ir:bg-ir-button-surface ir:bg-clip-padding ir:text-center ir:text-ir-button-ink ir:text-ir-size-button ir:ir-cover ir:min-w-ir-button-min ir:w-full ir:min-h-ir-button ir:px-ir-button-x ir:py-ir-button-y       \"><span class=\"\">Close</span></button></ir-button><ir-file-field name=\"file\" field=\"file\" drawn=\"true\" button=\"Close\" data-ir-atom=\"\" class=\"ir:block ir:min-w-0\" data-ir-made=\"2\"><input type=\"file\" name=\"file\" id=\"file\" class=\"ir:ir-focus ir:ir-frame-field ir:min-h-ir-field ir:w-full ir:min-w-0 ir:rounded-ir-control ir:bg-ir-field-surface ir:px-ir-field-x ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-file-button ir:cursor-pointer ir:py-ir-1 ir:ps-ir-1 ir:text-ir-size-small\"></ir-file-field></ir-stack></div>",
    "passes": false,
    "why": "has a class the drawer does not write there"
   },
@@ -8195,7 +8080,7 @@
      ]
     }
    },
-   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-wall\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-4\"><style>[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(1,minmax(0,1fr))}\n@container wall (min-width: 28rem){[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(2,minmax(0,1fr))}}</style><ir-container max=\"full\" data-ir-atom=\"\" class=\"ir:mx-auto ir:block ir:w-full ir:min-w-0 ir:max-w-none\" data-ir-container=\"wall\" data-ir-made=\"0\" style=\"position: fixed; container: wall / inline-size;\"><ir-columns columns=\"1 @md/wall:2\" data-ir-atom=\"\" class=\"ir:grid ir:min-w-0 ir:gap-ir-4 ir:*:min-w-0 ir:[ir-bar&gt;&amp;]:w-full\" data-ir-made=\"1\" data-ir-server=\"post-4_s1\"><ir-list kind=\"inline\" separator=\"of\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:font-ir-body ir:text-ir-size-body ir:leading-[1.6] ir:text-ir-ink ir:flex-row ir:flex-wrap ir:items-baseline ir:gap-x-ir-2 ir:gap-y-ir-1 ir:[&amp;&gt;*]:list-none! ir:[&amp;&gt;*]:inline-flex! ir:[&amp;&gt;*]:items-baseline ir:[&amp;&gt;*]:gap-x-ir-2 ir:[&amp;&gt;*:not(:last-child)]:after:text-[color:var(--ir-separator-tone,var(--color-muted))] ir:[&amp;&gt;*:not(:last-child)]:after:content-(--ir-separator)\" role=\"list\" data-ir-made=\"2\" style=\"--ir-separator: &quot;of&quot; / &quot;&quot;;\"><ir-text text=\"of\" data-ir-atom=\"\" class=\"ir:block\" role=\"listitem\" data-ir-made=\"3\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">of</p></ir-text></ir-list><div data-ir-place=\"words-1\" data-ir-made=\"4\"></div></ir-columns></ir-container></div>",
+   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-wall\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-4\"><style>[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(1,minmax(0,1fr))}\n@container wall (min-width: 28rem){[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(2,minmax(0,1fr))}}</style><ir-container max=\"full\" data-ir-atom=\"\" class=\"ir:mx-auto ir:block ir:w-full ir:min-w-0 ir:max-w-none\" data-ir-container=\"wall\" data-ir-made=\"0\" style=\"position: fixed; container: wall / inline-size;\"><ir-columns columns=\"1 @md/wall:2\" data-ir-atom=\"\" class=\"ir:grid ir:min-w-0 ir:gap-ir-4 ir:*:min-w-0 ir:[ir-bar&gt;&amp;]:w-full\" data-ir-made=\"1\" data-ir-server=\"post-4_s1\"><ir-list kind=\"inline\" separator=\"of\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:font-ir-body ir:text-ir-size-body ir:leading-[1.6] ir:text-ir-ink ir:flex-row ir:flex-wrap ir:items-baseline ir:gap-x-ir-2 ir:gap-y-ir-1 ir:[&amp;&gt;*]:list-none! ir:[&amp;&gt;*]:inline-flex! ir:ir-list-inline\" role=\"list\" data-ir-made=\"2\" style=\"--ir-separator: &quot;of&quot; / &quot;&quot;;\"><ir-text text=\"of\" data-ir-atom=\"\" class=\"ir:block\" role=\"listitem\" data-ir-made=\"3\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">of</p></ir-text></ir-list><div data-ir-place=\"words-1\" data-ir-made=\"4\"></div></ir-columns></ir-container></div>",
    "passes": false,
    "why": "has a style the drawer does not write there"
   },
@@ -8215,7 +8100,7 @@
      ]
     }
    },
-   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-wall\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-4\"><style>[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(1,minmax(0,1fr))}\n@container wall (min-width: 28rem){[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(2,minmax(0,1fr))}}</style><ir-container max=\"full\" data-ir-atom=\"\" class=\"ir:mx-auto ir:block ir:w-full ir:min-w-0 ir:max-w-none\" data-ir-container=\"wall\" data-ir-made=\"0\" style=\"background: url(https://other.example/); container: wall / inline-size;\"><ir-columns columns=\"1 @md/wall:2\" data-ir-atom=\"\" class=\"ir:grid ir:min-w-0 ir:gap-ir-4 ir:*:min-w-0 ir:[ir-bar&gt;&amp;]:w-full\" data-ir-made=\"1\" data-ir-server=\"post-4_s1\"><ir-list kind=\"inline\" separator=\"of\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:font-ir-body ir:text-ir-size-body ir:leading-[1.6] ir:text-ir-ink ir:flex-row ir:flex-wrap ir:items-baseline ir:gap-x-ir-2 ir:gap-y-ir-1 ir:[&amp;&gt;*]:list-none! ir:[&amp;&gt;*]:inline-flex! ir:[&amp;&gt;*]:items-baseline ir:[&amp;&gt;*]:gap-x-ir-2 ir:[&amp;&gt;*:not(:last-child)]:after:text-[color:var(--ir-separator-tone,var(--color-muted))] ir:[&amp;&gt;*:not(:last-child)]:after:content-(--ir-separator)\" role=\"list\" data-ir-made=\"2\" style=\"--ir-separator: &quot;of&quot; / &quot;&quot;;\"><ir-text text=\"of\" data-ir-atom=\"\" class=\"ir:block\" role=\"listitem\" data-ir-made=\"3\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">of</p></ir-text></ir-list><div data-ir-place=\"words-1\" data-ir-made=\"4\"></div></ir-columns></ir-container></div>",
+   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-wall\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-4\"><style>[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(1,minmax(0,1fr))}\n@container wall (min-width: 28rem){[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(2,minmax(0,1fr))}}</style><ir-container max=\"full\" data-ir-atom=\"\" class=\"ir:mx-auto ir:block ir:w-full ir:min-w-0 ir:max-w-none\" data-ir-container=\"wall\" data-ir-made=\"0\" style=\"background: url(https://other.example/); container: wall / inline-size;\"><ir-columns columns=\"1 @md/wall:2\" data-ir-atom=\"\" class=\"ir:grid ir:min-w-0 ir:gap-ir-4 ir:*:min-w-0 ir:[ir-bar&gt;&amp;]:w-full\" data-ir-made=\"1\" data-ir-server=\"post-4_s1\"><ir-list kind=\"inline\" separator=\"of\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:font-ir-body ir:text-ir-size-body ir:leading-[1.6] ir:text-ir-ink ir:flex-row ir:flex-wrap ir:items-baseline ir:gap-x-ir-2 ir:gap-y-ir-1 ir:[&amp;&gt;*]:list-none! ir:[&amp;&gt;*]:inline-flex! ir:ir-list-inline\" role=\"list\" data-ir-made=\"2\" style=\"--ir-separator: &quot;of&quot; / &quot;&quot;;\"><ir-text text=\"of\" data-ir-atom=\"\" class=\"ir:block\" role=\"listitem\" data-ir-made=\"3\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">of</p></ir-text></ir-list><div data-ir-place=\"words-1\" data-ir-made=\"4\"></div></ir-columns></ir-container></div>",
    "passes": false,
    "why": "has a style the drawer does not write there"
   },
@@ -8492,7 +8377,7 @@
      ]
     }
    },
-   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-wall\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-4\"><style>[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(1,minmax(0,1fr))}\n@container wall (min-width: 28rem){[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(2,minmax(0,1fr))}}</style><ir-container max=\"full\" data-ir-atom=\"\" class=\"ir:mx-auto ir:block ir:w-full ir:min-w-0 ir:max-w-none\" data-ir-container=\"wall\" data-ir-made=\"0\" style=\"container: wall / inline-size;\"><ir-columns columns=\"1 @md/wall:2\" data-ir-atom=\"\" class=\"ir:grid ir:min-w-0 ir:gap-ir-4 ir:*:min-w-0 ir:[ir-bar&gt;&amp;]:w-full\" data-ir-made=\"1\" data-ir-server=\"post-4_s1\"><ir-list kind=\"inline\" separator=\"of\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:font-ir-body ir:text-ir-size-body ir:leading-[1.6] ir:text-ir-ink ir:flex-row ir:flex-wrap ir:items-baseline ir:gap-x-ir-2 ir:gap-y-ir-1 ir:[&amp;&gt;*]:list-none! ir:[&amp;&gt;*]:inline-flex! ir:[&amp;&gt;*]:items-baseline ir:[&amp;&gt;*]:gap-x-ir-2 ir:[&amp;&gt;*:not(:last-child)]:after:text-[color:var(--ir-separator-tone,var(--color-muted))] ir:[&amp;&gt;*:not(:last-child)]:after:content-(--ir-separator)\" role=\"list\" data-ir-made=\"2\" style=\"--ir-separator: url(https://other.example/);of&quot; / &quot;&quot;;\"><ir-text text=\"of\" data-ir-atom=\"\" class=\"ir:block\" role=\"listitem\" data-ir-made=\"3\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">of</p></ir-text></ir-list><div data-ir-place=\"words-1\" data-ir-made=\"4\"></div></ir-columns></ir-container></div>",
+   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-wall\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-4\"><style>[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(1,minmax(0,1fr))}\n@container wall (min-width: 28rem){[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(2,minmax(0,1fr))}}</style><ir-container max=\"full\" data-ir-atom=\"\" class=\"ir:mx-auto ir:block ir:w-full ir:min-w-0 ir:max-w-none\" data-ir-container=\"wall\" data-ir-made=\"0\" style=\"container: wall / inline-size;\"><ir-columns columns=\"1 @md/wall:2\" data-ir-atom=\"\" class=\"ir:grid ir:min-w-0 ir:gap-ir-4 ir:*:min-w-0 ir:[ir-bar&gt;&amp;]:w-full\" data-ir-made=\"1\" data-ir-server=\"post-4_s1\"><ir-list kind=\"inline\" separator=\"of\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:font-ir-body ir:text-ir-size-body ir:leading-[1.6] ir:text-ir-ink ir:flex-row ir:flex-wrap ir:items-baseline ir:gap-x-ir-2 ir:gap-y-ir-1 ir:[&amp;&gt;*]:list-none! ir:[&amp;&gt;*]:inline-flex! ir:ir-list-inline\" role=\"list\" data-ir-made=\"2\" style=\"--ir-separator: url(https://other.example/);of&quot; / &quot;&quot;;\"><ir-text text=\"of\" data-ir-atom=\"\" class=\"ir:block\" role=\"listitem\" data-ir-made=\"3\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">of</p></ir-text></ir-list><div data-ir-place=\"words-1\" data-ir-made=\"4\"></div></ir-columns></ir-container></div>",
    "passes": false,
    "why": "has a style the drawer does not write there"
   },
@@ -8512,7 +8397,7 @@
      ]
     }
    },
-   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-wall\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-4\"><style>[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(1,minmax(0,1fr))}\n@container wall (min-width: 28rem){[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(2,minmax(0,1fr))}}</style><ir-container max=\"full\" data-ir-atom=\"\" class=\"ir:mx-auto ir:block ir:w-full ir:min-w-0 ir:max-w-none\" data-ir-container=\"wall\" data-ir-made=\"0\" style=\"container: wall / inline-size;\"><ir-columns columns=\"1 @md/wall:2\" data-ir-atom=\"\" class=\"ir:grid ir:min-w-0 ir:gap-ir-4 ir:*:min-w-0 ir:[ir-bar&gt;&amp;]:w-full\" data-ir-made=\"1\" data-ir-server=\"post-4_s1\"><ir-list kind=\"inline\" separator=\"of\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:font-ir-body ir:text-ir-size-body ir:leading-[1.6] ir:text-ir-ink ir:flex-row ir:flex-wrap ir:items-baseline ir:gap-x-ir-2 ir:gap-y-ir-1 ir:[&amp;&gt;*]:list-none! ir:[&amp;&gt;*]:inline-flex! ir:[&amp;&gt;*]:items-baseline ir:[&amp;&gt;*]:gap-x-ir-2 ir:[&amp;&gt;*:not(:last-child)]:after:text-[color:var(--ir-separator-tone,var(--color-muted))] ir:[&amp;&gt;*:not(:last-child)]:after:content-(--ir-separator)\" role=\"list\" data-ir-made=\"2\" style=\"--ir-separator: &quot;casino&quot; / &quot;&quot;;\"><ir-text text=\"of\" data-ir-atom=\"\" class=\"ir:block\" role=\"listitem\" data-ir-made=\"3\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">of</p></ir-text></ir-list><div data-ir-place=\"words-1\" data-ir-made=\"4\"></div></ir-columns></ir-container></div>",
+   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-wall\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-4\"><style>[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(1,minmax(0,1fr))}\n@container wall (min-width: 28rem){[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(2,minmax(0,1fr))}}</style><ir-container max=\"full\" data-ir-atom=\"\" class=\"ir:mx-auto ir:block ir:w-full ir:min-w-0 ir:max-w-none\" data-ir-container=\"wall\" data-ir-made=\"0\" style=\"container: wall / inline-size;\"><ir-columns columns=\"1 @md/wall:2\" data-ir-atom=\"\" class=\"ir:grid ir:min-w-0 ir:gap-ir-4 ir:*:min-w-0 ir:[ir-bar&gt;&amp;]:w-full\" data-ir-made=\"1\" data-ir-server=\"post-4_s1\"><ir-list kind=\"inline\" separator=\"of\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:font-ir-body ir:text-ir-size-body ir:leading-[1.6] ir:text-ir-ink ir:flex-row ir:flex-wrap ir:items-baseline ir:gap-x-ir-2 ir:gap-y-ir-1 ir:[&amp;&gt;*]:list-none! ir:[&amp;&gt;*]:inline-flex! ir:ir-list-inline\" role=\"list\" data-ir-made=\"2\" style=\"--ir-separator: &quot;casino&quot; / &quot;&quot;;\"><ir-text text=\"of\" data-ir-atom=\"\" class=\"ir:block\" role=\"listitem\" data-ir-made=\"3\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">of</p></ir-text></ir-list><div data-ir-place=\"words-1\" data-ir-made=\"4\"></div></ir-columns></ir-container></div>",
    "passes": false,
    "why": "has a text that is not in the values or the definition"
   },
@@ -8532,7 +8417,7 @@
      ]
     }
    },
-   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-wall\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-4\"><style>[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(1,minmax(0,1fr))}\n@container wall (min-width: 28rem){[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(2,minmax(0,1fr))}}\nbody{display:none}</style><ir-container max=\"full\" data-ir-atom=\"\" class=\"ir:mx-auto ir:block ir:w-full ir:min-w-0 ir:max-w-none\" data-ir-container=\"wall\" data-ir-made=\"0\" style=\"container: wall / inline-size;\"><ir-columns columns=\"1 @md/wall:2\" data-ir-atom=\"\" class=\"ir:grid ir:min-w-0 ir:gap-ir-4 ir:*:min-w-0 ir:[ir-bar&gt;&amp;]:w-full\" data-ir-made=\"1\" data-ir-server=\"post-4_s1\"><ir-list kind=\"inline\" separator=\"of\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:font-ir-body ir:text-ir-size-body ir:leading-[1.6] ir:text-ir-ink ir:flex-row ir:flex-wrap ir:items-baseline ir:gap-x-ir-2 ir:gap-y-ir-1 ir:[&amp;&gt;*]:list-none! ir:[&amp;&gt;*]:inline-flex! ir:[&amp;&gt;*]:items-baseline ir:[&amp;&gt;*]:gap-x-ir-2 ir:[&amp;&gt;*:not(:last-child)]:after:text-[color:var(--ir-separator-tone,var(--color-muted))] ir:[&amp;&gt;*:not(:last-child)]:after:content-(--ir-separator)\" role=\"list\" data-ir-made=\"2\" style=\"--ir-separator: &quot;of&quot; / &quot;&quot;;\"><ir-text text=\"of\" data-ir-atom=\"\" class=\"ir:block\" role=\"listitem\" data-ir-made=\"3\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">of</p></ir-text></ir-list><div data-ir-place=\"words-1\" data-ir-made=\"4\"></div></ir-columns></ir-container></div>",
+   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-wall\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-4\"><style>[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(1,minmax(0,1fr))}\n@container wall (min-width: 28rem){[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(2,minmax(0,1fr))}}\nbody{display:none}</style><ir-container max=\"full\" data-ir-atom=\"\" class=\"ir:mx-auto ir:block ir:w-full ir:min-w-0 ir:max-w-none\" data-ir-container=\"wall\" data-ir-made=\"0\" style=\"container: wall / inline-size;\"><ir-columns columns=\"1 @md/wall:2\" data-ir-atom=\"\" class=\"ir:grid ir:min-w-0 ir:gap-ir-4 ir:*:min-w-0 ir:[ir-bar&gt;&amp;]:w-full\" data-ir-made=\"1\" data-ir-server=\"post-4_s1\"><ir-list kind=\"inline\" separator=\"of\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:font-ir-body ir:text-ir-size-body ir:leading-[1.6] ir:text-ir-ink ir:flex-row ir:flex-wrap ir:items-baseline ir:gap-x-ir-2 ir:gap-y-ir-1 ir:[&amp;&gt;*]:list-none! ir:[&amp;&gt;*]:inline-flex! ir:ir-list-inline\" role=\"list\" data-ir-made=\"2\" style=\"--ir-separator: &quot;of&quot; / &quot;&quot;;\"><ir-text text=\"of\" data-ir-atom=\"\" class=\"ir:block\" role=\"listitem\" data-ir-made=\"3\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">of</p></ir-text></ir-list><div data-ir-place=\"words-1\" data-ir-made=\"4\"></div></ir-columns></ir-container></div>",
    "passes": false,
    "why": "has a stylesheet the drawer does not write"
   },
@@ -8552,7 +8437,7 @@
      ]
     }
    },
-   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-wall\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-4\"><style>[data-ir-server=\"post-5_s1\"]{grid-template-columns:repeat(1,minmax(0,1fr))}\n@container wall (min-width: 28rem){[data-ir-server=\"post-5_s1\"]{grid-template-columns:repeat(2,minmax(0,1fr))}}</style><ir-container max=\"full\" data-ir-atom=\"\" class=\"ir:mx-auto ir:block ir:w-full ir:min-w-0 ir:max-w-none\" data-ir-container=\"wall\" data-ir-made=\"0\" style=\"container: wall / inline-size;\"><ir-columns columns=\"1 @md/wall:2\" data-ir-atom=\"\" class=\"ir:grid ir:min-w-0 ir:gap-ir-4 ir:*:min-w-0 ir:[ir-bar&gt;&amp;]:w-full\" data-ir-made=\"1\" data-ir-server=\"post-5_s1\"><ir-list kind=\"inline\" separator=\"of\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:font-ir-body ir:text-ir-size-body ir:leading-[1.6] ir:text-ir-ink ir:flex-row ir:flex-wrap ir:items-baseline ir:gap-x-ir-2 ir:gap-y-ir-1 ir:[&amp;&gt;*]:list-none! ir:[&amp;&gt;*]:inline-flex! ir:[&amp;&gt;*]:items-baseline ir:[&amp;&gt;*]:gap-x-ir-2 ir:[&amp;&gt;*:not(:last-child)]:after:text-[color:var(--ir-separator-tone,var(--color-muted))] ir:[&amp;&gt;*:not(:last-child)]:after:content-(--ir-separator)\" role=\"list\" data-ir-made=\"2\" style=\"--ir-separator: &quot;of&quot; / &quot;&quot;;\"><ir-text text=\"of\" data-ir-atom=\"\" class=\"ir:block\" role=\"listitem\" data-ir-made=\"3\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">of</p></ir-text></ir-list><div data-ir-place=\"words-1\" data-ir-made=\"4\"></div></ir-columns></ir-container></div>",
+   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-wall\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-4\"><style>[data-ir-server=\"post-5_s1\"]{grid-template-columns:repeat(1,minmax(0,1fr))}\n@container wall (min-width: 28rem){[data-ir-server=\"post-5_s1\"]{grid-template-columns:repeat(2,minmax(0,1fr))}}</style><ir-container max=\"full\" data-ir-atom=\"\" class=\"ir:mx-auto ir:block ir:w-full ir:min-w-0 ir:max-w-none\" data-ir-container=\"wall\" data-ir-made=\"0\" style=\"container: wall / inline-size;\"><ir-columns columns=\"1 @md/wall:2\" data-ir-atom=\"\" class=\"ir:grid ir:min-w-0 ir:gap-ir-4 ir:*:min-w-0 ir:[ir-bar&gt;&amp;]:w-full\" data-ir-made=\"1\" data-ir-server=\"post-5_s1\"><ir-list kind=\"inline\" separator=\"of\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:font-ir-body ir:text-ir-size-body ir:leading-[1.6] ir:text-ir-ink ir:flex-row ir:flex-wrap ir:items-baseline ir:gap-x-ir-2 ir:gap-y-ir-1 ir:[&amp;&gt;*]:list-none! ir:[&amp;&gt;*]:inline-flex! ir:ir-list-inline\" role=\"list\" data-ir-made=\"2\" style=\"--ir-separator: &quot;of&quot; / &quot;&quot;;\"><ir-text text=\"of\" data-ir-atom=\"\" class=\"ir:block\" role=\"listitem\" data-ir-made=\"3\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">of</p></ir-text></ir-list><div data-ir-place=\"words-1\" data-ir-made=\"4\"></div></ir-columns></ir-container></div>",
    "passes": false,
    "why": "has a stylesheet the drawer does not write"
   },
@@ -8572,7 +8457,7 @@
      ]
     }
    },
-   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-wall\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-4\"><style>[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(1,minmax(0,1fr))}\n@container wall (min-width: 28rem){[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(2,minmax(0,1fr))}}</style><style>*{display:none}</style><ir-container max=\"full\" data-ir-atom=\"\" class=\"ir:mx-auto ir:block ir:w-full ir:min-w-0 ir:max-w-none\" data-ir-container=\"wall\" data-ir-made=\"0\" style=\"container: wall / inline-size;\"><ir-columns columns=\"1 @md/wall:2\" data-ir-atom=\"\" class=\"ir:grid ir:min-w-0 ir:gap-ir-4 ir:*:min-w-0 ir:[ir-bar&gt;&amp;]:w-full\" data-ir-made=\"1\" data-ir-server=\"post-4_s1\"><ir-list kind=\"inline\" separator=\"of\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:font-ir-body ir:text-ir-size-body ir:leading-[1.6] ir:text-ir-ink ir:flex-row ir:flex-wrap ir:items-baseline ir:gap-x-ir-2 ir:gap-y-ir-1 ir:[&amp;&gt;*]:list-none! ir:[&amp;&gt;*]:inline-flex! ir:[&amp;&gt;*]:items-baseline ir:[&amp;&gt;*]:gap-x-ir-2 ir:[&amp;&gt;*:not(:last-child)]:after:text-[color:var(--ir-separator-tone,var(--color-muted))] ir:[&amp;&gt;*:not(:last-child)]:after:content-(--ir-separator)\" role=\"list\" data-ir-made=\"2\" style=\"--ir-separator: &quot;of&quot; / &quot;&quot;;\"><ir-text text=\"of\" data-ir-atom=\"\" class=\"ir:block\" role=\"listitem\" data-ir-made=\"3\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">of</p></ir-text></ir-list><div data-ir-place=\"words-1\" data-ir-made=\"4\"></div></ir-columns></ir-container></div>",
+   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-wall\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-4\"><style>[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(1,minmax(0,1fr))}\n@container wall (min-width: 28rem){[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(2,minmax(0,1fr))}}</style><style>*{display:none}</style><ir-container max=\"full\" data-ir-atom=\"\" class=\"ir:mx-auto ir:block ir:w-full ir:min-w-0 ir:max-w-none\" data-ir-container=\"wall\" data-ir-made=\"0\" style=\"container: wall / inline-size;\"><ir-columns columns=\"1 @md/wall:2\" data-ir-atom=\"\" class=\"ir:grid ir:min-w-0 ir:gap-ir-4 ir:*:min-w-0 ir:[ir-bar&gt;&amp;]:w-full\" data-ir-made=\"1\" data-ir-server=\"post-4_s1\"><ir-list kind=\"inline\" separator=\"of\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:font-ir-body ir:text-ir-size-body ir:leading-[1.6] ir:text-ir-ink ir:flex-row ir:flex-wrap ir:items-baseline ir:gap-x-ir-2 ir:gap-y-ir-1 ir:[&amp;&gt;*]:list-none! ir:[&amp;&gt;*]:inline-flex! ir:ir-list-inline\" role=\"list\" data-ir-made=\"2\" style=\"--ir-separator: &quot;of&quot; / &quot;&quot;;\"><ir-text text=\"of\" data-ir-atom=\"\" class=\"ir:block\" role=\"listitem\" data-ir-made=\"3\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">of</p></ir-text></ir-list><div data-ir-place=\"words-1\" data-ir-made=\"4\"></div></ir-columns></ir-container></div>",
    "passes": false,
    "why": "has a stylesheet the drawer does not write"
   },
@@ -8785,7 +8670,7 @@
      ]
     }
    },
-   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-wall\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-4\"><style>[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(1,minmax(0,1fr))}\n@container wall (min-width: 28rem){[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(2,minmax(0,1fr))}}</style><ir-container max=\"full\" data-ir-atom=\"\" class=\"ir:mx-auto ir:block ir:w-full ir:min-w-0 ir:max-w-none\" data-ir-container=\"wall\" data-ir-made=\"0\" style=\"container: wall / inline-size;\"><ir-columns columns=\"1 @md/wall:2\" data-ir-atom=\"\" class=\"ir:grid ir:min-w-0 ir:gap-ir-4 ir:*:min-w-0 ir:[ir-bar&gt;&amp;]:w-full\" data-ir-made=\"1\" data-ir-server=\"post-4_s1\"><ir-list kind=\"inline\" separator=\"of\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:font-ir-body ir:text-ir-size-body ir:leading-[1.6] ir:text-ir-ink ir:flex-row ir:flex-wrap ir:items-baseline ir:gap-x-ir-2 ir:gap-y-ir-1 ir:[&amp;&gt;*]:list-none! ir:[&amp;&gt;*]:inline-flex! ir:[&amp;&gt;*]:items-baseline ir:[&amp;&gt;*]:gap-x-ir-2 ir:[&amp;&gt;*:not(:last-child)]:after:text-[color:var(--ir-separator-tone,var(--color-muted))] ir:[&amp;&gt;*:not(:last-child)]:after:content-(--ir-separator)\" role=\"list\" data-ir-made=\"2\" style=\"--ir-separator: &quot;of&quot; / &quot;&quot;;\"><ir-text text=\"of\" data-ir-atom=\"\" class=\"ir:block\" role=\"listitem\" data-ir-made=\"3\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">of</p></ir-text></ir-list><div data-ir-place=\"words-2\" data-ir-made=\"4\"></div></ir-columns></ir-container></div>",
+   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-wall\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-4\"><style>[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(1,minmax(0,1fr))}\n@container wall (min-width: 28rem){[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(2,minmax(0,1fr))}}</style><ir-container max=\"full\" data-ir-atom=\"\" class=\"ir:mx-auto ir:block ir:w-full ir:min-w-0 ir:max-w-none\" data-ir-container=\"wall\" data-ir-made=\"0\" style=\"container: wall / inline-size;\"><ir-columns columns=\"1 @md/wall:2\" data-ir-atom=\"\" class=\"ir:grid ir:min-w-0 ir:gap-ir-4 ir:*:min-w-0 ir:[ir-bar&gt;&amp;]:w-full\" data-ir-made=\"1\" data-ir-server=\"post-4_s1\"><ir-list kind=\"inline\" separator=\"of\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:font-ir-body ir:text-ir-size-body ir:leading-[1.6] ir:text-ir-ink ir:flex-row ir:flex-wrap ir:items-baseline ir:gap-x-ir-2 ir:gap-y-ir-1 ir:[&amp;&gt;*]:list-none! ir:[&amp;&gt;*]:inline-flex! ir:ir-list-inline\" role=\"list\" data-ir-made=\"2\" style=\"--ir-separator: &quot;of&quot; / &quot;&quot;;\"><ir-text text=\"of\" data-ir-atom=\"\" class=\"ir:block\" role=\"listitem\" data-ir-made=\"3\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">of</p></ir-text></ir-list><div data-ir-place=\"words-2\" data-ir-made=\"4\"></div></ir-columns></ir-container></div>",
    "passes": false,
    "why": "has a place the block does not have"
   },
@@ -8805,7 +8690,7 @@
      ]
     }
    },
-   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-wall\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-4\"><style>[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(1,minmax(0,1fr))}\n@container wall (min-width: 28rem){[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(2,minmax(0,1fr))}}</style><ir-container max=\"full\" data-ir-atom=\"\" class=\"ir:mx-auto ir:block ir:w-full ir:min-w-0 ir:max-w-none\" data-ir-container=\"wall\" data-ir-made=\"0\" style=\"container: wall / inline-size;\"><ir-columns columns=\"1 @md/wall:2\" data-ir-atom=\"\" class=\"ir:grid ir:min-w-0 ir:gap-ir-4 ir:*:min-w-0 ir:[ir-bar&gt;&amp;]:w-full\" data-ir-made=\"1\" data-ir-server=\"post-4_s1\"><ir-list kind=\"inline\" separator=\"of\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:font-ir-body ir:text-ir-size-body ir:leading-[1.6] ir:text-ir-ink ir:flex-row ir:flex-wrap ir:items-baseline ir:gap-x-ir-2 ir:gap-y-ir-1 ir:[&amp;&gt;*]:list-none! ir:[&amp;&gt;*]:inline-flex! ir:[&amp;&gt;*]:items-baseline ir:[&amp;&gt;*]:gap-x-ir-2 ir:[&amp;&gt;*:not(:last-child)]:after:text-[color:var(--ir-separator-tone,var(--color-muted))] ir:[&amp;&gt;*:not(:last-child)]:after:content-(--ir-separator)\" role=\"list\" data-ir-made=\"2\" style=\"--ir-separator: &quot;of&quot; / &quot;&quot;;\"><ir-text text=\"of\" data-ir-atom=\"\" class=\"ir:block\" role=\"listitem\" data-ir-made=\"3\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">of</p></ir-text></ir-list><div data-ir-place=\"words-1\" data-ir-made=\"4\">of</div></ir-columns></ir-container></div>",
+   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-wall\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-4\"><style>[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(1,minmax(0,1fr))}\n@container wall (min-width: 28rem){[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(2,minmax(0,1fr))}}</style><ir-container max=\"full\" data-ir-atom=\"\" class=\"ir:mx-auto ir:block ir:w-full ir:min-w-0 ir:max-w-none\" data-ir-container=\"wall\" data-ir-made=\"0\" style=\"container: wall / inline-size;\"><ir-columns columns=\"1 @md/wall:2\" data-ir-atom=\"\" class=\"ir:grid ir:min-w-0 ir:gap-ir-4 ir:*:min-w-0 ir:[ir-bar&gt;&amp;]:w-full\" data-ir-made=\"1\" data-ir-server=\"post-4_s1\"><ir-list kind=\"inline\" separator=\"of\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:font-ir-body ir:text-ir-size-body ir:leading-[1.6] ir:text-ir-ink ir:flex-row ir:flex-wrap ir:items-baseline ir:gap-x-ir-2 ir:gap-y-ir-1 ir:[&amp;&gt;*]:list-none! ir:[&amp;&gt;*]:inline-flex! ir:ir-list-inline\" role=\"list\" data-ir-made=\"2\" style=\"--ir-separator: &quot;of&quot; / &quot;&quot;;\"><ir-text text=\"of\" data-ir-atom=\"\" class=\"ir:block\" role=\"listitem\" data-ir-made=\"3\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">of</p></ir-text></ir-list><div data-ir-place=\"words-1\" data-ir-made=\"4\">of</div></ir-columns></ir-container></div>",
    "passes": false,
    "why": "has something in a place that is for the site"
   },

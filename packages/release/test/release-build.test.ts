@@ -49,11 +49,22 @@ describe('a release as a site receives it', () => {
     // The same for a chosen tone, a light scrim, quiet words given the text's colour, a menu bar's heading, a switch in a tone or
     // with words in its track, and a tick in a set that is off.
     const HANDS_ON = /^(?:\.ir\\:ir-(?:area|inverse|filled|look-(?:outlined|filled|underlined|bare)|tick-toned|chosen-toned|scrim-light)|\.ir\\:\\\[--color-muted\\:var\\\(--ir-wash-words\\\)\\\]|\[data-ir-code\]>\.ir\\:border-dashed)$/;
+    // A section's arrow that turns another way, the words of a wrong field in the field's own tone, and tabs with no rail are asked for too.
+    const SCRIM = /(?:^| )ir-stack\[scrimstrength=(?:soft|strong)\]\[wash=scrim\]:/;
     const NAMED = new Set([
       '.ir\\:\\[--color-muted\\:var\\(--color-text\\)\\]',
       '.ir\\:open\\:\\[--color-muted\\:var\\(--color-text\\)\\]:is([open],:popover-open,:open)',
       '.ir\\:data-open\\:\\[--color-muted\\:var\\(--color-text\\)\\][data-open]',
+      ':where(.ir\\:group):is([open],:popover-open,:open) .ir\\:group-open\\:\\[--color-muted\\:var\\(--color-text\\)\\]',
+      ':where(.ir\\:group)[data-open] .ir\\:group-data-open\\:\\[--color-muted\\:var\\(--color-text\\)\\]',
       '[role=menubar] .ir-emphasis-text',
+      '.ir-tag-ended .ir-emphasis-text',
+      'input[data-ir-invalid-tone=danger][aria-invalid=true]',
+      '.ir-railthickness-none.ir-railthickness-none',
+      '.ir\\:\\[--disclosure-arrow-turn\\:0deg\\]',
+      '.ir\\:\\[--disclosure-arrow-turn\\:-90deg\\]',
+      '.ir\\:\\[--disclosure-arrow-open-turn\\:0deg\\]',
+      '.ir\\:\\[--disclosure-arrow-open-turn\\:180deg\\]',
       '.ir\\:ir-switch.ir\\:ir-switch-tone',
       '[data-ir-switchtrack][style*=--ir-words]',
       'ir-field-group[disabled=true] .ir\\:ir-tick-drawn[data-ir-disabled]:is(:checked,[type=checkbox]:indeterminate)',
@@ -64,18 +75,21 @@ describe('a release as a site receives it', () => {
     let aside = 0;
     sheet.walkRules(rule => {
       const selector = selectorOf(rule);
-      if (!HANDS_ON.test(selector) && !NAMED.has(selector)) return;
+      // Rules that say the same are written as one, with a list of selectors.
+      if (!postcss.list.comma(selector).every(one => HANDS_ON.test(one) || NAMED.has(one) || SCRIM.test(one))) return;
       aside += 1;
       for (const node of [...rule.nodes]) if (node.type === 'decl') node.remove();
     });
-    expect(aside).toBe(19);
+    expect(aside).toBe(30);
     const css = sheet.toString();
     const definition = loadDefinition(join(ROOT, 'definition'));
     const settings = new Set([...Object.keys(definition.sharedTokens), ...Object.values(definition.brands).flatMap(tokens => Object.keys(tokens))]);
     // What a chosen control holds is handed the colour the control had, unless the brand gives a chosen one (#360): the value ends
-    // in that same setting, kept under `--ir-was-`. Unsetting the chosen colours, in a panel with its own pair, sets no look either.
+    // in that same setting, kept under a name only the sheet says, which a release writes short. Unsetting the chosen colours, in a
+    // panel with its own pair, sets no look either.
+    const keeps = new Map([...whole.matchAll(/(--ir_\w+)\s*:\s*var\((--[\w-]+)/g)].map(([, short = '', name = '']) => [short, name]));
     const handsOn = (name: string, value: string): boolean =>
-      (/^var\(--(?:chosen-text|ir-chosen-fill),\s*var\(--ir-was-/.test(value) && value.endsWith(`var(--ir-was-${name.slice(2)}))`)) || ((name.startsWith('--chosen-') || ['--toggle-surface', '--tab-selected-surface', '--table-head-surface', '--card-hover-surface'].includes(name)) && value === 'initial');
+      keeps.get(/^var\(--(?:chosen-text|ir-chosen-fill),\s*var\((--ir_\w+)\)\)$/.exec(value)?.[1] ?? '') === name || ((name.startsWith('--chosen-') || ['--toggle-surface', '--tab-selected-surface', '--table-head-surface', '--card-hover-surface'].includes(name)) && value === 'initial');
     const declared = [...css.matchAll(/(?:^|[;{\s])(--[\w-]+)\s*:\s*([^;}]*)/g)].filter(match => !handsOn(match[1] ?? '', (match[2] ?? '').trim())).map(match => match[1] ?? '');
     expect(settings.size).toBeGreaterThan(100);
     expect(settings.has('--leading-tight')).toBe(true);

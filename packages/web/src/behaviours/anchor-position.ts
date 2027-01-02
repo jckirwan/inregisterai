@@ -1,3 +1,4 @@
+import { toText } from '../server/to-text.ts';
 import { partAt, text, type Behaviour } from './behaviour.ts';
 
 const SIDES = ['below', 'above', 'start', 'end'] as const;
@@ -152,7 +153,10 @@ export const behaviour: Behaviour = {
     const place = (): void => {
       const anchor = beside();
       // A part left out by `when` leaves nothing to sit beside, so the atom is not drawn as a plain box in its place.
-      element.toggleAttribute('data-ir-unanchored', anchor === null);
+      // On a server nothing has a size, so one that starts open is not shown in a corner of the screen before the page wakes.
+      const unmeasured = active && toText.now > 0;
+      element.toggleAttribute('data-ir-unanchored', anchor === null || unmeasured);
+      if (unmeasured) return;
       if (anchor === null) look(element.ownerDocument.body, true);
       else look(active ? (anchor.parentNode ?? undefined) : undefined);
       follows(active && anchor !== null && view !== null ? anchor : undefined);

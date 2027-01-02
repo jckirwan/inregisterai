@@ -71,10 +71,10 @@ const sheets = new Set<string>();
 /** Atoms no saved HTML may hold: an editor draws a box that can be typed in, so a saved block with one is refused. */
 const NEVER_SAVED = new Set(['rich-text-editor']);
 /**
- * Uses no saved HTML may hold, since each is put over the page: a bar held to the screen, and a window that leaves the page
- * usable. What they write is not noted, so neither their setting nor their place is in the list and a saved block with one is refused.
+ * Uses no saved HTML may hold, since each is put over the page: a bar held to the screen, a window that leaves the page
+ * usable, and the corner part of a window, which stands in the corner of the screen. What they write is not noted, so neither their setting nor their place is in the list and a saved block with one is refused.
  */
-const PUT_OVER_PAGE = 'ir-bar[fixed], ir-overlay[modal]';
+const PUT_OVER_PAGE = 'ir-bar[fixed], ir-overlay[modal], ir-overlay > dialog > [data-ir-part="corner"]';
 /** The product's own atoms. One of the sample company's is not every site's, so what it writes is no part of the list. */
 const product = new Set(readdirSync(join(ROOT, 'definition', 'atoms')).sort().map(file => file.replace(/\.json$/, '')).filter(name => !NEVER_SAVED.has(name)));
 
