@@ -115,6 +115,7 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - `active-descendant` with `escapekeeps`: Escape where no choice fits what was typed puts the list away as Tab does, so the chosen words can be put back. It did nothing.
 - A press on the words that name a button over an `active-descendant` list puts focus on the button, as it does where the list is `pick-option`.
 - A field with `tag-entry` whose tags stand in a `grid-list`, such as `choice-tags`: Backspace goes to the last tag, and the arrow past the last one goes back to the field.
+- A standing list of options in a popover, such as an `option-list` of hours in a `scroll-box`, opens with the chosen one in view.
 
 ### Upgrading from 0.25.0
 

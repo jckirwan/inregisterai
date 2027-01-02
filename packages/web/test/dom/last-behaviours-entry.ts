@@ -1,4 +1,5 @@
 /** The page `last-behaviours.test.ts` loads in a browser: one case at a time, picked by the address. */
+import optionList from '../../../../recipes/option-list/blocks/option-list.json';
 import choiceTags from '../../../../recipes/choice-tags/blocks/choice-tags.json';
 import { expandCardComposition } from '../../../definition/src/shorthand.ts';
 import { drawPage } from '../../src/render/render-page.ts';
@@ -12,9 +13,23 @@ const button = (label: string, more: object = {}) => ({ button: { label, ...more
 const option = (value: string, label: string, more: object = {}) => ({ option: { value, label, ...more } });
 const cities = [option('ams', 'Amsterdam'), option('ath', 'Athens'), option('par', 'Paris'), option('por', 'Porto', { disabled: true, reason: 'Closed' }), option('pra', 'Prague')];
 
+/** The hours of a day, as options. */
+const HOURS = Array.from({ length: 24 }, (_, at) => String(at).padStart(2, '0')).map(hour => ({ option: { value: hour, label: hour } }));
+
 /** The cards a case needs of its own. */
 const own = [
   choiceTags,
+  optionList,
+  {
+    name: 'x-hours',
+    level: 'block',
+    kind: 'composition',
+    purpose: 'A column of hours that scrolls, standing and in a popover.',
+    composition: [
+      { 'scroll-box': { label: 'Hour', look: 'bare', boxheight: '2xs', tabstop: 'needed', children: [{ 'option-list': { label: 'Hour', value: '18', options: HOURS } }] } },
+      { popover: { label: 'Time', body: [{ 'scroll-box': { label: 'Hours', look: 'bare', boxheight: '2xs', tabstop: 'needed', children: [{ 'option-list': { label: 'Hours', value: '18', options: HOURS } }] } }] } },
+    ],
+  },
   {
     name: 'x-chosen-tags',
     level: 'block',
@@ -67,6 +82,7 @@ const own = [
 
 const cases: Record<string, unknown[]> = {
   tags: [{ 'x-chosen-tags': {} }],
+  column: [{ 'x-hours': {} }],
   typed: [
     { stack: { gap: 1, behaviours: [{ 'grid-list': { label: 'Files', typeahead: true } }], children: ['Budget', 'Brief', 'Notes'].map(name => ({ row: { gap: 2, key: name, children: [{ text: { text: name } }, { button: { label: `Open ${name}` } }, { 'text-field': { name, field: name, label: 'Note' } }] } })) } },
   ],

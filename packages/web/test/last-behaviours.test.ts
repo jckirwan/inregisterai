@@ -264,3 +264,21 @@ test('typing finds a row of a grid list, and a field in a row keeps its letters'
   expect(await field.inputValue()).toBe('no');
   await page.close();
 }, 30_000);
+
+test('a column of hours in a scrolling box opens with the chosen hour in view, standing and in a popover', async () => {
+  const page = await open('column');
+  await settle(page);
+  const seen = (at: number): Promise<object> => page.evaluate(at => {
+    const list = [...document.querySelectorAll('[role=listbox]')][at]!;
+    const box = list.closest('ir-scroll-box')!;
+    const chosen = list.querySelector('[aria-selected=true]')!;
+    const [outer, inner] = [box.getBoundingClientRect(), chosen.getBoundingClientRect()];
+    return { words: chosen.textContent!.trim(), marked: list.querySelectorAll('[aria-selected=true]').length, scrolls: list.scrollHeight > outer.height, inView: inner.height > 0 && inner.top >= outer.top - 1 && inner.bottom <= outer.bottom + 1, stops: [...list.querySelectorAll<HTMLElement>('*')].filter(one => one.tabIndex === 0).length, page: scrollY };
+  }, at);
+  const wanted = { words: '18', marked: 1, scrolls: true, inView: true, stops: 1, page: 0 };
+  expect(await seen(0)).toEqual(wanted);
+  await page.getByRole('button', { name: 'Time' }).click();
+  await settle(page);
+  expect(await seen(1)).toEqual(wanted);
+  await page.close();
+}, 30_000);
