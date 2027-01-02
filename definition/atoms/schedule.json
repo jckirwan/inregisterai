@@ -124,11 +124,48 @@
     "boxheight?": "scale:extent",
     "cut?": {
       "type": "boolean",
-      "description": "Each event's title and time are one line, cut where they do not fit. The whole of both is shown under the pointer and in focus, and a screen reader always has it."
+      "description": "Each event's title and time are one line each, cut where they do not fit. The whole of both is shown under the pointer and in focus, and a screen reader always has it."
     },
     "hourheight?": {
       "enum": ["regular", "large", "xlarge"],
       "description": "How tall an hour is, and a row of a timeline. Large gives a one hour event room for its two lines."
+    },
+    "columngap?": {
+      "type": "string",
+      "scale": "space",
+      "description": "The room between the columns of the time view. Step 0 joins them, with one line between two."
+    },
+    "headsize?": {
+      "type": "string",
+      "scale": "size",
+      "description": "The size of the words that head the columns of the time view and of a month."
+    },
+    "headweight?": {
+      "type": "string",
+      "scale": "weight",
+      "description": "How heavy the words that head the columns of the time view and of a month are."
+    },
+    "eventsize?": { "type": "string", "scale": "size", "description": "The size of the words of an event." },
+    "eventweight?": { "type": "string", "scale": "weight", "description": "How heavy an event's title is." },
+    "eventround?": { "type": "string", "scale": "radius", "description": "How round the corners of an event are." },
+    "eventpadding?": { "type": "string", "scale": "space", "description": "The room inside an event." },
+    "notime?": {
+      "type": "boolean",
+      "description": "Events show their title only. A screen reader still hears the time."
+    },
+    "headtone?": {
+      "type": "string",
+      "scale": "tone",
+      "description": "The colour of the words that head the columns of the time view and of a month."
+    },
+    "headrule?": { "type": "boolean", "description": "A line under the names of the days of a month." },
+    "weekrows?": {
+      "enum": ["six", "month"],
+      "description": "How many weeks a month draws. Month, the default, draws the weeks that hold a day of the month. Six draws six, so what stands under it does not move as the month changes."
+    },
+    "dayalign?": {
+      "enum": ["start", "center", "end"],
+      "description": "Where a day's number stands in its cell of a month. Center, unless said."
     }
   },
   "together": [
@@ -151,6 +188,41 @@
       "if": "headlook",
       "refuses": { "view": ["timeline", "days", "month"] },
       "why": "Only the time view has column heads."
+    },
+    {
+      "if": "columngap",
+      "refuses": { "view": ["timeline", "days", "month"] },
+      "why": "Only the time view has columns side by side."
+    },
+    {
+      "if": "headsize",
+      "refuses": { "view": ["timeline", "days"] },
+      "why": "Only the time view and a month have these column heads."
+    },
+    {
+      "if": "headweight",
+      "refuses": { "view": ["timeline", "days"] },
+      "why": "Only the time view and a month have these column heads."
+    },
+    {
+      "if": "headtone",
+      "refuses": { "view": ["timeline", "days"] },
+      "why": "Only the time view and a month have these column heads."
+    },
+    {
+      "if": "headrule",
+      "needs": { "view": "month" },
+      "why": "Only a month has weeks, day numbers and a row of day names."
+    },
+    {
+      "if": "weekrows",
+      "needs": { "view": "month" },
+      "why": "Only a month has weeks, day numbers and a row of day names."
+    },
+    {
+      "if": "dayalign",
+      "needs": { "view": "month" },
+      "why": "Only a month has weeks, day numbers and a row of day names."
     }
   ],
   "events": {

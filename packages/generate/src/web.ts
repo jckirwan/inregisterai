@@ -176,7 +176,7 @@ const ON_REQUEST_RULES: readonly string[] = [
 const REASON_FIELDS = ':is(ir-text-field:not([expands],[labelplace=inside],[labelplace=raised]),ir-number-field,ir-date-field,ir-time-field,ir-text-area):not([labelplace=beside]):has(>[data-ir-reason]):not([hidden])';
 
 /** The small words whose line height a brand sets: what names a field or is said about it, and what is on a button. */
-const SMALL_WORDS = ':where(ir-field-label,ir-text-field,ir-text-area,ir-number-field,ir-date-field,ir-time-field,ir-select)>label,span:where([data-ir-description]),:where(ir-field-hint,ir-field-error)>p,:where(ir-field-group>fieldset)>legend,span:where([data-ir-reason]),:where(ir-button,ir-toggle-button):where(:not([size]))>button,:where(ir-outside-link[look=button]:not([size]))>a';
+const SMALL_WORDS = ':where(ir-field-label,ir-text-field,ir-text-area,ir-number-field,ir-date-field,ir-time-field,ir-select,ir-segment-field,ir-file-field)>label,:where(ir-segment-field)>span:where([role=alert]),:where(ir-rich-text-editor)>div:where(.ir\\:text-ir-size-small),span:where([data-ir-description]),:where(ir-field-hint,ir-field-error)>p,:where(ir-field-group>fieldset)>legend,span:where([data-ir-reason]),:where(ir-button,ir-toggle-button):where(:not([size]))>button,:where(ir-outside-link[look=button]:not([size]))>a';
 
 /**
  * The line height of small words (`--small-leading`), written only when a brand sets it, so a brand that does not has not one
@@ -195,6 +195,27 @@ function buttonLeadingRules(definition: Definition): string {
   if (!definition.manifest.brands.some(id => (setting(definition, id, '--button-leading')?.trim() ?? 'initial') !== 'initial')) return '';
   const words = (size: string): string => `:where(ir-button,ir-toggle-button):where(${size})>button:where(.ir-type-button,.ir\\:ir-type-button),:where(ir-outside-link[look=button]):where(${size})>a`;
   return `${words('[size]')}{line-height:var(--button-leading,inherit)}\n${words(':not([size])')}{line-height:var(--button-leading,var(--small-leading,inherit))}\n`;
+}
+
+/**
+ * The room above and below a row of a side navigation (`--side-item-room-block`), written only when a brand sets it. A row is a
+ * line of its words with that room, and 24px at the least. Where a brand leaves it unset the sum reads nothing, and each row
+ * falls back to the height it had. A button of a brand that asks for larger targets by touch keeps them there. Every rule is found
+ * by the link, the button or the heading itself.
+ */
+function sideRoomRules(definition: Definition): string {
+  const asks = (name: string): boolean => definition.manifest.brands.some(id => (setting(definition, id, name)?.trim() ?? 'initial') !== 'initial');
+  if (!asks('--side-item-room-block')) return '';
+  const side = 'ir-region[look="side"][look]';
+  const row = (least: string, room: string): string => `{min-height:var(--ir-side-row,var(${least}));padding-block:var(--side-item-room-block,${room})}`;
+  const button = `${side} ir-button[emphasis="text"]:not([density],[tap],[reach],[padded],[fieldheight],[iconframe],[iconalone],[paddingblock],[paddinginline])>button${row('--tap-min', 'var(--space-2)')}`;
+  return [
+    `${side}{--ir-side-row:max(var(--ir-target-least),1lh + var(--side-item-room-block)*2)}`,
+    `${side} :not([tap],[look=button])>a${row('--row-height', '0px')}`,
+    `${side} :is(h1,h2,h3,h4,h5,h6)${row('--group-label-height', '0px')}`,
+    asks('--tap-min-coarse') ? `@media not all and (pointer:coarse){${button}}` : button,
+    '',
+  ].join('\n');
 }
 
 /**
@@ -224,8 +245,8 @@ function smallTrackingRules(definition: Definition): string {
   const all = [
     ...(small ? [`:where(.ir\\:text-ir-size-small:not(.ir\\:font-ir-code))${smallSpaced('inherit')}`] : []),
     ...(steps.length > 0 ? rules() : []),
-    // Under a text's own body leading and any leading step on one block.
-    ...(set('--tiny-leading') ? ['.ir-size-tiny:not([class*=":ir-size-"]){line-height:var(--tiny-leading,var(--body-leading,inherit))}'] : []),
+    // Over a text's own body leading. A text with a leading step of its own keeps that.
+    ...(set('--tiny-leading') ? ['.ir-size-tiny:not([class*=":ir-size-"],[class*="ir-leading-"]){line-height:var(--tiny-leading,var(--body-leading,inherit))}'] : []),
   ];
   return all.length === 0 ? '' : [...all, ''].join('\n');
 }
@@ -560,6 +581,7 @@ function brandPartsWith(definition: Definition, fontBase: string, measure: Measu
       bareWordRules(definition),
       smallLeadingRules(definition),
       buttonLeadingRules(definition),
+      sideRoomRules(definition),
       smallTrackingRules(definition),
       fieldPartsRules(definition),
       choiceRowRules(definition),
