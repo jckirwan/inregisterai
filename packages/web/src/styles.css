@@ -6113,70 +6113,66 @@ ir-stack[scrimstrength='strong'][wash='scrim'] {
 }
 
 /*
- * A chosen row in the brand's own fill and words, when it gives a fill (0325). Unset, every line falls back to what is drawn
- * anyway. All that is written or marked in the row takes the one colour of words, so the check holds that one pair, and a bar
- * at the row's start says which row is chosen in more than colour.
+ * A chosen row: one whose tick box is ticked, or one toned chosen. It takes the chosen tint, or the brand's own fill and words
+ * when it gives a fill (0325). Unset, every line falls back to what is drawn anyway. All that is written or marked in the row
+ * takes the one colour of words, so the check holds that one pair, and a bar at the row's start says which row is chosen in
+ * more than colour.
  */
-@utility ir-row-chosen {
-  --tw-sort: forced-color-adjust;
-  --ir--was-color-text: var(--color-text);
-  --ir--was-color-muted: var(--color-muted);
-  --ir--was-color-secondary: var(--color-secondary);
-  --ir--was-color-accent: var(--color-accent);
-  --ir--was-color-action: var(--color-action);
-  --ir--was-color-action-hover: var(--color-action-hover);
-  --ir--was-color-danger: var(--color-danger);
-  --ir--was-color-success: var(--color-success);
-  --ir--was-color-warning: var(--color-warning);
-  --ir--was-data-1: var(--data-1);
-  --ir--was-data-2: var(--data-2);
-  --ir--was-data-3: var(--data-3);
-  --ir--was-data-4: var(--data-4);
-  --ir--was-data-5: var(--data-5);
-  --ir--was-data-6: var(--data-6);
-  --ir--was-data-7: var(--data-7);
-  --ir--was-data-8: var(--data-8);
-  --ir--was-focus-ring-color: var(--focus-ring-color);
-  --ir-row-words: color-mix(in srgb, var(--row-chosen-surface) 0%, var(--row-chosen-text, var(--color-text)));
-  color: var(--ir-row-words, var(--color-text));
-  & > * {
-    --color-text: var(--ir-row-words, var(--ir--was-color-text));
-    --color-muted: var(--ir-row-words, var(--ir--was-color-muted));
-    --color-secondary: var(--ir-row-words, var(--ir--was-color-secondary));
-    --color-accent: var(--ir-row-words, var(--ir--was-color-accent));
-    --color-action: var(--ir-row-words, var(--ir--was-color-action));
-    --color-action-hover: var(--ir-row-words, var(--ir--was-color-action-hover));
-    --color-danger: var(--ir-row-words, var(--ir--was-color-danger));
-    --color-success: var(--ir-row-words, var(--ir--was-color-success));
-    --color-warning: var(--ir-row-words, var(--ir--was-color-warning));
-    --data-1: var(--ir-row-words, var(--ir--was-data-1));
-    --data-2: var(--ir-row-words, var(--ir--was-data-2));
-    --data-3: var(--ir-row-words, var(--ir--was-data-3));
-    --data-4: var(--ir-row-words, var(--ir--was-data-4));
-    --data-5: var(--ir-row-words, var(--ir--was-data-5));
-    --data-6: var(--ir-row-words, var(--ir--was-data-6));
-    --data-7: var(--ir-row-words, var(--ir--was-data-7));
-    --data-8: var(--ir-row-words, var(--ir--was-data-8));
-    --focus-ring-color: var(--ir-row-words, var(--ir--was-focus-ring-color));
-  }
-  & > :first-child {
-    box-shadow: inset 0.1875rem 0 0 var(--ir-row-words, transparent);
-  }
-  &:dir(rtl) > :first-child {
-    box-shadow: inset -0.1875rem 0 0 var(--ir-row-words, transparent);
-  }
-  :where(ir-band[tone=strong]) & {
-    --ir-row-words: initial;
-  }
-}
-
-/* A row whose tick box is ticked takes the chosen tint. */
 @utility ir-row-ticked {
   --tw-sort: forced-color-adjust;
-  &:has( > * > ir-checkbox input:checked) {
+  &:has( > * > ir-checkbox input:checked), &:where(.ir-chosen-row) {
     background-color: var(--ir-row-fill);
     --ir-row-fill: var(--row-chosen-surface, color-mix(in srgb, var(--color-action) var(--row-tint), transparent));
-    @apply ir:ir-row-chosen;
+    --ir--was-color-text: var(--color-text);
+    --ir--was-color-muted: var(--color-muted);
+    --ir--was-color-secondary: var(--color-secondary);
+    --ir--was-color-accent: var(--color-accent);
+    --ir--was-color-action: var(--color-action);
+    --ir--was-color-action-hover: var(--color-action-hover);
+    --ir--was-color-danger: var(--color-danger);
+    --ir--was-color-success: var(--color-success);
+    --ir--was-color-warning: var(--color-warning);
+    --ir--was-data-1: var(--data-1);
+    --ir--was-data-2: var(--data-2);
+    --ir--was-data-3: var(--data-3);
+    --ir--was-data-4: var(--data-4);
+    --ir--was-data-5: var(--data-5);
+    --ir--was-data-6: var(--data-6);
+    --ir--was-data-7: var(--data-7);
+    --ir--was-data-8: var(--data-8);
+    --ir--was-focus-ring-color: var(--focus-ring-color);
+    --ir-row-words: color-mix(in srgb, var(--row-chosen-surface) 0%, var(--row-chosen-text, var(--color-text)));
+    color: var(--ir-row-words, var(--color-text));
+    & > * {
+      --color-text: var(--ir-row-words, var(--ir--was-color-text));
+      --color-muted: var(--ir-row-words, var(--ir--was-color-muted));
+      --color-secondary: var(--ir-row-words, var(--ir--was-color-secondary));
+      --color-accent: var(--ir-row-words, var(--ir--was-color-accent));
+      --color-action: var(--ir-row-words, var(--ir--was-color-action));
+      --color-action-hover: var(--ir-row-words, var(--ir--was-color-action-hover));
+      --color-danger: var(--ir-row-words, var(--ir--was-color-danger));
+      --color-success: var(--ir-row-words, var(--ir--was-color-success));
+      --color-warning: var(--ir-row-words, var(--ir--was-color-warning));
+      --data-1: var(--ir-row-words, var(--ir--was-data-1));
+      --data-2: var(--ir-row-words, var(--ir--was-data-2));
+      --data-3: var(--ir-row-words, var(--ir--was-data-3));
+      --data-4: var(--ir-row-words, var(--ir--was-data-4));
+      --data-5: var(--ir-row-words, var(--ir--was-data-5));
+      --data-6: var(--ir-row-words, var(--ir--was-data-6));
+      --data-7: var(--ir-row-words, var(--ir--was-data-7));
+      --data-8: var(--ir-row-words, var(--ir--was-data-8));
+      --focus-ring-color: var(--ir-row-words, var(--ir--was-focus-ring-color));
+    }
+    & > :first-child {
+      box-shadow: inset 0.1875rem 0 0 var(--ir-row-words, transparent);
+    }
+    &:dir(rtl) > :first-child {
+      box-shadow: inset -0.1875rem 0 0 var(--ir-row-words, transparent);
+    }
+    :where(ir-band[tone=strong]) & {
+      --ir-row-words: initial;
+      --ir-row-fill: transparent;
+    }
   }
 }
 
