@@ -88,21 +88,28 @@ export function importSourceFolders(project: string, specifiers: readonly string
   return [...found].sort();
 }
 
-/** Every file under a folder, relative to it, sorted. A path to one file gives that file. */
+/** Every file under a folder, sorted. A path to one file gives that file. A link out of the folder, to nowhere or back up is passed over. */
 export function filesUnder(root: string, matches: (name: string) => boolean): string[] {
   if (!existsSync(root)) return [];
   if (statSync(root).isFile()) return matches(root) ? [root] : [];
   const out: string[] = [];
-  const walk = (dir: string): void => {
-    for (const entry of readdirSync(dir)) {
-      if (entry.startsWith('.')) continue;
-      if (IGNORED.includes(entry)) continue;
-      const full = join(dir, entry);
-      if (statSync(full).isDirectory()) walk(full);
+  const top = realpathSync(root);
+  const walk = (dir: string, above: ReadonlySet<string>): void => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (entry.name.startsWith('.') || IGNORED.includes(entry.name)) continue;
+      const full = join(dir, entry.name);
+      let real: string;
+      try {
+        real = realpathSync(full);
+      } catch {
+        continue;
+      }
+      if (entry.isSymbolicLink() && (!isInside(top, real) || above.has(real))) continue;
+      if (statSync(full).isDirectory()) walk(full, new Set([...above, real]));
       else if (matches(full)) out.push(full);
     }
   };
-  walk(root);
+  walk(root, new Set([top]));
   return out.sort();
 }
 

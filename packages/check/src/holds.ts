@@ -28,6 +28,8 @@ export interface Side {
 
 /** The most tries at one pair. Past it the pair counts as holding. */
 const MOST_TRIES = 4096;
+/** The most comparisons at one pair: its tries by what each one reads, which a long `match.to` list makes large. */
+const MOST_WORK = 100_000;
 const UNKNOWN = Symbol('unknown');
 /** Some value no rule and no match names. */
 const OTHER = '\u0000';
@@ -59,31 +61,39 @@ function holds({ set, values }: Side, env: Env, given: Given): boolean {
   return values === undefined || typeof value === 'object' || values.map(String).includes(String(value));
 }
 
-/** Every path a value reads, and every value it compares one with. */
-function read(value: unknown, paths: Set<string>, compared: Set<unknown>, given: Given): void {
-  if (!isBind(value)) return;
+/** Every path a value reads, and every value it compares one with. Gives back what working it out once costs. */
+function read(value: unknown, paths: Set<string>, compared: Set<unknown>, given: Given): number {
+  if (!isBind(value)) return 0;
+  let cost = 1;
   const handed = given(value.$bind);
   if (handed === undefined) paths.add(value.$bind);
-  else read(handed, paths, compared, given);
+  else cost += read(handed, paths, compared, given);
   for (const [name, arg] of Object.entries(value.args ?? {})) {
-    if (name === 'to') for (const one of Array.isArray(arg) ? arg : [arg]) if (typeof one !== 'object') compared.add(one);
-    read(arg, paths, compared, given);
+    if (name === 'to') {
+      const list: readonly unknown[] = Array.isArray(arg) ? arg : [arg];
+      cost += list.length;
+      for (const one of list) if (typeof one !== 'object') compared.add(one);
+    }
+    cost += read(arg, paths, compared, given);
   }
+  return cost;
 }
 
 /** Whether some values of what is read make every side hold and every `when` what it has to be. */
 export function canAllHold(sides: readonly Side[], whens: readonly When[], domain: Domain = () => undefined, given: Given = NOT_GIVEN): boolean {
   const paths = new Set<string>();
   const compared = new Set<unknown>();
+  let cost = 0;
   for (const side of sides) {
-    read(side.set, paths, compared, given);
+    cost += read(side.set, paths, compared, given);
     for (const value of side.values ?? []) compared.add(value);
   }
-  for (const when of whens) read(when.bind, paths, compared, given);
+  for (const when of whens) cost += read(when.bind, paths, compared, given);
   const anything = [undefined, true, false, OTHER, ...compared];
   const names = [...paths];
   const choices = names.map(path => domain(path) ?? anything);
-  if (choices.reduce((total, one) => total * one.length, 1) > MOST_TRIES) return true;
+  const tries = choices.reduce((total, one) => total * one.length, 1);
+  if (tries > MOST_TRIES || tries * cost > MOST_WORK) return true;
   const env = new Map<string, unknown>();
   const tried = (at: number): boolean => {
     if (at === names.length) {
