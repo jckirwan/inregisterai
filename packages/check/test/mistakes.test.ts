@@ -370,6 +370,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'still-writes-passes.json': ['IR142', 'IR721', 'IR721'],
   'body-text-too-small.json': ['IR512'],
   'words-in-px.json': ['IR549'],
+  'chosen-in-disabled.json': ['IR199'],
   'picture-from-another-host.json': ['IR827'],
   'picture-typed-in.json': ['IR826'],
   'frame-host-with-a-wildcard.json': ['IR295'],
