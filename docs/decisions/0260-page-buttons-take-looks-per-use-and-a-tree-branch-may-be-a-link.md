@@ -10,7 +10,7 @@ Page buttons took their corner and edge from the brand alone, so one site could 
 
 ## Decision
 
-- A list with the pages look takes `corner` (the radius scale), `pageframe` (an edge in the line colour) and `chosentone` (the current page filled). The pagination recipes pass them on, with `siblings` and `boundaries`.
+- A list with the pages look takes `round` (the radius scale), `pageframe` (an edge in the line colour) and `chosentone` (the current page filled). The pagination recipes pass them on, with `siblings` and `boundaries`.
 - In `tree-keys`, a row that holds a link and a button that folds, drawn as its icon alone, is named by the link. Enter follows it. Space and the arrows fold. The recipe `tree-link-branch` is such a row.
 
 ## Consequences

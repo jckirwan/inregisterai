@@ -44,17 +44,21 @@
       "enum": ["flip", "side", "none"],
       "description": "How this one's arrow turns, in place of the brand's turns: flip points down while closed and up while open, side points to the reading end while closed and down while open, and none does not turn."
     },
-    "closedicon?": {
+    "expandicon?": {
       "type": "string",
       "format": "icon",
-      "description": "An icon in place of the arrow while it is closed, by name from the brand's icon set, such as add. Give openicon with it. Neither turns."
+      "description": "An icon in place of the arrow while it is closed, by name from the brand's icon set, such as add. Give collapseicon with it. Neither turns."
     },
-    "openicon?": {
+    "collapseicon?": {
       "type": "string",
       "format": "icon",
       "description": "The icon in place of the arrow while it is open, such as remove."
     },
-    "arrowgap?": "scale:space",
+    "arrowgap?": {
+      "type": "string",
+      "scale": "space",
+      "description": "The room between the words and the arrow, as a step of the space scale."
+    },
     "region?": {
       "type": "boolean",
       "description": "With true what opens is a region named by the button, so a screen reader can move to it. It needs a rank. Use it for a few parts, since many regions make moving by them slow."
@@ -84,16 +88,16 @@
   },
   "together": [
     {
-      "if": "closedicon",
-      "needs": "openicon",
+      "if": "expandicon",
+      "needs": "collapseicon",
       "why": "One icon says closed and the other open, so a person sees which it is."
     },
     {
-      "if": "openicon",
-      "needs": "closedicon",
+      "if": "collapseicon",
+      "needs": "expandicon",
       "why": "One icon says closed and the other open, so a person sees which it is."
     },
-    { "if": "arrowturn", "refuses": "closedicon", "why": "The two icons take the place of the arrow, and do not turn." },
+    { "if": "arrowturn", "refuses": "expandicon", "why": "The two icons take the place of the arrow, and do not turn." },
     { "if": "region", "needs": "rank", "why": "Only a part with a heading is a button that can name a region." },
     { "if": "keepopen", "needs": "rank", "why": "Only a button can say it is unavailable while it stays in place." },
     { "if": "keepopen", "needs": "reason", "why": "A control that cannot be pressed says why." }

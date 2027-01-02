@@ -138,3 +138,14 @@ describe('what cards, buttons and badges can hold (0331 to 0333)', () => {
     expect(await turned('still')).toBe('none');
   });
 });
+
+describe('a day grid’s blocks by their dates', () => {
+  test('each block of content stands in the day contentdates names, a day holding each of its own', async () => {
+    const words = (text: string): object => ({ text: { text } });
+    const { page, problems } = await h.open([{ 'day-grid': { month: '2026-12', contentdates: ['2026-12-09', '2026-12-07', '2026-12-09'], content: [words('Dentist'), words('Rent'), words('Dinner')] } }]);
+    // The words are typed here, and nothing on this page turns the month.
+    expect(problems.filter(one => !/^IR(181|201)/.test(one))).toEqual([]);
+    const held = await page.locator('ir-day-grid ir-text').evaluateAll(all => all.map(each => [each.textContent, each.closest('td')?.querySelector('button')?.getAttribute('data-day') ?? each.closest('td')?.textContent?.replace(/Dentist|Dinner|Rent/g, '').slice(0, 1)]));
+    expect(held.sort()).toEqual([['Dentist', '9'], ['Dinner', '9'], ['Rent', '7']]);
+  });
+});

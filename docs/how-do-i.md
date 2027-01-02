@@ -25,7 +25,7 @@ Look here when you want something and do not see a block with that name. Each ro
 | I want | The way |
 |---|---|
 | A tree to choose rows and tick boxes in | `data-tree` with `select`, `tick` and `foldby: arrow` |
-| A file tree with folder symbols and no arrow | `data-tree` with `noarrow`, `branchicon` and `openicon` |
+| A file tree with folder symbols and no arrow | `data-tree` with `arrow: none`, `branchicon` and `openicon` |
 | A tree row that is a link | `tree-link-branch`, in the `tree` recipe |
 | Table rows that take focus, as a tree or flat | `table` with `grid-cells` and its `rows`, and `levels` for a tree |
 | Double press to edit a cell | `double-press` behaviour |

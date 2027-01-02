@@ -226,3 +226,49 @@ test('with onrelease a drag moves only the button, and the parts size when it is
   await button.press('ArrowLeft');
   expect(await width()).toBeLessThan(dragged);
 });
+
+describe('a rename box under new rows', () => {
+  const words = { label: 'Files', renamelabel: 'New name', renamebutton: 'Rename' };
+  const open = async (): Promise<Awaited<ReturnType<typeof h.open>>['page']> => {
+    const { page } = await h.open([{ 'data-tree': { rename: true, items: [{ value: 'a', label: 'Alpha' }], ...words } }]);
+    await page.evaluate(() => {
+      const tree = document.querySelector('ir-data-tree') as HTMLElement;
+      (window as unknown as { raised: unknown[] }).raised = [];
+      tree.addEventListener('rename', event => (window as unknown as { raised: unknown[] }).raised.push((event as CustomEvent).detail));
+    });
+    await page.getByRole('treeitem', { name: 'Alpha' }).focus();
+    await page.keyboard.press('F2');
+    await page.getByRole('textbox', { name: 'New name' }).fill('Mine');
+    return page;
+  };
+  const give = (page: Awaited<ReturnType<typeof open>>, items: object[]): Promise<void> =>
+    page.evaluate(next => void Object.assign(document.querySelector('ir-data-tree') as object, { items: next }), items);
+  const raised = (page: Awaited<ReturnType<typeof open>>): Promise<unknown[]> => page.evaluate(() => (window as unknown as { raised: unknown[] }).raised);
+
+  test('goes with nothing said where its row now says something else', async () => {
+    const page = await open();
+    await give(page, [{ value: 'a', label: 'Theirs' }]);
+    expect(await page.getByRole('textbox').count()).toBe(0);
+    expect(await page.getByRole('treeitem').allTextContents()).toEqual(['Theirs']);
+    await page.mouse.click(600, 600);
+    expect(await raised(page)).toEqual([]);
+    await page.context().close();
+  });
+
+  test('stays where its row is the same, and what it says then holds the change', async () => {
+    const page = await open();
+    await give(page, [{ value: 'a', label: 'Alpha' }, { value: 'b', label: 'Beta' }]);
+    const box = page.getByRole('textbox', { name: 'New name' });
+    expect(await box.inputValue()).toBe('Mine');
+    await box.press('Enter');
+    expect(await raised(page)).toMatchObject([{ value: 'a', label: 'Mine', items: [{ value: 'a', label: 'Mine' }, { value: 'b', label: 'Beta' }] }]);
+    await page.context().close();
+  });
+
+  test('goes with nothing said where the tree is taken off the page', async () => {
+    const page = await open();
+    await page.evaluate(() => document.querySelector('ir-data-tree')!.remove());
+    expect(await raised(page)).toEqual([]);
+    await page.context().close();
+  });
+});

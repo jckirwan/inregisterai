@@ -95,6 +95,6 @@ describe('size and leading take a step per screen (#145)', () => {
   test('a typed-in size at a screen size is refused as a typed-in look, with an example in the scale\'s own steps (IR125)', () => {
     const problems = checkWith(d => addPage(d, [heading({ size: '18px lg:20px' })]));
     expect(codes(problems)).toEqual(['IR125']);
-    expect(problems[0]?.fix).toContain('"small lg:body"');
+    expect(problems[0]?.fix).toContain('"body lg:lede"');
   });
 });

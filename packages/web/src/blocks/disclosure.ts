@@ -50,7 +50,7 @@ const TURN_CLASSES: Readonly<Record<(typeof TURNS)[number], readonly string[]>> 
 const RANKS = ['2', '3', '4'] as const;
 
 export class IrDisclosure extends IrBlock {
-  static readonly observedAttributes = ['summary', 'open', 'group', 'icon', 'disabled', 'reason', 'tap', 'rank', 'description', 'arrowplace', 'look', 'region', 'keepopen', 'arrowturn', 'closedicon', 'openicon', 'arrowgap'] as const;
+  static readonly observedAttributes = ['summary', 'open', 'group', 'icon', 'disabled', 'reason', 'tap', 'rank', 'description', 'arrowplace', 'look', 'region', 'keepopen', 'arrowturn', 'expandicon', 'collapseicon', 'arrowgap'] as const;
 
   declare summary: string;
   declare open: string;
@@ -248,10 +248,10 @@ export class IrDisclosure extends IrBlock {
     for (const one of NESTED_BODY) body.classList.toggle(one, look === 'nested');
   }
 
-  /** With `closedicon` and `openicon` the two stand where the arrow does, one shown at a time, and neither turns. */
+  /** With `expandicon` and `collapseicon` the two stand where the arrow does, one shown at a time, and neither turns. */
   #icons(press: Element): void {
-    const closed = this.getAttribute('closedicon') ?? '';
-    const opened = this.getAttribute('openicon') ?? '';
+    const closed = this.getAttribute('expandicon') ?? '';
+    const opened = this.getAttribute('collapseicon') ?? '';
     const wanted = closed === '' || opened === '' ? '' : `${closed} ${opened}`;
     let arrow = this.#arrow;
     if (arrow?.parentElement !== press || (arrow.getAttribute('data-ir-icons') ?? '') === wanted) return;

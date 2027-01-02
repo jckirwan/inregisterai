@@ -65,7 +65,7 @@ describe('an optional setting in the shared file', () => {
   test('a change to it reaches every brand that does not write it, the same as after a restart', () => {
     write('b', `${SMALL}: 40px;`);
     const registry = new Registry(root);
-    expect(each(registry, SMALL)).toEqual(['32px', '40px', '32px']);
+    expect(each(registry, SMALL)).toEqual(['2rem', '40px', '2rem']);
     expect(errors(registry, { brands: { shared: { [SMALL]: '30px' } } })).toBe('');
     expect(each(registry, SMALL)).toEqual(['30px', '40px', '30px']);
     restartsAlike(registry);
@@ -75,7 +75,7 @@ describe('an optional setting in the shared file', () => {
     restartsAlike(registry);
     // Removed from the shared file, the default again.
     expect(errors(registry, { brands: { shared: { [SMALL]: null } } })).toBe('');
-    expect(each(registry, SMALL)).toEqual(['36px', '32px', '32px']);
+    expect(each(registry, SMALL)).toEqual(['36px', '2rem', '2rem']);
     restartsAlike(registry);
   });
 
@@ -86,7 +86,7 @@ describe('an optional setting in the shared file', () => {
     expect(said).toContain('brands/b.css');
     expect(said).toContain('brands/c.css');
     expect(said).not.toContain('brands/a.css');
-    expect(each(registry, SMALL)).toEqual(['40px', '32px', '32px']);
+    expect(each(registry, SMALL)).toEqual(['40px', '2rem', '2rem']);
   });
 
   test('a new brand takes it, and follows it', () => {
@@ -123,10 +123,10 @@ describe('an optional setting in the shared file', () => {
       socket.on('message', data => values.push((JSON.parse(data.toString()) as { value?: string }).value ?? ''));
       await new Promise(open => socket.on('open', open));
       socket.send(JSON.stringify({ v: 1, type: 'subscribe', keys: ['brands'] }));
-      await sent(value => value.includes(`${SMALL}: 32px`));
+      await sent(value => value.includes(`${SMALL}: 2rem`));
       expect(errors(registry, { brands: { shared: { [SMALL]: '30px' } } })).toBe('');
       const value = await sent(one => one.includes(`${SMALL}: 30px`));
-      expect(value).not.toContain(`${SMALL}: 32px`);
+      expect(value).not.toContain(`${SMALL}: 2rem`);
     } finally {
       socket.close();
       await live.close();

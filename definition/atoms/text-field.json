@@ -32,7 +32,7 @@
     "label": "The label and the input of a field are made once together and kept (0053), so a behaviour can write to both. The field-label atom is a separate element that is drawn again."
   },
   "props": {
-    "labeltone?": "scale:tone",
+    "labeltone?": { "type": "string", "scale": "tone", "description": "The colour of the field's own label." },
     "controlsize?": "scale:controlsize",
     "round?": "scale:radius",
     "name": "string",
@@ -162,7 +162,11 @@
     },
     "tap?": "scale:tap",
     "face?": "scale:face",
-    "fieldpadding?": "scale:space",
+    "fieldpadding?": {
+      "type": "string",
+      "scale": "space",
+      "description": "The room at the two sides inside the field, as a step of the space scale."
+    },
     "maxwidth?": "scale:maxwidth",
     "fullwidth?": {
       "type": "boolean",

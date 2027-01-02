@@ -19,7 +19,7 @@ Each is a name, and each name reads a brand setting. Nothing takes a value.
 - **A window's backdrop.** `backdrop: faint | deep`.
 - **A window's corner.** An overlay has a `corner` slot: fixed to the top corner of the screen at the reading end, inside the dialog for the keyboard, on the scrim.
 - **A row of tabs.** `tabweight`, `chosenweight`, `barthickness`, and `railthickness` with `none`.
-- **A disclosure.** `arrowturn: flip | side | none`, `closedicon` with `openicon`, `look: filled-summary`, and `arrowgap`.
+- **A disclosure.** `arrowturn: flip | side | none`, `expandicon` with `collapseicon`, `look: filled-summary`, and `arrowgap`.
 - **A panel under a line.** `joinedabove` on a stack and a card leaves out the top edge.
 - **An underlined field's line.** `--field-underline-line`, `--field-underline-focus` and `--field-underline-open`, each at 3 to 1.
 - **Every page.** The `all` part of `page-window`, up to 500 links, and the recipes `pagination-every` and `pagination-every-button`.

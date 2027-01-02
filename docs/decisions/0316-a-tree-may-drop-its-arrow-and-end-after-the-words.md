@@ -10,7 +10,7 @@ A file tree that shows folders by their symbols has no arrow. A tree of things t
 
 ## Decision
 
-- `noarrow` draws no arrow before a branch. It needs `branchicon` and `openicon`, so an open branch and a closed one never look alike.
+- `arrow: none` draws no arrow before a branch. It needs `branchicon` and `openicon`, so an open branch and a closed one never look alike.
 - `endplace: words` puts a row's end block after its words, not at the far end.
 
 ## Consequences

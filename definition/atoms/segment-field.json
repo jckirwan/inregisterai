@@ -69,8 +69,12 @@
     },
     "readonly?": { "type": "boolean", "description": "The value is shown and read, and cannot be changed." },
     "tap?": "scale:tap",
-    "tracking?": "scale:tracking",
-    "labeltone?": "scale:tone",
+    "tracking?": {
+      "type": "string",
+      "scale": "tracking",
+      "description": "The room between the letters, as a step of the tracking scale."
+    },
+    "labeltone?": { "type": "string", "scale": "tone", "description": "The colour of the field's own label." },
     "maxwidth?": "scale:maxwidth",
     "fullwidth?": {
       "type": "boolean",

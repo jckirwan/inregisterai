@@ -9,7 +9,7 @@
   "props": {
     "for": { "type": "string", "format": "field", "description": "The \"field\" setting of the field this belongs to." },
     "size?": "scale:size",
-    "tone?": "scale:tone"
+    "tone?": { "type": "string", "scale": "tone", "description": "The colour of the hint's words." }
   },
   "text": { "text": { "shape": "plain", "required": true, "purpose": "The help." } },
   "print": "hidden"

@@ -848,9 +848,11 @@ export function stepProblem(definition: Definition, block: string, name: string,
   return undefined;
 }
 
-/** An example of a step per screen in a scale's own steps: "5 lg:6" for space, "small lg:body" for size. */
+/** An example of a step per screen in a scale's own steps: "5 lg:6" for space, "body lg:lede" for size. */
 function screenExample(steps: readonly string[]): string {
   if (steps.includes('5') && steps.includes('6')) return '"5 lg:6"';
+  // Small words need a reason (0302), so an example never starts with them.
+  if (steps.includes('body') && steps.includes('lede')) return '"body lg:lede"';
   return `"${steps[0] ?? '5'} lg:${steps[1] ?? steps[0] ?? '6'}"`;
 }
 

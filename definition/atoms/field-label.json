@@ -16,7 +16,7 @@
     "weight?": "scale:weight",
     "face?": "scale:face",
     "tone?": "scale:tone",
-    "leading?": "scale:leading",
+    "leading?": { "type": "string", "scale": "leading", "description": "How far apart the lines of words are." },
     "align?": "start | center | end",
     "unseen?": {
       "type": "boolean",

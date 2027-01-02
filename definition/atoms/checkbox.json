@@ -81,7 +81,7 @@
       "enum": ["fill", "outline"],
       "description": "With look chip and a chosentone, how a chosen chip is drawn: filled in the tone, the default, or outlined, its edge and words in the tone and no fill."
     },
-    "chosenwash?": "scale:wash"
+    "chosenwash?": { "type": "string", "scale": "wash", "description": "The fill it takes while chosen." }
   },
   "together": [
     { "if": "chosenlook", "needs": "chosentone", "why": "It says how the tone is drawn." },

@@ -123,7 +123,7 @@
       "type": "string",
       "description": "The columns whose cells are each row's headers, counted from 1 and written with spaces, such as \"1 3\", for a bordered list of names and values with two names in a row. Give it in place of rowheader and rowheadercolumn."
     },
-    "headless?": {
+    "columncount?": {
       "type": "number",
       "description": "The number of columns of a table with no column heads at all, such as a list of names and values whose names are its row headers. No head is drawn or read. Give no headers, and say which columns head the rows with rowheadercolumns. With headers given, this says nothing."
     },
@@ -205,16 +205,16 @@
       "why": "Both say which columns head each row, so give one."
     },
     {
-      "if": "headless",
+      "if": "columncount",
       "needs": "rowheadercolumns",
       "why": "With no column heads, the row headers are all that names a cell, so say which columns they are."
     },
-    { "if": "headless", "refuses": "stickyheads", "why": "There is no head to keep in view." },
-    { "if": "headless", "refuses": "stickycolumns", "why": "The columns that stay are measured by their heads." },
-    { "if": "headless", "refuses": "sortcolumn", "why": "A sorted column is said on its head." },
-    { "if": "headless", "refuses": "groupkeys", "why": "A group is over column heads." },
-    { "if": "headless", "refuses": "groupspans", "why": "A group is over column heads." },
-    { "if": "headless", "refuses": { "look": "grid" }, "why": "The grid look is built round its head." },
+    { "if": "columncount", "refuses": "stickyheads", "why": "There is no head to keep in view." },
+    { "if": "columncount", "refuses": "stickycolumns", "why": "The columns that stay are measured by their heads." },
+    { "if": "columncount", "refuses": "sortcolumn", "why": "A sorted column is said on its head." },
+    { "if": "columncount", "refuses": "groupkeys", "why": "A group is over column heads." },
+    { "if": "columncount", "refuses": "groupspans", "why": "A group is over column heads." },
+    { "if": "columncount", "refuses": { "look": "grid" }, "why": "The grid look is built round its head." },
     { "if": "groupkeys", "refuses": "groupspans", "why": "Both say the row of groups, so give one." },
     {
       "if": "groupkeys",

@@ -72,8 +72,16 @@
       "description": "Where the edge of an overlay on a side is drawn. All is every side. Page is only the side that faces the page, across from the one it stands on, as a drawer that touches the edge of the screen often has. The default is all."
     },
     "backdropblur?": "scale:blur",
-    "toppaddingend?": "scale:space",
-    "toppaddinginlineend?": "scale:space",
+    "toppaddingend?": {
+      "type": "string",
+      "scale": "space",
+      "description": "The room below the window's top, as a step of the space scale."
+    },
+    "toppaddinginlineend?": {
+      "type": "string",
+      "scale": "space",
+      "description": "The room at the end of the lines of the window's top, as a step of the space scale."
+    },
     "labelledby?": {
       "type": "string",
       "description": "The id of the heading inside that names it, by that heading's handle: \"@handle.title\". Give this or a label (IR149)."

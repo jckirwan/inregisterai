@@ -7,7 +7,7 @@
   "targets": { "web": "../../packages/web/src/blocks/text-area.ts" },
   "control": "textarea",
   "props": {
-    "labeltone?": "scale:tone",
+    "labeltone?": { "type": "string", "scale": "tone", "description": "The colour of the field's own label." },
     "face?": "scale:face",
     "labelplace?": {
       "enum": ["above", "beside", "inside", "raised", "within"],
@@ -54,7 +54,11 @@
       "description": "The control cannot be used. It stays in the Tab order and says why, in its reason."
     },
     "tap?": "scale:tap",
-    "fieldpadding?": "scale:space",
+    "fieldpadding?": {
+      "type": "string",
+      "scale": "space",
+      "description": "The room at the two sides inside the field, as a step of the space scale."
+    },
     "maxwidth?": "scale:maxwidth",
     "size?": "scale:size per screen",
     "fullwidth?": {
