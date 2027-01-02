@@ -3468,7 +3468,7 @@ A date, a time, or both, typed part by part in the brand's own look, with one ed
 | `value` | string |  | no | A date such as 2026-12-07, a time such as 09:30, or both as 2026-12-07T09:30. |
 | `holds` | any | `date`, `time`, `date-time` | no | What is typed: a date, the default, a time, or a date with a time. |
 | `range` | boolean |  | no | A start and an end in one edge. |
-| `end` | string |  | no | The end of a range, written as value is. |
+| `end` | string |  | no | The end of a range, written as value is. The slot after the parts is called end too: with both on one use, write the slot as "slot end". |
 | `endname` | string |  | no | The name the end of a range is sent under. |
 | `order` | any | `dmy`, `mdy`, `ymd` | no | The order of a date's parts. Left out, as the page's language and region write it. |
 | `separator` | any | `slash`, `dot`, `hyphen`, `space` | no | The mark between the parts of a date. Left out, as the page's language and region write it. |
