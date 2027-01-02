@@ -29,7 +29,7 @@ Look here when you want something and do not see a block with that name. Each ro
 | A tree row that is a link | `tree-link-branch`, in the `tree` recipe |
 | Table rows that take focus, as a tree or flat | `table` with `grid-cells` and its `rows`, and `levels` for a tree |
 | Double press to edit a cell | `double-press` behaviour |
-| A chosen row filled solid | `table` with `tintticked`, and the brand's `--row-tint: 100%` |
+| A chosen row filled solid | `table` with `tintticked`, and the brand's `--row-chosen-surface` with `--row-chosen-text` |
 | Older items loaded without losing your place | `scroll-to` with `keeps` |
 | "+12 more", with a count of your own | A shared word with a `{count}` blank and its plural forms |
 
