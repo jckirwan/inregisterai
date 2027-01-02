@@ -25,6 +25,10 @@
       "enum": ["beside", "below"],
       "description": "Where each step's words sit. Below puts the number above its words. The default is beside."
     },
+    "equal?": {
+      "type": "boolean",
+      "description": "The steps share the width of their place, and the line between two takes what their words leave, as a linear stepper has it."
+    },
     "overflow?": {
       "enum": ["wrap", "scroll"],
       "description": "What happens when the steps do not fit on one line. The default is wrap."
@@ -48,6 +52,7 @@
         "thickness": "@props.thickness",
         "labelplace": "@props.labelplace",
         "overflow": "@props.overflow",
+        "equal": "@props.equal",
         "behaviours": [{ "mark-current": { "current": "@props.current", "kind": "step" } }],
         "children": [
           {

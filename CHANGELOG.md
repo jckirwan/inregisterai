@@ -6,8 +6,17 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ## Unreleased
 
+### Fixed
+
+- A button no longer warns that it left out its `spokenlabel` while a page changes its words and its spoken name together.
+
 ### Added
 
+- `unfold-cut` takes `inline`: while the words are cut, its button stands at the end of the last line, after the ellipsis.
+- `text` with `unseen` is no paragraph, so hidden words are only words.
+- `disclose` takes `picker`: a read-only field whose value is chosen in the part opens it, as a date nobody types does.
+- The `step-marker` recipe takes `equal`: a linear stepper whose lines share the width.
+- `tilt` takes `device`: the atom turns as the phone is turned, for decoration alone.
 - A behaviour `double-press` presses the button it reads when a person presses twice on the atom, such as a table cell that starts editing. The button stays the keyboard's and the single press's way.
 - `segment-field` takes `leadingzero: drop`, which writes a month, a day or an hour under ten with no zero before it.
 - A brand may set `--field-parts: inside`, so a button or a part of a date in a field's frame gives up the frame's edges and the frame keeps `--field-height`. Never under 24px.

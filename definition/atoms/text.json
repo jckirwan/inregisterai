@@ -35,7 +35,7 @@
     "measure?": "scale:measure",
     "unseen?": {
       "type": "boolean",
-      "description": "The words are read aloud by a screen reader and not drawn, for a control that a person knows by its look, such as an icon or a slider with nothing beside it. The words are still required."
+      "description": "The words are read aloud by a screen reader and not drawn, and are no paragraph, for a control that a person knows by its look, such as an icon or a slider with nothing beside it. The words are still required."
     },
     "keeplines?": {
       "type": "boolean",

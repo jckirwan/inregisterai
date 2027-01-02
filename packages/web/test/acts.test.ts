@@ -79,3 +79,110 @@ describe('a spoken name that changes with the words', () => {
     await page.context().close();
   });
 });
+
+/** A date nobody types, chosen from the part its field opens. */
+const picker = {
+  name: 't-picker',
+  level: 'block',
+  kind: 'composition',
+  purpose: 'Test picker.',
+  props: { picker: 'boolean' },
+  local: { open: { shape: 'boolean', start: false, purpose: 'Shown.' } },
+  composition: [
+    {
+      stack: {
+        gap: 2,
+        children: [
+          {
+            'text-field': {
+              name: 'day',
+              label: 'Day',
+              readonly: true,
+              handle: 'field',
+              behaviours: [{ disclose: { open: '@local.open', panel: '@handle.panel', escape: true, picker: '@props.picker' } }],
+              'on expand': { set: { 'local.open': '@event.open' } },
+            },
+          },
+          { stack: { handle: 'panel', children: [{ button: { label: 'Monday' } }] } },
+        ],
+      },
+    },
+  ],
+};
+
+describe('a read-only field that is a picker', () => {
+  test('opens on a press, the Down arrow, Enter and Space, and not on focus', async () => {
+    const { page } = await h.open([{ 't-picker': { picker: true } }], { cards: [picker] });
+    const field = page.getByRole('combobox', { name: 'Day' });
+    const day = page.getByRole('button', { name: 'Monday' });
+    await field.focus();
+    expect(await day.isVisible()).toBe(false);
+    for (const press of [() => field.click(), () => page.keyboard.press('ArrowDown'), () => page.keyboard.press('Enter'), () => page.keyboard.press(' ')]) {
+      await field.focus();
+      await press();
+      await day.waitFor();
+      await page.keyboard.press('Escape');
+      await day.waitFor({ state: 'hidden' });
+      expect(await field.evaluate(one => one === document.activeElement)).toBe(true);
+    }
+    await page.context().close();
+  });
+
+  test('a read-only field not said to be one opens nothing', async () => {
+    const { page } = await h.open([{ 't-picker': {} }], { cards: [picker] });
+    await page.locator('input').click();
+    await page.keyboard.press('ArrowDown');
+    await page.waitForTimeout(100);
+    expect(await page.getByRole('button', { name: 'Monday' }).isVisible()).toBe(false);
+    await page.context().close();
+  });
+});
+
+describe('a linear stepper', () => {
+  test('is a list whose steps share its width, with the current one marked', async () => {
+    const steps = [{ key: 'a', label: 'Account', done: true }, { key: 'b', label: 'Address' }, { key: 'c', label: 'Review' }];
+    const { page } = await h.open([{ 'step-marker': { equal: true, current: 'b', done: 'Done', steps } }], { width: 900 });
+    expect(await page.getByRole('tablist').count()).toBe(0);
+    expect(await page.getByRole('listitem').count()).toBe(3);
+    expect(await page.locator('[aria-current=step]').innerText()).toBe('Address');
+    const widths = await page.getByRole('listitem').evaluateAll(all => all.map(one => Math.round(one.getBoundingClientRect().width)));
+    expect(widths[0]).toBe(widths[1] as number);
+    expect(widths[0]! + widths[1]! + widths[2]!).toBeGreaterThan(850);
+    await page.context().close();
+  });
+});
+
+describe('tilt that follows the device', () => {
+  const card = (device: boolean) => ({
+    name: 't-tilt',
+    level: 'block',
+    kind: 'composition',
+    purpose: 'Test tilt.',
+    composition: [{ stack: { behaviours: [{ tilt: { device } }], children: [{ text: { text: 'Card' } }] } }],
+  });
+  const turned = (page: import('playwright').Page, beta: number, gamma: number): Promise<string> =>
+    page.evaluate(([beta, gamma]) => {
+      window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { beta, gamma }));
+      return document.querySelector<HTMLElement>('[data-ir-tilt]')!.style.transform;
+    }, [beta, gamma] as const);
+
+  test('leans from where it was first held, and not when less motion is asked or the device is not followed', async () => {
+    const moving = await h.open([{ 't-tilt': {} }], { cards: [card(true)], motion: true });
+    await moving.page.evaluate(() => Reflect.set(window, 'asked', 0));
+    await moving.page.evaluate(() => Reflect.set(DeviceOrientationEvent, 'requestPermission', () => Promise.resolve(String(Reflect.set(window, 'asked', (Reflect.get(window, 'asked') as number) + 1)))));
+    expect(await turned(moving.page, 40, 0)).toContain('rotateX(0deg) rotateY(0deg)');
+    expect(await turned(moving.page, 40, 15)).toContain('rotateY(6deg)');
+    expect(await turned(moving.page, 70, 15)).toContain('rotateX(-12deg)');
+    // Leave is asked at a press and not before.
+    expect(await moving.page.evaluate(() => Reflect.get(window, 'asked'))).toBe(0);
+    await moving.page.getByText('Card').click();
+    expect(await moving.page.evaluate(() => Reflect.get(window, 'asked'))).toBe(1);
+    await moving.page.context().close();
+    for (const [device, motion] of [[true, false], [false, true]] as const) {
+      const still = await h.open([{ 't-tilt': {} }], { cards: [card(device)], motion });
+      await turned(still.page, 40, 0);
+      expect(await turned(still.page, 60, 20)).toBe('');
+      await still.page.context().close();
+    }
+  });
+});
