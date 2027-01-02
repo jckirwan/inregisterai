@@ -5128,7 +5128,7 @@ nav > ir-row > ir-link > .ir-nav-item:hover {
     background-color: var(--highlight-surface);
   }
   /* One use's own corner, edge and current fill, over the brand's (0258). */
-  &[corner] :is(a, button) {
+  &[round] :is(a, button) {
     border-radius: var(--ir-corner);
   }
   &.ir-pageframe :is(a, button) {

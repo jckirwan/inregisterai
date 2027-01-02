@@ -7,7 +7,7 @@
   "targets": { "web": "../../packages/web/src/blocks/date-field.ts" },
   "control": "input",
   "props": {
-    "labeltone?": "scale:tone",
+    "labeltone?": { "type": "string", "scale": "tone", "description": "The colour of the field's own label." },
     "labelplace?": {
       "enum": ["above", "beside", "inside", "raised", "within"],
       "description": "Where the field's own label sits. Above is the default. Beside puts it at the field's side, as wide as the brand's --field-label-width so the fields of a form line up, and above it by itself where there is no room for both. Inside draws it as a floating label in the field's box, which lifts onto the border while the field has focus or something in it. Raised keeps it on the border. It needs the label words. Within is inside with the label lifted over the typed words, in the box and not on its border, as a filled or underlined field wants it."
@@ -26,7 +26,11 @@
       "description": "The control cannot be used. It stays in the Tab order and says why, in its reason."
     },
     "tap?": "scale:tap",
-    "fieldpadding?": "scale:space",
+    "fieldpadding?": {
+      "type": "string",
+      "scale": "space",
+      "description": "The room at the two sides inside the field, as a step of the space scale."
+    },
     "maxwidth?": "scale:maxwidth",
     "fullwidth?": {
       "type": "boolean",

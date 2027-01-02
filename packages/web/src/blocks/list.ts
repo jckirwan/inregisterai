@@ -87,7 +87,7 @@ const ROW_WEIGHT = 'ir:[&_:is(a,button):not([aria-current])]:[font-weight:inheri
  * `data-ir-separator` and hidden from a screen reader, and are put right again whenever the page adds, removes or moves an item.
  */
 export class IrList extends IrBlock {
-  static readonly observedAttributes = ['kind', 'size', 'separatortone', 'separator', 'look', 'edges', 'tracking', 'tap', 'labelledby', 'gap', 'leading', 'markertone', 'controlsize', 'itempadding', 'marker', 'start', 'reversed', 'markersize', 'labelplace', 'fullwidth', 'equal', 'columns', 'chosentone', 'thickness', 'overflow', 'corner', 'pageframe', 'stepmarker', 'weight'] as const;
+  static readonly observedAttributes = ['kind', 'size', 'separatortone', 'separator', 'look', 'edges', 'tracking', 'tap', 'labelledby', 'gap', 'leading', 'markertone', 'controlsize', 'itempadding', 'marker', 'start', 'reversed', 'markersize', 'labelplace', 'fullwidth', 'equal', 'columns', 'chosentone', 'thickness', 'overflow', 'round', 'pageframe', 'stepmarker', 'weight'] as const;
 
   declare kind: string;
   declare size: string;
@@ -258,7 +258,9 @@ export class IrList extends IrBlock {
     const leading = this.space(['leading']);
     const separatorTone = (kind === 'inline' && look === 'none') || (trail && this.hasAttribute('separator')) ? this.space(['separatortone']) : '';
     const across = kind === 'bare' && look === 'none' ? this.choice('columns', ['2', '3', '4', '5', '6', ''] as const, '') : '';
-    this.paint(`${across === '' ? 'ir:flex' : `ir:grid ${ACROSS[across]}`} ir:min-w-0 ${kind === 'inline' || trail || pages || look === 'steps' ? inlined : room} ir:font-ir-body ${size === '' ? 'ir:text-ir-size-body' : `ir-size-${size}`} ${leading === '' ? 'ir:leading-[1.6]' : leading} ir:text-ir-ink ${inlined === '' ? marks : marks.replace('ir:gap-x-ir-2 ir:gap-y-ir-1 ', '')} ${separatorTone} ${this.looks(['tracking', 'controlsize'])} ${this.scaleStep('weight', '') === '' ? '' : `${this.looks(['weight'])} ${ROW_WEIGHT}`} ${pages ? this.space(['corner', 'chosentone', 'itempadding']) : trail ? this.space(['itempadding']) : ''} ${pages && this.flag('pageframe') ? 'ir-pageframe' : ''}`.trim());
+    // The corner of one use rounds each page link, not the list (0260).
+    const round = this.scaleStep('round', '') === '' ? '' : `ir-corner-${this.scaleStep('round', '')}`;
+    this.paint(`${across === '' ? 'ir:flex' : `ir:grid ${ACROSS[across]}`} ir:min-w-0 ${kind === 'inline' || trail || pages || look === 'steps' ? inlined : room} ir:font-ir-body ${size === '' ? 'ir:text-ir-size-body' : `ir-size-${size}`} ${leading === '' ? 'ir:leading-[1.6]' : leading} ir:text-ir-ink ${inlined === '' ? marks : marks.replace('ir:gap-x-ir-2 ir:gap-y-ir-1 ', '')} ${separatorTone} ${this.looks(['tracking', 'controlsize'])} ${this.scaleStep('weight', '') === '' ? '' : `${this.looks(['weight'])} ${ROW_WEIGHT}`} ${pages ? `${this.space(['chosentone', 'itempadding'])} ${round}` : trail ? this.space(['itempadding']) : ''} ${pages && this.flag('pageframe') ? 'ir-pageframe' : ''}`.trim());
     // The words go into a CSS string, so a quote or a backslash in them is escaped and cannot end it.
     const separator = kind === 'inline' && look === 'none' ? (this.getAttribute('separator') ?? '') : '';
     if (separator === '') this.style.removeProperty('--ir-separator');

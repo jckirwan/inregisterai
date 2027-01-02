@@ -10,7 +10,7 @@
     "option": "A select reads the choices from the option atoms but draws them as native <option> elements, since a browser draws the list of a native select from those."
   },
   "props": {
-    "labeltone?": "scale:tone",
+    "labeltone?": { "type": "string", "scale": "tone", "description": "The colour of the field's own label." },
     "field": {
       "type": "string",
       "description": "The name of the field on the page. A field-label, field-hint or field-error with the same \"for\" is tied to it."
@@ -32,15 +32,27 @@
     "rows?": { "type": "number", "description": "With multiple, how many choices show at once." },
     "required?": { "type": "boolean", "description": "The field must be filled in before the form is sent." },
     "density?": "scale:density",
-    "paddingblock?": "scale:space",
+    "paddingblock?": {
+      "type": "string",
+      "scale": "space",
+      "description": "The room above and below inside it, as a step of the space scale."
+    },
     "disabled?": {
       "type": "boolean",
       "description": "The control cannot be used. It stays in the Tab order and says why, in its reason."
     },
     "tap?": "scale:tap",
-    "fieldpadding?": "scale:space",
+    "fieldpadding?": {
+      "type": "string",
+      "scale": "space",
+      "description": "The room at the two sides inside the field, as a step of the space scale."
+    },
     "maxwidth?": "scale:maxwidth",
-    "boxwidth?": "scale:extent",
+    "boxwidth?": {
+      "type": "string",
+      "scale": "extent",
+      "description": "How wide it is, as a step of the extent scale."
+    },
     "size?": "scale:size per screen",
     "fullwidth?": {
       "type": "boolean",

@@ -12,9 +12,9 @@
       "description": "How the mark leans. Rising, the default, is a gentle slope up."
     },
     "spacing?": { "enum": ["close", "normal", "wide"], "description": "How much room is left round each mark." },
-    "size?": "scale:size",
-    "weight?": "scale:weight",
-    "face?": "scale:face",
+    "size?": { "type": "string", "scale": "size", "description": "The size of the words of the mark." },
+    "weight?": { "type": "string", "scale": "weight", "description": "How heavy the words of the mark are." },
+    "face?": { "type": "string", "scale": "face", "description": "The typeface of the words of the mark." },
     "picture?": {
       "type": "string",
       "format": "image",

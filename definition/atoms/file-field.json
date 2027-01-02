@@ -51,7 +51,11 @@
       "format": "icon",
       "description": "An icon before the words, by name from the brand's icon set. It is hidden from a screen reader. Only with drawn set to button, box or area."
     },
-    "iconsize?": "scale:icon",
+    "iconsize?": {
+      "type": "string",
+      "scale": "icon",
+      "description": "How large the symbol is, as a step of the icon scale."
+    },
     "icontone?": "scale:tone",
     "iconalone?": {
       "type": "boolean",

@@ -40,7 +40,7 @@ describe('a look for one use', () => {
   test('a disclosure turns its arrow its own way, or shows two icons, and may fill its summary alone', async () => {
     const page = await open([
       { disclosure: { summary: 'SKU', arrowturn: 'side', children: [say] } },
-      { disclosure: { summary: 'SKU', closedicon: 'plus', openicon: 'minus', look: 'filled-summary', children: [say] } },
+      { disclosure: { summary: 'SKU', expandicon: 'plus', collapseicon: 'minus', look: 'filled-summary', children: [say] } },
     ]);
     const first = page.locator('summary').nth(0);
     const second = page.locator('summary').nth(1);

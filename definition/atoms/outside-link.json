@@ -47,7 +47,7 @@
       "description": "Where words that wrap sit. Start sets them at the start, with the icon beside their first line. Center is the default and draws the link as it always was."
     },
     "tone?": "scale:tone",
-    "outline?": "scale:edge",
+    "outline?": { "type": "string", "scale": "edge", "description": "The edge drawn round it." },
     "ownlook?": {
       "type": "boolean",
       "description": "Keeps the brand's own button colours on a washed, dark or picture ground, such as a black button on a red card, where the button would otherwise take the ground's words and fill. It draws no ring of the ground's words round itself. The check refuses it where its words cannot be read there (IR528). With the button look."
@@ -66,7 +66,11 @@
     },
     "size?": "scale:size",
     "weight?": "scale:weight",
-    "tracking?": "scale:tracking",
+    "tracking?": {
+      "type": "string",
+      "scale": "tracking",
+      "description": "The room between the letters, as a step of the tracking scale."
+    },
     "face?": "scale:face",
     "case?": {
       "enum": ["none", "upper", "lower", "title"],

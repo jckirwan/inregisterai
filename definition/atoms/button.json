@@ -147,7 +147,11 @@
       "description": "Whether a button that opens a box beside it draws the small arrow after its words. Show is the default. It turns over while the box is open; with still it does not, such as an arrow that points to the side a submenu opens. With none the button is as wide as its words only, and a screen reader still hears that it opens something and whether it is open."
     },
     "maxwidth?": "scale:maxwidth",
-    "boxwidth?": "scale:extent",
+    "boxwidth?": {
+      "type": "string",
+      "scale": "extent",
+      "description": "How wide it is, as a step of the extent scale."
+    },
     "shadow?": "scale:shadow",
     "nowrap?": {
       "type": "boolean",

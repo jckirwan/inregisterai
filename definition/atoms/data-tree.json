@@ -117,24 +117,40 @@
       "description": "It cannot be used. It stays in the Tab order and says why, in its reason."
     },
     "density?": "scale:density",
-    "tracking?": "scale:tracking",
+    "tracking?": {
+      "type": "string",
+      "scale": "tracking",
+      "description": "The room between the letters, as a step of the tracking scale."
+    },
     "maxwidth?": "scale:maxwidth",
     "fullwidth?": "boolean",
     "boxheight?": "scale:extent",
-    "noarrow?": {
-      "type": "boolean",
-      "description": "No arrow is drawn before a branch. Its two symbols, branchicon and openicon, say whether it is open, so both are needed."
+    "arrow?": {
+      "enum": ["show", "none"],
+      "description": "Whether a branch has an arrow before it. Show is the default. With none no arrow is drawn. Its two symbols, branchicon and openicon, say whether it is open, so both are needed."
     },
     "endplace?": {
       "enum": ["end", "words"],
       "description": "Where the block at a row's end stands: at the far end, the default, or right after the row's words."
     },
     "labelunseen?": { "type": "boolean", "description": "The label is read and not shown." },
-    "iconsize?": "scale:icon",
+    "iconsize?": {
+      "type": "string",
+      "scale": "icon",
+      "description": "How large the symbol is, as a step of the icon scale."
+    },
     "branchicon?": "string:icon",
     "openicon?": "string:icon",
-    "expandicon?": "string:icon",
-    "collapseicon?": "string:icon",
+    "expandicon?": {
+      "type": "string",
+      "format": "icon",
+      "description": "The arrow of a branch while it is folded, by name from the brand's icon set."
+    },
+    "collapseicon?": {
+      "type": "string",
+      "format": "icon",
+      "description": "The arrow of a branch while it is open, by name from the brand's icon set."
+    },
     "leaficon?": "string:icon",
     "aftericon?": "string:icon",
     "arrowicon?": "string:icon",
@@ -156,9 +172,9 @@
     }
   },
   "together": [
-    { "if": "noarrow", "needs": "branchicon", "why": "A closed branch must still look like one." },
-    { "if": "noarrow", "needs": "openicon", "why": "An open branch must look open." },
-    { "if": "noarrow", "refuses": "foldby", "why": "There is no arrow to fold by." },
+    { "if": { "arrow": "none" }, "needs": "branchicon", "why": "A closed branch must still look like one." },
+    { "if": { "arrow": "none" }, "needs": "openicon", "why": "An open branch must look open." },
+    { "if": { "arrow": "none" }, "refuses": "foldby", "why": "There is no arrow to fold by." },
     { "if": "endplace", "needs": "endrows", "why": "It places the block at a row's end." },
     {
       "if": "endrows",

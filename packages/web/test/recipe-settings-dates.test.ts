@@ -184,7 +184,7 @@ describe("a tree's rows", () => {
   const items = [{ label: 'Docs', value: 'docs', items: [{ label: 'A', value: 'a' }] }];
 
   test('may drop the fold arrow, with two symbols that say whether a branch is open', async () => {
-    const page = await open([one('data-tree', { items, open: ['docs'], noarrow: true, branchicon: 'next', openicon: 'down' }, { text: { label: 'Files' } })]);
+    const page = await open([one('data-tree', { items, open: ['docs'], arrow: 'none', branchicon: 'next', openicon: 'down' }, { text: { label: 'Files' } })]);
     await page.waitForSelector('ir-data-tree [role="treeitem"]');
     expect(await page.locator('[data-at="arrow"]').count()).toBe(0);
     expect(await page.locator('[role="treeitem"][aria-expanded="true"]').count()).toBe(1);

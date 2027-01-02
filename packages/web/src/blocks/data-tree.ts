@@ -45,7 +45,7 @@ export class IrDataTree extends IrBlock {
     return !this.#is('drop');
   }
   static readonly observedAttributes = [
-    'noarrow', 'endplace', 'tracking', 'iconsize', 'label', 'items', 'data', 'longrows', 'layout', 'select', 'selected', 'tick', 'ticked', 'open', 'foldby', 'openon', 'move', 'lines', 'find', 'first', 'last',
+    'arrow', 'endplace', 'tracking', 'iconsize', 'label', 'items', 'data', 'longrows', 'layout', 'select', 'selected', 'tick', 'ticked', 'open', 'foldby', 'openon', 'move', 'lines', 'find', 'first', 'last',
     'drop', 'search', 'shows', 'endrows', 'name', 'required', 'readonly', 'disabled', 'reason', 'maxwidth', 'fullwidth', 'boxheight', 'density', 'size', 'labelsize', 'indent', 'tap',
     'choosebranch', 'depth', 'rename', 'renamelabel', 'renamebutton', 'removelabel', 'removed', 'expandicon', 'collapseicon',
     'branchicon', 'openicon', 'leaficon', 'aftericon', 'arrowicon', 'look', 'labelunseen', 'placeholder', 'clear', 'hint', 'moved', 'loading', 'none', 'outside',
@@ -592,8 +592,8 @@ export class IrDataTree extends IrBlock {
         row.append(guide);
       }
       // Before the box: the arrow, turned down when open.
-      // With `noarrow` the branch's own symbols say whether it is open, and no room is kept for an arrow.
-      if (!this.#is('noarrow')) row.append(mark('arrow', branch ? this.#arrow(open) : undefined));
+      // With `arrow: none` the branch's own symbols say whether it is open, and no room is kept for an arrow.
+      if (this.#says('arrow') !== 'none') row.append(mark('arrow', branch ? this.#arrow(open) : undefined));
     }
     if (states !== undefined) row.append(mark('box'));
     const icon = this.#says(branch ? (open && this.#says('openicon') !== '' ? 'openicon' : 'branchicon') : 'leaficon');

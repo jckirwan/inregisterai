@@ -68,14 +68,26 @@
       },
       "description": "On a chip, two or more colours it shows as one gradient, each with how far along it is from 0 to 100, as gradient-field raises them. They are drawn left to right, and take the place of value on the chip."
     },
-    "controlsize?": "scale:controlsize",
-    "boxwidth?": "scale:extent",
-    "ratio?": "scale:ratio",
+    "controlsize?": {
+      "type": "string",
+      "scale": "controlsize",
+      "description": "The size of a chip, as a step of the control size scale."
+    },
+    "boxwidth?": {
+      "type": "string",
+      "scale": "extent",
+      "description": "How wide it is, as a step of the extent scale."
+    },
+    "ratio?": {
+      "type": "string",
+      "scale": "ratio",
+      "description": "The shape of the square, as its width to its height."
+    },
     "valueplace?": {
       "enum": ["below", "beside"],
       "description": "Where the number of showvalue stands: under the strip or the ring, the default, or at its side."
     },
-    "round?": "scale:radius",
+    "round?": { "type": "string", "scale": "radius", "description": "How round the corners are." },
     "channel?": {
       "enum": ["hue", "saturation", "brightness", "lightness", "red", "green", "blue", "alpha"],
       "description": "What a strip picks. Left out, hue."

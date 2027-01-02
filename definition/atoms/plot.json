@@ -186,7 +186,11 @@
       "enum": ["solid", "soft"],
       "description": "With soft, plain bars that lie across are a light tint with a line round them. Each row's name is written where it starts and its figure where it ends, as in a list."
     },
-    "rowheight?": "scale:space",
+    "rowheight?": {
+      "type": "string",
+      "scale": "space",
+      "description": "How tall each row of a plot drawn in rows is, as a step of the space scale."
+    },
     "round?": "scale:radius",
     "grid?": {
       "enum": ["value", "rows", "both", "none"],
@@ -249,7 +253,11 @@
     "projection?": { "enum": ["flat", "mercator"], "description": "How a map lays the round earth flat." },
     "source?": { "type": "string", "description": "The field in each row that names where its flow starts." },
     "target?": { "type": "string", "description": "The field in each row that names where its flow ends." },
-    "tracking?": "scale:tracking",
+    "tracking?": {
+      "type": "string",
+      "scale": "tracking",
+      "description": "The room between the letters, as a step of the tracking scale."
+    },
     "iconsize?": {
       "type": "string",
       "scale": "icon",

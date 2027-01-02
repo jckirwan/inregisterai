@@ -23,12 +23,12 @@
       "enum": ["flip", "side", "none"],
       "description": "How the arrows of this accordion turn, as the disclosure's arrowturn."
     },
-    "closedicon?": {
+    "expandicon?": {
       "type": "string",
       "format": "icon",
-      "description": "An icon in place of the arrow while a section is closed. Give openicon with it."
+      "description": "An icon in place of the arrow while a section is closed. Give collapseicon with it."
     },
-    "openicon?": {
+    "collapseicon?": {
       "type": "string",
       "format": "icon",
       "description": "The icon in place of the arrow while a section is open."
@@ -42,9 +42,9 @@
     "many?": { "type": "boolean", "description": "Lets any number be open at once." }
   },
   "together": [
-    { "if": "closedicon", "needs": "openicon", "why": "One icon says closed and the other open." },
-    { "if": "openicon", "needs": "closedicon", "why": "One icon says closed and the other open." },
-    { "if": "arrowturn", "refuses": "closedicon", "why": "The two icons take the place of the arrow, and do not turn." }
+    { "if": "expandicon", "needs": "collapseicon", "why": "One icon says closed and the other open." },
+    { "if": "collapseicon", "needs": "expandicon", "why": "One icon says closed and the other open." },
+    { "if": "arrowturn", "refuses": "expandicon", "why": "The two icons take the place of the arrow, and do not turn." }
   ],
   "slots": ["panels"],
   "composition": [
@@ -56,8 +56,8 @@
           {
             "disclosure": {
               "arrowturn": "@props.arrowturn",
-              "closedicon": "@props.closedicon",
-              "openicon": "@props.openicon",
+              "expandicon": "@props.expandicon",
+              "collapseicon": "@props.collapseicon",
               "arrowplace": "@props.arrowplace",
               "arrowgap": "@props.arrowgap",
               "look": "@props.look",
@@ -71,8 +71,8 @@
                   "disclosure": {
                     "group": "@handle.list",
                     "arrowturn": "@props.arrowturn",
-                    "closedicon": "@props.closedicon",
-                    "openicon": "@props.openicon",
+                    "expandicon": "@props.expandicon",
+                    "collapseicon": "@props.collapseicon",
                     "arrowplace": "@props.arrowplace",
                     "arrowgap": "@props.arrowgap",
                     "look": "@props.look",

@@ -80,7 +80,11 @@
       "type": "boolean",
       "description": "With upto, a press or Space on the chosen symbol lets it go, so a rating can go back to none. change then says an empty value. Left out, as in any set of radios, one that is chosen stays chosen until another is."
     },
-    "emptytone?": "scale:tone",
+    "emptytone?": {
+      "type": "string",
+      "scale": "tone",
+      "description": "The colour of the ring of a radio that is not chosen."
+    },
     "markpart?": {
       "enum": ["first", "second"],
       "description": "With markicon, draws only that half of the symbol, so two radios side by side with no gap make one symbol with half steps. Each half is at least 24px wide."
@@ -91,7 +95,7 @@
       "enum": ["fill", "outline"],
       "description": "With look chip and a chosentone, how a chosen chip is drawn: filled in the tone, the default, or outlined, its edge and words in the tone and no fill."
     },
-    "chosenwash?": "scale:wash"
+    "chosenwash?": { "type": "string", "scale": "wash", "description": "The fill it takes while chosen." }
   },
   "together": [
     { "if": "chosenlook", "needs": "chosentone", "why": "It says how the tone is drawn." },
