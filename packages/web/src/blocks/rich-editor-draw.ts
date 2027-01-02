@@ -47,7 +47,7 @@ function run(one: Run): Node[] {
       if (isSafeAddress(link)) anchor.href = link.trim();
       anchor.dataset['irLink'] = link;
       if (opens !== undefined) anchor.dataset['irOpens'] = opens;
-      anchor.className = 'ir:underline ir:decoration-(length:--rule-width) ir:underline-offset-(--link-underline-offset)';
+      anchor.className = 'ir:underline ir:decoration-(length:--link-line-width) ir:underline-offset-(--link-underline-offset)';
       anchor.append(node);
       node = anchor;
     }

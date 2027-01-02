@@ -297,4 +297,19 @@ describe('room by a step on one use', () => {
     for (const one of unset) expect(one).toBe('normal');
     expect(icon).toBeLessThan(whole);
   }, 30_000);
+
+  test('the line under a link is as thick as the rule, or as the brand leaves to the typeface', async () => {
+    const body = [one('link', { to: '/' }, { text: { label: 'Go' } })];
+    const thick = async (sheet?: string) => {
+      const page = await open(body, { brands: 'a' });
+      if (sheet !== undefined) await page.addStyleTag({ content: sheet });
+      const width = await page.$eval('ir-link a', each => getComputedStyle(each).textDecorationThickness);
+      const rule = await page.$eval('ir-link a', each => getComputedStyle(each).getPropertyValue('--rule-width').trim());
+      await page.close();
+      return [width, rule];
+    };
+    const [width, rule] = await thick();
+    expect(width).toBe(rule!);
+    expect((await thick('ir-link { --link-line-width: from-font }'))[0]).toBe('from-font');
+  }, 30_000);
 });

@@ -16,6 +16,7 @@
   },
   "brands": {
     "chip": {
+      "--link-line-width": "var(--rule-width)",
       "--scrollbar-stay-short": "600ms",
       "--scrollbar-stay-long": "1500ms",
       "--icon-size-regular-5": "calc((var(--icon-size) + var(--icon-size-large)) / 2)",

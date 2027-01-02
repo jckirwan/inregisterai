@@ -360,6 +360,7 @@
 --placeholder-height: 38px;
 --link-underline-offset: auto;
 --link-line-colour: var(--color-action);
+--link-line-width: from-font;
 --trail-gap: 9px;
 --trail-current-weight: 600;
 --tab-padding-block: 5px;
