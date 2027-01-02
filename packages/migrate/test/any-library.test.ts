@@ -138,7 +138,7 @@ describe('a swap in any library', () => {
   test('a component right around it may hand it props, unless its own rule keeps its children', () => {
     const source = "import { Button, Form } from '@acme/ui';\nexport const A = () => <Form.Item><Button>Go</Button></Form.Item>;\n";
     expect(swap(source).text).toBe(source);
-    expect(swap(source).left[0]).toContain('The parent passes its own props');
+    expect(swap(source).left[0]).toContain('Form.Item is around it');
     expect(swap("import { Button, Card } from '@acme/ui';\nexport const A = () => <Card><Button>Go</Button></Card>;\n").text).toBe('export const A = () => <ir-card><ir-button label={"Go"} /></ir-card>;\n');
     // The card stays for its class, so the room it makes for the button would be lost.
     const stays = "import { Button, Card } from '@acme/ui';\nexport const A = () => <Card className=\"x\"><Button>Go</Button></Card>;\n";
@@ -166,6 +166,101 @@ describe('a swap in any library', () => {
   ])('a component of the same name from %s stays', (_name, from) => {
     const source = `${from}\nexport const A = () => <Button>Go</Button>;\n`;
     expect(swap(source)).toEqual({ text: source, left: [] });
+  });
+});
+
+const KIT = {
+  badge: { library: 'kit', component: 'Tag', importFrom: '@kit/react', swap: { tag: 'ir-badge', text: 'text', attributes: {} } },
+  menu: { library: 'kit', component: 'Menu', importFrom: 'kit', swap: { tag: 'ir-card', keep: true, attributes: {} } },
+};
+function swapWith(source: string, ...list: object[]): { text: string; left: string[]; todo: string[] } {
+  const own = readMatches(put(Object.fromEntries(list.map((one, i) => [`r${i}/recipe.json`, recipe(`r${i}`, one)]))));
+  const project = put({ 'src/App.tsx': source });
+  const plan = planSwaps(project, own, SITE);
+  writeFixes(project, plan);
+  return { text: readFileSync(join(project, 'src/App.tsx'), 'utf8'), left: plan.leftUses.map(l => `${l.name}: ${l.reason}`), todo: swapTodo(matchUses(libraryUsesIn('a.tsx', source, own), own)).map(t => `${t.message} ${t.fix}`) };
+}
+
+describe('a component from another path of the same package', () => {
+  test.each([
+    ["import { Tag } from '@kit/react/icons';", '<Tag>a</Tag>'],
+    ["import * as Icons from '@kit/react/icons';", '<Icons.Tag>a</Icons.Tag>'],
+    ["import Menu from 'kit/icons/Menu';", '<Menu>a</Menu>'],
+    ["import { Menu } from 'kit/unstyled';", '<Menu>a</Menu>'],
+  ])('%s stays, and is a to-do item that names the recipe', (from, element) => {
+    const source = `${from}\nexport const A = () => ${element};\n`;
+    const { text, todo } = swapWith(source, KIT.badge, KIT.menu);
+    expect(text).toBe(source);
+    expect(todo).toHaveLength(1);
+    expect(todo[0]).toContain('has no recipe yet');
+    expect(todo[0]).toContain('Use it only if this is the same component.');
+  });
+  test('beside the real one in one file, only the real one is rewritten', () => {
+    const { text } = swapWith("import { Tag } from '@kit/react';\nimport { Tag as TagIcon } from '@kit/react/icons';\nexport const A = () => <p><Tag>a</Tag><TagIcon /></p>;\n", KIT.badge);
+    expect(text).toBe("import { Tag as TagIcon } from '@kit/react/icons';\nexport const A = () => <p><ir-badge text={\"a\"} /><TagIcon /></p>;\n");
+  });
+  test('a match that names the path itself is the one used, with a rule or without', () => {
+    const source = "import { Tag } from '@kit/react/icons';\nexport const A = () => <Tag />;\n";
+    expect(swapWith(source, KIT.badge, { ...KIT.badge, importFrom: '@kit/react/icons', swap: undefined }).text).toBe(source);
+    expect(swapWith(source, KIT.badge, { ...KIT.badge, importFrom: '@kit/react/icons', swap: { tag: 'ir-icon', attributes: {} } }).text).toContain('<ir-icon />');
+  });
+  test.each([['@kit/react/Tag'], ['@kit/react/es/tag'], ['@kit/react/lib/components/Tag/index.js']])('%s is surely the same component', module => {
+    expect(swapWith(`import Tag from '${module}';\nexport const A = () => <Tag>a</Tag>;\n`, KIT.badge).text).toBe('export const A = () => <ir-badge text={"a"} />;\n');
+  });
+  test('the package itself still finds the recipe of a path inside it, with no swap', () => {
+    const match = { ...KIT.badge, importFrom: '@kit/react/Tag' };
+    const source = "import { Tag } from '@kit/react';\nexport const A = () => <Tag>a</Tag>;\n";
+    expect(swapWith(source, match).text).toBe(source);
+    const own = readMatches(put({ 'badge/recipe.json': recipe('badge', match), 'badge/blocks/badge.json': '{}' }));
+    expect(matchUses(libraryUsesIn('a.tsx', source, own), own)[0]).toMatchObject({ recipe: 'badge' });
+  });
+  test('a part from another path is not the part of the whole', () => {
+    const source = "import { Box } from 'kit';\nimport { BoxTitle } from 'kit/icons';\nexport const A = () => <Box><BoxTitle>a</BoxTitle></Box>;\n";
+    expect(swapWith(source, { library: 'kit', component: 'Box', importFrom: 'kit', swap: { tag: 'ir-card', keep: true, attributes: {}, parts: { BoxTitle: { tag: 'ir-text', text: 'text', attributes: {} } } } }).text).toBe(source);
+  });
+});
+
+describe('what stands around a use, at any depth', () => {
+  test.each([
+    ['a component of the library', "import { Button, ComboBox } from '@acme/ui';", '<ComboBox><div><Button>Go</Button></div></ComboBox>'],
+    ['a wrapper under a local name', "import { Button, Form } from '@acme/ui';\nconst FormItem = Form.Item;", '<FormItem><Button>Go</Button></FormItem>'],
+    ['a member taken out of it', "import { Button, Form } from '@acme/ui';\nconst { Item } = Form;", '<Item><div><Button>Go</Button></div></Item>'],
+    ['a component of the site', "import { Button } from '@acme/ui';\nimport { Field } from './field';", '<Field><Button>Go</Button></Field>'],
+  ])('%s may hand it something, so it stays', (_name, from, element) => {
+    const source = `${from}\nexport const A = () => ${element};\n`;
+    const { text, left } = swap(source);
+    expect(text).toBe(source);
+    expect(left[0]).toContain('is around it');
+  });
+  test('one that is itself swapped, or a fragment, does not count', () => {
+    const { text, left } = swap("import { Button } from '@acme/ui';\nimport { Fold } from '@acme/fold';\nexport const A = () => <><Fold.Root><Fold.Trigger>More</Fold.Trigger><Fold.Body><div><Button>Go</Button></div></Fold.Body></Fold.Root></>;\n");
+    expect(left).toEqual([]);
+    expect(text).toContain('<div><div><ir-button label={"Go"} /></div></div></ir-disclosure>');
+  });
+  test('MUI: a radio reads its group through other elements, and a button is not touched by one', () => {
+    const rule = (component: string, tag: string) => ({ library: 'mui', component, importFrom: `@mui/material/${component}`, swap: { tag, attributes: {}, text: 'label' } });
+    const source = (inside: string): string => `import { Button, Radio, RadioGroup } from '@mui/material';\nexport const A = () => <RadioGroup><div>${inside}</div></RadioGroup>;\n`;
+    expect(swapWith(source('<Radio />'), rule('Radio', 'ir-radio')).text).toBe(source('<Radio />'));
+    expect(swapWith(source('<Button>Go</Button>'), rule('Button', 'ir-button')).text).toContain('<ir-button');
+  });
+});
+
+describe('what is no use of the library', () => {
+  const line = "import { Button } from '@acme/ui';\n";
+  test.each([
+    ['a line comment', '// <Button>Go</Button>\n', 0],
+    ['a block comment', 'const a = <p>{/* <Button>Go</Button> */}</p>;\n', 0],
+    ['a template string', 'const a = `<Button>Go</Button>`;\n', 1],
+    ['a parameter of the same name', 'const a = ({ Button }: P) => <Button>Go</Button>;\n', 1],
+    ['a plain parameter of the same name', 'function a(Button: P) { return <Button>Go</Button>; }\n', 1],
+    ['a value of the same name inside a function', 'function a() { const { Button } = kit; return <Button>Go</Button>; }\n', 1],
+  ])('%s is left alone', (_name, code, said) => {
+    const { text, left } = swap(line + code);
+    expect(text).toBe(line + code);
+    expect(left).toHaveLength(said);
+  });
+  test('a use in a template string\'s own code, after a glob, and beside an if is real', () => {
+    for (const code of ['const a = `x${f(<Button>Go</Button>)}`;\n', 'const a = <p><input accept="image/*" /><Button>Go</Button></p>;\n', 'if (x === Button) { a = <Button>Go</Button>; }\n']) expect(swap(line + code).text).toContain('<ir-button');
   });
 });
 
@@ -230,6 +325,24 @@ describe('a hostile recipes folder', () => {
   });
 });
 
+describe('an odd recipes folder stops nothing', () => {
+  test('a null entry in matches, when the work list is written', () => {
+    const root = put({ 'x/recipe.json': JSON.stringify({ name: 'x', matches: [null, { library: 'acme', component: 'Button', importFrom: '@acme/ui', props: null, other: ['gap'] }] }), 'x/blocks/x.json': '{}' });
+    const page = leftToDo({ findings: noFindings(), swapLeft: [], noRule: [{ file: 'a.tsx', name: 'Button', recipe: 'x', library: 'acme' }], fixLeft: [], held: new Map(), draft: undefined, scanned: '', recipes: root });
+    expect(page).toContain('the recipe `x`');
+  });
+  test('a file named blocks, and a blocks folder that is a link', () => {
+    const match = { library: 'acme', component: 'Button', importFrom: '@acme/ui' };
+    const root = put({ 'a/recipe.json': recipe('a', match), 'a/blocks': 'x', 'b/recipe.json': recipe('b', match) });
+    symlinkSync(put({ 'b.json': '{}' }), join(root, 'b', 'blocks'));
+    expect(readMatches(root).map(m => m.card)).toEqual([false, false]);
+    expect(readMatches(join(root, 'a', 'blocks'))).toEqual([]);
+  });
+  test('a reason with a character that steers a terminal is refused', () => {
+    for (const odd of ['\u009b', '\u202e', '\u0085', '\u2066', '\u200f']) expect(readMatches(put({ 'x/recipe.json': recipe('x', { library: 'acme', component: 'Button', importFrom: '@acme/ui', swap: { leave: `a${odd}b` } }) }))[0]?.swap).toBeUndefined();
+  });
+});
+
 describe('a large or odd file is read in time that grows with its size', () => {
   const SIZE = 250_000;
   const fill = (unit: string): string => unit.repeat(Math.ceil(SIZE / unit.length));
@@ -251,6 +364,10 @@ describe('a large or odd file is read in time that grows with its size', () => {
   ])('%s', (_name, text) => {
     expect(took(() => importsIn(text))).toBeLessThan(2000);
     expect(took(() => libraryUsesIn('a.tsx', text, matches))).toBeLessThan(2000);
+  });
+  test.each([['(Button, '], ['{ Button '], ['// <Button '], ['/* <Button '], ['` <Button />'], ['${{'], ['const '], ['Button =']])('a source of %s', unit => {
+    const project = put({ 'a.tsx': `import { Button } from '@acme/ui';\n${unit.repeat(3000)}` });
+    expect(took(() => planSwaps(project, matches, SITE))).toBeLessThan(5000);
   });
   test.each([['<!--'], ['{{--'], ['<x-kit::button '], ['<x-'], ['<a.']])('a template of %s', unit => expect(took(() => templateUsesIn('a.html', fill(unit), matches))).toBeLessThan(2000));
   test('long names in a recipe', () => {

@@ -77,6 +77,26 @@ const squash = (name: string): string => name.replace(/[-_]/g, '').toLowerCase()
 const stem = (name: string): string => name.split('.')[0] as string;
 /** The last part of a module that says something: `button` of `x/es/button/index.js`. */
 const lastOf = (module: string): string => module.replace(/\.[cm]?js$/, '').replace(/\/index$/, '').split('/').pop() as string;
+/** Folders a package is built into, or keeps its components in. They say nothing about which component it is. */
+const BUILT = new Set(['es', 'esm', 'cjs', 'lib', 'dist', 'build', 'src', 'components', 'index']);
+/** Where in its package a module is, without the folders it is built into and the component's own file, and whether it had that file. */
+function placeOf(module: string, names: readonly string[]): { readonly place: string; readonly own: boolean } {
+  const parts = module.replace(/\.[cm]?js$/, '').split('/').slice(module.startsWith('@') ? 2 : 1).filter(part => !BUILT.has(part));
+  const own = names.some(name => squash(stem(name)) === squash(parts.at(-1) ?? ''));
+  return { place: (own ? parts.slice(0, -1) : parts).join('/'), own };
+}
+/** Whether two uses come from one place of a package, so that one may be a part of the other. `acme/icons` is another place than `acme`. */
+export const samePlace = (a: LibraryUse, b: LibraryUse): boolean => a.module === b.module || placeOf(a.module, [a.name, b.name]).place === placeOf(b.module, [a.name, b.name]).place;
+/**
+ * How sure it is that a match speaks for the module a use is from: 2 when it names it, or names the package and the module is the
+ * component's own file in it; 1 when only the place is the same; 0 for another path, which may give another component the same name.
+ */
+export function standsFor(use: LibraryUse, match: RecipeMatch): 0 | 1 | 2 {
+  if (use.package === undefined || use.package === MUI || match.importFrom === use.module) return 2;
+  const names = [match.component, use.name];
+  const from = placeOf(use.module, names);
+  return from.place !== placeOf(match.importFrom, names).place ? 0 : from.own ? 2 : 1;
+}
 /** A name a component may have. Hooks, helpers and constants are none, unless a recipe names one. */
 const isComponent = (name: string): boolean => /^[A-Z]/.test(name) && !/^[A-Z][A-Z0-9_]+$/.test(name);
 
@@ -142,7 +162,7 @@ export function libraryUsesIn(file: string, source: string, matches: readonly Re
     if (one.whole !== undefined) for (const member of members.get(one.whole) ?? []) found.set(`${one.whole}.${member}`, memberOf(known, module, one.whole, member));
     for (const [local, name] of found) {
       if (!known.names.has(name) && !isComponent(name)) continue;
-      const first = known.matches.find(m => m.component === name) ?? (known.matches[0] as RecipeMatch);
+      const first = known.matches.find(m => m.component === name && m.importFrom === module) ?? known.matches.find(m => m.component === name) ?? (known.matches[0] as RecipeMatch);
       out.push({ file, library: first.library, libraryName: nameOf(first), module, package: from, name, ...(local === name ? {} : { local }) });
     }
   }
@@ -165,6 +185,8 @@ export interface SwapEntry {
   readonly part?: boolean;
   /** Whether the recipe has a card a site can register. */
   readonly card?: boolean;
+  /** A recipe that names the component at another path of the package. Whether it is the same one, a person says. */
+  readonly elsewhere?: { readonly recipe: string; readonly importFrom: string };
 }
 
 /** Whether a name is that of a part by how it is written: `DialogTitle` or `Dialog.Title` of `Dialog`, and never `Table` of `Tab`. */
@@ -184,25 +206,32 @@ export function matchesFor(use: LibraryUse, matches: readonly RecipeMatch[]): Re
 
 /**
  * Says which recipe stands in for each use. A shadcn/ui module matches the recipe that names the same file. Any other component
- * matches by its package and its name. A part of a component, such as `DialogTitle` or `Tabs.List`, goes with the recipe of the whole.
+ * matches by its package, its path in it and its name. A part of a component, such as `DialogTitle` or `Tabs.List`, goes with the recipe of the whole.
  */
 export function matchUses(uses: readonly LibraryUse[], matches: readonly RecipeMatch[]): SwapEntry[] {
   return uses.map(use => {
     const same = matchesFor(use, matches);
     const byModule = use.tag !== undefined ? same : use.package === undefined ? same.filter(m => shadcnFile(m.importFrom) === shadcnFile(use.module)) : [];
     const byName = same.filter(m => m.component === use.name);
-    const byPart =
-      use.package === undefined || use.package === MUI
-        ? same.filter(m => use.name.startsWith(m.component) && use.name !== m.component)
-        : [same.filter(m => partsOf(m.swap).has(use.name)), same.filter(m => startsAs(use.name, m.component)).sort((a, b) => b.component.length - a.component.length)].find(list => list.length > 0) ?? [];
+    const careful = use.package !== undefined && use.package !== MUI;
+    const partOf = (from: readonly RecipeMatch[]): readonly RecipeMatch[] =>
+      careful
+        ? [from.filter(m => partsOf(m.swap).has(use.name)), from.filter(m => startsAs(use.name, m.component)).sort((a, b) => b.component.length - a.component.length)].find(list => list.length > 0) ?? []
+        : from.filter(m => use.name.startsWith(m.component) && use.name !== m.component);
+    // In a package, a match that names the use's own path speaks first, then one for the same component by another way in.
+    const near = (test: (m: RecipeMatch) => boolean): (readonly RecipeMatch[])[] => [byName.filter(test), partOf(same.filter(test))];
+    const lists = careful ? [...near(m => m.importFrom === use.module), ...near(m => standsFor(use, m) === 2), ...near(m => standsFor(use, m) === 1)] : [byModule, byName, partOf(same)];
     // Two recipes may name one component: a set of looks, and the rule that rewrites it. The one with the rule is used.
-    const first = [byModule, byName, byPart].find(list => list.length > 0);
+    const first = lists.find(list => list.length > 0);
     const found = first?.find(m => m.swap !== undefined) ?? first?.[0];
-    if (found === undefined) return { use };
-    const whole = byModule.length > 0 ? byModule.filter(m => m.component === use.name) : byName;
+    const sure = found !== undefined && standsFor(use, found) === 2;
+    const other = sure ? undefined : byName.find(m => m.swap !== undefined) ?? byName[0];
+    const elsewhere = other === undefined ? {} : { elsewhere: { recipe: other.recipe, importFrom: other.importFrom } };
+    if (found === undefined) return { use, ...elsewhere };
+    const whole = careful ? (first ?? []).filter(m => m.component === use.name) : byModule.length > 0 ? byModule.filter(m => m.component === use.name) : byName;
     const exact = whole.find(m => m.swap !== undefined) ?? whole[0];
-    const part = exact === undefined && partsOf(found.swap).has(use.name);
-    return { use, recipe: found.recipe, ...(found.folder === undefined ? {} : { folder: found.folder }), library: found.library, libraryName: nameOf(found), measured: found.measured, ...(found.card === true ? { card: true } : {}), ...(part ? { part: true } : {}), ...(exact !== undefined && exact.component === use.name && exact.swap !== undefined ? { swap: exact.swap } : {}) };
+    const part = sure && exact === undefined && partsOf(found.swap).has(use.name);
+    return { use, recipe: found.recipe, ...(found.folder === undefined ? {} : { folder: found.folder }), library: found.library, libraryName: nameOf(found), measured: found.measured, ...(found.card === true ? { card: true } : {}), ...(part ? { part: true } : {}), ...elsewhere, ...(sure && exact !== undefined && exact.component === use.name && exact.swap !== undefined ? { swap: exact.swap } : {}) };
   });
 }
 
@@ -231,6 +260,7 @@ export function swapTodo(entries: readonly SwapEntry[]): TodoItem[] {
     // A component a recipe will not rewrite in JSX says why, and the to-do says it too.
     const stays = [...new Set(list.map(e => e.swap?.leave).filter((r): r is string => r !== undefined))];
     const why = stays.length === 0 ? '' : ` Not rewritten by the swap: ${stays.join(' ')}`;
+    const others = [...new Set(list.map(e => (e.elsewhere === undefined ? '' : ` The recipe "${e.elsewhere.recipe}" stands for ${e.use.name} of ${e.elsewhere.importFrom}, and not of ${e.use.module}. Use it only if this is the same component.`)))].join('');
     const place = list.slice(0, 5).map(e => (e.use.tag === undefined ? { file: e.use.file, line: 1, what: `Imports ${e.use.name} from ${e.use.module}.` } : { file: e.use.file, line: e.use.line ?? 1, what: `Writes <${e.use.tag}>.` }));
     const card = list.some(e => e.card === true);
     const many = list.length === 1;
@@ -242,7 +272,7 @@ export function swapTodo(entries: readonly SwapEntry[]): TodoItem[] {
           : `${names} can be rewritten as atoms by migrate swap.`;
     const fix =
       recipe === ''
-        ? `Find the job each does with find. Use a shared block if one does it, or add a recipe for it.${why}`
+        ? `Find the job each does with find. Use a shared block if one does it, or add a recipe for it.${others}${why}`
         : card
           ? `Register the recipe "${recipe}" (recipes/${folder}) and use it where these components are used. Their settings are in the recipe's recipe.json. Classes or sx written straight on a use stay as findings.${why}`
           : `Run migrate swap. There is nothing to register. A use it leaves alone says why.${why}`;

@@ -12,10 +12,11 @@ import { readTokens } from './brand.ts';
 import { readTag } from './codemods.ts';
 import type { Attr, Edit } from './codemods.ts';
 import type { FileChange, FixResult } from './fix.ts';
-import { isGiven, isUsual, libraryUsesIn, matchesFor, matchUses, partsOf } from './libraries.ts';
+import { isGiven, isUsual, libraryUsesIn, matchesFor, matchUses, partsOf, samePlace, standsFor } from './libraries.ts';
 import { losesItsLook } from './kept.ts';
 import { readMuiThemes } from './mui-theme.ts';
 import type { LibraryUse, RecipeMatch, SwapAttribute, SwapRule } from './libraries.ts';
+import { givesAway, notCode } from './not-code.ts';
 import { filesUnder, isSource } from './project.ts';
 import { callsServerDrawing, serverFramework } from './server-drawn.ts';
 
@@ -171,18 +172,36 @@ const standsPlain = (file: File, at: number): boolean => {
   return all.length > 0 && all.every(one => plainAround(file, one));
 };
 
-/** Whether the element right around this one hands it props of its own. `part` says it is a part, read inside its whole. */
-function handedOn(file: File, at: number, part: boolean): boolean {
+/** Whether the element right around this one hands it props of its own. */
+function handedOn(file: File, at: number): boolean {
   const all = around(file.text, at);
   const parent = all[all.length - 1];
   if (parent === undefined) return false;
   // An element handed over as a prop may be cloned with more, and a trigger hands its press and state to what it wraps.
   if (parent.inAttribute || /(?:Trigger|Close|Anchor)$/.test(parent.name)) return true;
-  // Which components clone or colour what is in them is known for the two given libraries. In any other, only one whose own rule
-  // keeps its children as they are is known not to.
-  if (!file.given && file.others.has(parent.name) && !file.holders.has(parent.name) && !(part && (parent.name === file.root || file.family.has(parent.name)))) return true;
   if (/(?:^|\s)asChild(?!\s*=\s*\{\s*false)(?=[\s=]|$)/.test(parent.attrs)) return true;
   return HANDS_ON.has(file.imported.get(parent.name) ?? (parent.name === 'Slot' || parent.name === 'FormControl' ? parent.name : ''));
+}
+
+/** MUI components that tell others about themselves at any depth, and which of them listen. */
+const FIELD_PARTS = ['Input', 'InputBase', 'OutlinedInput', 'FilledInput', 'NativeSelect', 'Select', 'Checkbox', 'Radio', 'Switch', 'InputLabel', 'InputAdornment', 'FormLabel', 'FormHelperText', 'FormControlLabel'];
+const TELLS = new Map([['RadioGroup', ['Radio', 'FormControlLabel']], ['ButtonGroup', ['Button']], ['ToggleButtonGroup', ['ToggleButton']], ['FormControl', FIELD_PARTS]]);
+/** What draws nothing and hands nothing on, in React itself. */
+const REACT_OWN = /^(?:React\.)?(?:Fragment|StrictMode|Suspense|Profiler)$/;
+
+/**
+ * The elements around this one, at any depth, that may hand it something. For MUI which ones do is known. In any other library
+ * only one whose own rule keeps its children as they are is known not to, and a component of the site may be the library's under
+ * another name. One that is itself swapped is no longer there, which only the whole plan can say. `part` says it is read inside its whole.
+ */
+function mayTell(file: File, at: number, name: string, part: boolean): { name: string; from: number }[] {
+  const use = file.imported.get(name) ?? '';
+  return around(file.text, at).flatMap(one => {
+    const counts = file.given
+      ? file.mui && TELLS.get(file.imported.get(one.name) ?? '')?.includes(use) === true
+      : one.name === '' || ((/^[A-Z]/.test(one.name) || one.name.includes('.') || file.others.has(one.name)) && !REACT_OWN.test(one.name) && !file.holders.has(one.name) && !(part && (one.name === file.root || file.family.has(one.name))));
+    return counts ? [{ name: one.name, from: one.at }] : [];
+  });
 }
 
 /** MUI components that space what is in them by each child's margin, unless an attribute turns that off. */
@@ -246,6 +265,8 @@ function handled(file: File, map: SwapAttribute, value: string | undefined, elem
 interface File {
   /** The library is shadcn/ui or MUI, whose components are known here. */
   readonly given: boolean;
+  /** The library is MUI. */
+  readonly mui: boolean;
   /** Everything the file takes from any library the recipes name, by the name it writes. */
   readonly others: ReadonlySet<string>;
   /** Those of them whose own rule keeps their children as they are. */
@@ -275,6 +296,8 @@ interface Done {
   readonly gone: Set<string>;
   /** Where the site's own content stands inside an atom. */
   readonly kept: [number, number][];
+  /** What stands around it, or around a part of it, and may hand it something. */
+  readonly under: { name: string; from: number }[];
 }
 
 type Tag = NonNullable<ReturnType<typeof readTag>>;
@@ -540,7 +563,8 @@ function element(file: File, at: number, name: string, whole: SwapRule, parts: R
   if (whole.leave !== undefined) return whole.leave;
   const tag = readTag(text, at);
   if (tag === undefined) return 'The element could not be read with certainty (a spread, or an attribute that is not plain).';
-  if (handedOn(file, at, parts !== undefined)) return 'The parent passes its own props with asChild or by cloning, so the use is left alone.';
+  done.under.push(...mayTell(file, at, name, parts !== undefined));
+  if (handedOn(file, at)) return 'The parent passes its own props with asChild or by cloning, so the use is left alone.';
   let rule = whole;
   if (whole.choose !== undefined) {
     const attr = tag.attrs.find(a => a.name === whole.choose?.prop);
@@ -715,6 +739,7 @@ export function planSwaps(project: string, matches: readonly RecipeMatch[], cont
     const holders = new Set(entries.flatMap(e => (e.swap !== undefined && (e.swap.choose === undefined ? [e.swap] : Object.values(e.swap.choose.values)).every(rule => rule.keep === true) ? [written(e.use)] : [])));
     const shared = (a: LibraryUse, b: LibraryUse): boolean => (a.package === undefined || b.package === undefined ? a.package === b.package && a.library === b.library : a.package === b.package);
     const left = (use: LibraryUse, line: number, reason: string, library = use.library): SwapLeft => ({ file, line, name: use.name, reason, ...(isUsual(library) ? {} : { library }) });
+    const hidden = notCode(text);
     let planned: { at: number; name: string; library: string; given: boolean; use: LibraryUse; done: Done; spaced?: { name: string; from: number } }[] = [];
     /** Where each use left alone starts, so one that another use then takes away is not reported. */
     const leftAt: [number, SwapLeft][] = [];
@@ -734,12 +759,15 @@ export function planSwaps(project: string, matches: readonly RecipeMatch[], cont
       // In any other library they are also those the rule names, and the members of the same thing.
       const isPart = (u: LibraryUse): boolean =>
         entry.use.package === undefined ? u.module === entry.use.module : given ? u.name.startsWith(entry.use.name) : named.has(u.name) || u.name.startsWith(entry.use.name.includes('.') ? `${entry.use.name.split('.')[0]}.` : entry.use.name);
-      const same = uses.filter(u => shared(u, entry.use));
+      const same = uses.filter(u => shared(u, entry.use) && (given || samePlace(u, entry.use)));
+      const top = name.split('.')[0] as string;
+      const renamed = givesAway(text, top, hidden.comment);
       const family = new Map(same.filter(u => u.name !== entry.use.name && isPart(u)).map(u => [written(u), u.name]));
       const labels = new Map(same.map(u => [u.name, written(u)]));
-      const reading: File = { given, others, holders, noHeading: part => drawsNoHeading(entry.use.module, part), ownDefault: prop => setsDefault(entry.use.module, prop), text, typed: /\.tsx?$/.test(file), labels, context: ctx, steps, family, root: name, imported: new Map(same.map(u => [written(u), u.name])) };
+      const reading: File = { given, mui: given && entry.use.package !== undefined, others, holders, noHeading: part => drawsNoHeading(entry.use.module, part), ownDefault: prop => setsDefault(entry.use.module, prop), text, typed: /\.tsx?$/.test(file), labels, context: ctx, steps, family, root: name, imported: new Map(same.map(u => [written(u), u.name])) };
       const opening = new RegExp(`<${escape(name)}(?=[\\s/>])`, 'g');
       for (let m = opening.exec(text); m !== null; m = opening.exec(text)) {
+        if (hidden.comment(m.index)) continue;
         const rule = entry.swap;
         if (rule.parts !== undefined || rule.choose !== undefined) {
           const tag = readTag(text, m.index);
@@ -747,7 +775,12 @@ export function planSwaps(project: string, matches: readonly RecipeMatch[], cont
           if (tag !== undefined) wholes.push([m.index, close?.end ?? tag.end]);
         }
         if (taken.some(([from, to]) => m !== null && m.index >= from && m.index < to)) continue;
-        const done: Done = { spans: [], gone: new Set(), kept: [] };
+        const other = hidden.unsure(m.index) ? 'It stands in a template string or behind a comment mark, so it is left alone.' : renamed ? `The file also gives the name ${top} to something of its own, so the use is left alone.` : undefined;
+        if (other !== undefined) {
+          leftAt.push([m.index, left(entry.use, lineAt(m.index), other, entry.library)]);
+          continue;
+        }
+        const done: Done = { spans: [], gone: new Set(), kept: [], under: [] };
         const reason = element(reading, m.index, name, rule, undefined, done) ?? (server ? ON_A_SERVER : undefined);
         if (reason !== undefined) leftAt.push([m.index, left(entry.use, lineAt(m.index), reason, entry.library)]);
         else {
@@ -764,6 +797,8 @@ export function planSwaps(project: string, matches: readonly RecipeMatch[], cont
       const stays = planned.flatMap(one => {
         const lost = one.done.kept.map(([from, to]) => losesItsLook(text, from, to, one.library, replaced)).find(found => found !== undefined);
         if (lost !== undefined) return [{ one, reason: `The atom's reset would take the margin, padding, border or type off ${lost} inside it, so the use is left alone.` }];
+        const teller = one.done.under.findLast(around => !replaced(around.from));
+        if (teller !== undefined) return [{ one, reason: `${teller.name === '' ? 'An element that could not be read' : teller.name} is around it and may hand it props or a setting, so the use is left alone.` }];
         // A parent that is itself swapped spaces its children with a gap, so only one that stays takes its margin with it.
         if (one.spaced === undefined || replaced(one.spaced.from)) return [];
         return [{ one, reason: one.given ? `The ${one.spaced.name} around it makes room with a margin, which the atom's reset takes off, so the use is left alone.` : `The ${one.spaced.name} around it stays, and may make room with a margin, which the atom's reset takes off, so the use is left alone.` }];
@@ -777,13 +812,14 @@ export function planSwaps(project: string, matches: readonly RecipeMatch[], cont
     // A part with no whole around it in this file (handed in from another, say) cannot be rewritten on its own.
     for (const use of uses) {
       const inPackage = use.package !== undefined && !isGiven(use);
-      const mine = inPackage ? matchesFor(use, matches) : matches.filter(m => m.library === use.library && m.tag === undefined);
+      const mine = inPackage ? matchesFor(use, matches).filter(m => standsFor(use, m) === 2) : matches.filter(m => m.library === use.library && m.tag === undefined);
       if (inPackage && mine.some(m => m.component === use.name && m.swap !== undefined)) continue;
       const whole = mine.find(m => m.component !== use.name && (inPackage || (use.library === 'mui' ? use.name.startsWith(m.component) : use.module.endsWith(m.importFrom.slice(m.importFrom.indexOf('components/ui/'))))) && partsOf(m.swap).has(use.name));
       if (whole === undefined) continue;
       const opening = new RegExp(`<${escape(use.local ?? use.name)}(?=[\\s/>])`, 'g');
       for (let m = opening.exec(text); m !== null; m = opening.exec(text)) {
         const at = m.index;
+        if (hidden.comment(at)) continue;
         if (!wholes.some(([from, to]) => at >= from && at < to)) leftUses.push(left(use, lineAt(at), `It is used outside a ${whole.component} in this file, so it is left alone.`, whole.library));
       }
     }

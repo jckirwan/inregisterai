@@ -47,7 +47,7 @@ A match in `matches` says which component of which library the recipe stands in 
 | `library` | What the recipes call the library |
 | `libraryName` | Its name as a person reads it. Left out, `library` is shown |
 | `component` | One component, by the library's own name. It may be a member, such as `Accordion.Root` |
-| `importFrom` | The package, or a path inside it. `@acme/ui` also finds `@acme/ui/es/dialog`. For `shadcn` it is the file, `@/components/ui/<file>`. No other library may name a file of the site |
+| `importFrom` | The package, or a path inside it. `@acme/ui` also finds a `Dialog` from its own file, such as `@acme/ui/es/dialog`. The same name from another path, such as `@acme/ui/icons`, is only a to-do item, so write a match for that path. For `shadcn` it is the file, `@/components/ui/<file>`. No other library may name a file of the site |
 | `tag` | In place of `importFrom`: the element in a template, such as `x-button`. It has a hyphen or a colon in it |
 | `props`, `events` | What each becomes. A key is one prop (`size`), a prop with a value (`size=small`), or the same of a part (`DialogContent.size`, `Tabs.List.variant=plain`) |
 | `other` | What is no single prop: something the library draws, or markup put inside. Any words may be the key |

@@ -255,7 +255,10 @@ MUI's `Stack` becomes `ir-stack`, or `ir-row` when `direction="row"`: `alignItem
 A use with a class (`className`, `cn()`), `sx`, `style`, a spread, or a value the recipe does not name is left alone, and the command says why. So is one whose swap would change what it does:
 
 - Its parent hands it props of its own: `asChild`, a `Slot`, shadcn's `FormControl`, a trigger or close wrapper, a prop that takes an element, or a MUI `Tooltip`, button group or transition.
-- In a library other than shadcn/ui and MUI, its parent is a component of the same library, unless the recipe's rule for that parent keeps its children (`keep`). Such a library is also held to the stricter of the two rules below for what is inside: a class, or a bare element with a look of its own, keeps the component.
+- A MUI radio group, button group, toggle group or form control stands around it at any depth, and it is a component that listens to that.
+- In a library other than shadcn/ui and MUI, a component stands around it at any depth, the library's or the site's own, unless that one is swapped too or the recipe's rule for it keeps its children (`keep`). Such a library is also held to the stricter of the two rules below for what is inside: a class, or a bare element with a look of its own, keeps the component.
+- In a library other than shadcn/ui and MUI, it comes from a path the recipe does not name, such as `@acme/ui/icons`. It is on the to-do list with the recipe's name.
+- It stands in a template string, or the file gives its name to something else too, such as a parameter.
 - A shadcn `Separator` that does not say `decorative={false}`: it is decoration, and `ir-divider` is announced.
 - A MUI `Divider` whose file does not show it stands in no list, since in a list or menu it is a list item.
 - MUI `Typography` takes the colour around it and `ir-text` does not. It moves when its `color` maps, or when everything around it in the file is a plain element with no class or colour.

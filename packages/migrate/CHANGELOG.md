@@ -15,6 +15,8 @@ For release 0.26.0 of InRegisterAi.
 
 - MUI X components are on the to-do list, each with its recipe.
 - A swap rule that writes `style`, a class, raw markup, or an event without `handler` is refused.
+- A MUI component stays when a group or form control it listens to stands around it at any depth, not only right around it.
+- A use in a comment is not rewritten. One in a template string, or whose name the file also gives to something else, stays with the reason.
 
 ### Fixed
 
