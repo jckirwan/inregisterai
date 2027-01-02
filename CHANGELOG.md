@@ -93,7 +93,9 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 
 ### Upgrading from 0.25.0
 
-- Run `generate` again. Without it a behaviour your page names is loaded when first needed.
+- Run `generate` again. Without it a behaviour your page names is loaded when first needed, and a page that uses a helper for dates, groups, page lists or words shows nothing in its place for a moment ([0284](docs/decisions/0284-the-first-load-holds-only-what-a-page-needs.md)).
+- Draw saved HTML again. HTML saved by an older release has the older class names, so some looks are missing from it until then.
+- A mistake in what you give `followRegistry` is now said in the console and not thrown.
 - A `match` answer that is not a step of its scale is now refused. It passed before and drew the default.
 - A link drawn as a button in a filled area is now read for contrast (IR528), so an unreadable one that passed before is refused.
 - A `gap` on an inline list now sets the room between its items. Before, it did nothing, so a list that names one will move.
