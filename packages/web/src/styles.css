@@ -255,6 +255,7 @@
   --ir--was-color-warning: var(--color-warning);
   & > * {
     --color-text: var(--chosen-text, var(--ir--was-color-text));
+    --field-text: initial;
     --color-muted: var(--chosen-text, var(--ir--was-color-muted));
     --color-secondary: var(--chosen-text, var(--ir--was-color-secondary));
     --color-accent: var(--chosen-text, var(--ir--was-color-accent));
@@ -313,6 +314,7 @@
   --ir--was-disclosure-icon-tone: var(--disclosure-icon-tone);
   & > * {
     --color-text: var(--chosen-text, var(--ir--was-color-text));
+    --field-text: initial;
     /* The ring is held against the page's fills, not the card's, so on a filled card it takes the words' colour. */
     --focus-ring-color: var(--chosen-text, var(--ir--was-focus-ring-color));
     --color-muted: var(--chosen-text, var(--ir--was-color-muted));
@@ -381,6 +383,8 @@
   --card-top-color: var(--ir-area-words);
   --field-surface: var(--ir-area-fill);
   --field-filled-surface: var(--ir-area-fill);
+  /* What is typed takes the area's words, whatever the brand says for its own fields. */
+  --field-text: initial;
   --field-line: var(--ir-area-words);
   --pick-surface: var(--ir-area-fill);
   --pick-line: var(--ir-area-words);
@@ -3069,6 +3073,13 @@ select[aria-invalid='true']:is(.ir\:ir-frame-field, [data-ir-framed]):not(:has(o
 
 /* A label `within` the box lifts over the typed words, so they start lower. */
 [labelplace='within'] :is(input, textarea, select):is(.ir\:ir-frame-field, [data-ir-framed]),
+/*
+ * How wide the least a part of a date is, where the brand gives it a width of its own (`--segment-width`), never under 24px
+ * (WCAG 2.2 AA 2.5.8). Unset, it is the tap size, a use's own tap step with it. Its height is the tap size, or the frame's.
+ */
+ir-segment-field [data-ir-seg] {
+  min-inline-size: max(24px, var(--segment-width, var(--tap-min)));
+}
 [labelplace='within'] [data-ir-parts] {
   padding-block: 1.25em 0;
 }

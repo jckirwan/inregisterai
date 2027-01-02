@@ -18,6 +18,8 @@ A button or a part of a date in a field's frame is as large as the brand's tap s
 - A button in `inside` also gives up its room above and below, so that room does not hold it taller than its words.
 - A button in a window opened from the frame, and two buttons stacked in a column, are not changed.
 
+- **A brand may give each part of a date a width of its own,** `--segment-width`, never under 24px. Unset, it is the tap size.
+
 ## Options weighed
 
 - **Do it for every brand.** Rejected: it changes what is drawn now.

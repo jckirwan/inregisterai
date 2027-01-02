@@ -1,5 +1,5 @@
 import { IrBlock, reflect } from './base.ts';
-import { FIELD_BASE, FieldBox, fieldLook, floatingLabel, held, inBox, labelId, labelPlaceOf, markRequired, reaches, wireControl } from './field.ts';
+import { FIELD_BASE, FieldBox, fieldLook, floatingLabel, held, inBox, labelId, labelPlaceOf, markRequired, reaches, tonedLabel, wireControl } from './field.ts';
 import { drawIcon } from './icons.ts';
 import { nextId } from './ids.ts';
 import { focusedIn, rootOf } from './root.ts';
@@ -42,7 +42,7 @@ interface End {
 /**
  * `ir-segment-field`: a date, a time, or both, typed as separate parts that the brand draws (0179). Props: `field`, `name`,
  * `value`, `holds`, `range`, `end`, `endname`, `order`, `hourcycle`, `seconds`, `step`, `min`, `max`, `required`, `disabled`,
- * `readonly`, `tap`, `maxwidth`, `fullwidth`, `look`, `size`, `separator`, `leadingzero`. Text slots: `emptylabel`, `startlabel`, `endlabel`, `reason`,
+ * `readonly`, `tap`, `maxwidth`, `fullwidth`, `look`, `size`, `separator`, `leadingzero`, `labeltone`. Text slots: `emptylabel`, `startlabel`, `endlabel`, `reason`,
  * and a `...placeholder` for each part.
  * Event: `change` with `{ value, end }`.
  *
@@ -52,7 +52,7 @@ interface End {
  * own kind, so a form, `required`, `min` and `max` work as with `date-field`.
  */
 export class IrSegmentField extends IrBlock {
-  static readonly observedAttributes = ['tracking', 'field', 'name', 'value', 'holds', 'range', 'end', 'endname', 'order', 'hourcycle', 'seconds', 'step', 'min', 'max', 'required', 'disabled', 'readonly', 'reason', 'tap', 'maxwidth', 'fullwidth', 'look', 'size', 'emptylabel', 'startlabel', 'endlabel', 'separator', 'leadingzero', 'yearplaceholder', 'monthplaceholder', 'dayplaceholder', 'hourplaceholder', 'minuteplaceholder', 'secondplaceholder', 'periodplaceholder', 'label', 'labelplace', 'endlook', 'endsnamed', 'divider'] as const;
+  static readonly observedAttributes = ['tracking', 'field', 'name', 'value', 'holds', 'range', 'end', 'endname', 'order', 'hourcycle', 'seconds', 'step', 'min', 'max', 'required', 'disabled', 'readonly', 'reason', 'tap', 'maxwidth', 'fullwidth', 'look', 'size', 'emptylabel', 'startlabel', 'endlabel', 'separator', 'leadingzero', 'yearplaceholder', 'monthplaceholder', 'dayplaceholder', 'hourplaceholder', 'minuteplaceholder', 'secondplaceholder', 'periodplaceholder', 'label', 'labelplace', 'endlook', 'endsnamed', 'divider', 'labeltone'] as const;
 
   /** Makes what the language's words for a date come from before the field wakes, in a turn of its own (0147). Nothing is written. */
   static ahead(drawn: Element): void {
@@ -217,7 +217,7 @@ export class IrSegmentField extends IrBlock {
     const place = labelPlaceOf(this);
     if (label === undefined || place === undefined) return this.#group?.removeAttribute('data-ir-resting');
     const lifted = place !== 'inside' || focused || held(this, 'start').length > 0 || this.#ends.some(end => Object.keys(end.filled).length > 0);
-    label.className = `${place === 'above' ? 'ir:font-ir-body ir:text-ir-size-small ir:font-medium ir:text-ir-ink' : floatingLabel(lifted, place === 'within')} ${this.looks(['tracking'])}`.trim();
+    label.className = `${tonedLabel(place === 'above' ? 'ir:font-ir-body ir:text-ir-size-small ir:font-medium ir:text-ir-ink' : floatingLabel(lifted, place === 'within'), this.scaleStep('labeltone', ''))} ${this.looks(['tracking'])}`.trim();
     this.#group?.toggleAttribute('data-ir-resting', !lifted);
   }
 

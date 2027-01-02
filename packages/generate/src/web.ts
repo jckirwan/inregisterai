@@ -200,17 +200,20 @@ function smallTrackingRules(definition: Definition): string {
   const text = 'ir-text:not([tracking])>';
   const body = 'var(--body-tracking,inherit)';
   const widths = screenWidths(definition.manifest.screens);
-  const rules = (step: string, spaced: (fallback: string) => string): string[] => [
-    `:where(.ir-size-${step}:not([class*=":ir-size-"]))${spaced('inherit')}`,
-    `${text}.ir-size-${step}${spaced(body)}`,
-    ...BREAKPOINT_NAMES.map(size => `@media (width >= ${widths[size]}rem){${text}[class*="ir:${size}:ir-size-"]{letter-spacing:${body}}${text}.ir\\:${size}\\:ir-size-${step}${spaced(body)}}`),
+  const steps: [string, (fallback: string) => string][] = [];
+  const rules = (): string[] => [
+    ...steps.flatMap(([step, spaced]) => [`:where(.ir-size-${step}:not([class*=":ir-size-"]))${spaced('inherit')}`, `${text}.ir-size-${step}${spaced(body)}`]),
+    // At a screen size that changes the step, the body's spacing comes back once, and then each small step says its own.
+    ...BREAKPOINT_NAMES.map(size => `@media (width >= ${widths[size]}rem){${text}[class*="ir:${size}:ir-size-"]{letter-spacing:${body}}${steps.map(([step, spaced]) => `${text}.ir\\:${size}\\:ir-size-${step}${spaced(body)}`).join('')}}`),
   ];
   const smallSpaced = (fallback: string): string => `{letter-spacing:var(--small-tracking,${fallback})}`;
   // The tiny step is spaced as small words are, unless the brand gives it a spacing of its own.
   const tinySpaced = (fallback: string): string => `{letter-spacing:var(--tiny-tracking,var(--small-tracking,${fallback}))}`;
+  if (small) steps.push(['small', smallSpaced]);
+  if (small || tiny) steps.push(['tiny', tinySpaced]);
   const all = [
-    ...(small ? [`:where(.ir\\:text-ir-size-small:not(.ir\\:font-ir-code))${smallSpaced('inherit')}`, ...rules('small', smallSpaced)] : []),
-    ...(small || tiny ? rules('tiny', tinySpaced) : []),
+    ...(small ? [`:where(.ir\\:text-ir-size-small:not(.ir\\:font-ir-code))${smallSpaced('inherit')}`] : []),
+    ...(steps.length > 0 ? rules() : []),
     // Under a text's own body leading and any leading step on one block.
     ...(set('--tiny-leading') ? ['.ir-size-tiny:not([class*=":ir-size-"]){line-height:var(--tiny-leading,var(--body-leading,inherit))}'] : []),
   ];
