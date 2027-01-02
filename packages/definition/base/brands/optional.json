@@ -1269,6 +1269,7 @@
   },
   "--print-text-size": {
     "purpose": "The size of body text on paper, in pt, px or rem, such as 11pt. One size for every screen and phone, sized for the page. It may not be under 10.5pt (14px), the floor for body text (record 0030, IR523).",
+    "words": true,
     "default": "11pt",
     "kind": "length",
     "least": "0px",
@@ -2047,6 +2048,7 @@
   },
   "--table-head-size": {
     "purpose": "How big the words of a table's column headers are, a size such as var(--text-small). It is for text and rich text with no size of their own. The default, initial, leaves them at the body size, and at the small size in a table with a muted headlook.",
+    "words": true,
     "default": "initial",
     "kind": "length",
     "least": "0px",

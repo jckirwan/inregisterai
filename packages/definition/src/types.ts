@@ -959,6 +959,8 @@ export interface OptionalSetting {
   readonly kind?: SettingKind;
   /** The brand scale a value must name a step of, such as `shadow`. It stands in for a least and a most. */
   readonly scale?: string;
+  /** True where the setting is the size of words and neither a step of the size scale nor floored as words, so the check still refuses px in it (0303). */
+  readonly words?: true;
   /** The least and most a measured kind takes, such as `0px` and `16px`. */
   readonly least?: string;
   readonly most?: string;

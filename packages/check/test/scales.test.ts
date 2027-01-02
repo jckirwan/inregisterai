@@ -142,7 +142,7 @@ describe('scales', () => {
       applyOverlay(SAMPLE, { scales: { size: { purpose: '', reads: '', steps: ['body-plus'], after } }, brands: Object.fromEntries(Object.entries(values).map(([id, value]) => [id, { '--text-body-plus': value }])) }, 'test.json');
 
     test('a 17px step between body and lede is accepted, placed after body, and a page may use it', () => {
-      const definition = withStep({ a: '17px', b: '17px', c: '17px' });
+      const definition = withStep({ a: '1.0625rem', b: '1.0625rem', c: '1.0625rem' });
       expect(definition.scales['size']?.steps).toEqual(['tiny', 'small', 'body', 'body-plus', 'lede', 'title', 'heading', 'display', 'figure']);
       expect(definition.entries['text']?.props?.properties?.['size']?.enum).toContain('body-plus');
       // Until a page uses it, the new step is a warning (IR530).
@@ -153,19 +153,19 @@ describe('scales', () => {
     });
 
     test('IR510: it is held to the step before it', () => {
-      const problems = check(withStep({ a: '14px', b: '17px', c: '17px' }));
+      const problems = check(withStep({ a: '0.875rem', b: '1.0625rem', c: '1.0625rem' }));
       expect(codes(problems)).toEqual(['IR510', 'IR530']);
-      expect(problems[0]?.message).toContain('step body-plus of the scale "size" (14px) is smaller than step body');
+      expect(problems[0]?.message).toContain('step body-plus of the scale "size" (0.875rem) is smaller than step body');
     });
 
     test('IR510: and to the step after it', () => {
-      const problems = check(withStep({ a: '17px', b: '17px', c: '40px' }));
+      const problems = check(withStep({ a: '1.0625rem', b: '1.0625rem', c: '2.5rem' }));
       expect(codes(problems)).toEqual(['IR510', 'IR530']);
       expect(problems[0]?.message).toContain('In brand "c", step lede');
     });
 
     test('IR100: a place after a step the scale does not have', () => {
-      const problems = check(withStep({ a: '99px', b: '99px', c: '99px' }, { 'body-plus': 'bodyy' }));
+      const problems = check(withStep({ a: '6.1875rem', b: '6.1875rem', c: '6.1875rem' }, { 'body-plus': 'bodyy' }));
       expect(codes(problems)).toEqual(['IR100', 'IR530']);
       expect(problems[0]?.message).toContain('"bodyy", which is not a step of the scale');
     });
@@ -212,7 +212,7 @@ describe('scales', () => {
     });
 
     test('a step named in a step per screen is used', () => {
-      const used = structuredClone(applyOverlay(SAMPLE, { scales: { size: { purpose: '', reads: '', steps: ['body-plus'], after: { 'body-plus': 'body' } } }, brands: { a: { '--text-body-plus': '17px' }, b: { '--text-body-plus': '17px' }, c: { '--text-body-plus': '17px' } } }, 'test.json')) as Mutable<Definition>;
+      const used = structuredClone(applyOverlay(SAMPLE, { scales: { size: { purpose: '', reads: '', steps: ['body-plus'], after: { 'body-plus': 'body' } } }, brands: { a: { '--text-body-plus': '1.0625rem' }, b: { '--text-body-plus': '1.0625rem' }, c: { '--text-body-plus': '1.0625rem' } } }, 'test.json')) as Mutable<Definition>;
       addPage(used, [{ use: 'text', props: { size: 'small lg:body-plus' }, text: { text: { $word: 'plans.choose' } } } as unknown as CompositionNode]);
       expect(codes(check(used))).toEqual([]);
     });

@@ -37,7 +37,7 @@ describe('a plot', () => {
     const page = await open(plot({ across: true, barfill: 'soft', valueplace: 'inside', values: 'both', axes: 'none', grid: 'none', nokey: true, rowheight: '6' }));
     const read = await page.evaluate(() => {
       const box = document.querySelector('ir-plot > [role="application"]')!;
-      const step = Number.parseFloat(getComputedStyle(box).getPropertyValue('--space-6'));
+      const step = Number.parseFloat(getComputedStyle(box).getPropertyValue('--space-6')) * 16;
       return { rows: box.getBoundingClientRect().height / step, key: document.querySelector('ir-plot > ul'), plates: box.querySelectorAll('svg rect').length, words: [...box.querySelectorAll('svg text')].map(text => text.textContent) };
     });
     expect(read.rows).toBeCloseTo(3, 1);

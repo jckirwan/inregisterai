@@ -1307,7 +1307,7 @@ export const CASES: readonly Case[] = [
       // What a brand sets for this panel: 32px fields, 14px words, 12px small words and a narrow step of 13rem (208px).
       await page.evaluate(() => {
         const brand = document.querySelector('[data-brand]') as HTMLElement;
-        for (const [name, value] of Object.entries({ '--field-height': '32px', '--field-border-width': '1px', '--text-body': '14px', '--text-small': '12px', '--max-width-narrow': '13rem', '--max-width-short': '11rem', '--max-width-tiny': '6rem' })) brand.style.setProperty(name, value);
+        for (const [name, value] of Object.entries({ '--field-height': '32px', '--field-border-width': '1px', '--text-body': '0.875rem', '--text-small': '0.75rem', '--max-width-narrow': '13rem', '--max-width-short': '11rem', '--max-width-tiny': '6rem' })) brand.style.setProperty(name, value);
       });
       await settle(page);
       const seen = await page.evaluate(() => {

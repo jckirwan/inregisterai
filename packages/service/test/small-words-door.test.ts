@@ -21,7 +21,7 @@ afterAll(() => {
   for (const folder of made) rmSync(folder, { recursive: true, force: true });
 });
 
-const smaller = { brands: { a: { '--text-small': '11px' } } } as never;
+const smaller = { brands: { a: { '--text-small': '0.6875rem' } } } as never;
 
 describe('small words through the door', () => {
   test('with nothing said the change is refused (IR512)', () => {
@@ -37,6 +37,6 @@ describe('small words through the door', () => {
     expect(answer.accepted).toBe(true);
     expect(answer.problems.filter(problem => problem.severity === 'error')).toEqual([]);
     expect(answer.problems.map(problem => problem.where)).toContain('brands/a.css: --text-small');
-    expect(readFileSync(join(root, 'brands', 'a.css'), 'utf8')).toContain('--text-small: 11px;');
+    expect(readFileSync(join(root, 'brands', 'a.css'), 'utf8')).toContain('--text-small: 0.6875rem;');
   });
 });

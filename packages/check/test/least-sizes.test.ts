@@ -29,9 +29,9 @@ describe('the least sizes a brand may set (0029, 0030)', () => {
   test('the tap size and the body and small type sizes are brand settings, at today\'s values in every sample brand', () => {
     for (const name of ['--tap-min', '--text-body', '--text-small']) expect(SAMPLE.sharedTokens[name]).toBeUndefined();
     for (const id of ['a', 'b', 'c']) {
-      expect(SAMPLE.brands[id]?.['--tap-min']).toBe('44px');
-      expect(SAMPLE.brands[id]?.['--text-body']).toBe('15px');
-      expect(SAMPLE.brands[id]?.['--text-small']).toBe('13px');
+      expect(SAMPLE.brands[id]?.['--tap-min']).toBe('2.75rem');
+      expect(SAMPLE.brands[id]?.['--text-body']).toBe('0.9375rem');
+      expect(SAMPLE.brands[id]?.['--text-small']).toBe('0.8125rem');
     }
   });
 
@@ -39,7 +39,7 @@ describe('the least sizes a brand may set (0029, 0030)', () => {
     const problems = checkWith(d => {
       const scale = d.scales['controlsize'] as { steps: (string | number)[] };
       scale.steps = [...scale.steps, 'xl'];
-      for (const id of ['a', 'b', 'c']) Object.assign(d.brands[id] as Record<string, string>, { '--controlsize-xl': '60px', '--controlsize-text-xl': '10px' });
+      for (const id of ['a', 'b', 'c']) Object.assign(d.brands[id] as Record<string, string>, { '--controlsize-xl': '60px', '--controlsize-text-xl': '0.625rem' });
     });
     expect(problems.filter(problem => problem.code === 'IR512').map(problem => problem.where)).toContain('brands/a.css: --controlsize-text-xl');
   });
@@ -59,7 +59,7 @@ describe('the least sizes a brand may set (0029, 0030)', () => {
   });
 
   test('IR512: a row or a tab under 24px tall, or a tooltip under 12px (#258)', () => {
-    const found = brandWith('a', { '--row-height': '20px', '--tab-height': '1rem', '--tip-size': '11px' });
+    const found = brandWith('a', { '--row-height': '20px', '--tab-height': '1rem', '--tip-size': '0.6875rem' });
     expect(found.codes).toEqual(['IR512', 'IR512', 'IR512', 'IR512', 'IR512']);
     expect(found.wheres).toEqual(['brands/a.css: --tip-size', 'brands/a.css: --row-height', 'brands/a.css: --tab-height', 'brands/a.css: --bar-item-height', 'brands/a.css: --pages-size']);
   });
@@ -103,21 +103,21 @@ describe('the least sizes a brand may set (0029, 0030)', () => {
   });
 
   test('a brand may set its own type sizes at or above the floors', () => {
-    expect(brandWith('c', { '--text-small': '12px', '--text-body': '14px' }).codes).toEqual([]);
-    expect(brandWith('c', { '--text-small': '14px', '--text-body': '18px', '--text-lede': '20px', '--text-title': '24px', '--heading-size': '48px', '--display-size': '60px', '--text-figure': '60px' }).codes).toEqual([]);
-    expect(brandWith('a', { '--text-body': 'clamp(15px, 1vw + 12px, 18px)' }).codes).toEqual([]);
+    expect(brandWith('c', { '--text-small': '0.75rem', '--text-body': '0.875rem' }).codes).toEqual([]);
+    expect(brandWith('c', { '--text-small': '0.875rem', '--text-body': '1.125rem', '--text-lede': '1.25rem', '--text-title': '1.5rem', '--heading-size': '3rem', '--display-size': '3.75rem', '--text-figure': '3.75rem' }).codes).toEqual([]);
+    expect(brandWith('a', { '--text-body': 'clamp(0.9375rem, 1vw + 0.75rem, 1.125rem)' }).codes).toEqual([]);
   });
 
   test('IR512: body text under 14px', () => {
-    expect(brandWith('a', { '--text-body': '13px', '--text-small': '12px' }).codes).toEqual(['IR512']);
+    expect(brandWith('a', { '--text-body': '0.8125rem', '--text-small': '0.75rem' }).codes).toEqual(['IR512']);
   });
 
   test('IR512: small text under 12px', () => {
-    expect(brandWith('c', { '--text-small': '11px' }).codes).toEqual(['IR512']);
+    expect(brandWith('c', { '--text-small': '0.6875rem' }).codes).toEqual(['IR512']);
   });
 
   test('IR510: small text larger than body text', () => {
-    expect(brandWith('c', { '--text-small': '16px' }).codes).toEqual(['IR510']);
+    expect(brandWith('c', { '--text-small': '1rem' }).codes).toEqual(['IR510']);
   });
 
   test('the least a size comes to', () => {

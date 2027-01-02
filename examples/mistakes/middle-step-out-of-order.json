@@ -4,8 +4,8 @@
     "size": { "purpose": "", "reads": "", "steps": ["body-plus"], "after": { "body-plus": "body" } }
   },
   "brands": {
-    "a": { "--text-body-plus": "14px" },
-    "b": { "--text-body-plus": "17px" },
-    "c": { "--text-body-plus": "17px" }
+    "a": { "--text-body-plus": "0.875rem" },
+    "b": { "--text-body-plus": "1.0625rem" },
+    "c": { "--text-body-plus": "1.0625rem" }
   }
 }

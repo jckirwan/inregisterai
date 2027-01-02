@@ -11,7 +11,7 @@ import { blockElementNames, blocksStylesheet } from '../../release/src/css.ts';
 /** Edges, labels, ends and notes of a field (record 0192), in Chromium. */
 
 const ROOT = join(import.meta.dir, '..', '..', '..');
-const SET = { '--max-width-regular': '250px', '--text-small': '14px', '--button-size': '14px', '--small-leading': '1.43', '--small-tracking': '0.02em', '--reason-place': 'beside', '--extent-sm': '120px' };
+const SET = { '--max-width-regular': '250px', '--text-small': '0.875rem', '--button-size': '0.875rem', '--small-leading': '1.43', '--small-tracking': '0.02em', '--reason-place': 'beside', '--extent-sm': '120px' };
 
 let browser: Browser;
 let server: ReturnType<typeof Bun.serve>;
