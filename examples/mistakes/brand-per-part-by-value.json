@@ -22,6 +22,13 @@
   },
   "brands": {
     "chip": {
+      "--button-open-look": "none",
+      "--button-secondary-open-look": "var(--button-open-look)",
+      "--button-quiet-open-look": "var(--button-open-look)",
+      "--button-danger-open-look": "var(--button-open-look)",
+      "--button-success-open-look": "var(--button-open-look)",
+      "--button-warning-open-look": "var(--button-open-look)",
+      "--button-bare-open-look": "var(--button-open-look)",
       "--button-fill-box": "padding-box",
       "--icon-size-small-5": "calc((var(--icon-size-small) + var(--icon-size)) / 2)",
       "--icon-size-small-75": "calc((var(--icon-size-small) + var(--icon-size) * 3) / 4)",
@@ -688,6 +695,13 @@
       "--day-content-height": "initial"
     },
     "pill": {
+      "--button-open-look": "none",
+      "--button-secondary-open-look": "var(--button-open-look)",
+      "--button-quiet-open-look": "var(--button-open-look)",
+      "--button-danger-open-look": "var(--button-open-look)",
+      "--button-success-open-look": "var(--button-open-look)",
+      "--button-warning-open-look": "var(--button-open-look)",
+      "--button-bare-open-look": "var(--button-open-look)",
       "--button-fill-box": "padding-box",
       "--icon-size-small-5": "calc((var(--icon-size-small) + var(--icon-size)) / 2)",
       "--icon-size-small-75": "calc((var(--icon-size-small) + var(--icon-size) * 3) / 4)",
@@ -1354,6 +1368,13 @@
       "--day-content-height": "initial"
     },
     "tab-strip": {
+      "--button-open-look": "none",
+      "--button-secondary-open-look": "var(--button-open-look)",
+      "--button-quiet-open-look": "var(--button-open-look)",
+      "--button-danger-open-look": "var(--button-open-look)",
+      "--button-success-open-look": "var(--button-open-look)",
+      "--button-warning-open-look": "var(--button-open-look)",
+      "--button-bare-open-look": "var(--button-open-look)",
       "--button-fill-box": "padding-box",
       "--icon-size-small-5": "calc((var(--icon-size-small) + var(--icon-size)) / 2)",
       "--icon-size-small-75": "calc((var(--icon-size-small) + var(--icon-size) * 3) / 4)",
@@ -2020,6 +2041,13 @@
       "--day-content-height": "initial"
     },
     "modal": {
+      "--button-open-look": "none",
+      "--button-secondary-open-look": "var(--button-open-look)",
+      "--button-quiet-open-look": "var(--button-open-look)",
+      "--button-danger-open-look": "var(--button-open-look)",
+      "--button-success-open-look": "var(--button-open-look)",
+      "--button-warning-open-look": "var(--button-open-look)",
+      "--button-bare-open-look": "var(--button-open-look)",
       "--button-fill-box": "padding-box",
       "--icon-size-small-5": "calc((var(--icon-size-small) + var(--icon-size)) / 2)",
       "--icon-size-small-75": "calc((var(--icon-size-small) + var(--icon-size) * 3) / 4)",
