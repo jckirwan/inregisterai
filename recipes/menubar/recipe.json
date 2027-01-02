@@ -9,10 +9,12 @@
       "props": {
         "MenubarMenu": "one menu composition each, trigger.emphasis quiet"
       },
+      "events": {
+        "MenubarItem.onSelect": "on press on the item"
+      },
       "other": {
         "role menubar": "gap: no menubar behaviour (arrow keys between menus, one Tab stop)",
-        "MenubarShortcut, CheckboxItem, RadioItem, Sub": "gap",
-        "MenubarItem onSelect": "on press on the item"
+        "MenubarShortcut, CheckboxItem, RadioItem, Sub": "gap"
       },
       "parity": {
         "visual": 89.74,

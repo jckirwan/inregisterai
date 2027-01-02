@@ -10,15 +10,15 @@
         "SelectTrigger": "select (the browser's own control; gap: the custom listbox popup is left out)",
         "defaultValue": "value",
         "value": "value",
-        "SelectSeparator": "gap: no separator inside a select"
+        "SelectSeparator": "gap: no separator inside a select",
+        "SelectValue.placeholder": "word `placeholder` on select (a first choice that cannot be picked)",
+        "SelectItem.value": "option value + word `label`"
       },
       "events": {
         "onValueChange": "on change -> @event.value"
       },
       "other": {
-        "SelectValue placeholder": "word `placeholder` on select (a first choice that cannot be picked)",
         "SelectGroup + SelectLabel": "option-group with word `label`",
-        "SelectItem value": "option value + word `label`",
         "SelectTrigger look": "emphasis: secondary, outline: faint, weight: regular, tone: muted (the placeholder), shadow: none, labelunseen, fieldheight"
       },
       "parity": {
@@ -39,14 +39,14 @@
       "props": {
         "value": "value",
         "multiple": "multiple on listbox-select, with chosen and picks",
-        "native": "select is always native"
+        "native": "select is always native",
+        "MenuItem.value": "option value + word `label`"
       },
       "events": {
         "onChange": "on change"
       },
       "other": {
         "InputLabel / label": "the label above the button, or labelplace: inside, which rests it on the button and raises it onto the edge",
-        "MenuItem value": "option value + word `label`",
         "Select look": "emphasis: secondary, outline: faint, weight: regular, tone: text, shadow: none, case: none, size: body, maxwidth: full, fieldheight"
       },
       "parity": {

@@ -9,13 +9,11 @@
       "props": {
         "exclusive": "segmented of radios (pick-one); gap: radios, not buttons with aria-pressed",
         "value": "checked on the matching radio",
-        "non-exclusive": "row of toggle-button"
+        "non-exclusive": "row of toggle-button",
+        "ToggleButton.aria-label": "word `label` on radio"
       },
       "events": {
         "onChange": "on change on each radio"
-      },
-      "other": {
-        "ToggleButton aria-label": "word `label` on radio"
       },
       "parity": {
         "visual": 51.96,
@@ -33,13 +31,11 @@
       "page": "mui-bottom-navigation",
       "props": {
         "showLabels": "labels drawn by radio",
-        "value": "checked"
+        "value": "checked",
+        "BottomNavigationAction.icon": "icon in radio content"
       },
       "events": {
         "onChange": "on change"
-      },
-      "other": {
-        "BottomNavigationAction icon": "icon in radio content"
       },
       "parity": {
         "visual": 90.14,

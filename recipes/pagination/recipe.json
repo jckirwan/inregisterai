@@ -7,10 +7,10 @@
       "importFrom": "@/components/ui/pagination",
       "page": "shadcn-pagination",
       "props": {
-        "PaginationEllipsis": "text with an ellipsis word (gap: no ellipsis item)"
+        "PaginationEllipsis": "text with an ellipsis word (gap: no ellipsis item)",
+        "PaginationLink.isActive": "current: place of that link counted from 1"
       },
       "other": {
-        "PaginationLink isActive": "current: place of that link counted from 1",
         "PaginationPrevious/Next": "link with icon chevron-left / chevron-right iconplace end"
       },
       "parity": {

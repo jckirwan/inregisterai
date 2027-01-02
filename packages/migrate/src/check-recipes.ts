@@ -39,7 +39,8 @@ export interface RecipesChecked {
 
 /** Attributes every block takes. */
 const EVERYWHERE = /^(?:id|slot|key|lang|dir|print|(?:aria|data)-[a-z-]+)$/;
-const ONE_PROP = /^[A-Za-z][\w-]*(?:=[\w.-]+)?$/;
+/** One prop, or one prop of a part, such as `size`, `size=small`, `DialogContent.size` or `Tabs.List.variant=plain`. */
+const ONE_PROP = /^(?:[A-Z][A-Za-z0-9]*\.)*[A-Za-z][\w-]*(?:=[\w.-]+)?$/;
 
 /** The atoms of a release's library folder, or of a definition such as this repository's `definition/`. */
 export function readBlocks(path: string): Blocks {
@@ -166,7 +167,7 @@ export function checkRecipes(folder: string, blocks?: Blocks): RecipesChecked {
       for (const field of ['props', 'events'] as const) {
         if (raw[field] === undefined) continue;
         if (!isRecord(raw[field])) say(`"${field}" is not an object.`, name);
-        else for (const key of Object.keys(raw[field])) if (!ONE_PROP.test(key)) say(`"${field}" has the key ${JSON.stringify(key.slice(0, 120))}, which is not one prop name or prop=value. Put what is not one prop under "other".`, name);
+        else for (const key of Object.keys(raw[field])) if (!ONE_PROP.test(key)) say(`"${field}" has the key ${JSON.stringify(key.slice(0, 120))}, which is not one prop, as prop, prop=value or Part.prop. Put what is not one prop under "other".`, name);
       }
     });
   }

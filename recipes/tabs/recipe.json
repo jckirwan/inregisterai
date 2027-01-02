@@ -40,13 +40,13 @@
       "props": {
         "value": "selected",
         "variant=scrollable": "overflow: scroll",
-        "centered": "gap"
+        "centered": "gap",
+        "Tab.label": "tabs[].label from content"
       },
       "events": {
         "onChange": "on change"
       },
       "other": {
-        "Tab label": "tabs[].label from content",
         "indicator underline": "look: underline",
         "uppercase labels": "case: upper",
         "Tab look": "case: upper, tracking: wide, size: small, tabpadding: 4; the brand's --tab-height and --tab-selected-text"

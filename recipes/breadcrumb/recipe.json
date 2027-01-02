@@ -9,10 +9,8 @@
       "props": {
         "BreadcrumbPage": "the last link, marked current by mark-current last",
         "BreadcrumbSeparator": "the brand's next symbol, or the words of separator",
-        "BreadcrumbEllipsis": "gap: no collapsed-items menu"
-      },
-      "other": {
-        "BreadcrumbLink href": "link to (a route)"
+        "BreadcrumbEllipsis": "gap: no collapsed-items menu",
+        "BreadcrumbLink.href": "link to (a route)"
       },
       "parity": {
         "visual": 62.02,
