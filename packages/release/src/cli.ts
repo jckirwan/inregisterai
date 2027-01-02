@@ -29,6 +29,7 @@ import { OLD_STYLESHEET_FILE, RELEASE, STYLESHEET_FILE, libraryFiles, productBlo
 import { holdFolder } from './hold-folder.ts';
 import { renameReservedPrivateNames } from './private-names.ts';
 import { readme } from './readme.ts';
+import { joinCoreChunks } from './join-chunks.ts';
 import { copyRecipes } from './recipes.ts';
 import { keepTopLevelNamesApart } from './top-level-names.ts';
 import { inBrowser } from './in-browser/plugin.ts';
@@ -241,6 +242,7 @@ const web = await Bun.build({
   format: 'esm',
 });
 if (!web.success) throw new AggregateError(web.logs, 'The web runtime did not build.');
+await joinCoreChunks(join(out, 'web'), file => file === 'mui.js' || file.startsWith('helpers/'));
 
 // 2a1. `web/editor.js`, one piece of its own: an editor's page asks for nothing else. Built with the rest, it would take along
 //      the chunk of helpers the parts loaded on first use share (0170).

@@ -36,6 +36,24 @@ describe('a release as a site receives it', () => {
     expect(files.filter(file => readFileSync(join(release, file), 'utf8').includes('PRIVATE KEY'))).toEqual([]);
   });
 
+  test('the small files every page loads are one file, and no file asks for one that is not there (0282)', () => {
+    const web = join(out, 'release', 'web');
+    const reader = new Bun.Transpiler({ loader: 'js' });
+    const asks = (file: string) => reader.scanImports(readFileSync(join(web, file), 'utf8')).filter(one => one.path.startsWith('.')).map(one => ({ path: join(file, '..', one.path), kind: one.kind }));
+    const files = [...new Bun.Glob('{*,blocks/*,behaviours/*,helpers/*,chunks/*}.js').scanSync(web)];
+    const missing = files.flatMap(file => asks(file).filter(one => /chunks\//.test(one.path) && !existsSync(join(web, one.path))).map(one => `${file} asks for ${one.path}`));
+    expect(missing).toEqual([]);
+    const loaded = new Set<string>();
+    const load = (file: string): void => {
+      if (loaded.has(file)) return;
+      loaded.add(file);
+      for (const one of asks(file)) if (one.kind === 'import-statement') load(one.path);
+    };
+    load('core.js');
+    // What `mui.js` and the helpers load stays apart, since those load with no browser.
+    expect(loaded.size).toBeLessThan(16);
+  });
+
   test('has a stylesheet a site build can parse', () => {
     assertParses(readFileSync(join(out, 'release', 'web', 'ir-atoms.css'), 'utf8'));
   });

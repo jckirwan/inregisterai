@@ -12,6 +12,7 @@
 ## Decision
 
 - **`web/index.js` imports the behaviours a typical page uses**, the list in `tools/size/page.json`. The same page is then drawn in about 4.5 seconds.
+- **The chunks `web/core.js` always loads are joined into one file.** The bundler cut them into about forty, and every page loads them all. The same page is then drawn in 4.3 seconds. A chunk that `web/mui.js` or a helper loads stays apart, since those load with no browser.
 - **Any other is loaded when a page first names it**, as on a site whose list is behind (0225). A press made meanwhile is held (0281).
 - `web/index.cjs` and the server's files still hold every behaviour. `web/core.js` with `web/blocks.js` is as it was, and is the faster way to load a page.
 
