@@ -16,6 +16,7 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - The icon scale has a step `regular-5` between `regular` and `large` (`--icon-size-regular-5`), half way between them unless the brand says another, such as 24px between 16px and 32px. So has every `iconsize`, and the `size` of `busy`.
 - `day-grid` takes `weekrows: month`, which draws only the weeks its month has. Six weeks stay the default.
 - Room above and below on one use, by a step of the space scale: `itempadding` on a row of tabs or segments, a list of pages or a trail and a stack of menu rows or options, and on the recipes `tabs`, `segmented`, `pagination`, `menu` and `listbox-select`; `paddingblock` on `toggle-button`. Each part is then as tall as its words and that room, and never under 24px.
+- `segment-field`, `data-tree`, `option` and `plot` take `tracking`, and `data-tree` takes `iconsize` for the icons of its rows.
 - Every field takes `fieldpadding`, the room at the two sides of its words, such as 0 for an underlined one. `listbox-select` takes `paddinginline`.
 - `button`, `select` and `listbox-select` take `boxwidth`, a step of the extent scale, so one use has a width of its own and the list of a drawn select is as wide. `listbox-select` takes `listwidth: words`, a list as wide as its longest option.
 - Brand setting `--small-tracking`: the letter spacing of every word drawn small, as `--small-leading` is their line height.

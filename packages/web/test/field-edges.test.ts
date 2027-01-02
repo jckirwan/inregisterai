@@ -275,4 +275,26 @@ describe('room by a step on one use', () => {
     expect((await box(page, 'label')).x).toBeCloseTo((await box(page, 'input')).x, 0);
     await page.close();
   }, 30_000);
+
+  test('the parts of a date, a row of a tree, an option and the words of a plot take a letter spacing', async () => {
+    const loose = { tracking: 'wide' };
+    const uses = (given: object) => [
+      one('segment-field', { field: 'day', name: 'day', holds: 'date', ...given }, { text: { label: 'Day' } }),
+      one('data-tree', { items: [{ value: 'a', label: 'Row' }], leaficon: 'check', ...given, ...('tracking' in given ? { iconsize: 'small' } : {}) }, { text: { label: 'Tree' } }),
+      one('stack', { look: 'options' }, { slots: { items: [one('option', { value: 'a', ...given }, { text: { label: 'A' } })] } }),
+      one('plot', { rows: [{ n: 'x', v: 1 }, { n: 'y', v: 2 }], x: 'n', series: [{ value: 'v', name: 'V' }], ...given }, { text: { label: 'Plot' } }),
+    ];
+    const read = (page: Page) => page.evaluate(() => ['[role=spinbutton]', 'ir-segment-field label', '[role=treeitem] span', 'ir-option', 'ir-plot svg text'].map(one => getComputedStyle(document.querySelector(one)!).letterSpacing));
+    const page = await open(uses(loose), { brands: 'a' });
+    const set = await read(page);
+    const icon = await page.$eval('[role=treeitem] svg', one => one.getBoundingClientRect().width);
+    await page.close();
+    const plain = await open(uses({}), { brands: 'a' });
+    const unset = await read(plain);
+    const whole = await plain.$eval('[role=treeitem] svg', one => one.getBoundingClientRect().width);
+    await plain.close();
+    for (const one of set) expect(parseFloat(one)).toBeGreaterThan(0);
+    for (const one of unset) expect(one).toBe('normal');
+    expect(icon).toBeLessThan(whole);
+  }, 30_000);
 });

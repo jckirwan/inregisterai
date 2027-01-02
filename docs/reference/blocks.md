@@ -1021,10 +1021,12 @@ A tree of any depth drawn from nested data or a data value, as rows or as column
 | `readonly` | boolean |  | no | Rows can be opened and read, and nothing changed. |
 | `disabled` | boolean |  | no | It cannot be used. It stays in the Tab order and says why, in its reason. |
 | `density` | any | `compact`, `regular`, `roomy` | no |  |
+| `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
 | `fullwidth` | boolean |  | no |  |
 | `boxheight` | any | `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl`, `full` | no |  |
 | `labelunseen` | boolean |  | no | The label is read and not shown. |
+| `iconsize` | any | `tiny`, `small`, `regular`, `regular-5`, `large`, `huge` | no |  |
 | `branchicon` | string (icon) |  | no |  |
 | `openicon` | string (icon) |  | no |  |
 | `expandicon` | string (icon) |  | no |  |
@@ -2453,6 +2455,7 @@ One choice inside a select, a list of suggestions, a listbox or a combobox. In a
 | `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `hintlook` | any | `words`, `key` | no | How the hint is drawn. Words is quiet words, and key is a keyboard key. The default is words. |
 | `ruled` | boolean |  | no | A hairline is drawn above this row when another row comes before it, in a list with the options look. Give it to every row for rules between them. |
+| `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `disabled` | boolean |  | no | The choice cannot be picked. It is still reached with the arrow keys and read, and says why in its reason. In a select, the browser's list shows the reason after the words. |
 
@@ -2779,6 +2782,7 @@ A chart: figures drawn as bars, lines, areas and points on one or two axes, as t
 | `projection` | any | `flat`, `mercator` | no | How a map lays the round earth flat. |
 | `source` | string |  | no | The field in each row that names where its flow starts. |
 | `target` | string |  | no | The field in each row that names where its flow ends. |
+| `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
 | `within` | string |  | no | The field in each row that holds the rows under it, for a sunburst. A row stands for their sum, or for its own figure when that is more. |
 
@@ -3440,6 +3444,7 @@ A date, a time, or both, typed part by part in the brand's own look, with one ed
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `readonly` | boolean |  | no | The value is shown and read, and cannot be changed. |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
 | `fullwidth` | boolean |  | no | The field takes its whole maxwidth step in a row too, such as a 250px filter beside a button. Without it a field in a row is only as wide as what it holds, and maxwidth is only the most it may be. It still gets narrower where the row does. |
 | `look` | any | `outlined`, `filled`, `underlined` | no | This field's own look, in place of the brand's. Outlined has a line all round, filled has the brand's --field-filled-surface and a line under it, underlined has only the line under it. |
