@@ -204,3 +204,18 @@ describe('a page of years', () => {
     await page.close();
   }, 30_000);
 });
+
+describe('a month in a box of one height', () => {
+  const events = [
+    { id: 'a', title: 'Planning', start: '2026-06-01T09:00', end: '2026-06-01T10:00' },
+    { id: 'b', title: 'Review', start: '2026-06-02T10:00', end: '2026-06-02T11:00' },
+  ];
+
+  test('keeps each week tall enough that no event covers a number of the next', async () => {
+    const page = await open([one('schedule', { view: 'month', boxheight: 'lg', cut: true, start: '2026-06-01', events }, { text: { label: 'Month' } })]);
+    await page.waitForSelector('[data-ir-event="a"]');
+    const over = await run<number>(page, `(() => { const event = document.querySelector('[data-ir-event="a"]').getBoundingClientRect(); const next = document.querySelector('[data-ir-column="1"] [data-ir-day] > *').getBoundingClientRect(); return event.bottom - next.top; })()`);
+    expect(over).toBeLessThanOrEqual(0);
+    await page.close();
+  }, 30_000);
+});
