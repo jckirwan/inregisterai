@@ -184,7 +184,7 @@ const PARTS = ['top', 'body', 'footer'] as const;
  * lightbox is. It is inside the dialog, so the keyboard and a screen reader have it with the rest. It is drawn on the scrim, so
  * what it holds reads whatever is behind. A window that moves is the box its fixed parts stand in, so one with a corner fades.
  */
-const CORNER = 'ir:fixed ir:top-(--space-3) ir:end-(--space-3) ir:z-2 ir:rounded-ir-control ir:ir-area ir:ir-filled ir-wash-scrim';
+const CORNER = 'ir-bare ir:fixed ir:top-(--space-3) ir:end-(--space-3) ir:z-2 ir:rounded-ir-control ir:ir-area ir:ir-filled ir-wash-scrim';
 type Part = (typeof PARTS)[number];
 
 /**

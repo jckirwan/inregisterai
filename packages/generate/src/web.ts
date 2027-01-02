@@ -704,6 +704,11 @@ function writes(definition: Definition, name: string): boolean {
   return JSON.stringify([placed, definition.variants]).includes(`"${name}"`);
 }
 
+/** Whether anything is placed in the corner of an overlay. `corner` names a setting of other blocks too, which takes no list. */
+function fillsCorner(definition: Definition): boolean {
+  return Object.values(definition.entries).some(card => 'composition' in card && JSON.stringify(card.composition ?? []).includes('"corner":['));
+}
+
 /**
  * `ownlook` (0270): a button, or a link drawn as one, keeps the brand's own button colours on a washed, dark or picture ground.
  * A dark area points those settings at its words and fill, so each is kept under another name where the brand is set, out of
@@ -719,20 +724,23 @@ function ownLookRules(definition: Definition): string {
 }
 
 /**
- * On a bare overlay what it holds takes the scrim's words colour, and a button with no fill of its own is no exception: its
+ * On a bare overlay, and in the corner of any (0275), what it holds takes the scrim's words colour, and a button with no fill of its own is no exception: its
  * brand's words are made for the page, and are black on the scrim. A brand that fills such a button keeps its words on that fill.
  */
 function bareWordRules(definition: Definition): string {
-  if (!writes(definition, 'bare')) return '';
+  if (!writes(definition, 'bare') && !fillsCorner(definition)) return '';
   const { manifest, brands, sharedTokens } = definition;
   const emphasis = definition.scales['emphasis'];
   if (emphasis === undefined) return '';
+  // The same states the emphasis is drawn in, so each takes the scrim's words only where its own fill lets the scrim through.
+  const pressed = ':active:not([aria-disabled="true"])';
+  const states = { '': `:not(:hover,${pressed})`, '-hover': `:hover:not(${pressed})`, '-press': pressed };
   return ['text', 'secondary', 'quiet']
     .flatMap(kind =>
-      ['', '-hover'].flatMap(state => {
+      Object.entries(states).flatMap(([state, when]) => {
         const through = manifest.brands.filter(id => letsAreaThrough(`${stepSetting(emphasis, kind)}${state}`, name => resolveToken(name, brands[id] ?? {}, sharedTokens)));
         if (through.length === 0) return [];
-        const at = state === '' ? ':where(:not(:hover))' : ':where(:hover)';
+        const at = `:where(${when})`;
         const gates = through.length === manifest.brands.length ? [''] : through.map(id => `:where(${brandGates(manifest.defaultBrand, id).join(',')}) `);
         return gates.map(gate => `${gate}.ir-bare :is(.ir-frame-button,.ir\\:ir-frame-button).ir-emphasis-${kind}${at}:not(.ir-own-look,[class*="ir-tone-"],[class*="ir-wash-"]){color:var(--ir-area-words)}\n`);
       }),

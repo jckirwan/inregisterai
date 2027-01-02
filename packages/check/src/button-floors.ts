@@ -53,8 +53,9 @@ const AREAS = [
   ...SOLIDS.map(step => ({ key: step, under: `--wash-${step}`, where: `inside a stack with "wash": "${step}"` })),
   // A box filled with a data colour in full is as dark an area as any.
   ...[1, 2, 3, 4, 5, 6, 7, 8].map(step => ({ key: `fill-data-${step}`, under: `--data-${step}`, where: `inside a box with "fill": "data-${step}"` })),
-  // A bare overlay draws see-through buttons in its own words (0270), so only a button keeping its own look is read there.
-  { key: 'bare', under: '--wash-scrim', where: 'on a bare overlay', behind: true },
+  // These two draw a button that fills nothing in the scrim's words (0270, 0275), so its brand's words are not read there.
+  { key: 'bare', under: '--wash-scrim', where: 'on a bare overlay', behind: true, words: true },
+  { key: 'corner', under: '--wash-scrim', where: 'in the corner of an overlay', behind: true, words: true },
 ];
 type Area = string;
 
@@ -233,6 +234,9 @@ function asked(definition: Definition): { readonly tones: readonly Use[]; readon
         for (const { emphasis, tone, min, setting } of tonesOf(props)) tones.push({ emphasis, tone, min, where: `${at}.${setting}` });
       }
       if (keys.size > 0) areas.push({ node, card, keys: [...keys], washes });
+      // The corner of an overlay lies on the scrim, and the rest of the window does not.
+      const corner = node.use === 'overlay' ? node.slots?.['corner'] : undefined;
+      if (corner !== undefined) areas.push({ node: { slots: { corner } } as CompositionNode, card, keys: ['corner'], washes: [] });
     });
   }
 
@@ -400,7 +404,7 @@ export function checkButtonFills(definition: Definition): Problem[] {
         const inside = (area: Area, name: string): string => (area === 'inverse' && emphasis === 'quiet' ? name.replace('--button-quiet-press', '--inverse-quiet-hover').replace('--button-quiet', '--inverse-quiet') : name);
         // A button that fills nothing of its own is drawn on the area, and its tone is the area's colour for that tone.
         const through = TONED.includes(emphasis) && letsAreaThrough(base, read);
-        const failing = AREAS.filter(area => area.key !== 'bare' && held.get(area.key)?.has(emphasis) === true).flatMap(area => {
+        const failing = AREAS.filter(area => held.get(area.key)?.has(emphasis) === true).flatMap(area => {
           const toned = state === '' ? tones.filter(use => use.emphasis === emphasis && held.get(area.key)?.has(`${emphasis} ${use.tone}`) === true).map(use => stepSetting(toneScale, use.tone)) : [];
           const drawn = through ? toned.map(name => areaTone(area, name, read)) : toned;
           const under = inside(area.key, fill);
@@ -410,7 +414,7 @@ export function checkButtonFills(definition: Definition): Problem[] {
             const bare = !through || 'behind' in area ? undefined : drawn.map(name => ({ name, got: ratio(name, area.under, area.under) })).find(word => word.got !== undefined && word.got < wordsAtLeast);
             return bare?.got === undefined ? [] : [{ fill: under, said: `${area.where}, "${bare.name}" has a contrast of ${bare.got.toFixed(2)}${washed}` }];
           }
-          const shown = [`${base}${state}-text`, ...drawn];
+          const shown = ['words' in area && letsAreaThrough(`${base}${state}`, read) ? `${area.under}-text` : `${base}${state}-text`, ...drawn];
           // Only a see-through fill lets the area through: one that cannot be laid over nothing. A solid one is the floors' to hold,
           // but for a pair the brand sets for the inverse panel alone.
           const solid = measureContrast(value, value).kind !== 'see-through';

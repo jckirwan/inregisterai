@@ -22,7 +22,7 @@ export interface Drawn {
   readonly problems: readonly string[];
 }
 
-export function layoutHarness(): { open(composition: readonly object[], options?: { width?: number; height?: number; rtl?: boolean; motion?: boolean; touch?: boolean; cards?: readonly { name: string }[] }): Promise<Drawn>; errors: string[] } {
+export function layoutHarness(): { open(composition: readonly object[], options?: { brand?: Readonly<Record<string, string>>; width?: number; height?: number; rtl?: boolean; motion?: boolean; touch?: boolean; cards?: readonly { name: string }[] }): Promise<Drawn>; errors: string[] } {
   let browser: Browser;
   let server: ReturnType<typeof Bun.serve>;
   let out: string;
@@ -67,6 +67,12 @@ export function layoutHarness(): { open(composition: readonly object[], options?
       for (const card of options.cards ?? []) writeFileSync(join(copy, 'compositions', `${card.name}.json`), JSON.stringify(card));
       writeFileSync(join(copy, 'pages', 'layout-page.json'), JSON.stringify({ name: 'layout-page', level: 'page', route: '/layout', purpose: 'Test page.', frame: 'plain', composition }));
       const definition = loadDefinition(copy);
+      // Settings of brand a for this page alone, which the check reads and the stylesheet is written from.
+      if (options.brand !== undefined) {
+        Object.assign(definition.brands['a'] as Record<string, string>, options.brand);
+        // The sample's dark side (0130) is made for the sample's own settings.
+        delete (definition as { sides?: unknown }).sides;
+      }
       const problems = check(definition).map(one => `${one.code}: ${one.message}`);
       rmSync(beside, { recursive: true, force: true });
       const page = await (await browser.newContext({ ...(options.touch === true ? { hasTouch: true, isMobile: true } : {}), viewport: { width: options.width ?? 1200, height: options.height ?? 800 }, reducedMotion: options.motion === true ? 'no-preference' : 'reduce' })).newPage();
@@ -74,6 +80,7 @@ export function layoutHarness(): { open(composition: readonly object[], options?
       page.on('console', said => void (said.type() === 'warning' || said.type() === 'error' ? errors.push(said.text()) : undefined));
       await page.goto(`http://localhost:${server.port}/`);
       await page.waitForSelector('body[data-ready]', { state: 'attached' });
+      if (options.brand !== undefined) await page.addStyleTag({ content: brandStylesheet(definition) });
       await page.evaluate(sent => (window as unknown as { draw: (d: unknown) => void }).draw(sent), definition as never);
       // The page is drawn in its language's direction, so a right to left one is turned after.
       if (options.rtl === true) await page.evaluate(() => { for (const one of [document.documentElement, ...document.querySelectorAll('[dir]')]) one.setAttribute('dir', 'rtl'); });
