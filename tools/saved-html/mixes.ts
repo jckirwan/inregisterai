@@ -11,7 +11,7 @@ export interface Mix { props: Record<string, unknown>; text: Record<string, stri
 export const WORDS = 'Zqwords';
 
 /** Words for each text an atom takes. A spoken name holds the words shown, as it must (WCAG 2.5.3), or the atom leaves it out. */
-export const sampleWords = (card: BlockCard): Record<string, string> =>
+export const sampleWords = (card: Pick<BlockCard, 'text'>): Record<string, string> =>
   Object.fromEntries(Object.keys(card.text ?? {}).map(name => [name, name === 'spokenlabel' ? `${WORDS} label ${name}` : `${WORDS} ${name}`]));
 const ADDRESS = 'https://pictures.example.com/zq-address.png';
 export const ID = 'zq';
