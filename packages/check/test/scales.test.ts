@@ -29,6 +29,12 @@ describe('scales', () => {
     expect(codes(checkPage([stackWith(4)]))).toEqual([]);
   });
 
+  test('a step in quotes inside a match is that step, and a word that is no step is refused', () => {
+    const gapOf = (then: string): CompositionNode => stackWith({ $bind: 'route.params.at', via: 'match', args: { to: 'a', then, else: 2 } });
+    expect(codes(checkPage([gapOf('4')])).filter(code => code === 'IR105' || code === 'IR125')).toEqual([]);
+    expect(codes(checkPage([gapOf('wide')]))).toContain('IR105');
+  });
+
   test('IR125: a typed-in value is refused, with the steps in the fix', () => {
     for (const value of ['20px', '1.5rem', '50%', '#fff', 'var(--space-2)', 'calc(1px + 2px)']) {
       const problems = checkPage([stackWith(value)]);
