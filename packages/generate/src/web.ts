@@ -188,6 +188,17 @@ function smallLeadingRules(definition: Definition): string {
 }
 
 /**
+ * The line height of a field's own label (`--label-leading`), written only when a brand sets it, after the rule for small words
+ * and of its weight. A label in small words falls back to theirs, and one in the body size to what is round it.
+ */
+function labelLeadingRules(definition: Definition): string {
+  if (!definition.manifest.brands.some(id => (setting(definition, id, '--label-leading')?.trim() ?? 'initial') !== 'initial')) return '';
+  const label = ':where(ir-field-label,ir-text-field,ir-text-area,ir-number-field,ir-date-field,ir-time-field,ir-select,ir-segment-field,ir-colour-field,ir-gradient-field,ir-file-field,ir-rich-text-editor)>label,:where(ir-field-group>fieldset)>legend';
+  const small = label.replace(/>(label|legend)/g, '>$1:where(.ir\\:text-ir-size-small)');
+  return `${label}{line-height:var(--label-leading,inherit)}\n${small}{line-height:var(--label-leading,var(--small-leading,inherit))}\n`;
+}
+
+/**
  * The line height of a button's words (`--button-leading`), written only when a brand sets it. It weighs what the rule for small
  * words does and comes after it, and falls back to it, so a brand that leaves this one unset keeps what it had.
  */
@@ -559,6 +570,7 @@ function brandPartsWith(definition: Definition, fontBase: string, measure: Measu
       ownLookRules(definition),
       bareWordRules(definition),
       smallLeadingRules(definition),
+      labelLeadingRules(definition),
       buttonLeadingRules(definition),
       smallTrackingRules(definition),
       fieldPartsRules(definition),

@@ -11,7 +11,7 @@ import { blockElementNames, blocksStylesheet } from '../../release/src/css.ts';
 /** Settings a recipe needs to look like the one it matches: named steps and choices, in Chromium. Left out, each draws as before. */
 
 const ROOT = join(import.meta.dir, '..', '..', '..');
-const SET: Record<string, string> = { '--field-parts': 'inside', '--choice-row': 'words', '--table-caption-gap': '10px', '--field-text': '#000000', '--segment-width': '24px', '--text-small': '14px', '--text-tiny': '12px', '--tiny-leading': '1.5', '--tiny-tracking': '0.1em', '--disclosure-summary-height-open': '56px', '--colour-knob': '18px', '--colour-strip-height': '26px', '--tick-size': '14px', '--radio-size': '14px', '--switch-height': '16px', '--switch-width': '28px', '--switch-thumb': '12px', '--text-body': '12px', '--field-height': '32px', '--tap-min': '32px', '--space-2': '0px' };
+const SET: Record<string, string> = { '--field-parts': 'inside', '--choice-row': 'words', '--label-leading': '2', '--table-caption-gap': '10px', '--field-text': '#000000', '--segment-width': '24px', '--text-small': '14px', '--text-tiny': '12px', '--tiny-leading': '1.5', '--tiny-tracking': '0.1em', '--disclosure-summary-height-open': '56px', '--colour-knob': '18px', '--colour-strip-height': '26px', '--tick-size': '14px', '--radio-size': '14px', '--switch-height': '16px', '--switch-width': '28px', '--switch-thumb': '12px', '--text-body': '12px', '--field-height': '32px', '--tap-min': '32px', '--space-2': '0px' };
 
 let browser: Browser;
 let server: ReturnType<typeof Bun.serve>;
@@ -28,7 +28,7 @@ beforeAll(async () => {
   Object.assign(site.brands['a'] ?? {}, SET);
   // The same brand with and without the choice, so only the choice differs.
   const plain = structuredClone(definition);
-  Object.assign(plain.brands['a'] ?? {}, { ...SET, '--field-parts': 'full', '--choice-row': 'tap', '--table-caption-gap': 'initial', '--field-text': 'initial', '--segment-width': 'initial', '--text-tiny': 'var(--text-small)', '--tiny-leading': 'initial', '--tiny-tracking': 'initial', '--disclosure-summary-height-open': 'initial', '--colour-knob': 'var(--tap-min)', '--colour-strip-height': 'var(--tap-min)' });
+  Object.assign(plain.brands['a'] ?? {}, { ...SET, '--field-parts': 'full', '--choice-row': 'tap', '--label-leading': 'initial', '--table-caption-gap': 'initial', '--field-text': 'initial', '--segment-width': 'initial', '--text-tiny': 'var(--text-small)', '--tiny-leading': 'initial', '--tiny-tracking': 'initial', '--disclosure-summary-height-open': 'initial', '--colour-knob': 'var(--tap-min)', '--colour-strip-height': 'var(--tap-min)' });
   plainSheet = brandStylesheet(plain);
   const sheets: Record<string, string> = { '/atoms.css': atoms, '/plain.css': plainSheet, '/set.css': brandStylesheet(site) };
   server = Bun.serve({
@@ -311,5 +311,23 @@ test('a picture may be a square at a step of the icon scale', async () => {
   expect(small.width).toBe(small.height);
   expect(large.width).toBe(large.height);
   expect(large.width).toBeGreaterThan(small.width);
+  await page.close();
+}, 30_000);
+
+test("a field's own label takes the brand's line height", async () => {
+  const fields = [
+    one('text-field', { name: 't' }, { text: { label: 'Name' } }),
+    one('text-field', { name: 'w', labelplace: 'within' }, { text: { label: 'Inside' } }),
+    one('text-area', { name: 'a' }, { text: { label: 'Note' } }),
+    one('select', { name: 's' }, { text: { label: 'Size' }, slots: { options: [option('A')] } }),
+    one('segment-field', { name: 'd' }, { text: { label: 'Day', emptylabel: 'Empty' } }),
+    one('field-label', {}, { text: { label: 'Alone' } }),
+  ];
+  const ratios = (page: Page) => page.$$eval('label', all => all.map(each => parseFloat(getComputedStyle(each).lineHeight) / parseFloat(getComputedStyle(each).fontSize)));
+  const plain = await open(fields);
+  for (const ratio of await ratios(plain)) expect(ratio).not.toBe(2);
+  await plain.close();
+  const page = await open(fields, { brands: 'set' });
+  expect(await ratios(page)).toEqual(Array<number>(fields.length).fill(2));
   await page.close();
 }, 30_000);
