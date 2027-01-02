@@ -42,7 +42,7 @@ export function webSettingName(name: string): string {
  * `--reason-place`, `--required-mark` and `--button-open-look` with its like are written as what the stylesheet reads for them, and
  * `--field-parts` and `--choice-row` are written as what their own rules read, and `--print-margin` is the page's `@page` margin. Every other setting is changed live under its live name (`webSettingName`).
  */
-export const BUILT_SETTINGS: readonly string[] = ['--icon-set', '--font-synthesis', '--letter-smoothing', '--card-border-image', '--print-margin', '--reason-place', '--required-mark', '--tap-min-coarse', '--field-parts', '--choice-row', '--button-open-look', '--button-secondary-open-look', '--button-quiet-open-look', '--button-danger-open-look', '--button-success-open-look', '--button-warning-open-look', '--button-bare-open-look'];
+export const BUILT_SETTINGS: readonly string[] = ['--icon-set', '--font-synthesis', '--letter-smoothing', '--card-border-image', '--print-margin', '--reason-place', '--required-mark', '--tap-min-coarse', '--field-parts', '--choice-row', '--button-tone-hover', '--button-open-look', '--button-secondary-open-look', '--button-quiet-open-look', '--button-danger-open-look', '--button-success-open-look', '--button-warning-open-look', '--button-bare-open-look'];
 
 /** A value as the generated stylesheet writes it: every `var(--font-*)` it reads is the prefixed name. */
 export function webSettingValue(value: string): string {
@@ -185,6 +185,72 @@ const SMALL_WORDS = ':where(ir-field-label,ir-text-field,ir-text-area,ir-number-
 function smallLeadingRules(definition: Definition): string {
   const set = definition.manifest.brands.some(id => (setting(definition, id, '--small-leading')?.trim() ?? 'initial') !== 'initial');
   return set ? `${SMALL_WORDS}{line-height:var(--small-leading,inherit)}\n` : '';
+}
+
+/** The selectors that hold a rule to the brands that ask for it: none where every brand does. */
+function askedGates(definition: Definition, asks: (id: string) => boolean): string[] {
+  const { brands, defaultBrand } = definition.manifest;
+  const asking = brands.filter(asks);
+  return asking.length === brands.length ? [''] : asking.map(id => `:where(${brandGates(defaultBrand, id).join(',')}) `);
+}
+
+/** A toned button keeps its tone under a pointer and pressed (`--button-tone-hover: tone`), on the fill it has at rest (0303). */
+function toneHoverRules(definition: Definition): string {
+  const tones = definition.scales['tone'];
+  if (tones === undefined) return '';
+  const held = ':is(:hover,:active):not([aria-disabled="true"])';
+  return askedGates(definition, id => setting(definition, id, '--button-tone-hover')?.trim() === 'tone')
+    .flatMap(gate =>
+      ['secondary', 'quiet', 'text'].flatMap(kind =>
+        tones.steps.map(String).map(step => `${gate}:is(.ir-frame-button,.ir\\:ir-frame-button).ir-emphasis-${kind}.ir-tone-${step}${held}{color:var(${webSettingName(stepSetting(tones, step))});background-color:var(--button-${kind}-surface);border-color:${kind === 'secondary' ? 'currentColor' : `var(--button-${kind}-border-color)`}}\n`),
+      ),
+    )
+    .join('');
+}
+
+/** A box that is wrong and not ticked takes the brand's fill for it (`--tick-wrong-box-surface`). */
+function wrongBoxRules(definition: Definition): string {
+  return askedGates(definition, id => (setting(definition, id, '--tick-wrong-box-surface')?.trim() ?? 'initial') !== 'initial')
+    .map(gate => `${gate}.ir\\:ir-tick-drawn[aria-invalid="true"]:not(:checked,[type="checkbox"]:indeterminate){background-color:var(--tick-wrong-box-surface)}\n`)
+    .join('');
+}
+
+/** A chosen chip filled with a wash (`chosenwash`), in the wash's own words colour. */
+function chosenWashRules(definition: Definition): string {
+  const washes = definition.scales['wash'];
+  if (washes === undefined || !writes(definition, 'chosenwash')) return '';
+  return washes.steps
+    .map(String)
+    .filter(step => step !== 'clear')
+    .map(step => {
+      const fill = webSettingName(stepSetting(washes, step));
+      return `.ir-chosenwash-${step}:has(>input:checked){background-color:var(${fill}${step === 'scrim' ? '-color' : ''});color:var(${fill}-text)}\n.ir-chosenwash-${step}:has(>input:checked)>*{color:inherit}\n`;
+    })
+    .join('');
+}
+
+/**
+ * The chosen tab of an underlined row in a tone of its own (`chosentone`). It stands on the page, with no fill, where every tone
+ * is held readable, and a dark area or a picked card keeps its own words.
+ */
+function chosenTabRules(definition: Definition): string {
+  const tones = definition.scales['tone'];
+  if (tones === undefined || !writes(definition, 'chosentone')) return '';
+  return tones.steps
+    .map(String)
+    .map(step => `ir-row[look="tabs"][chosentone="${step}"]:where(:not(:is([style*="--pick-surface:"],.ir\\:ir-area,.ir\\:ir-chosen-card) *)){--ir-tab-line-fill:transparent;--ir-tab-words:var(${webSettingName(stepSetting(tones, step))})}\n`)
+    .join('');
+}
+
+/**
+ * The line height of a field's own label (`--label-leading`), written only when a brand sets it, after the rule for small words
+ * and of its weight. A label in small words falls back to theirs, and one in the body size to what is round it.
+ */
+function labelLeadingRules(definition: Definition): string {
+  if (!definition.manifest.brands.some(id => (setting(definition, id, '--label-leading')?.trim() ?? 'initial') !== 'initial')) return '';
+  const label = ':where(ir-field-label,ir-text-field,ir-text-area,ir-number-field,ir-date-field,ir-time-field,ir-select,ir-segment-field,ir-colour-field,ir-gradient-field,ir-file-field,ir-rich-text-editor)>label,:where(ir-field-group>fieldset)>legend';
+  const small = label.replace(/>(label|legend)/g, '>$1:where(.ir\\:text-ir-size-small)');
+  return `${label}{line-height:var(--label-leading,inherit)}\n${small}{line-height:var(--label-leading,var(--small-leading,inherit))}\n`;
 }
 
 /**
@@ -577,9 +643,14 @@ function brandPartsWith(definition: Definition, fontBase: string, measure: Measu
       buttonStateRules(definition.scales['tone'], someOnRequest(definition)),
       areaToneRules(definition),
       openLookRules(definition),
+      toneHoverRules(definition),
+      wrongBoxRules(definition),
+      chosenWashRules(definition),
+      chosenTabRules(definition),
       ownLookRules(definition),
       bareWordRules(definition),
       smallLeadingRules(definition),
+      labelLeadingRules(definition),
       buttonLeadingRules(definition),
       sideRoomRules(definition),
       smallTrackingRules(definition),

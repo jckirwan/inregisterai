@@ -86,9 +86,18 @@
       "description": "With markicon, draws only that half of the symbol, so two radios side by side with no gap make one symbol with half steps. Each half is at least 24px wide."
     },
     "wordstone?": "scale:tone",
-    "chosentone?": "scale:tone"
+    "chosentone?": "scale:tone",
+    "chosenlook?": {
+      "enum": ["fill", "outline"],
+      "description": "With look chip and a chosentone, how a chosen chip is drawn: filled in the tone, the default, or outlined, its edge and words in the tone and no fill."
+    },
+    "chosenwash?": "scale:wash"
   },
   "together": [
+    { "if": "chosenlook", "needs": "chosentone", "why": "It says how the tone is drawn." },
+    { "if": "chosenlook", "needs": { "look": "chip" }, "why": "Only a chip is outlined." },
+    { "if": "chosenwash", "needs": { "look": "chip" }, "why": "It fills a chosen chip." },
+    { "if": "chosenwash", "refuses": "chosentone", "why": "Both fill the chosen chip." },
     { "if": "controlsize", "refuses": "tap", "why": "Both set how large the control is." },
     { "if": "controlsize", "refuses": "size", "why": "Both set the size of the words." },
     {
