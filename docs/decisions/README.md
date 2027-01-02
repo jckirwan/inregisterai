@@ -271,6 +271,10 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0315](0315-a-schedules-day-heads-week-number-and-today.md) | Proposed: a schedule heads a day on one line, numbers the week and takes the brand's today colours | Components: atoms, UI config and brand |
 | [0316](0316-a-tree-may-drop-its-arrow-and-end-after-the-words.md) | Proposed: a tree may drop its fold arrow and end a row after its words | Components: atoms |
 | [0320](0320-a-double-press-is-a-second-way-to-press-a-button.md) | Proposed: the `double-press` behaviour presses a button that is always there when a person presses twice on the atom | Components: behaviours |
+| [0321](0321-words-only-heard-are-no-paragraph.md) | Proposed: `text` with `unseen` is read aloud as before and is no paragraph of the page | Components: atoms |
+| [0322](0322-a-more-button-may-stand-in-the-last-line.md) | Proposed: with `inline`, the button of `unfold-cut` stands at the end of the last cut line, after the ellipsis | Components: behaviours |
+| [0323](0323-a-read-only-field-may-be-a-picker.md) | Proposed: with `picker`, `disclose` opens its part from a read-only field on a press, the Down arrow, Enter or Space | Components: behaviours |
+| [0324](0324-a-tilt-may-follow-the-device.md) | Proposed: with `device`, `tilt` turns its atom as the phone is turned, for decoration alone | Components: behaviours |
 
 ## Status
 

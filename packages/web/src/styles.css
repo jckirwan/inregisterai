@@ -3479,6 +3479,20 @@ ir-field-group[disabled='true'] .ir\:ir-tick-drawn[data-ir-disabled]:is(:checked
   }
 }
 
+/*
+ * Room at the end of the last line of cut words for the button that shows the rest (unfold-cut with `inline`, 0322). A float
+ * as tall as the cut words, which the lines above flow over, so only the last line stops short and the ellipsis falls before
+ * the button. The behaviour writes the mark and the button's width.
+ */
+[data-ir-more-room]::before {
+  content: '';
+  float: inline-end;
+  inline-size: var(--ir-more-width);
+  block-size: calc(var(--ir-lines) * 1lh);
+  margin-inline-start: 0.5ch;
+  shape-outside: inset(calc((var(--ir-lines) - 1) * 1lh) 0 0 0);
+}
+
 /* A line cut at its start: written from the other side, so the ellipsis falls where the line begins. The words keep their own order. */
 .ir-cut-start,
 .ir\:ir-cut-start {

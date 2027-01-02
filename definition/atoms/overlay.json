@@ -126,7 +126,11 @@
     { "if": { "edgeside": "page" }, "refuses": "float", "why": "One that floats shows the page all round it." },
     { "if": { "edgeside": "page" }, "refuses": "bare", "why": "A bare window has no edge." },
     { "if": { "edgeside": "page" }, "refuses": { "edge": "none" }, "why": "With no edge there is none to place." },
-    { "if": { "edgeside": "page" }, "refuses": { "width": "full" }, "why": "An overlay at the full width fills the screen, so no side of it faces the page." },
+    {
+      "if": { "edgeside": "page" },
+      "refuses": { "width": "full" },
+      "why": "An overlay at the full width fills the screen, so no side of it faces the page."
+    },
     { "if": "float", "needs": "side", "why": "Only an overlay on a side stands against an edge to float off." },
     {
       "if": { "width": "full" },
