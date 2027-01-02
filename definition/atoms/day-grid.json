@@ -95,6 +95,10 @@
       "type": "boolean",
       "description": "The days picked are shown and read, and cannot be changed. The keys still move."
     },
+    "perrow?": {
+      "enum": [2, 3, 4, 5],
+      "description": "How many months, quarters, years or decades stand in a row. Left out, three months, four quarters, five years or two decades."
+    },
     "unit?": {
       "enum": ["day", "month", "quarter", "year", "decade"],
       "description": "What a cell is and what is picked, day by default. A month is written 2026-12, a quarter 2026-Q4, a year 2026 and a decade by its first year, such as 2020."
@@ -175,6 +179,7 @@
       "refuses": { "pick": ["range", "weekrange", "several", "weeks"] },
       "why": "A range starts again on a press, and several are already let go by one."
     },
+    { "if": "perrow", "needs": { "unit": ["month", "quarter", "year", "decade"] }, "why": "A week of days has seven." },
     {
       "if": "contentdates",
       "refuses": { "unit": ["month", "quarter", "year", "decade"] },

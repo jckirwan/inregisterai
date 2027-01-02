@@ -1238,6 +1238,7 @@ The days of one month, or two, to pick one day, a week, a first and a last, or s
 | `months` | any | `1`, `2` | no | How many months are shown side by side, 1 by default. They stack where there is no room. |
 | `disabled` | boolean |  | no | No day can be picked. The grid stays in the Tab order and says why, in its reason. |
 | `readonly` | boolean |  | no | The days picked are shown and read, and cannot be changed. The keys still move. |
+| `perrow` | any | `2`, `3`, `4`, `5` | no | How many months, quarters, years or decades stand in a row. Left out, three months, four quarters, five years or two decades. |
 | `unit` | any | `day`, `month`, `quarter`, `year`, `decade` | no | What a cell is and what is picked, day by default. A month is written 2026-12, a quarter 2026-Q4, a year 2026 and a decade by its first year, such as 2020. |
 | `view` | string |  | no | A level above unit, shown to move about by: a press goes down a level, picks nothing and raises view. One of day, month, quarter, year and decade. Bind it to a value the heading button sets, from the view event. Empty or equal to unit, the grid picks. |
 | `notes` | list of { date: string, label: string } |  | no | Words drawn in a day under its number, and read out with it. Two for one day are both written. |
@@ -1257,6 +1258,7 @@ The days of one month, or two, to pick one day, a week, a first and a last, or s
 - `pick: weeks` cannot go with `unit: month` or `unit: quarter` or `unit: year` or `unit: decade`. Only days make a week.
 - `pick: weekrange` cannot go with `unit: month` or `unit: quarter` or `unit: year` or `unit: decade`. Only days make a week.
 - `unpick` cannot go with `pick: range` or `pick: weekrange` or `pick: several` or `pick: weeks`. A range starts again on a press, and several are already let go by one.
+- `perrow` needs `unit: month` or `unit: quarter` or `unit: year` or `unit: decade`. A week of days has seven.
 - `contentdates` cannot go with `unit: month` or `unit: quarter` or `unit: year` or `unit: decade`. Blocks are put in days.
 - `outside` cannot go with `unit: month` or `unit: quarter` or `unit: year` or `unit: decade`. Only days have months either side.
 - `weekends` cannot go with `unit: month` or `unit: quarter` or `unit: year` or `unit: decade`. Only days have a weekend.
