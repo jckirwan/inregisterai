@@ -250,6 +250,19 @@ describe('what was missing', () => {
     await page.close();
   }, 30_000);
 
+  test('a range calendar shows two months side by side in a wide panel, and stacks them on a narrow screen', async () => {
+    const text = { label: 'Stay', startlabel: 'From', endlabel: 'To', open: 'Choose', previouslabel: 'Before', nextlabel: 'After', startprompt: 'Start', endprompt: 'End', monthlabel: 'Month', yearlabel: 'Year' };
+    for (const [width, side] of [[900, true], [360, false]] as const) {
+      const page = await open([one('date-range', { months: '2', panelwidth: 'wide', startname: 'a', endname: 'b', start: '2026-06-01' }, { text })], { width });
+      await page.getByRole('button', { name: 'Choose' }).click();
+      await page.waitForSelector('table');
+      const [first, second] = await page.evaluate<{ x: number; y: number }[]>(`[...document.querySelectorAll('table')].map(n => n.getBoundingClientRect())`);
+      expect(second!.y === first!.y).toBe(side);
+      expect(second!.x > first!.x).toBe(side);
+      await page.close();
+    }
+  }, 30_000);
+
   test('a file field takes a size for its symbol, and a busy ring a data colour', async () => {
     const page = await open([one('file-field', { icon: 'upload', iconsize: 'regular-5', drawn: 'area' }, { text: { button: 'Choose' } }), one('busy', { fill: 'data-2' }, { text: { label: 'Wait' } })]);
     await page.waitForSelector('ir-file-field ir-icon, ir-file-field svg', { state: 'attached' });

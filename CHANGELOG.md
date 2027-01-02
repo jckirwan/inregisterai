@@ -46,6 +46,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - `day-grid` takes `size` and `headsize`, and the `calendar` recipe `daysize`, `headsize`, `headweight` and `titleweight`. A brand may set `--day-gap-inline` and `--day-gap-block`.
 - `data-tree` takes `size`, `labelsize`, `indent` and `tap`. A brand may set `--tree-selected-weight` and `--tree-selected-mark`, a bar down the chosen row. A weight under 600 needs the bar (IR560).
 - `file-field` takes `iconsize`, and `busy` takes `fill`, a data colour.
+- The `date-range` recipe takes `months` and `panelwidth`. Two months stand side by side in a wide panel. In a `popover`, `panelwidth: wide` already does it.
 - With `fade`, a `scroll-box` that scrolls sideways fades at each side that has more.
 - `day-grid` takes `perrow`, such as years three to a row.
 - A `plot` series takes `fallfill: solid`: a solid fall beside a hollow rise.

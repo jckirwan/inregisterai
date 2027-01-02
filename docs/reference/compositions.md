@@ -1250,6 +1250,8 @@ A start date and an end date in a form, as one group: two date fields a person c
 | `unavailable` | list of { date: string, to?: string, reason: string } |  | no | Days that cannot be picked, each with why. The range never passes over one. What a form sends must be checked again by the backend, since a day may be taken while the page is open. |
 | `required` | boolean |  | no | Both dates must be given before the form is sent. |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `months` | any | `1`, `2` | no | How many months the calendar shows. Two stand side by side in a panel wide enough for both, so give panelwidth with it, such as wide. On a narrow screen they stack. |
+| `panelwidth` | any | `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl`, `full` | no |  |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
