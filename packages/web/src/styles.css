@@ -3396,7 +3396,15 @@ ir-field-group[disabled='true'] .ir\:ir-tick-drawn[data-ir-disabled]:is(:checked
   &.ir\:ir-segments label:has(input:checked),
   &.ir\:ir-segments > * > button[aria-pressed='true'] {
     background-color: var(--color-surface);
+    /* The words stand on the surface, here or on the plate that slides there, so the words for a chosen fill are not theirs. */
+    --chosen-text: initial;
     color: var(--color-text);
+  }
+  /* A tone is then the words' own, which every tone holds on the surface. */
+  &.ir\:ir-segments.ir\:ir-chosen-toned label:has(input:checked),
+  &.ir\:ir-segments.ir\:ir-chosen-toned > * > button[aria-pressed='true'] {
+    --chosen-text: var(--color-action);
+    color: var(--chosen-text);
   }
 }
 
