@@ -18,6 +18,7 @@ import { drawMixes, siteMixes } from './fixed-mixes.ts';
 import { behaviourForPages, cardForPages, each, formatterForPages, helperForPages } from './for-pages.ts';
 import { GENERATED_NOTE, type OutputFile } from './index.ts';
 import { jsxTypes } from './jsx.ts';
+import { plainScript } from './plain-script.ts';
 import { printStylesheet } from './print.ts';
 
 /**
@@ -1265,7 +1266,7 @@ export function ownerCode(definition: Definition, name: string): string | undefi
     const path = resolve(definition.root, dirname(owner.file), file);
     const code = readCode(path, [realpathSync.native(definition.root)]);
     if (code === undefined || 'why' in code) return undefined;
-    return new Bun.Transpiler({ loader: code.real.endsWith('.tsx') ? 'tsx' : code.real.endsWith('.ts') ? 'ts' : 'js' }).transformSync(code.text);
+    return plainScript(code.text, code.real.endsWith('.tsx') ? 'tsx' : code.real.endsWith('.ts') ? 'ts' : 'js');
   } catch {
     return undefined;
   }
@@ -1651,6 +1652,10 @@ export function webFiles(definition: Definition, outDir: string, options: { font
   const unruled = classesWithoutRules(definition, outDir);
   if (unruled.length > 0) {
     options.say?.(`warning: your own atoms write ${unruled.length === 1 ? 'a class' : 'classes'} the release's stylesheet has no rule for, so ${unruled.length === 1 ? 'it draws' : 'they draw'} with no CSS: ${unruled.join(', ')}. Set the look on the element's style with a brand setting, such as style.gap = 'var(--space-2)', or add the rule to your site's own CSS. See docs/blocks-guide.md, "A site's own atom".`);
+  }
+  const silent = codedOwners(definition).filter(owner => ownerCode(definition, owner.name) === undefined).map(owner => `"${owner.name}"`);
+  if (silent.length > 0) {
+    options.say?.(`warning: the web code of ${silent.length === 1 ? 'the owner' : 'the owners'} ${silent.join(', ')} was left out, so it never runs. It must be a .js, .mjs, .ts or .tsx file inside the definition folder, and it must parse.`);
   }
   const fixed = manifest.fixedAtBuild ? fixedAtBuild(definition, outDir, whole, options.say ?? (() => undefined)) : undefined;
   const files: OutputFile[] = [

@@ -1,3 +1,4 @@
+import * as script from '../../generate/src/plain-script.ts';
 import { afterAll, describe, expect, setDefaultTimeout, spyOn, test } from 'bun:test';
 import { cpSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
@@ -281,7 +282,7 @@ describe('addressGroup', () => {
 describe('an owner script is made once per registry version', () => {
   test('the second ask is not made again, and a change to the registry makes it again', async () => {
     const { live, registry } = await start();
-    const transformed = spyOn(Bun.Transpiler.prototype, 'transformSync');
+    const transformed = spyOn(script, 'plainScript');
     try {
       const first = await send(live, '/owners/signup.js');
       expect(first.status).toBe(200);

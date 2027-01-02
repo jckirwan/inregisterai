@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import postcss from 'postcss';
 import { loadDefinition } from '@inregister/definition';
+import { ownerCode } from '../../generate/src/web.ts';
 import { assertParses } from '../src/css.ts';
 import { reservedPrivateNames } from '../src/private-names.ts';
 
@@ -116,6 +117,16 @@ describe('a release as a site receives it', () => {
     expect(settings.size).toBeGreaterThan(100);
     expect(settings.has('--leading-tight')).toBe(true);
     expect([...new Set(declared.filter(name => settings.has(name)))]).toEqual([]);
+  });
+
+  test('its tool writes an owner\'s code under plain Node, the same as here (#556)', () => {
+    const made = run(['node', join(out, 'release', 'cli.mjs'), 'generate', join(ROOT, 'definition'), join(out, 'by-node')]);
+    expect(made.exitCode).toBe(0);
+    expect(made.stdout.toString()).not.toContain('was left out');
+    const code = ownerCode(loadDefinition(join(ROOT, 'definition')), 'signup');
+    expect(code).toContain('export function activate');
+    expect(readFileSync(join(out, 'by-node', 'web', 'owners', 'signup.js'), 'utf8')).toBe(code ?? '');
+    expect(readFileSync(join(out, 'by-node', 'web', 'owners.ts'), 'utf8')).toContain('"signup": "/owners/signup.js"');
   });
 
   test('has the Tailwind preset, with no brand and no file of the product in it', () => {
