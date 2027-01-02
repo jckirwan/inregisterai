@@ -50,3 +50,32 @@ describe('double-press', () => {
     await page.context().close();
   });
 });
+
+/** A button whose words and spoken name are both bound to what a press changes, the words set first. */
+const renames = {
+  name: 't-renames',
+  level: 'block',
+  kind: 'composition',
+  purpose: 'Test button.',
+  local: { on: { shape: 'boolean', start: false, purpose: 'Pressed.' } },
+  composition: [
+    {
+      button: {
+        label: { '@local.on': 'match', to: true, then: 'Saved', else: 'Save' },
+        spokenlabel: { '@local.on': 'match', to: true, then: 'Saved draft', else: 'Save draft' },
+        'on press': { set: { 'local.on': true } },
+      },
+    },
+  ],
+};
+
+describe('a spoken name that changes with the words', () => {
+  test('warns of nothing while both change, and of one that never fits', async () => {
+    h.errors.length = 0;
+    const { page } = await h.open([{ 't-renames': {} }, { button: { label: 'Open', spokenlabel: 'Close the panel' } }], { cards: [renames] });
+    await page.getByRole('button', { name: 'Save draft' }).click();
+    await page.getByRole('button', { name: 'Saved draft' }).waitFor();
+    expect(h.errors.filter(one => one.includes('spokenlabel'))).toEqual(['InRegisterAi: <ir-button> left out its spokenlabel "Close the panel": it does not hold the words shown, "Open".']);
+    await page.context().close();
+  });
+});
