@@ -498,3 +498,10 @@ test('a card whose slots are no list is still read, so the check can say what is
   const cards = { box: { slots: { body: {} } } } as unknown as CardIndex;
   expect(() => expandCardComposition({ name: 'page', composition: [{ box: { body: [] } }, { use: 'box', body: [] }] } as unknown as WrittenCard, cards)).not.toThrow();
 });
+
+test('a list of values for each screen fits a setting that may change with the screen, and no other', () => {
+  const wanted: Schema = { enum: ['along', 'down'], responsive: true };
+  expect(provides({ enum: ['down md:along', 'along'] }, wanted)).toEqual([]);
+  expect(provides({ enum: ['down md:across'] }, wanted)).toHaveLength(1);
+  expect(provides({ enum: ['down md:along'] }, { enum: ['along', 'down'] })).toHaveLength(1);
+});

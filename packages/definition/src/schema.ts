@@ -84,7 +84,8 @@ export function provides(given: Schema, wanted: Schema, path = ''): string[] {
       problems.push(`${at} should be one of a fixed set of values, but can be any ${given.type ?? 'value'}`);
       return problems;
     }
-    const extra = given.enum.filter(v => !wanted.enum?.includes(v));
+    // A setting that may change with the screen takes a value for each size too, such as "down md:along" (0102).
+    const extra = given.enum.filter(v => !wanted.enum?.includes(v) && (wanted.responsive !== true || validate(v, wanted).length > 0));
     if (extra.length > 0) problems.push(`${at} can be ${extra.map(v => JSON.stringify(v)).join(', ')}, which is not expected`);
     return problems;
   }
