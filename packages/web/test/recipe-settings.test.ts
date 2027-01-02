@@ -11,7 +11,7 @@ import { blockElementNames, blocksStylesheet } from '../../release/src/css.ts';
 /** Settings a recipe needs to look like the one it matches: named steps and choices, in Chromium. Left out, each draws as before. */
 
 const ROOT = join(import.meta.dir, '..', '..', '..');
-const SET: Record<string, string> = {};
+const SET: Record<string, string> = { '--field-parts': 'inside', '--field-height': '32px', '--tap-min': '32px', '--space-2': '0px' };
 
 let browser: Browser;
 let server: ReturnType<typeof Bun.serve>;
@@ -26,7 +26,10 @@ beforeAll(async () => {
   const atoms = await blocksStylesheet(join(import.meta.dir, '..', 'src'), blockElementNames(definition), (definition.manifest.registerFrom ?? []).map(folder => resolve(definition.root, folder)));
   const site = structuredClone(definition);
   Object.assign(site.brands['a'] ?? {}, SET);
-  plainSheet = brandStylesheet(definition);
+  // The same brand with and without the choice, so only the choice differs.
+  const plain = structuredClone(definition);
+  Object.assign(plain.brands['a'] ?? {}, { ...SET, '--field-parts': 'full' });
+  plainSheet = brandStylesheet(plain);
   const sheets: Record<string, string> = { '/atoms.css': atoms, '/plain.css': plainSheet, '/set.css': brandStylesheet(site) };
   server = Bun.serve({
     port: 0,
@@ -79,5 +82,40 @@ describe('segment-field', () => {
     expect(await parts(1)).toEqual(['5', '6', '2026', '7', '08']);
     expect((await box(page, 'ir-segment-field:nth-of-type(2) [role=spinbutton]')).width).toBeGreaterThanOrEqual(24);
     await page.close();
+  }, 30_000);
+});
+
+describe('parts inside a field\'s frame', () => {
+  const words = { emptylabel: 'Empty' };
+  const fields = [
+    one('segment-field', { name: 'd', field: 'd', value: '2026-06-05' }, { text: words }),
+    one('text-field', { name: 't', field: 't' }, { text: { label: 'Name' }, slots: { end: [button('Go')] } }),
+    one('segment-field', { name: 'e', field: 'e', tap: 'tiny' }, { text: words, slots: { end: [button('Pick')] } }),
+    button('Alone'),
+  ];
+  const heights = async (brands: string) => {
+    const page = await open(fields, { brands });
+    const of = async (selector: string) => (await box(page, selector)).height;
+    const found = {
+      segments: await of('ir-segment-field [data-ir-parts]'),
+      part: await of('ir-segment-field [data-ir-seg]'),
+      framed: await of('ir-text-field [data-ir-field-box]'),
+      inside: await of('ir-text-field [data-ir-field-box] button'),
+      alone: await of('button:has-text("Alone")'),
+    };
+    await page.close();
+    return found;
+  };
+
+  test('full, the default, grows the frame by its edge; inside keeps the field height', async () => {
+    const full = await heights('plain');
+    expect(full.segments).toBe(36);
+    expect(full.framed).toBe(36);
+    const inside = await heights('set');
+    expect(inside.segments).toBe(32);
+    expect(inside.framed).toBe(32);
+    expect(inside.part).toBe(28);
+    expect(inside.inside).toBe(28);
+    expect(inside.alone).toBe(full.alone);
   }, 30_000);
 });

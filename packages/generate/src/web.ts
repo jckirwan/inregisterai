@@ -40,9 +40,9 @@ export function webSettingName(name: string): string {
  * `--letter-smoothing` as the two properties browsers have for it,
  * `--card-border-image` is written with the address of the image it names,
  * `--reason-place` and `--required-mark` are written as what the stylesheet reads for them, and
- * `--print-margin` is the page's `@page` margin. Every other setting is changed live under its live name (`webSettingName`).
+ * `--field-parts` is written as what its own rules read, and `--print-margin` is the page's `@page` margin. Every other setting is changed live under its live name (`webSettingName`).
  */
-export const BUILT_SETTINGS: readonly string[] = ['--icon-set', '--font-synthesis', '--letter-smoothing', '--card-border-image', '--print-margin', '--reason-place', '--required-mark', '--tap-min-coarse'];
+export const BUILT_SETTINGS: readonly string[] = ['--icon-set', '--font-synthesis', '--letter-smoothing', '--card-border-image', '--print-margin', '--reason-place', '--required-mark', '--tap-min-coarse', '--field-parts'];
 
 /** A value as the generated stylesheet writes it: every `var(--font-*)` it reads is the prefixed name. */
 export function webSettingValue(value: string): string {
@@ -105,6 +105,35 @@ function reasonPlace(definition: Definition, brand: string): Tokens {
     '--ir-reason-label': beside ? '100%' : 'auto',
     '--ir-reason-box': beside ? '1 1 var(--max-width-narrow)' : '0 1 auto',
   };
+}
+
+/** Whether any brand fits what is in a field's frame inside the frame. With none, the stylesheet has not one byte for it. */
+function somePartsInside(definition: Definition): boolean {
+  return definition.manifest.brands.some(id => setting(definition, id, '--field-parts')?.trim() === 'inside');
+}
+
+/**
+ * The frame's two edges (`--field-parts: inside`), which each part in it gives up. Written for every brand once one asks, so a
+ * brand section inside another has its own.
+ */
+function fieldParts(definition: Definition, brand: string): Tokens {
+  if (!somePartsInside(definition)) return {};
+  return { '--ir-field-cut': setting(definition, brand, '--field-parts')?.trim() === 'inside' ? 'calc(var(--field-border-width) * 2)' : 'initial' };
+}
+
+/**
+ * A button and a part of a date in a field's frame: its own least height, or the field's without the edges, the less, and never
+ * under 24px (0029). Where a brand does not ask, the edges are not set, the field's side of it is past anything, and the
+ * button's own least height is what is left. A button in a window opened from the frame is not in it, and two buttons stacked
+ * in a column keep their own height.
+ */
+function fieldPartsRules(definition: Definition): string {
+  if (!somePartsInside(definition)) return '';
+  const held = (own: string): string => `{min-block-size:max(24px,min(var(${own}),var(--field-height) - var(--ir-field-cut,-100vmax)))}`;
+  const framed = ':where([data-ir-field-box]>[data-ir-affix]) button:not(dialog button,[popover] button,[endlook=column] button)';
+  // Their room above and below goes where the edges are taken off, so that room never holds them taller than their words.
+  const pads = (of: string, own: string): string => `${framed}.ir\\:${of}{padding-block:min(var(${own}),max(0px,0px - var(--ir-field-cut,-100vmax)))}\n`;
+  return `${framed}.ir\\:min-h-ir-tap,[data-ir-parts] [data-ir-seg]${held('--tap-min')}\n${framed}.ir\\:min-h-ir-button${held('--button-height')}\n${pads('py-ir-2', '--space-2')}${pads('py-ir-button-y', '--button-padding-block')}${pads('py-ir-button-y-secondary', '--button-secondary-padding-block')}`;
 }
 
 /** Whether any brand shows a disabled control's reason on request. With none, the stylesheet has not one byte for it. */
@@ -419,7 +448,7 @@ function shownSet(definition: Definition, id: string): Tokens {
 function brandBlock(definition: Definition, rules: FontRules, id: string, fontBase: string, side?: 'dark'): Tokens {
   const own = definition.brands[id] ?? {};
   const { [COARSE_TAP]: _coarse, ...said } = fontStacks(definition, rules, id, own, true);
-  return { ...said, ...shownSet(definition, id), ...imageSettings(definition, id, fontBase, side), ...borderPicture(definition, id, own, fontBase, side), ...synthesis(definition, id), ...letterSmoothing(definition, id), ...reasonPlace(definition, id), ...requiredMark(definition, id) };
+  return { ...said, ...shownSet(definition, id), ...imageSettings(definition, id, fontBase, side), ...borderPicture(definition, id, own, fontBase, side), ...synthesis(definition, id), ...letterSmoothing(definition, id), ...reasonPlace(definition, id), ...fieldParts(definition, id), ...requiredMark(definition, id) };
 }
 
 /** One run of the brand stylesheet, in its place. The registry sends each by itself, so one brand's change sends its own. */
@@ -477,7 +506,7 @@ function brandPartsWith(definition: Definition, fontBase: string, measure: Measu
   if (pictures !== '') add('pictures', inBlocksLayer(pictures));
   // The button states read what the emphasis classes set, so their defaults come first and the classes win over them.
   const steps = scaleRules(definition);
-  if (steps !== '') add('steps', inBlocksLayer(`${buttonStateRules(definition.scales['tone'], someOnRequest(definition))}${areaToneRules(definition)}${ownLookRules(definition)}${bareWordRules(definition)}${smallLeadingRules(definition)}${smallTrackingRules(definition)}${handedSteps(definition)}${steps}`));
+  if (steps !== '') add('steps', inBlocksLayer(`${buttonStateRules(definition.scales['tone'], someOnRequest(definition))}${areaToneRules(definition)}${ownLookRules(definition)}${bareWordRules(definition)}${smallLeadingRules(definition)}${smallTrackingRules(definition)}${fieldPartsRules(definition)}${handedSteps(definition)}${steps}`));
   add('canvas', canvasRules(definition));
   if (dark !== '') add('dark', dark);
   // After the dark sides, so a reader who asks for both gets both.

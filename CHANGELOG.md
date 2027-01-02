@@ -9,6 +9,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 ### Added
 
 - `segment-field` takes `leadingzero: drop`, which writes a month, a day or an hour under ten with no zero before it.
+- A brand may set `--field-parts: inside`, so a button or a part of a date in a field's frame gives up the frame's edges and the frame keeps `--field-height`. Never under 24px.
 
 ## 0.26.0 - 2027-01-02
 

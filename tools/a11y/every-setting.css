@@ -11,6 +11,7 @@
 --scrollbar-stay-short: 400ms;
 --scrollbar-stay-long: 2s;
 --field-label-width: 9rem;
+--field-parts: inside;
 --tap-min: 46px;
 --tap-min-coarse: 52px;
 --tap-compact: 33px;
