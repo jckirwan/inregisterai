@@ -31,6 +31,15 @@ const water = (ink: string): string => `<ir-watermark style="color:#111"><svg ar
 const tracked = (arc: string): string => `<svg width="90" height="90"><path d="M10 10h60" data-ir-track style="stroke:#ddd;fill:none"/><path d="M10 10h30" style="stroke:${arc};fill:none"/></svg>`;
 const tiled = (ink: string): string => `<svg width="90" height="90"><defs><pattern id="t" width="40" height="40" patternUnits="userSpaceOnUse"><text y="20" style="fill:${ink}">Draft</text></pattern></defs><rect width="90" height="90" fill="url(#t)"/></svg>`;
 
+test("a brand's size is read as it is drawn, in px, in rem or as a sum", async () => {
+  const page = await browser.newPage();
+  await page.setContent('<body style="--a: 44px; --b: 2.75rem; --c: calc(2.5rem + 4px)"></body>');
+  await page.evaluate(helpers);
+  const seen = await page.evaluate("['--a', '--b', '--c'].map(name => window.__px(document.body, name))");
+  await page.close();
+  expect(seen).toEqual([44, 44, 44]);
+});
+
 describe('non-text contrast', () => {
   test('a field in a box is known by the box', async () => {
     expect(await found(boxed('1px solid #000'), nonText)).toEqual([]);

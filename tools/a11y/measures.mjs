@@ -11,6 +11,8 @@ export const helpers = `
     window.__sel = (e) => { const p = []; for (; e && e.nodeType === 1 && p.length < 4; e = e.parentElement) { let s = e.tagName.toLowerCase(); if (e.id) s += '#' + e.id; else if (e.getAttribute('name')) s += '[name=' + e.getAttribute('name') + ']'; else if (e.getAttribute('role')) s += '[role=' + e.getAttribute('role') + ']'; p.unshift(s); } return p.join(' > '); };
     // The best contrast of any drawn side of a box's border against what is behind it. A brand may draw only one side (Brand C's fields have a bottom line only).
     window.__edge = (e, parent, pseudo) => { const s = getComputedStyle(e, pseudo); let best = 0; for (const side of ['Top', 'Right', 'Bottom', 'Left']) { if (parseFloat(s['border' + side + 'Width']) > 0 && s['border' + side + 'Style'] !== 'none') best = Math.max(best, __cr(__over(__rgba(s['border' + side + 'Color']), parent), parent)); } return best; };
+    // A brand's size in pixels, as the browser draws it on an element: a brand may write it in rem, or as a sum.
+    window.__px = (e, name) => { const probe = document.createElement('span'); probe.style.cssText = 'position:absolute;visibility:hidden;box-sizing:content-box;padding:0;border:0;min-width:0;max-width:none;width:var(' + name + ')'; e.append(probe); const width = parseFloat(getComputedStyle(probe).width); probe.remove(); return width; };
     // Text kept for a screen reader only (1px box): it has no visual layout to break.
     window.__srOnly = (e) => e.clientWidth <= 1 || e.clientHeight <= 1;
     window.__vis = (e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
