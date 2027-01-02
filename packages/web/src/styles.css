@@ -3074,7 +3074,7 @@ select[aria-invalid='true']:is(.ir\:ir-frame-field, [data-ir-framed]):not(:has(o
   color: color-mix(in srgb, var(--color-danger) var(--field-wrong-words, 0%), currentColor);
 }
 /* A row with the `field` look is one field's box: its first part takes the room, and the buttons inside have no edge of their own. */
-[look='field'] {
+:where(ir-row)[look='field'] {
   align-items: center;
   padding-inline-end: var(--space-2);
   > * > button,
@@ -3153,7 +3153,7 @@ ir-segment-field [data-ir-seg] {
 }
 
 /* A field as wide as a number of characters (`characters`), at any face. */
-[characters] {
+:where(ir-text-field)[characters] {
   inline-size: fit-content;
 }
 [data-ir-atom][characters] > input {
