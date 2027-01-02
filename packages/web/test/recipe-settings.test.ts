@@ -11,7 +11,7 @@ import { blockElementNames, blocksStylesheet } from '../../release/src/css.ts';
 /** Settings a recipe needs to look like the one it matches: named steps and choices, in Chromium. Left out, each draws as before. */
 
 const ROOT = join(import.meta.dir, '..', '..', '..');
-const SET: Record<string, string> = { '--field-parts': 'inside', '--choice-row': 'words', '--label-leading': '2', '--table-caption-gap': '10px', '--field-text': '#000000', '--segment-width': '24px', '--text-small': '14px', '--text-tiny': '12px', '--tiny-leading': '1.5', '--tiny-tracking': '0.1em', '--disclosure-summary-height-open': '56px', '--colour-knob': '18px', '--colour-strip-height': '26px', '--tick-size': '14px', '--radio-size': '14px', '--switch-height': '16px', '--switch-width': '28px', '--switch-thumb': '12px', '--text-body': '12px', '--field-height': '32px', '--tap-min': '32px', '--space-2': '0px' };
+const SET: Record<string, string> = { '--field-parts': 'inside', '--choice-row': 'words', '--button-tone-hover': 'tone', '--tick-wrong-box-surface': '#fdecec', '--label-leading': '2', '--table-caption-gap': '10px', '--field-text': '#000000', '--segment-width': '24px', '--text-small': '14px', '--text-tiny': '12px', '--tiny-leading': '1.5', '--tiny-tracking': '0.1em', '--disclosure-summary-height-open': '56px', '--colour-knob': '18px', '--colour-strip-height': '26px', '--tick-size': '14px', '--radio-size': '14px', '--switch-height': '16px', '--switch-width': '28px', '--switch-thumb': '12px', '--text-body': '12px', '--field-height': '32px', '--tap-min': '32px', '--space-2': '0px' };
 
 let browser: Browser;
 let server: ReturnType<typeof Bun.serve>;
@@ -28,7 +28,7 @@ beforeAll(async () => {
   Object.assign(site.brands['a'] ?? {}, SET);
   // The same brand with and without the choice, so only the choice differs.
   const plain = structuredClone(definition);
-  Object.assign(plain.brands['a'] ?? {}, { ...SET, '--field-parts': 'full', '--choice-row': 'tap', '--label-leading': 'initial', '--table-caption-gap': 'initial', '--field-text': 'initial', '--segment-width': 'initial', '--text-tiny': 'var(--text-small)', '--tiny-leading': 'initial', '--tiny-tracking': 'initial', '--disclosure-summary-height-open': 'initial', '--colour-knob': 'var(--tap-min)', '--colour-strip-height': 'var(--tap-min)' });
+  Object.assign(plain.brands['a'] ?? {}, { ...SET, '--field-parts': 'full', '--choice-row': 'tap', '--button-tone-hover': 'own', '--tick-wrong-box-surface': 'initial', '--label-leading': 'initial', '--table-caption-gap': 'initial', '--field-text': 'initial', '--segment-width': 'initial', '--text-tiny': 'var(--text-small)', '--tiny-leading': 'initial', '--tiny-tracking': 'initial', '--disclosure-summary-height-open': 'initial', '--colour-knob': 'var(--tap-min)', '--colour-strip-height': 'var(--tap-min)' });
   plainSheet = brandStylesheet(plain);
   const sheets: Record<string, string> = { '/atoms.css': atoms, '/plain.css': plainSheet, '/set.css': brandStylesheet(site) };
   server = Bun.serve({
@@ -331,3 +331,40 @@ test("a field's own label takes the brand's line height", async () => {
   expect(await ratios(page)).toEqual(Array<number>(fields.length).fill(2));
   await page.close();
 }, 30_000);
+
+describe('one state of a control in a tone', () => {
+  const words = { label: 'Go' };
+  const danger = (more: Record<string, unknown> = {}) => one('button', { emphasis: 'secondary', tone: 'danger', ...more }, { text: words });
+
+  test('a toned button keeps its tone under a pointer only where the brand says so', async () => {
+    for (const [brands, kept] of [[undefined, false], ['set', true]] as const) {
+      const page = await open([danger()], brands === undefined ? {} : { brands });
+      const rest = await style(page, 'ir-button button', 'color');
+      await page.hover('ir-button button');
+      await page.waitForTimeout(400);
+      expect((await style(page, 'ir-button button', 'color')) === rest).toBe(kept);
+      await page.close();
+    }
+  }, 30_000);
+
+  test('a wrong box that is not ticked takes a fill only where the brand names one', async () => {
+    const boxes = [one('checkbox', { name: 'a', drawn: true }, { text: words })];
+    for (const [brands, want] of [[undefined, false], ['set', true]] as const) {
+      const page = await open(boxes, brands === undefined ? {} : { brands });
+      await page.$eval('input', input => input.setAttribute('aria-invalid', 'true'));
+      expect((await style(page, 'input', 'background-color')) === 'rgb(253, 236, 236)').toBe(want);
+      await page.close();
+    }
+  }, 30_000);
+
+  test('a chosen chip may be outlined or washed, a chosen tab toned, and a hue handle shows its hue', async () => {
+    const chip = (more: Record<string, unknown>) => one('checkbox', { name: 'c', look: 'chip', checked: true, ...more }, { text: words });
+    const page = await open([chip({ chosentone: 'danger' }), chip({ chosentone: 'danger', chosenlook: 'outline' }), chip({ chosenwash: 'action' }), one('colour-area', { shape: 'ring', value: '#00ff00' }, { text: { label: 'Hue' } })]);
+    const label = (n: number, property: string) => style(page, `ir-checkbox:nth-of-type(${n}) label`, property);
+    expect(await label(2, 'background-color')).toBe('rgba(0, 0, 0, 0)');
+    expect(await label(2, 'color')).toBe(await label(1, 'background-color'));
+    expect(await label(3, 'background-color')).not.toBe(await label(1, 'background-color'));
+    expect(await style(page, '[data-ir-thumb]', 'background-color')).toBe('rgb(0, 255, 0)');
+    await page.close();
+  }, 30_000);
+});

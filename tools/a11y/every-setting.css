@@ -21,6 +21,8 @@
 --field-text: #000000;
 --table-caption-gap: 10px;
 --label-leading: 1.3;
+--button-tone-hover: tone;
+--tick-wrong-box-surface: #fdecec;
 --field-parts: inside;
 --choice-row: words;
 --tap-min: 46px;

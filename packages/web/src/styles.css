@@ -861,6 +861,10 @@
       }
     }
   }
+  /* The handle of a ring of hues shows the hue it stands on, which the ring's code hands it. */
+  &[data-ir-dial='hues'] [data-ir-thumb] {
+    background-color: var(--slider-thumb-surface, var(--color-surface));
+  }
   &[data-ir-dial='hues']::before {
     border: 0;
     background: conic-gradient(in hsl longer hue, hsl(0 90% 50%), hsl(360 90% 50%));
@@ -1427,6 +1431,17 @@ ir-table[data-ir-atom] tr[tabindex]:focus-visible {
   &:has(> input:focus-visible:not([data-ir-focus-quiet])) {
     outline: var(--ir-focus-width) solid var(--ir-focus-colour);
     outline-offset: 2px;
+  }
+}
+/* A chosen chip drawn outlined: no fill, its edge and words in the tone it was given, which stands on the page. */
+@utility ir-chip-outlined {
+  &:has(> input:checked) {
+    background-color: transparent;
+    border-color: var(--color-action);
+    color: var(--color-action);
+    & > * {
+      color: inherit;
+    }
   }
 }
 @utility ir-pick-swatch {
