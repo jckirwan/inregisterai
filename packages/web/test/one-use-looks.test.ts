@@ -312,6 +312,29 @@ describe('a look for one use', () => {
     await page.context().close();
   });
 
+  test('a part that opens under a resting mouse has waits of its own', async () => {
+    const card = { name: 'waiting', level: 'block', kind: 'composition', purpose: 'A part that opens under a mouse.', props: { wait: 'string', linger: 'string' }, local: { open: { shape: 'boolean', start: false, purpose: 'Whether it shows.' } }, composition: [{ button: { expands: true, label: '#nav.pricing', behaviours: [{ disclose: { open: '@local.open', panel: '@handle.part', hover: true, wait: '@props.wait', linger: '@props.linger' } }], 'on expand': { set: { 'local.open': '@event.open' } } } }, { stack: { handle: 'part', children: [{ text: { text: '#nav.pricing' } }] } }] };
+    const { page, problems } = await drawn.open([{ waiting: { wait: 'none', linger: 'short' } }, { waiting: { wait: 'long', linger: 'long' } }], { cards: [card], motion: true });
+    expect(problems).toEqual([]);
+    /** How long, in the page's own time, from the mouse coming or going until the part is as it should be. */
+    const took = async (at: number, shown: boolean): Promise<number> => {
+      const wait = page.evaluate(([index, open]) => new Promise<number>(done => {
+        const button = document.querySelectorAll('ir-button')[index]!;
+        const part = document.querySelectorAll<HTMLElement>('ir-stack')[index]!;
+        button.addEventListener(open === 1 ? 'pointerenter' : 'pointerleave', () => { const from = performance.now(); const look = () => { if (part.hidden === (open === 0)) done(performance.now() - from); else requestAnimationFrame(look); }; look(); }, { once: true });
+      }), [at, shown ? 1 : 0] as const);
+      if (shown) await page.locator('ir-button button').nth(at).hover();
+      else await page.mouse.move(600, 500);
+      return wait;
+    };
+    const times = [await took(0, true), await took(0, false), await took(1, true), await took(1, false)];
+    expect(times[0]).toBeLessThan(290);
+    expect(times[1]).toBeGreaterThan(140);
+    expect(times[2]).toBeGreaterThan(780);
+    expect(times[3]).toBeGreaterThan(780);
+    await page.context().close();
+  });
+
   test('a side that shows nothing takes no room, and the button outside it brings it back', async () => {
     const link = { link: { to: '/', label: '#nav.pricing' } };
     const side = (look: string, more: object, held: object) => ({ stack: { look, ...more, children: [held] } });

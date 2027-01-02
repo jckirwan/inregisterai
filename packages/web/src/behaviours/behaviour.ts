@@ -282,3 +282,9 @@ export function choicesOf(context: Pick<BehaviourContext, 'items' | 'controlOf'>
     });
   });
 }
+
+/**
+ * The product's named waits of a resting pointer, in milliseconds. Any other name is the brand's `--tip-wait`. What may be moved onto
+ * never goes at once (WCAG 1.4.13), so no reader of how long it stays offers `none`.
+ */
+export const WAITS: Readonly<Record<string, number>> = { none: 0, short: 150, long: 800 };

@@ -437,6 +437,8 @@ Makes a button show and hide one part of the page. A press raises expand with th
 | `pace` | `quick`, `steady`, `slow` | no | How long that takes: the brand's quick or steady motion time, or twice the steady one. Left out, steady. |
 | `escape` | boolean | no | Escape in the open part, or on the button, asks to fold it and puts focus back on the button. |
 | `hover` | boolean | no | With true a mouse that rests on the button for the brand's --tip-wait also opens the part, and it goes again once the mouse has left both and focus is not in them. A press and the keyboard work as before. |
+| `wait` | `none`, `short`, `regular`, `long` | no | With hover, or on a link, how long a mouse rests before the part opens: not at all, a short time, the brand's --tip-wait, or a long time. Left out, regular. |
+| `linger` | `short`, `regular`, `long` | no | With hover, or on a link, how long the part stays once the mouse has left both, so it can be moved onto. There is no none, since a part must be able to be pointed at. Left out, regular, the brand's --tip-wait. |
 | `onfocus` | boolean | no | With true keyboard focus on the button also opens the part, and focus stays on the button. |
 | `from` | handle | no | A second part that opens it, such as a text or date field beside the button, as @handle.name: a press in its field, or Alt with the Down arrow there. The button stays the control a screen reader hears. Give dismiss a besides that holds both. |
 | `fromfocus` | boolean | no | With true, focus coming into the from part opens it too, such as a panel of a field a person tabs to. |
