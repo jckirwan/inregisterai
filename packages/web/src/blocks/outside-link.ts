@@ -57,7 +57,7 @@ function stepped(step: string, emphasis: string, sized: boolean): string {
 /**
  * `ir-outside-link`: goes to an address on another site, or gets a file. Props: `href`, `look`, `emphasis`, `download`,
  * `density`, `gap`, `align`, `tone`,
- * `opens`, `size`, `weight`, `face`, `case`, `underline`, `icon`, `iconplace`, `iconsize`, `icontone`, `show`, `cover` and
+ * `opens`, `size`, `weight`, `tracking`, `face`, `case`, `underline`, `icon`, `iconplace`, `iconsize`, `icontone`, `show`, `cover` and
  * `cardhover`. Text slots: `label`, `newwindowlabel`. Slot: `picture`, one `image`.
  *
  * It draws a real `<a href>`. Unlike `link`, the address is not a page of this site, so the check cannot know it exists.
@@ -86,13 +86,13 @@ function stepped(step: string, emphasis: string, sized: boolean): string {
  * brand's focus ring round the picture. The check refuses a link with no label and no picture with alt text (IR218). The image
  * draws only the picture: where the link goes is the page's, such as a registered picture's own file from `picture-file`.
  *
- * `size`, `weight` and `face` are steps of the brand's scales, and `case` a fixed list. With `underline: none` the link
+ * `size`, `weight`, `tracking` and `face` are steps of the brand's scales, and `case` a fixed list. With `underline: none` the link
  * look drops its line, which the check allows only with a bold or heavy weight, so the link is still marked by something
  * other than colour (WCAG 1.4.1). Without that weight the line stays. `iconsize` and `icontone` are steps of the icon and
  * tone scales for the icon alone.
  */
 export class IrOutsideLink extends IrBlock {
-  static readonly observedAttributes = ['waiting', 'label', 'href', 'look', 'emphasis', 'density', 'gap', 'align', 'tone', 'download', 'opens', 'newwindowlabel', 'size', 'weight', 'face', 'case', 'underline', 'icon', 'iconplace', 'iconsize', 'icontone', 'show', 'cover', 'cardhover', 'tap', 'reach', 'leading', 'newwindowmark', 'iconframe', 'round', 'disabled', 'reason', 'spokenlabel', 'ownlook', 'outline', 'current', 'currentmark'] as const;
+  static readonly observedAttributes = ['waiting', 'label', 'href', 'look', 'emphasis', 'density', 'gap', 'align', 'tone', 'download', 'opens', 'newwindowlabel', 'size', 'weight', 'tracking', 'face', 'case', 'underline', 'icon', 'iconplace', 'iconsize', 'icontone', 'show', 'cover', 'cardhover', 'tap', 'reach', 'leading', 'newwindowmark', 'iconframe', 'round', 'disabled', 'reason', 'spokenlabel', 'ownlook', 'outline', 'current', 'currentmark'] as const;
 
   declare label: string;
   declare disabled: string;
@@ -110,6 +110,7 @@ export class IrOutsideLink extends IrBlock {
   declare newwindowlabel: string;
   declare size: string;
   declare weight: string;
+  declare tracking: string;
   declare face: string;
   declare case: string;
   declare underline: string;
@@ -182,7 +183,7 @@ export class IrOutsideLink extends IrBlock {
     const lined = look === 'link' && underline === 'line';
     const hovered = look === 'link' && underline === 'hover' ? `${UNDERLINE.replace('ir:underline ', 'ir:hover:underline ir:focus-visible:underline ')}` : '';
     const type = look === 'link' ? `ir:font-ir-body ${this.scaleStep('size', '') === '' ? 'ir:text-ir-size-body' : ''}` : '';
-    const steps = `${type} ${this.looks(['size', 'weight', 'face', 'tone', 'gap', 'leading'])} ${this.letterCase()} ${lined ? UNDERLINE : hovered}`;
+    const steps = `${type} ${this.looks(['size', 'weight', 'tracking', 'face', 'tone', 'gap', 'leading'])} ${this.letterCase()} ${lined ? UNDERLINE : hovered}`;
     const density = look === 'button' ? this.scaleStep('density', '') : '';
     const toned = this.scaleStep('tone', '') !== '';
     const sized = this.scaleStep('size', '') !== '';

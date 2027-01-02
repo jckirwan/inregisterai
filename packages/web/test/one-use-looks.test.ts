@@ -204,6 +204,43 @@ describe('a look for one use', () => {
     for (const all of [normal, set]) for (const [at, one] of all.entries()) expect(one[2]).toBeGreaterThanOrEqual(Math.min(plain[at]![2], at === 0 ? 24 : 44));
   });
 
+  test('a row of a side navigation takes the room above and below the brand gives it, and never goes under 24px', async () => {
+    const press = { close: 'win' };
+    const uses = [
+      { region: { kind: 'navigation', look: 'side', label: 'SKU', children: [{ 'outside-link': { label: 'SKU', href: '/x' } }, { button: { label: 'SKU', emphasis: 'text', 'on press': press } }, { heading: { text: 'SKU' } }, { 'outside-link': { label: 'SKU', href: '/x', tap: 'roomy' } }, { button: { label: 'SKU', emphasis: 'secondary', 'on press': press } }] } },
+      { 'outside-link': { label: 'SKU', href: '/x' } },
+      { overlay: { handle: 'win', label: 'SKU', body: [say] } },
+    ];
+    const read = async (brand: Readonly<Record<string, string>>, unset = false) => {
+      const page = await open(uses, brand);
+      if (unset) await page.addStyleTag({ content: '[data-brand][data-brand]{--side-item-room-block:initial}' });
+      const out = await page.$$eval(':is(ir-region a, ir-region button, ir-region h2, ir-outside-link a)', all => all.map(one => [one.getBoundingClientRect().height, parseFloat(getComputedStyle(one).lineHeight)] as const));
+      await page.context().close();
+      return out;
+    };
+    const plain = await read({});
+    const roomy = await read({ '--side-item-room-block': '10px' });
+    for (const [tall, line] of roomy.slice(0, 3)) expect(tall).toBeCloseTo(line + 20, 1);
+    const none = await read({ '--side-item-room-block': '0px' });
+    for (const [tall, line] of none.slice(0, 3)) expect(tall).toBeCloseTo(Math.max(24, line), 1);
+    // A tap step of its own, a button with a fill or an edge, and a link outside the navigation stay as they were.
+    for (const all of [roomy, none]) expect(all.slice(3)).toEqual(plain.slice(3));
+    expect(plain[0]![0]).toBe(36);
+    // A brand that leaves it unset, beside one that sets it.
+    expect(await read({ '--side-item-room-block': '10px' }, true)).toEqual(plain);
+  });
+
+  test('a link takes a letter spacing, in a navigation and as a button too', async () => {
+    const link = (more: object = {}) => ({ 'outside-link': { label: 'SKU', href: '/x', ...more } });
+    const nav = (look: string, more: object) => ({ region: { kind: 'navigation', look, label: 'SKU', children: [link(more)] } });
+    const uses = (more: object) => [link(more), link({ look: 'button', ...more }), nav('side', more), nav('bar', more)];
+    const page = await open([...uses({ tracking: 'wider' }), ...uses({})]);
+    const seen = (await css(page, 'ir-outside-link a', 'letter-spacing')).map(one => parseFloat(one) || 0);
+    expect(seen.length).toBe(8);
+    for (let at = 0; at < 4; at += 1) expect([at, seen[at]! > seen[at + 4]!]).toEqual([at, true]);
+    await page.context().close();
+  });
+
   test('a panel leaves its top line to what is above it', async () => {
     const page = await open([{ stack: { wash: 'muted', washedge: true, joinedabove: true, children: [say] } }]);
     expect([...(await css(page, 'ir-stack', 'border-top-width')), ...(await css(page, 'ir-stack', 'border-bottom-width'))]).toEqual(['0px', '1px']);
