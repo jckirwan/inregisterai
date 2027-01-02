@@ -5702,6 +5702,27 @@ ir-colour-area {
     0 0 0 3px var(--color-surface),
     0 0 0 5px var(--color-text);
 }
+/* The brand's own knob and strip (`--colour-knob`, `--colour-strip-height`). Unset, each is the tap size. */
+ir-colour-area [data-ir-area] {
+  margin: calc(var(--colour-knob, var(--tap-min)) / 2);
+}
+ir-colour-area [data-ir-knob] {
+  inline-size: var(--colour-knob, var(--tap-min));
+  block-size: var(--colour-knob, var(--tap-min));
+  margin: calc(var(--colour-knob, var(--tap-min)) / -2);
+}
+/* The strip is what a press lands on, so it is never under 24px (WCAG 2.2 AA 2.5.8). */
+ir-colour-area [data-ir-strip] {
+  min-block-size: max(24px, var(--colour-strip-height, var(--tap-min)));
+  margin-inline: calc(var(--colour-knob, var(--tap-min)) / 2);
+}
+ir-colour-area [data-ir-strip] > [role='slider'] {
+  min-block-size: max(24px, var(--colour-strip-height, var(--tap-min)));
+}
+ir-colour-area [data-ir-strip][data-ir-upright] {
+  inline-size: max(24px, var(--colour-strip-height, var(--tap-min)));
+  margin-inline: auto;
+}
 ir-colour-area [data-ir-chip] {
   display: inline-block;
   vertical-align: top;

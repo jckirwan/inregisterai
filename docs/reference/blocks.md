@@ -818,6 +818,9 @@ One way of picking part of a colour: a square of shades, a ring of hues, a strip
 | `shape` | any | `square`, `ring`, `strip`, `chip` | no | A square of saturation across and brightness up, the default, a ring of hues, a strip for one channel, or a chip that only shows the colour. |
 | `stops` | list of { at: number, colour: string } |  | no | On a chip, two or more colours it shows as one gradient, each with how far along it is from 0 to 100, as gradient-field raises them. They are drawn left to right, and take the place of value on the chip. |
 | `controlsize` | any | `small`, `large` | no |  |
+| `boxwidth` | any | `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl`, `full` | no |  |
+| `ratio` | any | `square`, `wide`, `classic`, `tall`, `portrait` | no |  |
+| `valueplace` | any | `below`, `beside` | no | Where the number of showvalue stands: under the strip or the ring, the default, or at its side. |
 | `round` | any | `none`, `small`, `medium`, `control`, `card`, `round` | no |  |
 | `channel` | any | `hue`, `saturation`, `brightness`, `lightness`, `red`, `green`, `blue`, `alpha` | no | What a strip picks. Left out, hue. |
 
@@ -833,6 +836,8 @@ One way of picking part of a colour: a square of shades, a ring of hues, a strip
 - `yname` cannot go with `channel`. Only a square has a second number.
 - `shape: chip` cannot go with `xname`. A chip has no number of its own. Give it name to send its colour.
 - `showvalue` needs `shape: strip` or `shape: ring`. Only a strip and a ring are one number.
+- `ratio` cannot go with `shape: ring` or `shape: strip` or `shape: chip`. Only the square has a shape to choose.
+- `valueplace` needs `showvalue`. It places the number.
 - `upright` needs `shape: strip`. Only a strip stands one way or the other.
 
 **Words**

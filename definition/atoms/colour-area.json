@@ -69,6 +69,12 @@
       "description": "On a chip, two or more colours it shows as one gradient, each with how far along it is from 0 to 100, as gradient-field raises them. They are drawn left to right, and take the place of value on the chip."
     },
     "controlsize?": "scale:controlsize",
+    "boxwidth?": "scale:extent",
+    "ratio?": "scale:ratio",
+    "valueplace?": {
+      "enum": ["below", "beside"],
+      "description": "Where the number of showvalue stands: under the strip or the ring, the default, or at its side."
+    },
     "round?": "scale:radius",
     "channel?": {
       "enum": ["hue", "saturation", "brightness", "lightness", "red", "green", "blue", "alpha"],
@@ -112,6 +118,12 @@
       "why": "A chip has no number of its own. Give it name to send its colour."
     },
     { "if": "showvalue", "needs": { "shape": ["strip", "ring"] }, "why": "Only a strip and a ring are one number." },
+    {
+      "if": "ratio",
+      "refuses": { "shape": ["ring", "strip", "chip"] },
+      "why": "Only the square has a shape to choose."
+    },
+    { "if": "valueplace", "needs": "showvalue", "why": "It places the number." },
     { "if": "upright", "needs": { "shape": "strip" }, "why": "Only a strip stands one way or the other." }
   ]
 }

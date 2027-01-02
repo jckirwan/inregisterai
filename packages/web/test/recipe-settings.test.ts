@@ -11,7 +11,7 @@ import { blockElementNames, blocksStylesheet } from '../../release/src/css.ts';
 /** Settings a recipe needs to look like the one it matches: named steps and choices, in Chromium. Left out, each draws as before. */
 
 const ROOT = join(import.meta.dir, '..', '..', '..');
-const SET: Record<string, string> = { '--field-parts': 'inside', '--choice-row': 'words', '--tick-size': '14px', '--radio-size': '14px', '--switch-height': '16px', '--switch-width': '28px', '--switch-thumb': '12px', '--text-body': '12px', '--field-height': '32px', '--tap-min': '32px', '--space-2': '0px' };
+const SET: Record<string, string> = { '--field-parts': 'inside', '--choice-row': 'words', '--colour-knob': '18px', '--colour-strip-height': '26px', '--tick-size': '14px', '--radio-size': '14px', '--switch-height': '16px', '--switch-width': '28px', '--switch-thumb': '12px', '--text-body': '12px', '--field-height': '32px', '--tap-min': '32px', '--space-2': '0px' };
 
 let browser: Browser;
 let server: ReturnType<typeof Bun.serve>;
@@ -28,7 +28,7 @@ beforeAll(async () => {
   Object.assign(site.brands['a'] ?? {}, SET);
   // The same brand with and without the choice, so only the choice differs.
   const plain = structuredClone(definition);
-  Object.assign(plain.brands['a'] ?? {}, { ...SET, '--field-parts': 'full', '--choice-row': 'tap' });
+  Object.assign(plain.brands['a'] ?? {}, { ...SET, '--field-parts': 'full', '--choice-row': 'tap', '--colour-knob': 'var(--tap-min)', '--colour-strip-height': 'var(--tap-min)' });
   plainSheet = brandStylesheet(plain);
   const sheets: Record<string, string> = { '/atoms.css': atoms, '/plain.css': plainSheet, '/set.css': brandStylesheet(site) };
   server = Bun.serve({
@@ -150,5 +150,35 @@ describe('the row of a checkbox, a radio or a switch', () => {
     }
     expect((await box(page, 'ir-checkbox:nth-of-type(2) label')).height).toBe(32);
     await page.close();
+  }, 30_000);
+});
+
+describe('colour-area', () => {
+  const words = { label: 'Shade', saturationlabel: 'Saturation', brightnesslabel: 'Brightness' };
+  const areas = [
+    one('colour-area', {}, { text: words }),
+    one('colour-area', { boxwidth: 'sm', ratio: 'square' }, { text: words }),
+    one('colour-area', { shape: 'strip', showvalue: true }, { text: { label: 'Hue' } }),
+    one('colour-area', { shape: 'strip', showvalue: true, valueplace: 'beside' }, { text: { label: 'Hue' } }),
+  ];
+  const area = (page: Page, at: number, selector: string) => box(page, `ir-colour-area:nth-of-type(${at}) ${selector}`);
+
+  test('left out, the square is three to two and everything is the tap size; each setting changes its own part', async () => {
+    const plain = await open(areas);
+    const drawn = await area(plain, 1, '[data-ir-area]');
+    expect(drawn.width / drawn.height).toBeCloseTo(1.5, 1);
+    expect((await area(plain, 1, '[data-ir-knob]')).width).toBe(32);
+    expect((await area(plain, 3, '[data-ir-strip]')).height).toBe(32);
+    const square = await area(plain, 2, '[data-ir-area]');
+    expect(square.width).toBeCloseTo(square.height, 0);
+    expect(square.width).toBeLessThan(drawn.width);
+    expect((await area(plain, 3, '[data-ir-said]')).y).toBeGreaterThan((await area(plain, 3, '[data-ir-strip]')).y + 20);
+    const [strip, said] = [await area(plain, 4, '[data-ir-strip]'), await area(plain, 4, '[data-ir-said]')];
+    expect(said.x).toBeGreaterThan(strip.x + strip.width);
+    await plain.close();
+    const set = await open(areas, { brands: 'set' });
+    expect((await area(set, 1, '[data-ir-knob]')).width).toBe(18);
+    expect((await area(set, 3, '[data-ir-strip]')).height).toBe(26);
+    await set.close();
   }, 30_000);
 });
