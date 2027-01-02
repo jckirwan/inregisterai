@@ -2025,6 +2025,7 @@ Makes a button between two parts of a row share the width between them, or betwe
 | `controls` | handle | no | The part that holds this button and any others that resize, hidden while the two parts stand one under the other. |
 | `down` | boolean | no | The parts are stacked, one above the other. The button sizes the one above it, as a share of the window's height, and that part scrolls what does not fit. |
 | `reset` | number | no | The size Enter asks for, such as the size the part started at. Give a button beside it that sets the same. |
+| `onrelease` | boolean | no | A drag moves only the button, and the parts take the size when it is let go. Keys still size at once. |
 | `ofgroup` | boolean | no | With down, the size is a share of the height of what holds the parts, which must have a height of its own, not of the window's. |
 | `collapsible` | boolean | no | A size of 0 folds the part away, out of reach of the keyboard too. Enter folds it and brings it back, unless a reset size is given, and a drag past half the least folds it. |
 | `points` | list | no | The sizes it rests at, out of 100, such as "30", "60" and "90". An arrow key goes to the next one, a drag settles on the nearest, and they take the place of least, most and step. |

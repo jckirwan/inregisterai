@@ -20,6 +20,8 @@ const numberOr = (value: unknown, other: number): number => (typeof value === 'n
  * stands in a column head of a table and sizes its column, out of 100 of the table's width; a size of 0 leaves the column as the
  * table draws it (0185).
  *
+ * With `onrelease`, a drag moves only the button, and the parts take the size once it is let go (0329). Keys size at once.
+ *
  * It keeps the button a separator a screen reader can move: its role, the size, its least and its most, and the part it sizes. In a
  * place too narrow for two parts beside each other they stand one under the other, each as wide as the row, and the part `controls`
  * points at, which holds this button and any others that resize, is hidden.
@@ -41,6 +43,7 @@ export const behaviour: Behaviour = {
     let narrow = false;
     let watched: Element | undefined;
     let group = false;
+    let onRelease = false;
     let collapsible = false;
     /** The sizes it rests at, smallest first, when the page names them. */
     let points: readonly number[] = [];
@@ -147,10 +150,20 @@ export const behaviour: Behaviour = {
       element.setPointerCapture?.(event.pointerId);
     };
     const reached = (event: PointerEvent, from: NonNullable<typeof drag>): number => hold(from.size + ((at(event) - from.from) / from.row) * 100 * (context.rightToLeft() && !upright() ? -1 : 1) * (backwards() ? -1 : 1));
+    /** The button, drawn so far from its place, or back in it. */
+    const ghost = (by?: number): void => {
+      const style = (context.control() as HTMLElement | null)?.style;
+      if (style === undefined) return;
+      style.translate = by === undefined ? '' : upright() ? `0 ${by}px` : `${by}px 0`;
+      style.position = by === undefined ? '' : 'relative';
+      style.zIndex = by === undefined ? '' : '1';
+    };
     const onMove = (event: PointerEvent): void => {
       if (drag === undefined) return;
-      // Drawn as it is dragged, and told to the page once it is let go, so the page is not walked for each step of the pointer.
       const now = reached(event, drag);
+      // Only the button goes with the pointer, over what is beside it. The parts keep their size, and the separator says so.
+      if (onRelease) return ghost(((now - drag.size) / 100) * drag.row * (context.rightToLeft() && !upright() ? -1 : 1) * (backwards() ? -1 : 1));
+      // Drawn as it is dragged, and told to the page once it is let go, so the page is not walked for each step of the pointer.
       place(now);
       setAttr(context.control(), 'aria-valuenow', String(now));
     };
@@ -158,6 +171,7 @@ export const behaviour: Behaviour = {
       const from = drag;
       drag = undefined;
       if (from === undefined) return;
+      if (onRelease) ghost();
       const to = event.type === 'pointercancel' ? from.size : reached(event, from);
       setAttr(context.control(), 'aria-valuenow', String(size === 0 && column ? natural() : size));
       if (to === 0 && collapsible) before = from.size || before;
@@ -189,6 +203,7 @@ export const behaviour: Behaviour = {
         side = part?.localName === 'ir-overlay' ? (part.getAttribute('side') ?? 'bottom') : null;
         down = !column && side === null && reads['down'] === true;
         group = down && reads['ofgroup'] === true;
+        onRelease = reads['onrelease'] === true;
         collapsible = !column && side === null && reads['collapsible'] === true;
         points = listed(reads['points']).map(Number).filter(one => Number.isFinite(one) && one > 0 && one <= 100).sort((a, b) => a - b);
         reset = typeof reads['reset'] === 'number' ? reads['reset'] : undefined;
@@ -218,6 +233,7 @@ export const behaviour: Behaviour = {
       },
       detach() {
         watch?.disconnect();
+        if (drag !== undefined) ghost();
         element.removeEventListener('keydown', onKey);
         element.removeEventListener('dblclick', onDouble);
         element.removeEventListener('pointerdown', onDown);

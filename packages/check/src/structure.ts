@@ -755,6 +755,9 @@ function holdOff(node: CompositionNode): void {
   for (const [, children] of childLists(node)) for (const child of children) offWithReason.add(child);
 }
 
+/** Settings that took a new name, by block: the old one is refused, and the fix says the new one. */
+const RENAMED: Readonly<Record<string, Readonly<Record<string, string>>>> = { 'segment-field': { end: 'endvalue' } };
+
 function checkProps(visit: Visit, used: Card, out: Problem[]): void {
   const { card, node, where } = visit;
   const known = used.props?.properties ?? {};
@@ -780,7 +783,8 @@ function checkProps(visit: Visit, used: Card, out: Problem[]): void {
       }
       const names = quoteNames(known);
       const linkSetting = used.name === 'image' && ['fullsize', 'opens', 'newwindowlabel'].includes(name);
-      const fix = linkSetting ? IMAGE_LINK_FIX : names !== '' ? `"${used.name}" accepts ${names}.` : `"${used.name}" has no settings. Remove this one.`;
+      const now = ownValue(ownValue(RENAMED, used.name) ?? {}, name);
+      const fix = now !== undefined ? `It is now "${now}". Write "${now}" instead.` : linkSetting ? IMAGE_LINK_FIX : names !== '' ? `"${used.name}" accepts ${names}.` : `"${used.name}" has no settings. Remove this one.`;
       out.push(error('IR105', `"${card.name}" gives "${used.name}" a setting called "${name}", which it does not accept.`, at, fix));
       continue;
     }

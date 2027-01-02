@@ -34,7 +34,10 @@
       "description": "What is typed: a date, the default, a time, or a date with a time."
     },
     "range?": { "type": "boolean", "description": "A start and an end in one edge." },
-    "end?": { "type": "string", "description": "The end of a range, written as value is." },
+    "endvalue?": {
+      "type": "string",
+      "description": "The end of a range, written as value is. The slot \"end\" is the part after the box."
+    },
     "endname?": { "type": "string", "description": "The name the end of a range is sent under." },
     "order?": {
       "enum": ["dmy", "mdy", "ymd"],
@@ -101,7 +104,7 @@
       "needs": "maxwidth",
       "why": "It says the field takes its whole step, so with no step there is nothing to take. A field with no step already fills a stack."
     },
-    { "if": "end", "needs": "range", "why": "Only a range has an end." },
+    { "if": "endvalue", "needs": "range", "why": "Only a range has an end." },
     { "if": "endname", "needs": "range", "why": "Only a range has an end." },
     { "if": "range", "needs": "startlabel", "why": "A screen reader must hear which end a part is in." },
     { "if": "range", "needs": "endlabel", "why": "A screen reader must hear which end a part is in." },

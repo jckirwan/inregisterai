@@ -83,7 +83,7 @@ for (const language of ['en', 'fr']) {
 }
 
 {
-  const field = await make('en', { holds: 'time', range: 'true', name: 'from', endname: 'to', startlabel: 'Start', endlabel: 'End', value: '09:30', end: '17:00', hourcycle: '24' });
+  const field = await make('en', { holds: 'time', range: 'true', name: 'from', endname: 'to', startlabel: 'Start', endlabel: 'End', value: '09:30', endvalue: '17:00', hourcycle: '24' });
   seen['range'] = { sent: sent(field), groups: [...field.querySelectorAll('[role=group] [role=group]')].map(one => one.getAttribute('aria-label')), stops: parts(field).filter(one => one.tabIndex === 0).length };
   (field.closest('form') as HTMLFormElement).dispatchEvent(new Event('reset'));
 }

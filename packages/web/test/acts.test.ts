@@ -186,3 +186,43 @@ describe('tilt that follows the device', () => {
     }
   });
 });
+
+test('with onrelease a drag moves only the button, and the parts size when it is let go', async () => {
+  const card = {
+    name: 't-split',
+    level: 'block',
+    kind: 'composition',
+    purpose: 'Test.',
+    local: { size: 50 },
+    composition: [
+      {
+        row: {
+          children: [
+            { stack: { handle: 'first', children: [{ text: { text: { content: 'shared.save' } } }] } },
+            { button: { label: { content: 'shared.save' }, behaviours: [{ 'resize-parts': { part: '@handle.first', size: '@local.size', onrelease: true } }], 'on resize': [{ set: { 'local.size': '@event.size' } }] } },
+            { stack: { children: [{ text: { text: { content: 'shared.save' } } }] } },
+          ],
+        },
+      },
+    ],
+  };
+  const { page } = await h.open([{ 't-split': {} }], { cards: [card], width: 900 });
+  const button = page.locator('ir-button button');
+  const part = page.locator('ir-stack').first();
+  const width = async (): Promise<number> => (await part.boundingBox())!.width;
+  const before = await width();
+  const from = (await button.boundingBox())!;
+  await page.mouse.move(from.x + 4, from.y + 4);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 104, from.y + 4, { steps: 5 });
+  expect(await width()).toBe(before);
+  expect(await button.getAttribute('aria-valuenow')).toBe('50');
+  expect((await button.boundingBox())!.x).toBeGreaterThan(from.x + 60);
+  await page.mouse.up();
+  expect(await width()).toBeGreaterThan(before + 60);
+  expect(Number(await button.getAttribute('aria-valuenow'))).toBeGreaterThan(55);
+  expect(await button.evaluate(one => (one as HTMLElement).style.translate)).toBe('');
+  const dragged = await width();
+  await button.press('ArrowLeft');
+  expect(await width()).toBeLessThan(dragged);
+});

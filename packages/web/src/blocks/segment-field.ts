@@ -52,7 +52,7 @@ interface End {
  * own kind, so a form, `required`, `min` and `max` work as with `date-field`.
  */
 export class IrSegmentField extends IrBlock {
-  static readonly observedAttributes = ['tracking', 'field', 'name', 'value', 'holds', 'range', 'end', 'endname', 'order', 'hourcycle', 'seconds', 'step', 'min', 'max', 'required', 'disabled', 'readonly', 'reason', 'tap', 'maxwidth', 'fullwidth', 'look', 'size', 'emptylabel', 'startlabel', 'endlabel', 'separator', 'leadingzero', 'yearplaceholder', 'monthplaceholder', 'dayplaceholder', 'hourplaceholder', 'minuteplaceholder', 'secondplaceholder', 'periodplaceholder', 'label', 'labelplace', 'endlook', 'endsnamed', 'divider', 'labeltone'] as const;
+  static readonly observedAttributes = ['tracking', 'field', 'name', 'value', 'holds', 'range', 'endvalue', 'endname', 'order', 'hourcycle', 'seconds', 'step', 'min', 'max', 'required', 'disabled', 'readonly', 'reason', 'tap', 'maxwidth', 'fullwidth', 'look', 'size', 'emptylabel', 'startlabel', 'endlabel', 'separator', 'leadingzero', 'yearplaceholder', 'monthplaceholder', 'dayplaceholder', 'hourplaceholder', 'minuteplaceholder', 'secondplaceholder', 'periodplaceholder', 'label', 'labelplace', 'endlook', 'endsnamed', 'divider', 'labeltone'] as const;
 
   /** Makes what the language's words for a date come from before the field wakes, in a turn of its own (0147). Nothing is written. */
   static ahead(drawn: Element): void {
@@ -65,7 +65,7 @@ export class IrSegmentField extends IrBlock {
   declare field: string;
   declare name: string;
   declare value: string;
-  declare end: string;
+  declare endvalue: string;
 
   /** The box, made when something first stands at an end, and the field's own label. */
   #box: FieldBox | undefined;
@@ -129,7 +129,7 @@ export class IrSegmentField extends IrBlock {
     const built = [holds, two, this.#shape.seconds, this.#shape.twelve, locale, this.getAttribute('order') ?? '', this.getAttribute('separator') ?? ''].join(' ');
     if (built !== this.#built) this.#build(built, locale, two);
     const group = this.#group as HTMLElement;
-    const given = [this.getAttribute('value'), this.getAttribute('end')];
+    const given = [this.getAttribute('value'), this.getAttribute('endvalue')];
     this.#ends.forEach((end, index) => {
       // What a person typed is kept: the page's value is written only when the page gives a new one.
       if (this.#given[index] !== given[index]) end.filled = read(given[index], this.#shape);

@@ -81,7 +81,7 @@ Object.assign((held.local as Record<string, unknown>), {
 const slots = page('t-slots', {}, [
   { stack: { gap: 2, children: [
     { 'field-label': { for: 'stay', text: 'Stay' } },
-    { 'segment-field': { field: 'stay', name: 'from', endname: 'to', range: true, value: '2027-01-04', end: '2027-01-08', startlabel: 'From', endlabel: 'To', emptylabel: 'Empty', 'slot end': [button('Pick')] } },
+    { 'segment-field': { field: 'stay', name: 'from', endname: 'to', range: true, value: '2027-01-04', endvalue: '2027-01-08', startlabel: 'From', endlabel: 'To', emptylabel: 'Empty', 'slot end': [button('Pick')] } },
     { 'split-view': { start: 30, label: 'Width', narrowerlabel: 'Narrower', widerlabel: 'Wider', 'slot start': [{ text: { text: 'first pane' } }], end: [{ text: { text: 'second pane' } }] } },
   ] } },
 ]);

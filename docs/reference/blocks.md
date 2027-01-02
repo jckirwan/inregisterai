@@ -3521,7 +3521,7 @@ A date, a time, or both, typed part by part in the brand's own look, with one ed
 | `value` | string |  | no | A date such as 2026-12-07, a time such as 09:30, or both as 2026-12-07T09:30. |
 | `holds` | any | `date`, `time`, `date-time` | no | What is typed: a date, the default, a time, or a date with a time. |
 | `range` | boolean |  | no | A start and an end in one edge. |
-| `end` | string |  | no | The end of a range, written as value is. |
+| `endvalue` | string |  | no | The end of a range, written as value is. The slot "end" is the part after the box. |
 | `endname` | string |  | no | The name the end of a range is sent under. |
 | `order` | any | `dmy`, `mdy`, `ymd` | no | The order of a date's parts. Left out, as the page's language and region write it. |
 | `separator` | any | `slash`, `dot`, `hyphen`, `space` | no | The mark between the parts of a date. Left out, as the page's language and region write it. |
@@ -3549,7 +3549,7 @@ A date, a time, or both, typed part by part in the brand's own look, with one ed
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
 - `fullwidth` needs `maxwidth`. It says the field takes its whole step, so with no step there is nothing to take. A field with no step already fills a stack.
-- `end` needs `range`. Only a range has an end.
+- `endvalue` needs `range`. Only a range has an end.
 - `endname` needs `range`. Only a range has an end.
 - `range` needs `startlabel`. A screen reader must hear which end a part is in.
 - `range` needs `endlabel`. A screen reader must hear which end a part is in.

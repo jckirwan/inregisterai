@@ -224,7 +224,7 @@
                     "holds": "time",
                     "range": true,
                     "value": "@local.starttime",
-                    "end": "@local.endtime",
+                    "endvalue": "@local.endtime",
                     "handle": "times",
                     "startlabel": "@text.starttimelabel",
                     "endlabel": "@text.endtimelabel",
