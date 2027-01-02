@@ -754,6 +754,10 @@
     "default": "auto",
     "kind": "synthesis"
   },
+  "--icon-size-regular-5": {
+    "purpose": "How big a symbol is at the regular-5 step of the icon scale, between regular and large. The default is half way between them.",
+    "default": "calc((var(--icon-size) + var(--icon-size-large)) / 2)"
+  },
   "--icon-size-tiny": {
     "purpose": "How big a symbol is at the tiny step of the icon scale, for a mark in a long list. It may not be larger than the small step.",
     "default": "14px"
