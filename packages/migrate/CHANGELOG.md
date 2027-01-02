@@ -16,7 +16,9 @@ For release 0.26.0 of InRegisterAi.
 - MUI X components are on the to-do list, each with its recipe.
 - A swap rule that writes `style`, a class, raw markup, or an event without `handler` is refused.
 - A MUI component stays when a group or form control it listens to stands around it at any depth, not only right around it.
-- A use in a comment is not rewritten. One in a template string, or whose name the file also gives to something else, stays with the reason.
+- `swap` reads each file with TypeScript's parser, which is in the package. A component in a comment or a string is no use, and one whose name is the file's own there stays with the reason. A file with a syntax error is not changed.
+- In a library other than shadcn/ui and MUI, a use handed to a call, held in a variable or drawn by a function that is no component stays.
+- A swap rule may name the `group` its component reads, and a recipe may name a component with an underscore, such as `UNSTABLE_Toast`.
 
 ### Fixed
 

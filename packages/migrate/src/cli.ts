@@ -6,7 +6,6 @@ import { FindingsError, parseFindings } from './findings.ts';
 import { importLineFor, PLAIN_TAG } from './codemods.ts';
 import { formatDiff, planFixes, verifyCleared, writeFixes } from './fix.ts';
 import type { FixOptions } from './fix.ts';
-import { planSwaps } from './swap.ts';
 import { checkRecipes, readBlocks } from './check-recipes.ts';
 import { readMatches } from './libraries.ts';
 import { openByHandle } from './open-by-handle.ts';
@@ -180,11 +179,13 @@ function runFix(): void {
   if (keysOut !== undefined) writeFileSync(keysOut, `${JSON.stringify({ expected: result.expected }, null, 2)}\n`);
 }
 
-function runSwap(): void {
+async function runSwap(): Promise<void> {
   const input = positional[0];
   const recipes = one('--recipes') ?? bundledRecipes();
   if (input === undefined || recipes === undefined) fail(USAGE);
   const project = resolve(input);
+  // The swap reads the source with a parser, which is large, so it is loaded only here.
+  const { planSwaps } = await import('./swap.ts');
   const result = planSwaps(project, readMatches(resolve(recipes)), { brand: (values.get('--brand') ?? []).map(f => resolve(f)) });
   const write = on.has('--write');
   console.log(result.changes.length === 0 ? 'Nothing is certain enough to swap.' : formatDiff(result));
@@ -351,7 +352,7 @@ try {
   else if (command === 'sidebar-groups') runSidebarGroups();
   else if (command === 'open-by-handle') runOpenByHandle();
   else if (command === 'fix') runFix();
-  else if (command === 'swap') runSwap();
+  else if (command === 'swap') await runSwap();
   else if (command === 'recipes') runRecipes();
   else if (command === 'verify') runVerify();
   else fail(USAGE);

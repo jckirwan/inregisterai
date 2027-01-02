@@ -115,7 +115,7 @@ export const plain = (text: string): string =>
   text
     .replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, '')
     .replace(/[\t\n\r]+/g, ' ')
-    .replace(/[\p{Cc}\u200e\u200f\u2028-\u202e\u2066-\u2069]/gu, '');
+    .replace(/[\p{Cc}\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069]/gu, '');
 
 /** Why a program or a step failed, in one line: the end of what it wrote, without npm's note of where its log is. */
 export function reasonOf(error: unknown): string {

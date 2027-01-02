@@ -122,6 +122,7 @@ Keys of a rule:
 | `labelledBy` | A sibling, such as a `Label`, whose words become an attribute |
 | `needs` | A prop the use must write with this value, and why it stays without it |
 | `inherits` | The library's component takes the colour around it, so it moves only when that is safe |
+| `group` | The components it must stand in, at any depth, as a radio reads its group: `["Radio.Group"]`. With none of them around it in its file it stays, and says so |
 | `outsideLists` | Moves only where its file shows it stands in no list |
 | `notHeading` | A part that moves only when the site's file draws it as no heading |
 | `unwrap` | Wrappers with no props that are taken off |

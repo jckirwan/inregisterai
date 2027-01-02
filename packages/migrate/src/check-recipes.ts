@@ -40,7 +40,7 @@ export interface RecipesChecked {
 /** Attributes every block takes. */
 const EVERYWHERE = /^(?:id|slot|key|lang|dir|print|(?:aria|data)-[a-z-]+)$/;
 /** One prop, or one prop of a part, such as `size`, `size=small`, `DialogContent.size` or `Tabs.List.variant=plain`. */
-const ONE_PROP = /^(?:[A-Z][A-Za-z0-9]*\.)*[A-Za-z][\w-]*(?:=[\w.-]+)?$/;
+const ONE_PROP = /^(?:[A-Z][A-Za-z0-9_]*\.)*[A-Za-z][\w-]*(?:=[\w.-]+)?$/;
 
 /** The atoms of a release's library folder, or of a definition such as this repository's `definition/`. */
 export function readBlocks(path: string): Blocks {
