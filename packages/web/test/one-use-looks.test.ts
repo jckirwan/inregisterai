@@ -121,6 +121,29 @@ describe('a look for one use', () => {
     await page.context().close();
   });
 
+  test('a fill stops inside the edge, or runs under it where the brand says so, on every kind of button (0297)', async () => {
+    const kinds = ['primary', 'secondary', 'quiet', 'danger', 'success', 'warning', 'text'];
+    const button = (emphasis: string, more: object = {}) => ({ button: { label: 'SKU', emphasis, 'on press': { close: 'win' }, ...more } });
+    const drawnWith = async (brand?: Readonly<Record<string, string>>) => {
+      const page = await open([{ overlay: { handle: 'win', label: 'SKU', body: [say] } }, ...kinds.map(kind => button(kind)), { 'outside-link': { label: 'SKU', href: '/x', look: 'button' } }, { row: { look: 'joined', children: [button('secondary'), button('secondary')] } }], brand);
+      const all = page.locator(':is(ir-button button, ir-outside-link a)');
+      const seen = async (at: number) => all.nth(at).evaluate(one => [getComputedStyle(one).backgroundClip, one.getBoundingClientRect().width, one.getBoundingClientRect().height]);
+      const out: (string | number)[][] = [];
+      for (let at = 0; at < (await all.count()); at += 1) {
+        out.push(await seen(at));
+        await all.nth(at).hover();
+        expect((await seen(at))[0]).toBe(out[at]![0]!);
+      }
+      await page.context().close();
+      return out;
+    };
+    const [inside, under] = [await drawnWith(), await drawnWith({ '--button-fill-box': 'border-box' })];
+    expect(inside.length).toBe(kinds.length + 3);
+    expect(new Set(inside.map(one => one[0]))).toEqual(new Set(['padding-box']));
+    expect(new Set(under.map(one => one[0]))).toEqual(new Set(['border-box']));
+    expect(under.map(one => one.slice(1))).toEqual(inside.map(one => one.slice(1)));
+  });
+
   test('a panel leaves its top line to what is above it', async () => {
     const page = await open([{ stack: { wash: 'muted', washedge: true, joinedabove: true, children: [say] } }]);
     expect([...(await css(page, 'ir-stack', 'border-top-width')), ...(await css(page, 'ir-stack', 'border-bottom-width'))]).toEqual(['0px', '1px']);

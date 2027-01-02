@@ -489,6 +489,8 @@
 
 @utility ir-frame-button {
   border: var(--button-border-width) solid var(--button-border-color);
+  /* Where the fill stops is the brand's (0297): inside the edge, or under it out to the button's outside. */
+  background-clip: var(--button-fill-box);
   box-shadow: var(--ir-shadow, var(--button-shadow));
 }
 
@@ -2356,8 +2358,6 @@ label[data-ir-symbol]:has(> input:focus-visible:not([data-ir-focus-quiet])) {
  */
 .ir-quiet-edge {
   box-shadow: none;
-  /* The fill stops at the edge, so a fill under a faint or clear edge does not run out beneath it. */
-  background-clip: padding-box;
   border-width: var(--button-quiet-border-width);
 }
 
