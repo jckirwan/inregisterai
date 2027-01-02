@@ -223,7 +223,13 @@
               "padding": 0,
               "handle": "panel",
               "behaviours": [
-                { "anchor-position": { "anchor": "@handle.trigger", "active": "@local.open", "samewidth": { "@props.listwidth": "match", "to": "words", "then": false, "else": true } } },
+                {
+                  "anchor-position": {
+                    "anchor": "@handle.trigger",
+                    "active": "@local.open",
+                    "samewidth": { "@props.listwidth": "match", "to": "words", "then": false, "else": true }
+                  }
+                },
                 { "dismiss": { "active": "@local.open", "besides": "@handle.trigger" } },
                 { "hold-page": { "active": "@local.open", "setting": "select" } },
                 { "focus-restore": { "active": "@local.open" } }

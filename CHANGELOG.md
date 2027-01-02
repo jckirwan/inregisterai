@@ -4,6 +4,24 @@ What changed in each release of InRegisterAi: the definition format, the check, 
 
 The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.ts`. Before 1.0, a change that breaks a site raises the minor version.
 
+## Unreleased
+
+### Added
+
+- `segment-field` takes `leadingzero: drop`, which writes a month, a day or an hour under ten with no zero before it.
+- A brand may set `--field-parts: inside`, so a button or a part of a date in a field's frame gives up the frame's edges and the frame keeps `--field-height`. Never under 24px.
+- `image` takes `iconsize`, a square at a step of the icon scale, such as a small flag or swatch.
+- `highlight` takes `leading`, as `text` does. A brand may set `--table-caption-gap`, the room between a table and its caption.
+- `overlay` takes `toppaddingend` and `toppaddinginlineend`, room below its top and at the end of its top's lines.
+- A brand may set `--field-text`, the colour of what is typed or chosen in a field, held to 4.5 to 1 on the field.
+- A brand may set `--segment-width`, the least width of a part of a date, never under 24px. `segment-field` takes `labeltone`, as the other fields do.
+- `segment-field` takes `periodplaceholder`, the words in an empty part for before or after noon.
+- The size scale has a step `tiny` under `small`, for every setting that takes a size. A brand sets it with `--text-tiny`, `--tiny-tracking` and `--tiny-leading`, never under 12px. Left out, it draws as small.
+- A brand may set `--disclosure-summary-height-open`, the height of a disclosure's summary while it is open.
+- `colour-area` takes `boxwidth`, `ratio` for its square and `valueplace: beside`. A brand may set `--colour-knob` and `--colour-strip-height`.
+- A brand may set `--choice-row: words`, so the row of a checkbox, a radio or a switch is as tall as its box and words. A press still counts within 24px of height.
+- `list` takes `weight`, how heavy the words of its rows are, its steps among them. Left out, each row keeps its own.
+
 ## 0.26.0 - 2027-01-02
 
 A release's core no longer holds every behaviour, so a page loads far less. The rest is what rebuilding other libraries' components showed was missing or broken in 0.25.0. Each new decision record, [0222](docs/decisions/0222-settings-are-refused-only-where-they-can-hold-together.md) to 0285, says what is left out, and why.

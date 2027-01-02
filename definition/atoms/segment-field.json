@@ -48,6 +48,10 @@
       "enum": ["12", "24"],
       "description": "A 12 hour clock with a part for before and after noon, or 24 hours. Left out, the page's region decides."
     },
+    "leadingzero?": {
+      "enum": ["keep", "drop"],
+      "description": "Whether a month, a day or an hour under ten has a zero before it. Drop writes 6, not 06. Minutes and seconds always keep theirs, and the value that is sent does not change. Keep is the default."
+    },
     "seconds?": { "type": "boolean", "description": "The time has a part for seconds." },
     "step?": {
       "enum": ["1", "5", "10", "15", "30"],
@@ -63,6 +67,7 @@
     "readonly?": { "type": "boolean", "description": "The value is shown and read, and cannot be changed." },
     "tap?": "scale:tap",
     "tracking?": "scale:tracking",
+    "labeltone?": "scale:tone",
     "maxwidth?": "scale:maxwidth",
     "fullwidth?": {
       "type": "boolean",
@@ -106,6 +111,7 @@
     { "if": "hourcycle", "needs": [{ "holds": "time" }, { "holds": "date-time" }], "why": "Only a time has a clock." },
     { "if": "step", "needs": [{ "holds": "time" }, { "holds": "date-time" }], "why": "It moves the minutes of a time." },
     { "if": "labelplace", "needs": "label", "why": "There must be words to place." },
+    { "if": "labeltone", "needs": "label", "why": "It is the colour of the field's own label." },
     { "if": "endsnamed", "needs": "range", "why": "Only a range has two ends." },
     { "if": "divider", "needs": "range", "why": "Only a range has two ends." }
   ],
@@ -140,6 +146,11 @@
       "shape": "plain",
       "required": false,
       "purpose": "Shown in an empty second part, such as \"ss\". Left out, dashes."
+    },
+    "periodplaceholder": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Shown in an empty part for before or after noon, such as \"am\". Left out, dashes."
     },
     "emptylabel": {
       "shape": "plain",

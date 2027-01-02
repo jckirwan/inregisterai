@@ -89,6 +89,7 @@
     "size": {
       "purpose": "The size of words. Each step reads its own brand setting, so a brand sets how big a lede or a figure is. The steps must not shrink as they go up.",
       "steps": [
+        "tiny",
         "small",
         "body",
         "lede",

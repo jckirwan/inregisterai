@@ -11,6 +11,17 @@
 --scrollbar-stay-short: 400ms;
 --scrollbar-stay-long: 2s;
 --field-label-width: 9rem;
+--colour-knob: 26px;
+--colour-strip-height: 28px;
+--disclosure-summary-height-open: 58px;
+--text-tiny: 12px;
+--tiny-tracking: 0.01em;
+--tiny-leading: 1.35;
+--segment-width: 27px;
+--field-text: #000000;
+--table-caption-gap: 10px;
+--field-parts: inside;
+--choice-row: words;
 --tap-min: 46px;
 --tap-min-coarse: 52px;
 --tap-compact: 33px;

@@ -548,7 +548,7 @@ export class IrButton extends IrBlock {
       const room = this.scaleStep('controlsize', '') === '' ? 'ir:p-ir-2' : 'ir:p-ir-1';
       button.className = `${bare ? BARE_SYMBOL : `${BUTTON_LOOK} ${this.emphasisClass()}`} ir:relative ir:min-h-ir-tap ir:min-w-ir-tap ${room} ${look}`.replace(/\s+/g, ' ').trim();
     } else {
-      const compact = this.scaleStep('density', this.getAttribute('size') === 'small' ? 'compact' : '') === 'compact';
+      const compact = this.scaleStep('density', this.getAttribute('size') === 'small' || this.getAttribute('size') === 'tiny' ? 'compact' : '') === 'compact';
       button.className = `${BUTTON_LOOK} ir:relative ${compact ? 'ir:px-ir-3 ir:py-ir-2' : 'ir:min-h-ir-tap ir:px-ir-4 ir:py-ir-2'} ${this.emphasisClass()} ${look}`.replace(/\s+/g, ' ').trim();
     }
     // A tone for the symbol alone is held readable on the brand's surfaces, so it is drawn only where the button has no fill.

@@ -17,6 +17,7 @@
     "markertone?": "scale:tone",
     "separatortone?": "scale:tone",
     "tracking?": "scale:tracking",
+    "weight?": "scale:weight",
     "look?": {
       "enum": ["none", "trail", "pages", "steps"],
       "description": "A look for the blocks placed in it, from a closed list (0055). With trail it is the way back up from a page: the items run on in one line, small and muted, the page being shown darker, with the brand's next symbol between two items, or the words of separator when the use gives them, which a screen reader skips. With pages it is links to the pages of a long list: square ghost links in one line that wraps, the page being shown with an edge in the text colour and semibold, a first link that is not a number with the brand's back symbol before its words and a last one with the next symbol after them. With steps it is the steps of a task, and every item is a button: one line that wraps with a short line between two steps, each button saying its number in a ring before its words, the ring of the current step filled, and a button told it is done showing the check in place of its number. Every value is a brand setting. The default is none."
@@ -75,7 +76,11 @@
     }
   },
   "together": [
-    {"if": "itempadding", "needs": {"look": ["pages", "trail"]}, "why": "It is the room above and below each part those looks draw."},
+    {
+      "if": "itempadding",
+      "needs": { "look": ["pages", "trail"] },
+      "why": "It is the room above and below each part those looks draw."
+    },
     { "if": "stepmarker", "needs": { "look": "steps" }, "why": "Only steps have a marker before their words." },
     { "if": "stepmarker", "refuses": "markersize", "why": "A dot has one size." },
     {

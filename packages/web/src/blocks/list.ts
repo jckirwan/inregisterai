@@ -64,6 +64,9 @@ const NUMBER = /^\d+$/;
 /** What marks a symbol the list draws between two items, so it is never taken for an item. */
 const SEPARATOR = 'irSeparator';
 
+/** The links and buttons of the rows take the list's weight. The one being shown keeps its own. */
+const ROW_WEIGHT = 'ir:[&_:is(a,button):not([aria-current])]:[font-weight:inherit]';
+
 /**
  * `ir-list`: a list of items: bulleted, numbered, bare or inline. Props: `gap` (a step of the space scale for the room between items, one step by default), `kind`, `size` (a step of the brand's size scale,
  * body when left out), `leading` (a step of the brand's leading scale, or a step per screen; 1.6 when left out), `markertone` (a step of the brand's tones, for the bullet or number; muted when left out), `separatortone` (a step of the brand's tones, for the separator of an inline list, or the words between the steps of a trail) and `look`. `labelledby` (a part that names it, as `@handle.name`). Text slot: `separator`, shown between the items of an inline list or a trail. Slot: `items` (its children).
@@ -84,7 +87,7 @@ const SEPARATOR = 'irSeparator';
  * `data-ir-separator` and hidden from a screen reader, and are put right again whenever the page adds, removes or moves an item.
  */
 export class IrList extends IrBlock {
-  static readonly observedAttributes = ['kind', 'size', 'separatortone', 'separator', 'look', 'edges', 'tracking', 'tap', 'labelledby', 'gap', 'leading', 'markertone', 'controlsize', 'itempadding', 'marker', 'start', 'reversed', 'markersize', 'labelplace', 'fullwidth', 'equal', 'columns', 'chosentone', 'thickness', 'overflow', 'corner', 'pageframe', 'stepmarker'] as const;
+  static readonly observedAttributes = ['kind', 'size', 'separatortone', 'separator', 'look', 'edges', 'tracking', 'tap', 'labelledby', 'gap', 'leading', 'markertone', 'controlsize', 'itempadding', 'marker', 'start', 'reversed', 'markersize', 'labelplace', 'fullwidth', 'equal', 'columns', 'chosentone', 'thickness', 'overflow', 'corner', 'pageframe', 'stepmarker', 'weight'] as const;
 
   declare kind: string;
   declare size: string;
@@ -255,7 +258,7 @@ export class IrList extends IrBlock {
     const leading = this.space(['leading']);
     const separatorTone = (kind === 'inline' && look === 'none') || (trail && this.hasAttribute('separator')) ? this.space(['separatortone']) : '';
     const across = kind === 'bare' && look === 'none' ? this.choice('columns', ['2', '3', '4', '5', '6', ''] as const, '') : '';
-    this.paint(`${across === '' ? 'ir:flex' : `ir:grid ${ACROSS[across]}`} ir:min-w-0 ${kind === 'inline' || trail || pages || look === 'steps' ? inlined : room} ir:font-ir-body ${size === '' ? 'ir:text-ir-size-body' : `ir-size-${size}`} ${leading === '' ? 'ir:leading-[1.6]' : leading} ir:text-ir-ink ${inlined === '' ? marks : marks.replace('ir:gap-x-ir-2 ir:gap-y-ir-1 ', '')} ${separatorTone} ${this.looks(['tracking', 'controlsize'])} ${pages ? this.space(['corner', 'chosentone', 'itempadding']) : trail ? this.space(['itempadding']) : ''} ${pages && this.flag('pageframe') ? 'ir-pageframe' : ''}`.trim());
+    this.paint(`${across === '' ? 'ir:flex' : `ir:grid ${ACROSS[across]}`} ir:min-w-0 ${kind === 'inline' || trail || pages || look === 'steps' ? inlined : room} ir:font-ir-body ${size === '' ? 'ir:text-ir-size-body' : `ir-size-${size}`} ${leading === '' ? 'ir:leading-[1.6]' : leading} ir:text-ir-ink ${inlined === '' ? marks : marks.replace('ir:gap-x-ir-2 ir:gap-y-ir-1 ', '')} ${separatorTone} ${this.looks(['tracking', 'controlsize'])} ${this.scaleStep('weight', '') === '' ? '' : `${this.looks(['weight'])} ${ROW_WEIGHT}`} ${pages ? this.space(['corner', 'chosentone', 'itempadding']) : trail ? this.space(['itempadding']) : ''} ${pages && this.flag('pageframe') ? 'ir-pageframe' : ''}`.trim());
     // The words go into a CSS string, so a quote or a backslash in them is escaped and cannot end it.
     const separator = kind === 'inline' && look === 'none' ? (this.getAttribute('separator') ?? '') : '';
     if (separator === '') this.style.removeProperty('--ir-separator');
