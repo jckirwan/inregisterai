@@ -786,6 +786,35 @@ export async function blocksStylesheet(webSource: string, tags: readonly string[
 }
 
 /**
+ * The preset with every `@apply` written out as the plain CSS it stands for (#558). Tailwind reads the names after `@apply` with the
+ * site's own prefix in front (`@import "tailwindcss" prefix(tw)`), which no file made here can know. Plain CSS needs no name.
+ */
+async function withoutApply(preset: string, base: string): Promise<string> {
+  const APPLY = /@apply ([^;]+);/g;
+  const lists = [...new Set([...preset.matchAll(APPLY)].map(match => match[1] ?? ''))];
+  const probe = (index: number): string => `.ir-applied-${index}`;
+  // The theme's values are written in, since a prefix renames Tailwind's own variables too. No polyfill: the site's build adds its own.
+  const source = `@import "tailwindcss/theme.css" theme(inline);\n${preset}\n${lists.map((list, index) => `${probe(index)} { @apply ${list}; }`).join('\n')}`;
+  const sheet = postcss.parse((await compile(source, { base, onDependency: () => undefined, polyfills: 0 })).build([]));
+  const bodies = lists.map((list, index) => {
+    const parts: string[] = [];
+    sheet.walkRules(probe(index), rule => {
+      let body = rule.nodes.map(node => `${node.toString()}${node.type === 'decl' ? ';' : ''}`).join('\n');
+      for (let at: postcss.Node | undefined = rule.parent; at?.type === 'atrule'; at = at.parent) body = `@${(at as postcss.AtRule).name} ${(at as postcss.AtRule).params} {\n${body}\n}`;
+      parts.push(body);
+    });
+    if (parts.length === 0) throw new Error(`The Tailwind preset applies "${list}", which came out as nothing.`);
+    return parts.join('\n');
+  });
+  // Tailwind declares a variable of its own, such as `--tw-font-weight`, only where a class of the site's sets it. So these are declared here.
+  const declared: string[] = [];
+  sheet.walkAtRules('property', rule => {
+    if (rule.params.startsWith('--tw-') && bodies.some(body => body.includes(`${rule.params}:`))) declared.push(rule.toString());
+  });
+  return `${preset.replace(APPLY, (_, list: string) => bodies[lists.indexOf(list)] ?? '').trimEnd()}\n${declared.length === 0 ? '' : `\n${declared.join('\n')}\n`}`;
+}
+
+/**
  * The blocks' look as a Tailwind v4 preset: the `ir-` theme names, the utilities and the animations, with no brand in it.
  *
  * A site's own coded blocks write classes such as `gap-ir-4` or `bg-ir-surface`. The release's `blocks.css` holds only the
@@ -793,7 +822,7 @@ export async function blocksStylesheet(webSource: string, tags: readonly string[
  * brand setting (`var(--space-4)`), so a site's blocks take their looks from brand settings and no value is typed anywhere.
  * It is the same text the product's own stylesheet is built from, so a name means the same in both.
  */
-export function tailwindPreset(webSource: string): string {
+export async function tailwindPreset(webSource: string): Promise<string> {
   const source = readFileSync(join(webSource, 'styles.css'), 'utf8');
   const preset = source
     // What the product itself needs and a site brings its own: Tailwind, the brand stylesheets, and where to look for classes.
@@ -809,7 +838,7 @@ export function tailwindPreset(webSource: string): string {
     .replace(/\n{3,}/g, '\n\n')
     .trimStart();
   if (preset.includes('generated/') || /^@import/m.test(preset)) throw new Error('The Tailwind preset still names a file of the product. The release builder must be told about it.');
-  return preset;
+  return withoutApply(preset, webSource);
 }
 
 /**

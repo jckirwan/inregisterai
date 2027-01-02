@@ -510,7 +510,7 @@ write(
 //     as the only source of looks.
 // Which settings each class needs, read only by a site fixed at build time (0089, 0221). No browser loads it.
 write('web/ir-atoms.needs.json', readFileSync(join(ROOT, 'packages', 'generate', 'src', 'needs.json'), 'utf8'));
-write('web/tailwind.css', `/* ${RELEASE.name} ${RELEASE.version}: the atoms' Tailwind v4 preset. It holds no brand. */\n${tailwindPreset(WEB_SOURCE)}`);
+write('web/tailwind.css', `/* ${RELEASE.name} ${RELEASE.version}: the atoms' Tailwind v4 preset. It holds no brand. */\n${await tailwindPreset(WEB_SOURCE)}`);
 
 // 4. The command line tool, for plain Node.
 const cli = await Bun.build({
