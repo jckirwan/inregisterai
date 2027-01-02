@@ -5,7 +5,7 @@
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { loadDefinition } from '../../definition/src/index.ts';
+import { loadDefinition, parseScreenSteps } from '../../definition/src/index.ts';
 import type { Definition, Schema } from '../../definition/src/index.ts';
 import { libraryFolder, ProjectError } from './project.ts';
 import { isCode, readMatch, readRecipeFolders } from './recipe-matches.ts';
@@ -71,7 +71,7 @@ export function readBlocks(path: string): Blocks {
 /** Whether a setting can be given this text as an attribute. */
 function takes(schema: Schema, value: string): boolean {
   const named = [...(schema.enum ?? []), ...(schema.extra ?? [])].map(String);
-  if (named.length > 0) return named.includes(value);
+  if (named.length > 0) return named.includes(value) || (schema.responsive === true && 'value' in parseScreenSteps(value, named));
   if (schema.type === 'boolean') return value === 'true' || value === 'false';
   if (schema.type === 'number' || schema.type === 'integer') return value.trim() !== '' && Number.isFinite(Number(value));
   return true;
