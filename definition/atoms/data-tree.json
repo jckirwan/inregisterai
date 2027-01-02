@@ -69,7 +69,7 @@
     "open?": ["string"],
     "foldby?": {
       "enum": ["row", "arrow"],
-      "description": "What folds a branch. Row, unless said. With arrow a press on its words chooses it and folds nothing."
+      "description": "What folds a branch. Row, unless said. With arrow a press on its words chooses it and folds nothing. With tick and select too, the words of any row choose it, its box ticks it and its arrow folds it; Enter chooses and Space ticks."
     },
     "openon?": {
       "enum": ["press", "hover"],
@@ -139,7 +139,12 @@
       "why": "In a field the keys stay on the field, so a control in a row could not be reached."
     },
     { "if": "data", "refuses": "items", "why": "The rows come from one of the two." },
-    { "if": "tick", "refuses": "select", "why": "A row is ticked or selected, not both." },
+    {
+      "if": "tick",
+      "refuses": "select",
+      "unless": { "foldby": "arrow" },
+      "why": "A press on a row does one thing. With foldby arrow the words choose, the box ticks and the arrow folds, so a tree on the page may have both."
+    },
     { "if": "selected", "needs": "select", "why": "Selected values are kept only where rows can be selected." },
     { "if": "ticked", "needs": "tick", "why": "Ticked values are kept only where rows can be ticked." },
     { "if": "move", "needs": "hint", "why": "A person must be told what the keys do." },

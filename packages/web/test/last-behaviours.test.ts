@@ -220,3 +220,119 @@ test('the mark of a navigation may follow the open button alone, past the link o
   expect(await run<number>(page, `Math.round(parseFloat(document.querySelector('ir-row').style.getPropertyValue('--ir-mark-w')) - document.querySelector('ir-row button').getBoundingClientRect().width)`)).toBe(0);
   await page.close();
 }, 30_000);
+
+test('a field of tags that can each be chosen and taken away is walked by its keys, and back to the field', async () => {
+  const page = await open('tags');
+  const field = page.getByRole('textbox', { name: 'Colours' });
+  await field.fill('Blue');
+  await page.keyboard.press('Enter');
+  await settle(page);
+  const row = (): Promise<string> => run(page, `(document.activeElement.closest('[role=row]')?.textContent ?? document.activeElement.localName).trim()`);
+  // Backspace in the empty field goes to the last tag, whichever held the stop before.
+  await page.keyboard.press('Backspace');
+  expect(await row()).toBe('Blue');
+  await page.keyboard.press('Space');
+  await settle(page);
+  expect(await page.getByRole('button', { name: 'Blue', exact: true }).getAttribute('aria-pressed')).toBe('true');
+  // Past the last tag and its two buttons is the field again.
+  for (const _ of [1, 2, 3]) await page.keyboard.press('ArrowRight');
+  expect(await row()).toBe('input');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('Delete');
+  await settle(page);
+  expect(await page.getByRole('row').count()).toBe(2);
+  await page.close();
+}, 30_000);
+
+test('typing finds a row of a grid list, and a field in a row keeps its letters', async () => {
+  const page = await open('typed');
+  const row = (): Promise<string> => run(page, `document.activeElement.getAttribute('role') === 'row' ? document.activeElement.textContent.trim().split('Open')[0] : document.activeElement.localName`);
+  await page.getByRole('row').first().focus();
+  await page.keyboard.press('b');
+  expect(await row()).toBe('Brief');
+  await page.waitForTimeout(800);
+  await page.keyboard.type('bu');
+  expect(await row()).toBe('Budget');
+  // From a button in a row too.
+  await page.waitForTimeout(800);
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('n');
+  expect(await row()).toBe('Notes');
+  const field = page.getByRole('textbox').first();
+  await field.focus();
+  await page.keyboard.type('no');
+  expect(await field.inputValue()).toBe('no');
+  await page.close();
+}, 30_000);
+
+test('a column of hours in a scrolling box opens with the chosen hour in view, standing and in a popover', async () => {
+  const page = await open('column');
+  await settle(page);
+  const seen = (at: number): Promise<object> => page.evaluate(at => {
+    const list = [...document.querySelectorAll('[role=listbox]')][at]!;
+    const box = list.closest('ir-scroll-box')!;
+    const chosen = list.querySelector('[aria-selected=true]')!;
+    const [outer, inner] = [box.getBoundingClientRect(), chosen.getBoundingClientRect()];
+    return { words: chosen.textContent!.trim(), marked: list.querySelectorAll('[aria-selected=true]').length, scrolls: list.scrollHeight > outer.height, inView: inner.height > 0 && inner.top >= outer.top - 1 && inner.bottom <= outer.bottom + 1, stops: [...list.querySelectorAll<HTMLElement>('*')].filter(one => one.tabIndex === 0).length, page: scrollY };
+  }, at);
+  const wanted = { words: '18', marked: 1, scrolls: true, inView: true, stops: 1, page: 0 };
+  expect(await seen(0)).toEqual(wanted);
+  await page.getByRole('button', { name: 'Time' }).click();
+  await settle(page);
+  expect(await seen(1)).toEqual(wanted);
+  await page.close();
+}, 30_000);
+
+test('the fields of a colour are set by a picker beside them, and the picker by the fields', async () => {
+  const page = await open('colours');
+  const fields = (): Promise<string[]> => Promise.all([...['Hex'].map(name => page.getByRole('textbox', { name })), ...['Red', 'Green', 'Blue', 'Opacity'].map(name => page.getByRole('spinbutton', { name }))].map(one => one.inputValue()));
+  expect(await fields()).toEqual(['#102030', '16', '32', '48', '100']);
+  const typed = page.getByRole('textbox', { name: 'Typed' });
+  await typed.fill('#ff8000');
+  await typed.press('Tab');
+  await settle(page);
+  expect(await fields()).toEqual(['#ff8000', '255', '128', '0', '100']);
+  const blue = page.getByRole('spinbutton', { name: 'Blue' });
+  await blue.fill('255');
+  await blue.press('Tab');
+  await settle(page);
+  expect(await typed.inputValue()).toBe('#ff80ff');
+  // The picker again, once the fields have been used.
+  await typed.fill('#001122');
+  await typed.press('Tab');
+  await settle(page);
+  expect(await fields()).toEqual(['#001122', '0', '17', '34', '100']);
+  await page.close();
+}, 30_000);
+
+test('a dragged item that is neither a file nor words is taken by its kind, dropped or pasted, and another kind is left alone', async () => {
+  const page = await open('dragged');
+  /** Sends a drag or a paste of one kind to the button in the place, and says whether the page took it. */
+  const send = (type: string, kind: string, value: string, outside = false): Promise<boolean> =>
+    page.evaluate(
+      ([type, kind, value, outside]) => {
+        const data = new DataTransfer();
+        data.setData(kind, value);
+        const event = type === 'paste' ? new ClipboardEvent(type, { clipboardData: data, bubbles: true, cancelable: true, composed: true }) : new DragEvent(type, { dataTransfer: data, bubbles: true, cancelable: true, composed: true });
+        (outside ? document.body : document.querySelector('button')!).dispatchEvent(event);
+        return event.defaultPrevented;
+      },
+      [type, kind, value, outside] as const,
+    );
+  const words = async (): Promise<string> => {
+    await settle(page);
+    return run(page, `[...document.querySelectorAll('ir-text')].map(one => one.textContent.trim()).join('|')`);
+  };
+  expect(await send('dragover', 'application/x-card', '7')).toBe(true);
+  expect(await words()).toBe('|over');
+  expect(await send('dragover', 'application/x-card', '7', true)).toBe(false);
+  expect(await words()).toBe('|out');
+  expect(await send('drop', 'application/x-card', '7')).toBe(true);
+  expect(await words()).toBe('application/x-card = 7|out');
+  expect(await send('dragover', 'application/x-other', '8')).toBe(false);
+  expect(await send('drop', 'application/x-other', '8')).toBe(false);
+  expect(await send('drop', 'application/x-card', '9', true)).toBe(false);
+  expect(await send('paste', 'text/uri-list', 'https://example.com/')).toBe(true);
+  expect(await words()).toBe('text/uri-list = https://example.com/|out');
+  await page.close();
+}, 30_000);

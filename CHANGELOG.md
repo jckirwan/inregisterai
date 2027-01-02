@@ -30,6 +30,8 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - The rich text editor has highlight, subscript, superscript, clear, rule and alignment ([0264](docs/decisions/0264-an-editor-sets-a-side-and-no-first-level-heading.md)).
 - `listbox-select` takes `lettertakes`, as do `pick-option` and `active-descendant`: a letter on the closed button picks its match, as a browser's own select does ([0286](docs/decisions/0286-panels-of-one-group-and-a-letter-that-picks.md)).
 - A field's own label may stand beside it: `labelplace: beside` on `text-field`, `text-area`, `select` and the number, date, time and segment fields. Labels are as wide as `--field-label-width`, so a form lines up, and stand above by themselves where there is no room.
+- A rating of radios with `upto` takes `clears`, so the chosen star can be let go, and `emptytone` for its empty stars. `noted-stars` takes both, with `tone` and `iconsize` ([0287](docs/decisions/0287-a-rating-may-go-back-to-none.md)).
+- The `colour-fields` recipe takes `value`, and it and `colour-panel` show a new value given later, so a picker and the number boxes beside it set each other.
 
 **Buttons, links and marks**
 
@@ -39,6 +41,7 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - A current link may be marked by `underline`, `beside` or `solid`, with `--current-mark-width` and `--current-mark-offset` ([0271](docs/decisions/0271-the-current-link-may-be-marked-by-a-line-the-brand-places.md)).
 - A button's picture may be an avatar or a colour chip. Any button takes `paddinginline` and `paddingblock`.
 - The `radius` scale has the steps `small` and `medium`, for one use in a square brand ([0275](docs/decisions/0275-one-use-takes-more-named-looks.md)).
+- `drop-files` takes `kinds`: an item that is neither a file nor words, dropped or pasted, raises `item` with its kind and what it holds. `field` may be left out where no file is taken.
 
 **Lists, trees and steps**
 
@@ -47,6 +50,8 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - Steps may be marked by dots, and a row may draw tabs as steps. The tabs recipe takes the looks cards and steps, `barside`, `tabweight`, `chosenweight`, `barthickness` and `railthickness`, and tabs that are disabled or done. Recipe `closable-tabs` ([0259](docs/decisions/0259-steps-take-dots-and-tabs-and-tabs-close-by-a-mark.md)).
 - Page buttons take `corner`, `pageframe`, `chosentone`, `siblings` and `boundaries` ([0260](docs/decisions/0260-page-buttons-take-looks-per-use-and-a-tree-branch-may-be-a-link.md)). Recipes `pagination-every` and `pagination-every-button` show every page number.
 - A card can take a list that names its icons, checked where the list is written ([0231](docs/decisions/0231-a-list-a-card-takes-may-name-its-icons.md)).
+- `data-tree` takes `select` beside `tick` with `foldby: arrow`: a press on a row's words chooses it, its box ticks it and its arrow folds it.
+- `grid-list` takes `typeahead`: typing goes to the next row whose words start with the letters, as `grid-cells` has it for the rows of a table.
 
 **Tables, the schedule and dates**
 
@@ -70,6 +75,7 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 
 - `plot` takes `shade: bands`, `barfill: soft`, `rowheight`, `narrow` and `mark` for a bullet chart, `nokey` and `fallfill: hatched` ([0261](docs/decisions/0261-a-plot-lists-marks-bands-and-hatches.md)).
 - QR codes take a tone, a ground and an error level. Watermarks take a second line, an angle and a picture. Recipes `marked-code` and `moment-clock`. Carousel slides follow a drag, the compare slider can sit on the pictures, and `zoom-picture` takes `turn` and `flip` ([0232](docs/decisions/0232-what-a-picture-or-mark-may-be-asked-for.md)).
+- A `duration` formatter written as a clock takes `keephour`: `0:02:03` under an hour, so a running time keeps its width.
 
 **The check and the guards**
 
@@ -119,6 +125,8 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - Names round a radial plot are no longer cut, and radial rings past half a turn draw as rings.
 - `active-descendant` with `escapekeeps`: Escape where no choice fits what was typed puts the list away as Tab does, so the chosen words can be put back. It did nothing.
 - A press on the words that name a button over an `active-descendant` list puts focus on the button, as it does where the list is `pick-option`.
+- A field with `tag-entry` whose tags stand in a `grid-list`, such as `choice-tags`: Backspace goes to the last tag, and the arrow past the last one goes back to the field.
+- A standing list of options in a popover, such as an `option-list` of hours in a `scroll-box`, opens with the chosen one in view.
 
 ### Upgrading from 0.25.0
 

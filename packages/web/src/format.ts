@@ -175,12 +175,12 @@ const KINDS: Readonly<Record<FormatterKind, Code>> = {
     const total = Math.round(number * (MINUTES_IN[settings.unit ?? 'minutes'] ?? 1));
     const hours = Math.floor(total / 60);
     const minutes = total % 60;
-    // As a clock writes it, to the second: 1:02:03, or 02:03 under an hour.
+    // As a clock writes it, to the second: 1:02:03, or 02:03 under an hour, and 0:02:03 with its hour kept.
     if (settings.clock === true) {
       const seconds = Math.round(number * (MINUTES_IN[settings.unit ?? 'minutes'] ?? 1) * 60);
       const two = numberFormat(locale, { minimumIntegerDigits: 2 });
       const whole = Math.floor(seconds / 3600);
-      return [...(whole > 0 ? [numberFormat(locale).format(whole)] : []), two.format(Math.floor(seconds / 60) % 60), two.format(seconds % 60)].join(':');
+      return [...(whole > 0 || settings.keephour === true ? [numberFormat(locale).format(whole)] : []), two.format(Math.floor(seconds / 60) % 60), two.format(seconds % 60)].join(':');
     }
     const unitDisplay = settings.display ?? 'short';
     const part = (count: number, unit: 'hour' | 'minute'): string => numberFormat(locale, { style: 'unit', unit, unitDisplay }).format(count);

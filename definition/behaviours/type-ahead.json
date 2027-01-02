@@ -1,7 +1,7 @@
 {
   "name": "type-ahead",
   "kind": "behaviour",
-  "purpose": "Typing a letter while on one of the atom's items moves to the next item whose words start with what has been typed. Letters typed close together add up, so typing \"ed\" finds \"Edit\"; the same letter again goes on to the next item that starts with it.",
+  "purpose": "Typing a letter while on one of the atom's items moves to the next item whose words start with what has been typed. Letters typed close together add up, so typing \"ed\" finds \"Edit\"; the same letter again goes on to the next item that starts with it. Rows that take focus have it as a setting, typeahead: on grid-list for a list, and on grid-cells with rows for a table.",
   "aliases": ["typeahead", "first-letter-navigation", "type-to-find"],
   "targets": { "web": "../../packages/web/src/behaviours/type-ahead.ts" },
   "items": true,

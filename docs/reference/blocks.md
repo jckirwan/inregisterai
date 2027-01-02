@@ -1002,7 +1002,7 @@ A tree of any depth drawn from nested data or a data value, as rows or as column
 | `tick` | boolean |  | no | Each row has a box to tick. A branch ticks all in it that can be ticked. |
 | `ticked` | list of string |  | no |  |
 | `open` | list of string |  | no |  |
-| `foldby` | any | `row`, `arrow` | no | What folds a branch. Row, unless said. With arrow a press on its words chooses it and folds nothing. |
+| `foldby` | any | `row`, `arrow` | no | What folds a branch. Row, unless said. With arrow a press on its words chooses it and folds nothing. With tick and select too, the words of any row choose it, its box ticks it and its arrow folds it; Enter chooses and Space ticks. |
 | `openon` | any | `press`, `hover` | no | With hover a pointer over a branch opens it too. A press and the arrows always do. |
 | `choosebranch` | boolean |  | no | A press or Enter on a branch chooses it as well as opening it, so any level can be the answer. With tick a branch is ticked by its box. |
 | `depth` | integer |  | no | How many levels are shown, so in columns how many columns. A row at the last level has nothing to open. Left out, all of them. |
@@ -1038,7 +1038,7 @@ A tree of any depth drawn from nested data or a data value, as rows or as column
 
 - `endrows` cannot go with `drop`. In a field the keys stay on the field, so a control in a row could not be reached.
 - `data` cannot go with `items`. The rows come from one of the two.
-- `tick` cannot go with `select`. A row is ticked or selected, not both.
+- `tick` cannot go with `select`, unless `foldby: arrow`. A press on a row does one thing. With foldby arrow the words choose, the box ticks and the arrow folds, so a tree on the page may have both.
 - `selected` needs `select`. Selected values are kept only where rows can be selected.
 - `ticked` needs `tick`. Ticked values are kept only where rows can be ticked.
 - `move` needs `hint`. A person must be told what the keys do.
@@ -3000,6 +3000,8 @@ One choice out of a few. Radios with the same name work as a set. With look card
 | `markicon` | string (icon) |  | no | A symbol drawn in place of the box, by name from the brand's icon set: empty while off and its filled form, the name with -filled, while on, so the set must hold both. |
 | `iconsize` | any | `tiny`, `small`, `regular`, `regular-5`, `large`, `huge` | no |  |
 | `upto` | boolean |  | no | With markicon, in a set side by side in one row: every symbol up to the chosen one is filled, as a star rating is, and under a mouse every symbol up to the one pointed at. Each is still one radio of the set, with its own words. |
+| `clears` | boolean |  | no | With upto, a press or Space on the chosen symbol lets it go, so a rating can go back to none. change then says an empty value. Left out, as in any set of radios, one that is chosen stays chosen until another is. |
+| `emptytone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `markpart` | any | `first`, `second` | no | With markicon, draws only that half of the symbol, so two radios side by side with no gap make one symbol with half steps. Each half is at least 24px wide. |
 | `wordstone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `chosentone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
@@ -3013,6 +3015,9 @@ One choice out of a few. Radios with the same name work as a set. With look card
 - `padding` needs `look: card`. The padding is the room inside a card, and only a radio drawn as a card has one.
 - `chosenfill` needs `look: card`. It fills the chosen card.
 - `upto` needs `markicon`. It fills symbols.
+- `clears` needs `upto`. None is a value of a rating. In any other set a choice is let go by choosing another.
+- `clears` cannot go with `required`. A rating that must be given cannot be taken back.
+- `emptytone` needs `markicon`. It colours the empty symbol, as tone does the filled one.
 - `markpart` needs `markicon`. It draws half of a symbol.
 - `iconsize` needs `markicon`. It sizes the symbol in place of the box.
 - `markicon` cannot go with `drawn`. The symbol stands where the box would.

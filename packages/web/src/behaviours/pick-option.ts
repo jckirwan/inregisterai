@@ -100,6 +100,11 @@ export const behaviour: Behaviour = {
       const value = text(reads['value']);
       return value === '' ? undefined : [value];
     };
+    let shows: ResizeObserver | undefined;
+    const atChosen = (): void => {
+      const first = optionsNow().find(item => chosenNow.includes(valueOf(item)));
+      if (!gone && first !== undefined) bringIn(element, first.element);
+    };
     const onKey = (event: KeyboardEvent): void => {
       // Tab takes the option with focus and goes on, when the use asks for it.
       const tab = event.key === 'Tab' && tabTakes && !multiple;
@@ -227,10 +232,17 @@ export const behaviour: Behaviour = {
         draw(reads);
         // A list that stands on the page opens at its chosen option. One behind a button is opened at it by open-at-last.
         if ((moved || !drawn) && reads['by'] === undefined) {
-          queueMicrotask(() => {
-            const first = optionsNow().find(item => chosenNow.includes(valueOf(item)));
-            if (!gone && first !== undefined) bringIn(element, first.element);
+          queueMicrotask(atChosen);
+        }
+        // Shut in a panel or a folded part it has no place to scroll to yet, so it goes there each time it is shown.
+        if (reads['by'] === undefined && shows === undefined && typeof ResizeObserver === 'function') {
+          let tall = -1;
+          shows = new ResizeObserver(([now]) => {
+            const height = now?.contentRect.height ?? 0;
+            if (tall === 0 && height > 0) atChosen();
+            tall = height;
           });
+          shows.observe(element);
         }
         drawn = true;
         hearLetters(truth(reads['lettertakes']) ? partAt(element, reads['by']) : null);
@@ -239,6 +251,7 @@ export const behaviour: Behaviour = {
         hearLetters(null);
         labelled?.removeEventListener('click', onLabel);
         gone = true;
+        shows?.disconnect();
         required?.drop();
         why?.drop();
         element.removeEventListener('keydown', onKey);

@@ -15,7 +15,7 @@
     },
     "value?": {
       "type": "string",
-      "description": "The colour it starts with."
+      "description": "The colour it starts with. A new one given later is shown, so fields beside it set the picker."
     },
     "format?": {
       "enum": [
@@ -118,6 +118,8 @@
   "composition": [
     {
       "field-group": {
+        "behaviours": [{ "watch-value": { "of": "@props.value" } }],
+        "on seen": { "set": { "local.colour": "@event.value" } },
         "legend": "@text.label",
         "gap": 3,
         "children": [

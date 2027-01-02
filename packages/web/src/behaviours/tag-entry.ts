@@ -16,7 +16,7 @@ const parting = (marks: string): RegExp => new RegExp(`[${marks.replace(/[\\\]^-
  *
  * Backspace in an empty field, or the arrow toward the start with the caret at the start, goes to the last thing to press in the
  * part `before` points at, the last entry, and takes nothing away by itself. The arrows then move among the entries, and past the
- * last one come back to the field. Keys pressed while a person is still composing a letter are the keyboard's own.
+ * last one come back to the field. Entries that can be chosen too stand in a `grid-list`, whose arrows then move among them. Keys pressed while a person is still composing a letter are the keyboard's own.
  */
 export const behaviour: Behaviour = {
   name: 'tag-entry',
@@ -47,7 +47,8 @@ export const behaviour: Behaviour = {
       return part === null ? [] : tabbable(part);
     };
     const toLast = (event: KeyboardEvent): void => {
-      const last = entries().at(-1);
+      // In a grid one row holds the stop, whichever it is, so the last is looked for among its rows.
+      const last = [...(partAt(element, before)?.querySelectorAll<HTMLElement>('[role=grid] > [role=row]') ?? [])].at(-1) ?? entries().at(-1);
       if (last === undefined) return;
       event.preventDefault();
       last.focus();

@@ -1,4 +1,8 @@
 /** The page `last-behaviours.test.ts` loads in a browser: one case at a time, picked by the address. */
+import optionList from '../../../../recipes/option-list/blocks/option-list.json';
+import colourFields from '../../../../recipes/colour-fields/blocks/colour-fields.json';
+import colourPanel from '../../../../recipes/colour-panel/blocks/colour-panel.json';
+import choiceTags from '../../../../recipes/choice-tags/blocks/choice-tags.json';
 import { expandCardComposition } from '../../../definition/src/shorthand.ts';
 import { drawPage } from '../../src/render/render-page.ts';
 import { useDefinition } from '../../src/defaults.ts';
@@ -11,8 +15,58 @@ const button = (label: string, more: object = {}) => ({ button: { label, ...more
 const option = (value: string, label: string, more: object = {}) => ({ option: { value, label, ...more } });
 const cities = [option('ams', 'Amsterdam'), option('ath', 'Athens'), option('par', 'Paris'), option('por', 'Porto', { disabled: true, reason: 'Closed' }), option('pra', 'Prague')];
 
+/** The hours of a day, as options. */
+const HOURS = Array.from({ length: 24 }, (_, at) => String(at).padStart(2, '0')).map(hour => ({ option: { value: hour, label: hour } }));
+
 /** The cards a case needs of its own. */
 const own = [
+  choiceTags,
+  optionList,
+  {
+    name: 'x-drop',
+    level: 'block',
+    kind: 'composition',
+    purpose: 'A place that takes cards dragged onto it.',
+    local: { got: { shape: 'string', start: '', purpose: 'What was let go here.' }, over: { shape: 'string', start: '', purpose: 'Whether a card is over it.' } },
+    composition: [
+      { stack: { behaviours: [{ 'drop-files': { kinds: ['application/x-card', 'text/uri-list'] } }], 'on item': { set: { 'local.got': { '@event.kind': 'join', with: ['=', '@event.value'] } } }, 'on over': { set: { 'local.over': { '@event.over': 'match', to: true, then: 'over', else: 'out' } } },
+        children: [{ button: { label: 'Here' } }, { text: { text: '@local.got', handle: 'got' } }, { text: { text: '@local.over' } }] } },
+    ],
+  },
+  colourFields,
+  colourPanel,
+  {
+    name: 'x-paint',
+    level: 'block',
+    kind: 'composition',
+    purpose: 'A picker and the fields of one colour, kept by what holds them.',
+    local: { paint: { shape: 'string', start: '#102030', purpose: 'The colour.' } },
+    composition: [
+      { 'colour-panel': { name: 'picked', value: '@local.paint', format: 'hex', label: 'Paint', arealabel: 'Shade', saturationlabel: 'Saturation', brightnesslabel: 'Brightness', huelabel: 'Hue', typedlabel: 'Typed', systemlabel: 'System', badwords: 'No colour', 'on change': { set: { 'local.paint': '@event.value' } } } },
+      { 'colour-fields': { name: 'paint', value: '@local.paint', hex: 'Hex', red: 'Red', green: 'Green', blue: 'Blue', opacity: 'Opacity', 'on change': { set: { 'local.paint': '@event.value' } } } },
+    ],
+  },
+  {
+    name: 'x-hours',
+    level: 'block',
+    kind: 'composition',
+    purpose: 'A column of hours that scrolls, standing and in a popover.',
+    composition: [
+      { 'scroll-box': { label: 'Hour', look: 'bare', boxheight: '2xs', tabstop: 'needed', children: [{ 'option-list': { label: 'Hour', value: '18', options: HOURS } }] } },
+      { popover: { label: 'Time', body: [{ 'scroll-box': { label: 'Hours', look: 'bare', boxheight: '2xs', tabstop: 'needed', children: [{ 'option-list': { label: 'Hours', value: '18', options: HOURS } }] } }] } },
+    ],
+  },
+  {
+    name: 'x-chosen-tags',
+    level: 'block',
+    kind: 'composition',
+    purpose: 'A field of tags that can each be chosen and taken away.',
+    local: { tags: { shape: [{ key: 'string', label: 'string' }], start: [{ key: 'r', label: 'Red' }, { key: 'g', label: 'Green' }], purpose: 'Every tag.' } },
+    composition: [
+      { 'text-field': { name: 'tag', label: 'Colours', wraps: true, handle: 'field', behaviours: [{ 'tag-entry': { before: '@handle.tags' } }], 'on add': { set: { 'local.tags': { '@local.tags': 'added', with: '@event.items' } } },
+        start: [{ 'choice-tags': { handle: 'tags', entries: '@local.tags', label: 'Chosen colours', removelabel: 'Remove', removed: 'Removed', empty: 'None' } }] } },
+    ],
+  },
   {
     name: 'x-kept',
     level: 'block',
@@ -53,6 +107,13 @@ const own = [
 ];
 
 const cases: Record<string, unknown[]> = {
+  tags: [{ 'x-chosen-tags': {} }],
+  column: [{ 'x-hours': {} }],
+  colours: [{ 'x-paint': {} }],
+  dragged: [{ 'x-drop': {} }],
+  typed: [
+    { stack: { gap: 1, behaviours: [{ 'grid-list': { label: 'Files', typeahead: true } }], children: ['Budget', 'Brief', 'Notes'].map(name => ({ row: { gap: 2, key: name, children: [{ text: { text: name } }, { button: { label: `Open ${name}` } }, { 'text-field': { name, field: name, label: 'Note' } }] } })) } },
+  ],
   kept: [{ 'x-kept': {} }],
   group: [{ row: { gap: 2, children: ['One', 'Two', 'Three'].map(label => ({ popover: { label, group: 'tools', body: [button(`${label} first`), button(`${label} last`)] } })) } }, button('After')],
   alone: [{ row: { gap: 2, children: ['One', 'Two'].map(label => ({ popover: { label, body: [button(`${label} first`)] } })) } }],

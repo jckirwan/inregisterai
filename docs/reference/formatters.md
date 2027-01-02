@@ -11,7 +11,7 @@ A formatter writes a value as words for the page's language and region (record 0
 
 | Name | Kind | Purpose |
 |---|---|---|
-| [clock](#clock) | `duration` | A length of time in seconds, written as a clock does: "1:02:03", or "02:03" under an hour. |
+| [clock](#clock) | `duration` | A length of time in seconds, written as a clock does: "1:02:03", or "02:03" under an hour. A formatter of your own with keephour writes "0:02:03", so a running time keeps its width. |
 | [compact](#compact) | `compact` | A large number made short, as an axis or a count shows it: 12K, 1.5M. |
 | [date](#date) | `date` | A day or a moment written short, with its year: "25 Dec 2026". For a time of day use time, and for "2 hours ago" use relative-time. |
 | [date-time](#date-time) | `date` | A moment with its day and its time, short: "25 Dec 2026, 15:40". With to, a range. |
@@ -43,7 +43,7 @@ A formatter writes a value as words for the page's language and region (record 0
 
 ## clock
 
-A length of time in seconds, written as a clock does: "1:02:03", or "02:03" under an hour.
+A length of time in seconds, written as a clock does: "1:02:03", or "02:03" under an hour. A formatter of your own with keephour writes "0:02:03", so a running time keeps its width.
 
 - **Kind:** `duration`
 - **unit:** `"seconds"`
