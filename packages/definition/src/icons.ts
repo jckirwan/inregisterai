@@ -1,7 +1,8 @@
 import { ownValue } from './own.ts';
+import { listShapeAfter } from './list-shapes.ts';
 import { handledParts } from './registry.ts';
 import { childLists, isBind, isPage } from './types.ts';
-import type { BlockCard, CompositionNode, Definition, IconNode, IconSet, PageCard, Schema } from './types.ts';
+import type { Bind, BlockCard, CompositionNode, Definition, IconNode, IconSet, PageCard, Schema } from './types.ts';
 
 /** The icons coded blocks draw for themselves, such as a close cross or an open arrow. Every brand's set must have them. */
 export const BLOCK_ICONS = ['close', 'down', 'check', 'warning', 'person', 'next', 'back', 'info', 'add', 'menu', 'zoom-in', 'external-link'] as const;
@@ -75,9 +76,13 @@ function declaredAt(definition: Definition, card: BlockCard | PageCard, loops: L
 /** The loops a node and what is in it are read with: the outer ones, and its own `each` when it has one. */
 function loopsOf(definition: Definition, card: BlockCard | PageCard, outer: Loops, node: CompositionNode): Loops {
   if (!isBind(node.each) || typeof node.as !== 'string') return outer;
-  const helper = node.each.via === undefined ? undefined : ownValue(definition.helpers, node.each.via);
-  const list = helper === undefined || helper.keepsShape === true ? declaredAt(definition, card, outer, node.each.$bind) : helper.returns;
-  return { ...outer, [node.as]: list?.items };
+  return { ...outer, [node.as]: givenList(definition, card, outer, node.each)?.items };
+}
+
+/** The shape of a list a bind gives. The product's helpers hand its items on (`listShapeAfter`), and a site's own says what it gives. */
+function givenList(definition: Definition, card: BlockCard | PageCard, loops: Loops, bind: Bind): Schema | undefined {
+  const helper = bind.via === undefined ? undefined : ownValue(definition.helpers, bind.via);
+  return listShapeAfter(bind, declaredAt(definition, card, loops, bind.$bind), helper === undefined || helper.keepsShape === true) ?? helper?.returns;
 }
 
 /** A fixed list of names, without the empty one that draws nothing. */
@@ -139,8 +144,7 @@ function listNames(definition: Definition, card: BlockCard | PageCard, loops: Lo
   }
   if (!isBind(value) || value.as !== undefined) return [];
   const otherwise = value.via === 'or' ? listNames(definition, card, loops, value.args?.['else'], field) : [];
-  const helper = value.via === undefined || value.via === 'or' ? undefined : ownValue(definition.helpers, value.via);
-  const list = value.via === undefined || value.via === 'or' || helper?.keepsShape === true ? declaredAt(definition, card, loops, value.$bind) : helper?.returns;
+  const list = value.via === 'or' ? declaredAt(definition, card, loops, value.$bind) : givenList(definition, card, loops, value);
   const shape = ownValue(list?.items?.properties, field);
   if (shape === undefined) return otherwise;
   return [...(closedList(shape) ?? (taken(card, shape) ? [] : [undefined])), ...otherwise];

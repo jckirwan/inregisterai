@@ -686,6 +686,8 @@ if (readerWantsMoreContrast) Resources.MergedDictionaries.Add(new MoreContrast()
 
 **A box filled with data.** A `stack` or a `card` with `fill: data-3` is filled with that colour, and everything in it takes `--data-3-text`, as on the action wash. A tile with white words is this, with `--data-3-text` white.
 
+**A pale box on a dark one.** A `stack`, a `card` or a `bar` with a pale wash, such as `wash: muted`, is a page again inside a filled area or an inverse panel: words, links, edges and controls in it are drawn as on the page.
+
 **A button with no box on a fill.** A button with `wash: clear` in a filled area or an inverse panel takes the area's words, such as a close or an undo on a filled bar.
 
 **A selected tree item.** `--tree-selected-surface` gives it a fill of its own, such as a pale tint of the action colour. Unset, it is `--highlight-surface`.

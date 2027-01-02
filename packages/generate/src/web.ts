@@ -509,6 +509,7 @@ export function buttonStateRules(tones?: Scale, onRequest = false): string {
       return `:is(.ir-frame-button,.ir\\:ir-frame-button).ir-outline-tone.ir-tone-${step}{border-color:${colour};--ir-button-hover-border-color:${colour};--ir-button-press-border-color:${colour}}`;
     }),
     ...pageToneRules(tones),
+    ...groundRules(tones),
     ...areaToggleRules(tones),
     ...areaClearRules(),
     // The action wash from one colour to another (0111). The product writes the gradient, in sRGB so it is the mix the check
@@ -633,6 +634,36 @@ function areaToneRules(definition: Definition): string {
 /** The button colours a dark area points at its own words, which a button keeping its own look takes back (0270). */
 const AREA_SWAPPED = ['surface', 'text', 'border-color', 'quiet-surface', 'quiet-text', 'quiet-hover-surface', 'quiet-hover-text', 'quiet-press-surface', 'quiet-press-text'].map(part => `--button-${part}`);
 
+/** What else a dark area points at its own fill and words, or takes away (`ir-area`, `ir-inverse`, `ir-filled`), but for the tones. */
+const AREA_TAKEN = [
+  '--color-surface', '--color-overlay', '--color-raised', '--color-line', '--color-line-strong', '--color-action-hover', '--focus-ring-color', '--focus-ring-softness', '--watermark-ink', '--highlight-surface', '--card-top-color', '--card-hover-surface',
+  '--field-surface', '--field-filled-surface', '--field-line', '--pick-surface', '--pick-line', '--chosen-surface', '--chosen-text', '--chosen-line', '--toggle-surface', '--badge-surface', '--badge-text', '--badge-border-color',
+  '--tab-selected-text', '--tab-selected-surface', '--pages-current-edge', '--pages-current-surface', '--pages-current-text', '--table-head-line', '--table-head-surface', '--nav-current-surface', '--nav-current-mark', '--nav-current-text', '--side-link-text', '--link-line-colour',
+  ...AREA_SWAPPED,
+];
+
+/** The name a setting is kept under where the brand is set, out of reach of any area inside it. */
+const keptName = (name: string): string => `--ir-page${name.slice(1)}`;
+
+/**
+ * A pale box in a dark area is a page again: a stack, a card or a bar with a pale wash gives back what the area pointed
+ * elsewhere, so the words, links, edges and controls in it are drawn as the same box draws them on the page. A part with a
+ * pale fill of its own (`ir-own-tones`) gives back the tones alone: its edge and its ring stand on the area.
+ *
+ * Only the two classes are looked for, and then an area round them, so an element that is neither costs nothing. What the box
+ * says of its muted words, in a tint, still holds.
+ */
+function groundRules(tones: Scale | undefined): string[] {
+  const area = ':where([style*="--pick-surface:"],.ir\\:ir-area)';
+  const given = (tones?.steps ?? []).map(step => `${webSettingName(stepSetting(tones as Scale, step))}:var(--ir-page-tone-${step})`);
+  return [
+    `:where(:root,:host,[data-brand]){${AREA_TAKEN.map(name => `${keptName(name)}:var(${webSettingName(name)})`).join(';')}}`,
+    ...(given.length === 0 ? [] : [`${area} .ir-own-tones,${area} .ir-ground{${given.join(';')}}`]),
+    `${area} .ir-ground{${AREA_TAKEN.map(name => `${webSettingName(name)}:var(${keptName(name)})`).join(';')};--ir-area-fill:initial;--ir-area-words:initial;--ir-area-ring:initial}`,
+    `${area} .ir-ground[class*="--color-muted"]{--color-muted:var(--ir-wash-words)}`,
+  ];
+}
+
 /** Whether any page, composition or variant writes the setting `name`, so a rule only some of them need is left out of the rest. */
 function writes(definition: Definition, name: string): boolean {
   // The atoms' own cards name the setting too, so only what places blocks is read.
@@ -648,10 +679,8 @@ function writes(definition: Definition, name: string): boolean {
  */
 function ownLookRules(definition: Definition): string {
   if (!writes(definition, 'ownlook')) return '';
-  const kept = (name: string): string => `--ir-own${name.slice(1)}`;
   return [
-    `:where(:root,:host,[data-brand]){${AREA_SWAPPED.map(name => `${kept(name)}:var(${webSettingName(name)})`).join(';')}}`,
-    `:is(.ir-frame-button,.ir\\:ir-frame-button).ir-own-look{${AREA_SWAPPED.map(name => `${webSettingName(name)}:var(${kept(name)})`).join(';')};--ir-area-ring:initial}`,
+    `:is(.ir-frame-button,.ir\\:ir-frame-button).ir-own-look{${AREA_SWAPPED.map(name => `${webSettingName(name)}:var(${keptName(name)})`).join(';')};--ir-area-ring:initial}`,
     '',
   ].join('\n');
 }

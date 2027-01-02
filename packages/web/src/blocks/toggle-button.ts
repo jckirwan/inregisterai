@@ -2,6 +2,7 @@ import { IrBlock, reflect } from './base.ts';
 import { describeBy, descriptionOf, spokenName } from './described.ts';
 import { Hold } from './hold.ts';
 import { drawIcon, stepIcon } from './icons.ts';
+import { ownToneClass } from './panel.ts';
 
 /**
  * `ir-toggle-button`: a button that stays pressed or not pressed. Props: `pressed`, `mark`, `density`, `disabled`, `wash`, `outline`, `iconalone`, `icon`, `iconsize`, `icontone`, `pressedtone`, `pressedwash`, `chosentone`. Text slots: `label`, `reason`. Slot: `content` (its children). Children: `stable`.
@@ -133,7 +134,7 @@ export class IrToggleButton extends IrBlock {
     const outline = bare ? this.looks(['controlsize', 'round']) : edge !== '' ? `ir-outline-${edge} ${this.looks(['controlsize', 'round'])}` : this.looks(['outline', 'controlsize', 'round']);
     // `weight` is the words' weight while not pressed. A pressed one keeps the brand's chosen weight, so weight still tells them apart.
     const heavy = pressed ? '' : this.looks(['weight']);
-    this.#button.classList.add(...`${wash === '' ? '' : `ir-wash-${wash}`} ${outline} ${heavy}`.split(' ').filter(name => name !== ''));
+    this.#button.classList.add(...`${wash === '' ? '' : `ir-wash-${wash} ${ownToneClass(wash)}`} ${outline} ${heavy}`.split(' ').filter(name => name !== ''));
     // `chosentone` fills the pressed button in a tone, with the surface colour for what is on it, as a chosen segment does.
     const chosen = pressed ? this.scaleStep('chosentone', '') : '';
     if (chosen !== '') this.#button.classList.add(`ir-ticktone-${chosen}`, 'ir:ir-chosen-toned');

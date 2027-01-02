@@ -124,6 +124,36 @@ describe('a button that keeps its own fill (#350)', () => {
       expect(drawn({ filled: card, page: { composition: [{ use: 'filled', reach: { go: { emphasis: 'quiet' } } }] } })).toHaveLength(1);
     });
 
+    test('a box in it with a fill of its own is the ground of what is in it', () => {
+      const boxed = (use: string, props: Node, ...more: Node[]): Node => ({ use, props, slots: { [use === 'stack' ? 'items' : 'body']: [button] }, ...more[0] });
+      for (const wash of ['muted', 'danger', 'info', 'pale', 'faint', 'data-1']) expect(drawn({ filled: { composition: [filled(boxed('stack', { wash }))] } })).toEqual([]);
+      for (const use of ['card', 'bar']) expect(drawn({ filled: { composition: [filled(boxed(use, { wash: 'muted' }))] } })).toEqual([]);
+      const either = { $bind: 'props.on', via: 'match', args: { to: true, then: 'muted', else: 'info' } };
+      expect(drawn({ filled: { composition: [filled(boxed('stack', { wash: either }))] } })).toEqual([]);
+      // One that may have no fill, or a fill of the area's own, still shows the area.
+      for (const props of [{}, { wash: 'clear' }, { wash: 'muted', hoverwash: 'clear' }, { wash: 'muted', surface: 'raised' }, { wash: { ...either, args: { to: true, then: 'muted' } } }, { wash: { ...either, args: { to: true, then: 'muted', else: 'clear' } } }]) {
+        expect(drawn({ filled: { composition: [filled(boxed('stack', props))] } })).toHaveLength(1);
+      }
+      // A use that reaches it may take its fill away.
+      const handled = { composition: [filled(boxed('stack', { wash: 'muted' }, { handle: 'box' }))] };
+      expect(drawn({ filled: handled })).toEqual([]);
+      expect(drawn({ filled: handled, page: { composition: [{ use: 'filled', reach: { box: { wash: 'clear' } } }] } })).toHaveLength(1);
+      // A dark box in it is an area itself.
+      expect(drawn({ filled: { composition: [filled(boxed('stack', { wash: 'danger-solid' }))] } })[0]?.message).toContain('"danger-solid"');
+    });
+
+    test('a bar filled with a dark wash is an area as a stack is', () => {
+      expect(drawn({ filled: { composition: [{ use: 'bar', props: { wash: 'action' }, slots: { body: [button] } }] } })).toHaveLength(1);
+    });
+
+    test('an emphasis chosen by a match is each step the match can give', () => {
+      const chosen = (then: unknown, other: unknown): Node => ({ use: 'button', props: { emphasis: { $bind: 'props.on', via: 'match', args: { to: true, then, else: other } } }, text: { label: 'Go' } });
+      expect(drawn({ filled: { composition: [filled(chosen('primary', 'danger'))] } })).toEqual([]);
+      expect(drawn({ filled: { composition: [filled(chosen('primary', null))] } })).toEqual([]);
+      expect(drawn({ filled: { composition: [filled(chosen('primary', 'quiet'))] } })).toHaveLength(1);
+      expect(drawn({ filled: { composition: [filled({ use: 'button', props: { emphasis: { $bind: 'props.on' } }, text: { label: 'Go' } })] } })).toHaveLength(1);
+    });
+
     test("a page's own outlet in it is the site's to fill, so any button the definition draws counts", () => {
       expect(drawn({ page: { level: 'page', slots: ['extra'], composition: [filled({ outlet: 'extra' }), button] } })).toHaveLength(1);
     });

@@ -45,4 +45,34 @@ describe('an icon named in a list a card takes', () => {
     });
     expect(here.map(one => one.code)).toContain('IR806');
   });
+
+  const ENTRIES = { type: 'array', items: { type: 'object', properties: { key: { type: 'string' }, icon: { enum: ['check', 'star'] }, kind: { type: 'string' }, size: { type: 'number' } }, required: ['key'] } };
+  const over = (each: unknown, children: unknown) =>
+    checkWith(definition => {
+      const entries = definition.entries as Record<string, unknown>;
+      const card = { name: 'marked', level: 'block', kind: 'composition', purpose: 'Entries, each with its symbol.', props: { entries: ENTRIES }, composition: [{ stack: { each, as: 'item', key: '@item.key', children } }] };
+      entries['marked'] = { ...expandCardComposition(expandCardShapes(card as never) as never, entries as never), file: 'marked.json' };
+    }).filter(one => one.code === 'IR806' || one.where.includes('marked'));
+  const icon = (name: string) => ({ icon: { name, label: 'words.example.title' } });
+
+  test.each([
+    ['numbered', {}],
+    ['sorted', { by: 'key' }],
+    ['computed', { first: 'size', second: 'size', is: 'plus', as: 'sum' }],
+    ['grouped-levels', { by: ['kind'] }],
+    ['by-day', { start: 'key' }],
+    ['taken', { most: 2 }],
+  ])('a fixed list of names is kept through the list helper "%s"', (via, args) => {
+    expect(over({ '@props.entries': via, ...args }, [icon('@item.icon')]).filter(one => one.code === 'IR806')).toEqual([]);
+  });
+
+  test('so are the items of a group, the values of one field and the one after', () => {
+    expect(over({ '@props.entries': 'grouped', by: 'kind' }, [{ stack: { each: '@item.items', as: 'one', key: '@one.key', children: [icon('@one.icon')] } }]).filter(one => one.code === 'IR806')).toEqual([]);
+    expect(over({ '@props.entries': 'values', field: 'icon' }, [icon('@item')]).filter(one => one.code === 'IR806')).toEqual([]);
+    expect(over({ '@props.entries': 'numbered', next: 'icon' }, [icon('@item.next')]).filter(one => one.code === 'IR806')).toEqual([]);
+  });
+
+  test('a field a helper writes over is no longer from the list', () => {
+    expect(over({ '@props.entries': 'computed', first: 'size', second: 'size', is: 'plus', as: 'icon' }, [icon('@item.icon')]).map(one => one.code)).toContain('IR806');
+  });
 });

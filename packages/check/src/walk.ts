@@ -1,4 +1,4 @@
-import { bindProblem, childLists, isBind, isPage, provides, schemaAt, sliceOfPath, validate, ownValue, hasSlot } from '@inregister/definition';
+import { bindProblem, childLists, isBind, isPage, provides, schemaAt, sliceOfPath, validate, ownValue, hasSlot, regroupedShape } from '@inregister/definition';
 import type { Bind, BlockCard, CompositionNode, Constraint, Definition, PageCard, Schema } from '@inregister/definition';
 import { addressFields } from '@inregister/definition/address';
 import { error, plainIssues, quoteList, quoteNames } from './problem.ts';
@@ -526,28 +526,8 @@ function helperGives(scope: Scope, bind: Bind, helper: { readonly returns: Schem
     if (part === 'keys') return { type: 'array', items: { type: 'string' } };
     if (part === 'rows' && value !== undefined) return value;
   }
-  // `grouped` gives groups, each holding items of the list it was handed (0133), and a total of one field when it is asked for (0155).
-  if (bind.via === 'grouped' && value?.type === 'array') {
-    const summed = ownValue(bind.args ?? {}, 'total');
-    const total = summed !== undefined && summed !== '';
-    return { type: 'array', items: { type: 'object', properties: { key: { type: 'string' }, items: value, ...(total ? { total: { type: 'number' } } : {}) }, required: ['key', 'items', ...(total ? ['total'] : [])] } };
-  }
-  // `values` gives what one field holds across the list, each once. A field that is a list gives each of what is in it.
-  if (bind.via === 'values' && value?.type === 'array' && value.items !== undefined) {
-    const field = bind.args?.['field'];
-    const held = typeof field === 'string' && field !== '' ? ownValue(value.items.properties ?? {}, field) : value.items;
-    const item = held?.type === 'array' ? held.items : held;
-    if (item !== undefined && !isOpen(item)) return { type: 'array', items: item };
-  }
-  // `by-day` and `grouped-levels` hand on the items they were given, with fields of their own, so each item is described.
-  if (bind.via === 'by-day' || bind.via === 'grouped-levels') {
-    const item = value?.items?.type === 'object' ? value.items : undefined;
-    const added: Record<string, Schema> =
-      bind.via === 'by-day' ? { key: { type: 'string' }, of: { type: 'string' }, day: { type: 'string' } } : { key: { type: 'string' }, level: { type: 'integer' }, label: { type: 'string' }, count: { type: 'integer' } };
-    // A group's row has none of the item's own fields, so only what every row has is required of a grouped list.
-    const required = bind.via === 'by-day' ? [...new Set([...(item?.required ?? []), ...Object.keys(added)])] : ['key', 'level', 'label'];
-    return { type: 'array', items: { type: 'object', properties: { ...item?.properties, ...added }, required, ...(item?.values === undefined ? {} : { values: item.values }) } };
-  }
+  const regrouped = regroupedShape(bind, value);
+  if (regrouped !== undefined) return regrouped;
   if (helper.keepsShape !== true) return isOpen(helper.returns) ? undefined : helper.returns;
   return bind.via === 'plus' && value !== undefined ? plusGives(scope, bind.args ?? {}, value) : value;
 }

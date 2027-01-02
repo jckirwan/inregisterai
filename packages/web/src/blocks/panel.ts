@@ -47,6 +47,15 @@ export const FILLED = 'ir:ir-area ir:ir-filled';
 /** The washes that are dark or strong, so what is in them takes their words colour (0090, 0107). */
 export const FILLING_WASHES: readonly string[] = ['action', 'scrim', 'solid', 'success-solid', 'warning-solid', 'danger-solid', 'info-solid', 'secondary-solid'];
 
+/**
+ * The class of a box whose wash fills it but is no dark area. In a dark area it gives back the page's words, tones, edges and
+ * controls to what stands in it, since that is drawn on its own pale fill (the brand stylesheet does that, `groundRules`).
+ */
+export const groundClass = (step: string): string => (step === '' || step === 'clear' || FILLING_WASHES.includes(step) ? '' : 'ir-ground');
+
+/** The same for a part with a pale fill of its own, such as a framed icon: only the tones, since its edge and ring stand on the area. */
+export const ownToneClass = (step: string): string => (groundClass(step) === '' ? '' : 'ir-own-tones');
+
 /** On a pale tint of a tone or a data colour, quiet words are drawn in the tint's own words colour, which the floors hold on it (0184). */
 export function tintWords(step: string): string {
   return step === 'info' || step === 'pale' || step.startsWith('data-') ? 'ir:[--color-muted:var(--ir-wash-words)]' : '';
