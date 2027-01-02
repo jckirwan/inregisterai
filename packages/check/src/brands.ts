@@ -13,7 +13,7 @@ import { tickFloors, tickUses } from './tick-floors.ts';
 import { fieldLookFloors, fieldZoom } from './field-look-floors.ts';
 import { floorNotAsked, looksNotAsked } from './asked-floors.ts';
 import { faintAsked, fillFloors } from './fill-floors.ts';
-import { rowFloors, toggleHoverFloors } from './row-floors.ts';
+import { chosenRowFloors, rowFloors, toggleHoverFloors } from './row-floors.ts';
 import { checkButtonFills } from './button-floors.ts';
 import { clearEdgeFill, clearEdgeFloors, edgesOverFill } from './clear-edge-floors.ts';
 import { pressFloors } from './press-floors.ts';
@@ -153,7 +153,7 @@ function brandFloors(definition: Definition, tokens: Tokens, read: ReturnType<ty
   const overFill = (floor: Floor): boolean => ownValue(edges, floor.text) !== undefined;
   const floors = [
     ...at({ ...tokens, ...edges }, asked.filter(overFill)),
-    ...at(tokens, [...asked.filter(floor => !overFill(floor) && !mixedTint(definition, tokens, floor)), ...washEdgeFloors(definition, tokens), ...fillFloors(definition, tokens, faint), ...fields, ...menus]),
+    ...at(tokens, [...asked.filter(floor => !overFill(floor) && !mixedTint(definition, tokens, floor)), ...washEdgeFloors(definition, tokens), ...fillFloors(definition, tokens, faint), ...chosenRowFloors(tokens), ...fields, ...menus]),
     ...at(tokens, asked.filter(floor => mixedTint(definition, tokens, floor)), true),
     // A surface the brand does not have is already told by its own floor, so only what the line adds is read here.
     ...at(tokens, lineFloors(definition, tokens).filter(floor => resolveToken(floor.on, tokens, shared) !== undefined)),

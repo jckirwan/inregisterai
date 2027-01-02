@@ -89,6 +89,16 @@ export function toggleHoverFloors(definition: Definition, brand: Tokens): { read
 }
 
 /**
+ * The floor of a chosen row's own fill (0325): every word and mark in the row takes the one colour of words, so that one pair
+ * is held. None for a brand that gives no fill.
+ */
+export function chosenRowFloors(tokens: Tokens): readonly Floor[] {
+  if ((tokens['--row-chosen-surface'] ?? 'initial') === 'initial') return [];
+  const why = 'Words and marks on a chosen row of a table must be readable on its fill. Give "--row-chosen-text" a colour that reads on it.';
+  return [{ text: '--row-chosen-text', on: '--row-chosen-surface', min: 4.5, kind: 'text', why, unset: { '--row-chosen-text': '--color-text' } }];
+}
+
+/**
  * The floors a tinted row is held to, and the tints themselves as settings to measure against: each tone, and the hover tint,
  * over each surface. None unless some table asks for them, so a brand is not held to a look no page draws.
  */

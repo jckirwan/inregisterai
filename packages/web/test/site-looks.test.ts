@@ -1,0 +1,61 @@
+import { describe, expect, test } from 'bun:test';
+import { layoutHarness } from './layout-harness.ts';
+
+/** Looks a brand gives: each one drawn in Chromium, with what the check says about it. */
+const h = layoutHarness();
+
+const table = (more: object): object => ({ table: { caption: 'Orders', ...more, headers: [{ text: { text: 'Name' } }, { text: { text: 'Note', tone: 'muted' } }], cells: ['One', 'Two', 'Three'].flatMap(name => [{ text: { text: name } }, { text: { text: 'Ready', tone: 'muted' } }]) } });
+
+describe('a chosen row in the brand’s own fill (0325)', () => {
+  const fill = { '--row-chosen-surface': '#1f4fa8', '--row-chosen-text': '#ffffff' };
+  const rows = (page: Awaited<ReturnType<typeof h.open>>['page']) =>
+    page.evaluate(() => [...document.querySelectorAll('tbody tr')].map(row => ({ fill: getComputedStyle(row).backgroundColor, words: [...row.querySelectorAll('ir-text > *')].map(one => getComputedStyle(one).color), bar: getComputedStyle(row.firstElementChild as Element).boxShadow })));
+
+  test('a solid fill takes its words and a bar, and the striped rows keep their tint', async () => {
+    const { page, problems } = await h.open([table({ rowtones: ['muted', 'chosen', 'none'] })], { brand: fill });
+    expect(problems.filter(one => !one.startsWith('IR201'))).toEqual([]);
+    const [striped, chosen, plain] = await rows(page);
+    expect(chosen?.fill).toBe('rgb(31, 79, 168)');
+    expect(chosen?.words).toEqual(['color(srgb 1 1 1)', 'color(srgb 1 1 1)']);
+    expect(chosen?.bar).toContain('color(srgb 1 1 1)');
+    expect(striped?.fill).not.toBe(chosen?.fill);
+    expect(striped?.bar).toBe('none');
+    expect(plain?.bar).toBe('none');
+    expect(plain?.words[0]).not.toBe('color(srgb 1 1 1)');
+  });
+
+  test('a ticked row takes it, and left unset a chosen row is as before', async () => {
+    const { page } = await h.open([table({ tintticked: true, rowtones: ['none', 'chosen', 'none'] })]);
+    const [, chosen] = await rows(page);
+    expect(chosen?.bar).toContain('rgba(0, 0, 0, 0)');
+    expect(chosen?.fill).not.toBe('rgb(31, 79, 168)');
+    expect(chosen?.words[0]).not.toBe('color(srgb 1 1 1)');
+  });
+
+  test('words that cannot be read on the fill are refused', async () => {
+    const { problems } = await h.open([table({ rowtones: ['chosen'] })], { brand: { '--row-chosen-surface': '#1f4fa8' } });
+    expect(problems.join('\n')).toContain('IR505');
+  });
+});
+
+describe('the corners of a dialog, a drawer and a sheet (0326)', () => {
+  const overlay = (more: object): object => ({ overlay: { open: true, label: { text: 'Filters' }, ...more, children: [{ text: { text: 'Words' } }] } });
+  const corners = async (more: object, brand?: Record<string, string>): Promise<string[]> => {
+    const { page } = await h.open([overlay(more)], brand === undefined ? {} : { brand });
+    return page.locator('ir-overlay dialog').evaluate(one => {
+      const style = getComputedStyle(one);
+      return [style.borderTopLeftRadius, style.borderTopRightRadius, style.borderBottomRightRadius, style.borderBottomLeftRadius];
+    });
+  };
+
+  test('only the corners away from the screen’s edge are rounded', async () => {
+    const round = { '--overlay-radius': '2rem' };
+    expect(await corners({}, round)).toEqual(['32px', '32px', '32px', '32px']);
+    expect(await corners({ side: 'end' }, round)).toEqual(['32px', '0px', '0px', '32px']);
+    expect(await corners({ side: 'bottom' }, round)).toEqual(['32px', '32px', '0px', '0px']);
+  });
+
+  test('left unset, a drawer is square', async () => {
+    expect(await corners({ side: 'end' })).toEqual(['0px', '0px', '0px', '0px']);
+  });
+});

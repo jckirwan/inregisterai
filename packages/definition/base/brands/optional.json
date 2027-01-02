@@ -1823,6 +1823,14 @@
     "most": "16px",
     "step": "0.5px"
   },
+  "--overlay-radius": {
+    "purpose": "The corner radius of a dialog, a drawer or a sheet. One on a side rounds only the corners away from the screen's edge. A use's own round step wins. The default, initial, leaves it unset: the card radius, and square corners on a side.",
+    "default": "initial",
+    "kind": "length",
+    "least": "0px",
+    "most": "9999px",
+    "step": "1px"
+  },
   "--panel-radius": {
     "purpose": "The corner radius of the panel of a popover and the list of a menu. The default is the card radius.",
     "default": "var(--radius-card)",
@@ -2546,6 +2554,16 @@
     "kind": "share",
     "least": "0%",
     "most": "100%"
+  },
+  "--row-chosen-surface": {
+    "purpose": "The fill of a chosen row of a table, solid or see-through: a row toned chosen, or one whose tick is on where the table tints ticked rows. The other tints keep --row-tint. A bar at the row's start then marks it in more than colour. The default, initial, leaves it unset: the action colour at --row-tint.",
+    "default": "initial",
+    "kind": "colour"
+  },
+  "--row-chosen-text": {
+    "purpose": "The colour of every word and mark on a chosen row, used where --row-chosen-surface is given. The check holds it at 4.5:1 on that fill. The default, initial, leaves it unset: the text colour.",
+    "default": "initial",
+    "kind": "colour"
   },
   "--row-hover-tint": {
     "purpose": "How much of the text colour a row of a table takes under a pointer, where the table asks for it. A share from 0% to 100%. The default is 4%.",

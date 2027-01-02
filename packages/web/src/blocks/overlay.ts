@@ -114,6 +114,11 @@ const CORNER_LOOK: Readonly<Record<Side, string>> = {
   top: 'ir:rounded-b-(--ir-corner)',
 };
 
+/** A window's corners where no `round` step is named: the brand's `--overlay-radius` (0326), and the card radius while it is unset. */
+const OWN_ROUND = 'ir:rounded-[var(--overlay-radius,var(--radius-card))]';
+/** The same for one that stands on a side: only its corners that face the page, and square while the setting is unset. */
+const OWN_CORNER = 'ir:[--ir-corner:var(--overlay-radius,0px)]';
+
 /** At the full step an overlay on any side fills the whole screen. With height fit it fills the width, as tall as what is in it. */
 const SIDE_FULL = 'ir:h-dvh ir:max-h-none ir:w-full';
 
@@ -483,7 +488,7 @@ export class IrOverlay extends IrBlock {
     if (side !== undefined) {
       const float = this.flag('float') && !full;
       const fit = this.scaleStep('height', '') === 'fit';
-      const corners = float ? (round === '' ? 'ir:rounded-ir-card' : `ir-round-${round}`) : round === '' ? '' : `ir-corner-${round} ${CORNER_LOOK[side]}`;
+      const corners = float ? (round === '' ? OWN_ROUND : `ir-round-${round}`) : `${round === '' ? OWN_CORNER : `ir-corner-${round}`} ${CORNER_LOOK[side]}`;
       const across = side === 'top' || side === 'bottom';
       let own = SIDE_SIZE[side];
       // A width step narrows a sheet from the top or the bottom, which then stands in the middle of its edge.
@@ -502,7 +507,7 @@ export class IrOverlay extends IrBlock {
     const under = this.flag('giveway') ? UNDER_CENTRED : '';
     if (full) return `${CENTRED_MOTION} ${FULL} ${under}`;
     const box = this.flag('hug') && width === '' ? HUG : PANEL;
-    return `${CENTRED_MOTION} ${box} ${round === '' ? 'ir:rounded-ir-card' : `ir-round-${round}`} ${width === '' ? '' : `ir-panel-${width}`} ${this.#tall()} ${under}`;
+    return `${CENTRED_MOTION} ${box} ${round === '' ? OWN_ROUND : `ir-round-${round}`} ${width === '' ? '' : `ir-panel-${width}`} ${this.#tall()} ${under}`;
   }
 
   /** Whether it is to stand beside what opened it: only a window with no side, and not one that fills the screen. */
