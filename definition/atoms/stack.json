@@ -81,6 +81,8 @@
     "padding?": "scale:space per screen",
     "paddinginline?": "scale:space per screen",
     "paddingblock?": "scale:space per screen",
+    "paddinginlinestart?": "scale:space",
+    "paddinginlineend?": "scale:space",
     "paddingstart?": "scale:space per screen",
     "paddingend?": "scale:space per screen",
     "wash?": "scale:wash",

@@ -390,7 +390,7 @@ Shows that something is loading.
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
-| `size` | any | `tiny`, `small`, `regular`, `large`, `huge` | no |  |
+| `size` | any | `tiny`, `small`, `regular`, `regular-5`, `large`, `huge` | no |  |
 | `look` | any | `ring`, `dots`, `bars`, `square` | no | A turning ring, the default, three dots or three bars that take turns, or four dots in a square that turns. They stand still for a person who asked for less motion. |
 | `thickness` | any | `hairline`, `thin`, `regular`, `thick`, `heavy` | no |  |
 | `track` | any | `pale`, `none` | no | What a ring turns over: a pale whole ring, the default, or nothing, so three quarters of a ring turn. |
@@ -451,7 +451,7 @@ Starts an action when pressed. A search button with a key hint is a card with ma
 | `move` | any | `up`, `down` | no | Draws the product's own symbol for moving an item one place up or down a list, from the brand's set, so a block that moves items types no icon name. The reorder behaviour listens for it. Give icon or move, not both. |
 | `look` | any | `outlined`, `filled`, `underlined` | no | With fieldheight, the button that opens a field's list is drawn as a text field with that look is: a line all round, the brand's filled field surface with a line under it, or a line under it alone. |
 | `fieldheight` | boolean |  | no | Draws the button at the brand's field height instead of its button height, so a button drawn as a field, such as the trigger of a select, stands at the height of the text fields beside it. Not for the text emphasis. |
-| `iconsize` | any | `tiny`, `small`, `regular`, `large`, `huge` | no |  |
+| `iconsize` | any | `tiny`, `small`, `regular`, `regular-5`, `large`, `huge` | no |  |
 | `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `cardhover` | any | `none`, `nudge` | no | What the button's icon does when the card it sits in is hovered or something in it has focus. With nudge the icon slides a little toward the reading end, by the brand's nudge, and the words stay still. The move does not run for a person who asked for less motion. The default is none. |
 | `reach` | any | `tap`, `words` | no | How tall a text button is. Tap keeps the tap height. Words makes it only as tall as its words, which may be under 24px: WCAG 2.2 allows that only when a 24px circle round it touches no other target (2.5.8), and the WCAG gate measures that on every page. Only for the text emphasis, with no density and no tap. Tap is the default. |
@@ -467,6 +467,7 @@ Starts an action when pressed. A search button with a key hint is a card with ma
 | `expands` | boolean |  | no | Marks a button that opens a box beside it, such as the panel of a popover. It is only as wide as its words, with a small arrow after them that turns over while the box is open. With maxwidth it is that wide, such as a search button of a set width in a bar, and the brand sets the width of each step. |
 | `arrow` | any | `show`, `none` | no | Whether a button that opens a box beside it draws the small arrow after its words. Show is the default. With none the button is as wide as its words only, and a screen reader still hears that it opens something and whether it is open. |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
+| `boxwidth` | any | `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl`, `full` | no |  |
 | `shadow` | any | `none`, `low`, `raised`, `floating`, `top` | no |  |
 | `nowrap` | boolean |  | no | Keeps the label on one line and keeps the button its own width, so a button beside a block that grows is not squeezed until its words break. Without it the words wrap when the room is short. |
 | `align` | any | `center`, `start` | no | Where the words sit across the button. Center is the default. Start sets them at the start, as the row of a list does. |
@@ -486,6 +487,7 @@ Starts an action when pressed. A search button with a key hint is a card with ma
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `boxwidth` cannot go with `maxwidth`. Both say how wide it is.
 - `inheritink` needs `emphasis: text`. Only a button with no box can take the colour round it. A filled button has a fill and words of its own.
 - `inheritink` cannot go with `tone`. Both set the colour of the words.
 - `inheritink` cannot go with `icontone`. Both set the colour of the icon.
@@ -698,7 +700,7 @@ One yes or no. With tone its ticked box is filled in that colour.
 | `padding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `chosenfill` | boolean |  | no | With look card, the chosen card is filled in the brand's chosen surface, with its words in the chosen words colour, on top of the thicker edge. |
 | `markicon` | string (icon) |  | no | A symbol drawn in place of the box, by name from the brand's icon set: empty while off and its filled form, the name with -filled, while on, so the set must hold both. |
-| `iconsize` | any | `tiny`, `small`, `regular`, `large`, `huge` | no |  |
+| `iconsize` | any | `tiny`, `small`, `regular`, `regular-5`, `large`, `huge` | no |  |
 | `mixedmark` | any | `dash`, `square` | no | How the in-between state looks: a filled box with a dash, which is the default, or a clear box with a small square in the action colour, drawn from the brand's settings. |
 | `byenter` | any | `sends`, `nothing` | no | What Enter does on it in a form. Sends is the browser's own way and the default. With nothing, Enter is ignored, and Space still ticks it. |
 | `wordstone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
@@ -1205,6 +1207,7 @@ The days of one month, or two, to pick one day, a week, a first and a last, or s
 | `weekdaynames` | any | `short`, `narrow`, `two` | no | How the days of the week head the columns: short, the default, one letter, or two letters where the language's script can be cut so. A screen reader hears the whole name. |
 | `outside` | boolean |  | no | The empty places show the days of the months either side, drawn quieter. They can be picked, and the grid moves to their month. |
 | `weekends` | boolean |  | no | The days of the weekend, as the page's language and region have it, take the brand's --day-weekend-surface. |
+| `weekrows` | any | `six`, `month` | no | How many weeks are drawn. Six, the default, whatever the month, so what stands under the grid does not move as the month changes. Month draws only the weeks that hold a day of the month, four to six of them. |
 | `weeknumbers` | boolean |  | no | A first column gives each week's ISO 8601 number. |
 | `months` | any | `1`, `2` | no | How many months are shown side by side, 1 by default. They stack where there is no room. |
 | `disabled` | boolean |  | no | No day can be picked. The grid stays in the Tab order and says why, in its reason. |
@@ -1594,6 +1597,7 @@ Names a field. Read aloud by screen readers.
 | `weight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `leading` | any | `tight`, `snug`, `normal`, `loose` | no |  |
 | `align` | any | `start`, `center`, `end` | no |  |
 | `unseen` | boolean |  | no | The words are read aloud by a screen reader and not drawn, for a control that a person knows by its look, such as an icon or a slider with nothing beside it. The words are still required. |
 | `markplace` | any | `start`, `end` | no | Where the required mark stands: after the words, the default, or before them. |
@@ -1891,7 +1895,7 @@ A small symbol, drawn in one colour. For a symbol in several colours, such as a 
 | `washedge` | boolean |  | no | With wash, draws a thin edge in the colour that matches it (--wash-<step>-edge), or in the line colour for a wash with none. |
 | `name` | string (icon) |  | no |  |
 | `tone` | any | `none`, `info`, `success`, `warning`, `danger` | no | Draws the symbol in the colour of a message's tone, a brand setting. With no name it draws the tone's own symbol, so a tone never rests on colour alone. Left out, or none, the symbol is in the colour of the words around it, and a name is needed (IR173). |
-| `iconsize` | any | `tiny`, `small`, `regular`, `large`, `huge` | no |  |
+| `iconsize` | any | `tiny`, `small`, `regular`, `regular-5`, `large`, `huge` | no |  |
 | `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `framed` | boolean |  | no | Draws the symbol in a soft square or circle, in the brand's avatar shape. For a symbol that leads a message, a figure or an empty page. wash fills it with a tint or, with solid, one flat fill of the action colour (action follows the brand's action wash, which may run to a second colour), fill with a full data colour, and the frame's size is the brand's --icon-frame-size. |
 | `wash` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim`, `solid`, `info`, `pale`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8`, `faint`, `success-solid`, `warning-solid`, `danger-solid`, `info-solid`, `secondary-solid` | no |  |
@@ -2122,7 +2126,7 @@ Goes to another page.
 | `iconplace` | any | `start`, `end`, `top` | no | Which side of the label the icon is drawn on, or above it with top, as in a bar of icons with their names. Start is the default. An arrow at the end turns round in a language read right to left. |
 | `iconalone` | boolean |  | no | With true and an icon, only the icon shows, such as in a narrow side bar. The label stays as the name a screen reader says, so it is still required. |
 | `currenticon` | string (icon) |  | no | The icon drawn in place of icon while the link is the current one (aria-current), by name from the brand's icon set, such as the filled form of the same symbol. Give it with icon. |
-| `iconsize` | any | `tiny`, `small`, `regular`, `large`, `huge` | no |  |
+| `iconsize` | any | `tiny`, `small`, `regular`, `regular-5`, `large`, `huge` | no |  |
 | `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `badgecount` | number |  | no | A count shown in a badge at the end of the link, or right after its words as badgeplace says, such as unread messages beside an item of a side navigation. Give badgelabel with it: the link is heard as its words, the count and those words, such as "Inbox 3 unread". With 0 nothing is shown. |
 | `badgeplace` | any | `end`, `words`, `start` | no | Where the count sits: at the end of the line, as in a side navigation, right after the words, or before them. The default is end. |
@@ -2484,6 +2488,7 @@ A named group of options, such as buttons or ticks, that a listbox, a menu or a 
 |---|---|---|---|---|
 | `direction` | any | `column`, `row` | no | Whether the options stand one under another (column) or side by side, wrapping when there is no room (row). The default is column. |
 | `gap` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
+| `ruleabove` | boolean |  | no | A line over the group, in the brand's rule width and line colour, with a little room under it. It parts one group from the one before, so leave it off the first. |
 
 **Words**
 
@@ -2530,7 +2535,7 @@ Goes to an address on another site, or to one this site serves that has no page 
 | `underline` | any | `line`, `hover`, `none` | no | Whether a line stands under the words: always (line, the default), only under a pointer and the keyboard (hover), or never (none). A link that stands alone, such as a card's title or a link of a navigation, may drop its line. Among words on one line, such as beside a text in a row, it keeps it unless its weight is bold or heavy (WCAG 1.4.1, IR197). The button look has no line. |
 | `icon` | string (icon) |  | no | An icon drawn beside the label, by name from the brand's icon set. It is hidden from a screen reader, which reads the label. |
 | `iconplace` | any | `start`, `end` | no | Which side of the label the icon is drawn on. Start is the default. An arrow at the end turns round in a language read right to left. |
-| `iconsize` | any | `tiny`, `small`, `regular`, `large`, `huge` | no |  |
+| `iconsize` | any | `tiny`, `small`, `regular`, `regular-5`, `large`, `huge` | no |  |
 | `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `show` | any | `words`, `icon-only` | no | With icon-only only the icon is seen. The words are still required, and a screen reader still reads them, so the link keeps its name. The link stays the brand's tap size. Words is the default. |
 | `iconframe` | any | `square`, `padded` | no | With the button look, shows only the icon, in the frame a button's iconframe draws; the label stays as the name a screen reader says. square is at least the tap size each way, so it is a circle where its corners are round. padded is the tap height with room to the sides. Use it for a button that is a shape round an icon, such as a round one in a corner. For an icon with no frame of its own, use show icon-only. |
@@ -2993,7 +2998,7 @@ One choice out of a few. Radios with the same name work as a set. With look card
 | `labelunseen` | boolean |  | no | The label is read aloud and not drawn. It still names the radio, and the radio keeps its tap size. |
 | `chosenfill` | boolean |  | no | With look card, the chosen card is filled in the brand's chosen surface, with its words in the chosen words colour, on top of the thicker edge. |
 | `markicon` | string (icon) |  | no | A symbol drawn in place of the box, by name from the brand's icon set: empty while off and its filled form, the name with -filled, while on, so the set must hold both. |
-| `iconsize` | any | `tiny`, `small`, `regular`, `large`, `huge` | no |  |
+| `iconsize` | any | `tiny`, `small`, `regular`, `regular-5`, `large`, `huge` | no |  |
 | `upto` | boolean |  | no | With markicon, in a set side by side in one row: every symbol up to the chosen one is filled, as a star rating is, and under a mouse every symbol up to the one pointed at. Each is still one radio of the set, with its own words. |
 | `markpart` | any | `first`, `second` | no | With markicon, draws only that half of the symbol, so two radios side by side with no gap make one symbol with half steps. Each half is at least 24px wide. |
 | `wordstone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
@@ -3114,7 +3119,7 @@ Paragraphs, headings, lists, quotations, code, rules, tables and pictures, with 
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `leading` | any | `tight`, `snug`, `normal`, `loose`, or one per screen such as `"5 lg:6"` | no |  |
-| `iconsize` | any | `tiny`, `small`, `regular`, `large`, `huge` | no |  |
+| `iconsize` | any | `tiny`, `small`, `regular`, `regular-5`, `large`, `huge` | no |  |
 | `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `value` | list of { parts?: list of object, heading?: any, item?: any, depth?: any, image?: string, quote?: boolean, align?: any, code?: string, language?: any, rule?: boolean, table?: object, leftOut?: string } |  | yes | The blocks. A block with only parts is a paragraph. `heading` (2 to 6) makes it a heading. `item` makes it an item of a bulleted or numbered list, and `depth` (1 to 3) puts it in a list inside the item before. A part with a `link` may take `opens`: `new` opens it in a new window, and needs the `newwindowlabel` words. `image` names a registered image. `leftOut` says, in plain words, what the source had that rich-text does not draw. A part may also be underline, strike (needs the strucklabel words), code, key, sub, sup or mark (with a wash step), and take a tone step. A block with `align` is set to `center`, `end` or `justify`. `quote` makes a paragraph of a quotation, `code` holds lines of code with their `language`, `rule` is a line, and `table` has a `caption`, a `head` and `rows` of cells, each a list of parts. |
 | `picturebacking` | any | `page`, `raised`, `overlay`, `inverse` | no |  |
@@ -3505,14 +3510,16 @@ Pick one from a list. To start with nothing chosen and no words, give value "" a
 | `rows` | number |  | no | With multiple, how many choices show at once. |
 | `required` | boolean |  | no | The field must be filled in before the form is sent. |
 | `density` | any | `compact`, `regular`, `roomy` | no |  |
+| `paddingblock` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
+| `boxwidth` | any | `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl`, `full` | no |  |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
 | `fullwidth` | boolean |  | no | The field takes its whole maxwidth step in a row too, such as a 250px filter beside a button. Without it a field in a row is only as wide as what it holds, and maxwidth is only the most it may be. It still gets narrower where the row does. |
 | `look` | any | `outlined`, `filled`, `underlined`, `bare` | no | This field's own look, in place of the brand's. Outlined has a line all round, filled has the brand's --field-filled-surface and a line under it, underlined has only the line under it. Bare has no edge and no fill at rest, for a composer inside a panel or a small list of choices in a line of words. The edge comes back under a pointer, in use and for an error. |
 | `arrowicon` | string (icon) |  | no | The icon drawn as the arrow at the end, by name from the brand's icon set, such as a filled triangle, in place of the brand's down symbol. |
-| `iconsize` | any | `tiny`, `small`, `regular`, `large`, `huge` | no |  |
+| `iconsize` | any | `tiny`, `small`, `regular`, `regular-5`, `large`, `huge` | no |  |
 | `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `labelplace` | any | `above`, `inside`, `raised`, `within` | no | Where the select's own label sits. Above is the default. Inside draws it in the select's box, resting while the placeholder is picked and lifting onto the border once there is a choice. Raised keeps it on the border. It is then the select's name, so use no field-label for it. Within is inside with the label lifted over the typed words, in the box and not on its border, as a filled or underlined field wants it. |
 | `controlsize` | any | `small`, `large` | no |  |
@@ -3520,6 +3527,7 @@ Pick one from a list. To start with nothing chosen and no words, give value "" a
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `boxwidth` cannot go with `maxwidth`. Both say how wide it is.
 - `labeltone` needs `label`. It colours the field's own label, so there must be one.
 - `chosen` needs `multiple`. One choice is given as value.
 - `rows` needs `multiple`. A list that drops down shows as many as fit.
@@ -3684,6 +3692,8 @@ Places blocks one under another. With surface it is drawn on a surface of its ow
 | `padding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `paddinginline` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `paddingblock` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
+| `paddinginlinestart` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
+| `paddinginlineend` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `paddingstart` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `paddingend` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `wash` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim`, `solid`, `info`, `pale`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8`, `faint`, `success-solid`, `warning-solid`, `danger-solid`, `info-solid`, `secondary-solid` | no |  |
@@ -3754,7 +3764,7 @@ A small mark for online, away or offline. The marks differ in shape, never in co
 | `state` | any | `online`, `away`, `offline` | yes |  |
 | `fill` | any | `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
-| `iconsize` | any | `tiny`, `small`, `regular`, `large`, `huge` | no |  |
+| `iconsize` | any | `tiny`, `small`, `regular`, `regular-5`, `large`, `huge` | no |  |
 | `ring` | any | `none`, `thin`, `thick` | no |  |
 | `motion` | any | `none`, `pulse` | no | With pulse, a ring spreads from the mark while something is going on. Still for a person who asked for less motion. |
 | `round` | any | `none`, `small`, `medium`, `control`, `card`, `round` | no |  |
@@ -4234,7 +4244,7 @@ One line of typed input, such as a name or a search box. It is drawn filled, or 
 | `labelplace` | any | `above`, `inside`, `raised`, `within` | no | Where the label sits. Above is the default. Inside draws it as a floating label in the field's own box, which lifts onto the border while the field has focus or words, so the field is as tall as the brand draws it and the label is still a real label tied to it. Raised is inside with the label kept on the border, over an empty field too, so its placeholder shows. Within is inside with the label lifted over the typed words, in the box and not on its border, as a filled or underlined field wants it. |
 | `endlook` | any | `ruled`, `column` | no | What stands at the ends of the box is parted from what is typed by a line, as words joined before a field are. Column also stacks what is at the end with lines between, such as two step buttons. |
 | `characters` | any | `2`, `3`, `4`, `5`, `6`, `8`, `10`, `12`, `16`, `20` | no | The field is as wide as this many characters, for a value of a known length such as a year or one part of a code. |
-| `iconsize` | any | `tiny`, `small`, `regular`, `large`, `huge` | no |  |
+| `iconsize` | any | `tiny`, `small`, `regular`, `regular-5`, `large`, `huge` | no |  |
 | `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `variant` | any | `shadcn.tight` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
@@ -4400,7 +4410,7 @@ A button that stays pressed or not pressed. It is also a star, favourite or book
 | `pressed` | boolean |  | no | Whether it starts pressed. |
 | `mark` | any | `tick`, `none`, `filled` | no | Whether a pressed button shows a tick before its words. Tick is the default, so the state never rests on colour. Filled draws the filled form of icon in place of it while pressed, such as a filled star, with no tick: the icon set must have it as the name with -filled. With filled, wash and outline none hold pressed or not; with wash clear the filled symbol takes pressedtone, or the brand's --chosen-line or --pick-line. A star, amber when pressed with nothing behind it: icon star, mark filled, wash clear, outline none, icontone muted, pressedtone data-3, iconsize small, tap compact, iconalone. A thumbs-down, on a soft square when pressed: icon thumbs-down, mark filled, wash clear, outline none, icontone muted, pressedwash muted, iconsize tiny, tap compact, iconalone. Use none where the pressed state shows another way that is not colour alone, such as the heavier edge a segmented row draws round the pressed segment. |
 | `icon` | string (icon) |  | no | A symbol drawn before the label, by name from the brand's icon set. It is hidden from a screen reader, which reads the label. |
-| `iconsize` | any | `tiny`, `small`, `regular`, `large`, `huge` | no |  |
+| `iconsize` | any | `tiny`, `small`, `regular`, `regular-5`, `large`, `huge` | no |  |
 | `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `pressedtone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `pressedwash` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim`, `solid`, `info`, `pale`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8`, `faint`, `success-solid`, `warning-solid`, `danger-solid`, `info-solid`, `secondary-solid` | no |  |

@@ -53,6 +53,11 @@
       "description": "The label is read aloud and not drawn, so the button stands alone, as a shadcn/ui select does."
     },
     "maxwidth?": "scale:maxwidth",
+    "boxwidth?": "scale:extent",
+    "listwidth?": {
+      "enum": ["place", "words"],
+      "description": "How wide the list is. Place, the default, makes it as wide as the button's place, which is the button itself with a maxwidth or a boxwidth. Words makes it as wide as its longest option."
+    },
     "labeltone?": "scale:tone",
     "look?": {
       "enum": ["outlined", "filled", "underlined"],
@@ -81,6 +86,7 @@
     }
   },
   "together": [
+    { "if": "boxwidth", "refuses": "maxwidth", "why": "Both say how wide it is." },
     {
       "if": "labelunseen",
       "refuses": { "labelplace": ["inside", "raised"] },
@@ -175,6 +181,7 @@
                     "fieldheight": true,
                     "tap": "@props.tap",
                     "maxwidth": "@props.maxwidth",
+                    "boxwidth": "@props.boxwidth",
                     "expands": true,
                     "disabled": "@props.disabled",
                     "name": "@props.name",
@@ -204,7 +211,7 @@
               "padding": 0,
               "handle": "panel",
               "behaviours": [
-                { "anchor-position": { "anchor": "@handle.trigger", "active": "@local.open", "samewidth": true } },
+                { "anchor-position": { "anchor": "@handle.trigger", "active": "@local.open", "samewidth": { "@props.listwidth": "match", "to": "words", "then": false, "else": true } } },
                 { "dismiss": { "active": "@local.open", "besides": "@handle.trigger" } },
                 { "hold-page": { "active": "@local.open", "setting": "select" } },
                 { "focus-restore": { "active": "@local.open" } }

@@ -32,12 +32,14 @@
     "rows?": { "type": "number", "description": "With multiple, how many choices show at once." },
     "required?": { "type": "boolean", "description": "The field must be filled in before the form is sent." },
     "density?": "scale:density",
+    "paddingblock?": "scale:space",
     "disabled?": {
       "type": "boolean",
       "description": "The control cannot be used. It stays in the Tab order and says why, in its reason."
     },
     "tap?": "scale:tap",
     "maxwidth?": "scale:maxwidth",
+    "boxwidth?": "scale:extent",
     "size?": "scale:size per screen",
     "fullwidth?": {
       "type": "boolean",
@@ -65,6 +67,7 @@
     }
   },
   "together": [
+    { "if": "boxwidth", "refuses": "maxwidth", "why": "Both say how wide it is." },
     { "if": "labeltone", "needs": "label", "why": "It colours the field's own label, so there must be one." },
     { "if": "chosen", "needs": "multiple", "why": "One choice is given as value." },
     { "if": "rows", "needs": "multiple", "why": "A list that drops down shows as many as fit." },

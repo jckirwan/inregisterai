@@ -23,6 +23,17 @@ export function holdBox(element: IrBlock, width: string, height: string): void {
 }
 
 /**
+ * `boxwidth` on a control: that step wide, in a row that would grow it too, and never more than its room. A control that names
+ * none, and never did, is not touched.
+ */
+export function holdWidth(element: IrBlock, width: string): void {
+  if (width === '' && !element.hasAttribute('style')) return;
+  element.holdClasses('box', width);
+  const held = width === '' ? '' : 'min(var(--ir-box-width), 100%)';
+  inline(element, { 'inline-size': width === '' ? '' : 'min(var(--ir-box-width), 100vw)', 'max-inline-size': held });
+}
+
+/**
  * The size of one box (0184), from the extent steps its classes set. A width is never more than the room there is. A height
  * is the least the box is when `least` is true, so nothing is cut.
  */

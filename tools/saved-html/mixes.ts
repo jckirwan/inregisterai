@@ -1,6 +1,7 @@
 /** The mixes of settings each atom is drawn with, to read off what it writes (`record.ts`) and to see what stays when it wakes (0170). */
 // From the file itself: this one is also built for a browser (`stays.test.ts`), and the index reads files.
 import { BREAKPOINT_NAMES } from '../../packages/definition/src/responsive.ts';
+import { ownValue } from '../../packages/web/src/own.ts';
 import type { BlockCard, Schema } from '../../packages/definition/src/index.ts';
 import type { WebDefinition } from '../../packages/web/src/definition.ts';
 
@@ -12,6 +13,15 @@ const ADDRESS = 'https://pictures.example.com/zq-address.png';
 export const ID = 'zq';
 /** How many mixes of settings each atom is drawn with, beside one at a time and all at once. */
 const MIXES = 150;
+
+/**
+ * What needs two or three settings at once, drawn every time, so that a new setting on a card, which moves every mix after it, never
+ * drops one. A list is every value of a setting, each in its turn with the rest.
+ */
+const TOGETHER: Readonly<Record<string, readonly Readonly<Record<string, unknown>>[]>> = {
+  overlay: [{ side: ['start', 'end', 'top', 'bottom'], giveway: true }],
+  slider: [{ value: 40, tone: 'every' }],
+};
 
 /** The same mixes every time. */
 let seed = 1;
@@ -44,7 +54,7 @@ function valuesOf(lists: Readonly<Record<string, readonly string[]>>, name: stri
 }
 
 /** The settings a card's block is drawn with, one mix after another. */
-export const mixesOf = (definition: WebDefinition) => function* (card: Pick<BlockCard, 'props' | 'text'>): Generator<Mix> {
+export const mixesOf = (definition: WebDefinition) => function* (card: Pick<BlockCard, 'name' | 'props' | 'text'>): Generator<Mix> {
   const lists = listOf(definition);
   const shapes = Object.entries(card.props?.properties ?? {}).map(([name, shape]) => [name, valuesOf(lists, name, shape)] as const).filter(([, values]) => values.length > 0);
   const text = Object.fromEntries(Object.keys(card.text ?? {}).map(name => [name, `${WORDS} ${name}`]));
@@ -53,6 +63,11 @@ export const mixesOf = (definition: WebDefinition) => function* (card: Pick<Bloc
   yield { props: least, text: {} };
   yield { props: Object.fromEntries(shapes.map(([name, values]) => [name, values[0]])), text };
   for (const [name, values] of shapes) for (const value of values) yield { props: { ...least, [name]: value }, text };
+  for (const fixed of ownValue(TOGETHER, card.name) ?? []) {
+    const [name, given] = Object.entries(fixed).find(([, value]) => Array.isArray(value) || value === 'every') ?? [];
+    const turns = given === 'every' ? (shapes.find(([one]) => one === name)?.[1] ?? []) : (given as readonly unknown[]);
+    for (const value of turns) yield { props: { ...least, ...fixed, [name as string]: value }, text };
+  }
   for (let mix = 0; mix < MIXES; mix += 1) yield { props: { ...least, ...Object.fromEntries(shapes.filter(() => any(3) === 0).map(([name, values]) => [name, values[any(values.length)]])) }, text };
 };
 

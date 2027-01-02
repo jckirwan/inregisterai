@@ -12,6 +12,12 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 
 **Fields and choices**
 
+- `option-group` takes `ruleabove`, a line that parts it from the group before. `stack` takes `paddinginlinestart` and `paddinginlineend`, room at one side of its lines.
+- The icon scale has a step `regular-5` between `regular` and `large` (`--icon-size-regular-5`), half way between them unless the brand says another, such as 24px between 16px and 32px. So has every `iconsize`, and the `size` of `busy`.
+- `day-grid` takes `weekrows: month`, which draws only the weeks its month has. Six weeks stay the default.
+- `button`, `select` and `listbox-select` take `boxwidth`, a step of the extent scale, so one use has a width of its own and the list of a drawn select is as wide. `listbox-select` takes `listwidth: words`, a list as wide as its longest option.
+- Brand setting `--small-tracking`: the letter spacing of every word drawn small, as `--small-leading` is their line height.
+- `field-label` takes a `leading` step, as `text` does.
 - Fields take `labeltone`. `text-field` takes `format: money` with `currency` and `format: percent`, and `disclose` may sit on it, so the field opens its own dialog, such as a calendar for a typed date ([0234](docs/decisions/0234-a-text-field-may-open-its-own-dialog.md)).
 - `listbox-select` takes `look`, `chips`, `framed` and a slot `end`, `button` takes `chips`, `row` takes `look: field`, `combobox` takes slots `start` and `end`, and `option` a slot `content`. `text-area` takes `signlook: tokens` ([0235](docs/decisions/0235-a-drawn-list-and-typed-words-take-more-of-a-fields-shape.md)).
 - `join-form` raises `formsent` and `formreset`, and with no `form` only tells.
@@ -91,6 +97,15 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - A box with a pale wash inside a filled area or an inverse panel gives the page's words, links, edges and controls back to what stands in it. Before, a link there was white on a pale grey. A framed icon, a key, a button and a toggle button with a pale wash keep their own tones there too.
 - IR528 reads a button in a pale box on that box, and not on the dark area round it. An emphasis or a tone chosen by a `match` is each step the match can give, and no other. A `bar` filled with a dark wash is an area too, so an unreadable button on one is now refused.
 - An icon named by a field with a fixed list is known through every list helper: `numbered`, `computed`, `grouped`, `grouped-levels`, `by-day`, `values` and the rows of `grid-rows`. Only the ones that keep the shape of a list passed before (IR806).
+- A field with two `field-error` blocks is marked and described by the one that has words, whichever comes first. Both had the same id, so an empty first one left the field with no error for a screen reader.
+- A card whose `slots` is not a list of names is refused with its place (IR184). It stopped the check.
+- An open disclosure with a fill (`filled`, `filled-summary`, `nested`) can be read in a filled area, on an inverse panel and in a picked card. Its words were white on a pale grey there. So can a chosen tree row in a brand that sets `--tree-selected-surface`, and a box with a pale wash in a picked card.
+- The chosen row of a `data-tree` takes `--tree-selected-surface`.
+- Two settings a use hands to a composition from one value of its own are no longer refused when they can never hold together (IR136), such as a `look` and a `tone` picked by the same `variant`.
+- A link with `reach: words` in a list with the trail look is as tall as its words.
+- `select` takes `paddingblock`, as `text-field` does. With the room it has of its own it could not be as low as a small `--field-height`.
+- `file-field` drawn `plain` is as tall as the brand's fields and its words are the body size. They were small, in the room of a button it does not draw.
+- A field's description, and the label of every kind of field, take `--small-leading`.
 - The current page button keeps its fill under a pointer, and a button with no fill on a bare overlay takes the scrim's words colour.
 - A page's handle reaches a window that is a composition of a composition, however many wrap it, and `resize-parts` and `move-panel` work on one.
 - A button with `when` and `otherwise` passes the check again, and the share-bar recipe no longer clashes with `copy-button`.

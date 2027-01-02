@@ -11,7 +11,11 @@
       "enum": ["column", "row"],
       "description": "Whether the options stand one under another (column) or side by side, wrapping when there is no room (row). The default is column."
     },
-    "gap?": "scale:space"
+    "gap?": "scale:space",
+    "ruleabove?": {
+      "type": "boolean",
+      "description": "A line over the group, in the brand's rule width and line colour, with a little room under it. It parts one group from the one before, so leave it off the first."
+    }
   },
   "text": {
     "label": {

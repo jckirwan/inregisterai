@@ -47,6 +47,8 @@
         "offset": {
           "--ir-offset": "{setting}"
         },
+        "paddinginlinestart": "padding-inline-start",
+        "paddinginlineend": "padding-inline-end",
         "paddingend": "padding-block-end",
         "paddingstart": "padding-block-start",
         "tagpadding": {
@@ -60,6 +62,8 @@
         "gapblock",
         "padding",
         "paddinginline",
+        "paddinginlinestart",
+        "paddinginlineend",
         "paddingblock",
         "paddingend",
         "paddingstart",
@@ -573,6 +577,7 @@
         "tiny",
         "small",
         "regular",
+        "regular-5",
         "large",
         "huge"
       ],

@@ -305,6 +305,12 @@
   --ir--was-tab-selected-surface: var(--tab-selected-surface);
   --ir--was-pages-current-surface: var(--pages-current-surface);
   --ir--was-pages-current-text: var(--pages-current-text);
+  --ir--was-tree-selected-surface: var(--tree-selected-surface);
+  --ir--was-disclosure-surface: var(--disclosure-surface);
+  --ir--was-disclosure-filled-surface: var(--disclosure-filled-surface);
+  --ir--was-disclosure-nested-surface: var(--disclosure-nested-surface);
+  --ir--was-disclosure-nested-tone: var(--disclosure-nested-tone);
+  --ir--was-disclosure-icon-tone: var(--disclosure-icon-tone);
   & > * {
     --color-text: var(--chosen-text, var(--ir--was-color-text));
     /* The ring is held against the page's fills, not the card's, so on a filled card it takes the words' colour. */
@@ -336,6 +342,12 @@
     --tab-selected-surface: var(--ir-chosen-fill, var(--ir--was-tab-selected-surface));
     --pages-current-surface: var(--ir-chosen-fill, var(--ir--was-pages-current-surface));
     --pages-current-text: var(--chosen-text, var(--ir--was-pages-current-text));
+    --tree-selected-surface: var(--ir-chosen-fill, var(--ir--was-tree-selected-surface));
+    --disclosure-surface: var(--ir-chosen-fill, var(--ir--was-disclosure-surface));
+    --disclosure-filled-surface: var(--ir-chosen-fill, var(--ir--was-disclosure-filled-surface));
+    --disclosure-nested-surface: var(--ir-chosen-fill, var(--ir--was-disclosure-nested-surface));
+    --disclosure-nested-tone: var(--chosen-text, var(--ir--was-disclosure-nested-tone));
+    --disclosure-icon-tone: var(--chosen-text, var(--ir--was-disclosure-icon-tone));
   }
 }
 
@@ -381,6 +393,12 @@
   --pages-current-surface: initial;
   --pages-current-text: initial;
   --table-head-line: var(--ir-area-words);
+  --tree-selected-surface: initial;
+  --disclosure-surface: initial;
+  --disclosure-filled-surface: var(--ir-area-fill);
+  --disclosure-nested-surface: var(--ir-area-fill);
+  --disclosure-nested-tone: var(--ir-area-words);
+  --disclosure-icon-tone: currentColor;
   --ir-area-ring: var(--rule-width) solid var(--ir-area-words);
   --ir-under: initial;
   --nav-current-text: initial;
@@ -2820,10 +2838,13 @@ input[type='range'][data-ir-disabled] {
 }
 
 /* The browser's file control with its button as plain words, in the colour of the text (0194). */
-.ir-file-plain::file-selector-button {
-  padding-inline: 0;
-  border: 0;
-  background: transparent;
+@utility ir-file-plain {
+  line-height: calc(var(--field-height) - (var(--space-1) + var(--field-border-width)) * 2);
+  &::file-selector-button {
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
 }
 
 /*
@@ -3700,7 +3721,7 @@ ir-field-group[disabled='true'] .ir\:ir-tick-drawn[data-ir-disabled]:is(:checked
   padding-inline: var(--space-2);
   cursor: pointer;
   &[aria-selected='true'] {
-    background-color: var(--highlight-surface);
+    background-color: var(--tree-selected-surface, var(--highlight-surface));
     font-weight: 600;
   }
   &[aria-disabled='true'] {
@@ -6296,8 +6317,11 @@ ir-stack[scrimstrength='strong'][wash='scrim'] {
 @utility ir-trail {
   --tw-sort: forced-color-adjust;
   column-gap: var(--trail-gap);
-  & a {
+  /* A link that reaches as far as its words says so itself, and is no taller. */
+  & a:not(:where([reach='words'] > *)) {
     min-height: var(--row-height);
+  }
+  & a {
     color: var(--color-muted);
     @apply ir:ir-motion-colour;
   }

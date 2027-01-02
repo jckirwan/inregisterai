@@ -754,6 +754,10 @@
     "default": "auto",
     "kind": "synthesis"
   },
+  "--icon-size-regular-5": {
+    "purpose": "How big a symbol is at the regular-5 step of the icon scale, between regular and large. The default is half way between them.",
+    "default": "calc((var(--icon-size) + var(--icon-size-large)) / 2)"
+  },
   "--icon-size-tiny": {
     "purpose": "How big a symbol is at the tiny step of the icon scale, for a mark in a long list. It may not be larger than the small step.",
     "default": "14px"
@@ -1779,6 +1783,16 @@
   },
   "--body-tracking": {
     "purpose": "The space added between the letters of plain words, such as 0.01em, when a page names no tracking step. The default, initial, leaves it unset in every brand, so a brand section inside another does not take the outer one's value, and the words keep what the page gives.",
+    "default": "initial",
+    "kind": "tracking",
+    "least": "-0.1em",
+    "most": "0.5em",
+    "values": [
+      "inherit"
+    ]
+  },
+  "--small-tracking": {
+    "purpose": "The space added between the letters of small words, such as 0.01em: text at the small size, field labels, hints, errors, captions and every other word drawn small. A tracking step on one block wins, and buttons, tabs and headings keep their own. The default, initial, leaves it unset, so small words keep the spacing round them.",
     "default": "initial",
     "kind": "tracking",
     "least": "-0.1em",

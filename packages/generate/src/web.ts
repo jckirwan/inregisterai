@@ -116,7 +116,7 @@ const ON_REQUEST_RULES: readonly string[] = [
 const REASON_FIELDS = ':is(ir-text-field:not([expands],[labelplace=inside],[labelplace=raised]),ir-number-field,ir-date-field,ir-time-field,ir-text-area):has(>[data-ir-reason]):not([hidden])';
 
 /** The small words whose line height a brand sets: what names a field or is said about it, and what is on a button. */
-const SMALL_WORDS = ':where(ir-field-label,ir-text-field)>label,:where(ir-field-hint,ir-field-error)>p,:where(ir-field-group>fieldset)>legend,span:where([data-ir-reason]),:where(ir-button,ir-toggle-button):where(:not([size]))>button,:where(ir-outside-link[look=button]:not([size]))>a';
+const SMALL_WORDS = ':where(ir-field-label,ir-text-field,ir-text-area,ir-number-field,ir-date-field,ir-time-field,ir-select)>label,span:where([data-ir-description]),:where(ir-field-hint,ir-field-error)>p,:where(ir-field-group>fieldset)>legend,span:where([data-ir-reason]),:where(ir-button,ir-toggle-button):where(:not([size]))>button,:where(ir-outside-link[look=button]:not([size]))>a';
 
 /**
  * The line height of small words (`--small-leading`), written only when a brand sets it, so a brand that does not has not one
@@ -125,6 +125,27 @@ const SMALL_WORDS = ':where(ir-field-label,ir-text-field)>label,:where(ir-field-
 function smallLeadingRules(definition: Definition): string {
   const set = definition.manifest.brands.some(id => (setting(definition, id, '--small-leading')?.trim() ?? 'initial') !== 'initial');
   return set ? `${SMALL_WORDS}{line-height:var(--small-leading,inherit)}\n` : '';
+}
+
+/**
+ * The letter spacing of small words (`--small-tracking`), written only when a brand sets it. It follows the class that makes
+ * words small, whatever the atom, and weighs nothing, so a tracking step, a heading, a button and a tab keep their own. Code
+ * keeps the spacing of its typeface. Each rule starts from one class or one element, so no other element is tried against it.
+ */
+function smallTrackingRules(definition: Definition): string {
+  if (!definition.manifest.brands.some(id => (setting(definition, id, '--small-tracking')?.trim() ?? 'initial') !== 'initial')) return '';
+  const spaced = (fallback: string): string => `{letter-spacing:var(--small-tracking,${fallback})}`;
+  // A text says the brand's body tracking itself, so its small words have to say more, and say it again where a screen size changes the step.
+  const text = 'ir-text:not([tracking])>';
+  const body = 'var(--body-tracking,inherit)';
+  const widths = screenWidths(definition.manifest.screens);
+  return [
+    `:where(.ir\\:text-ir-size-small:not(.ir\\:font-ir-code))${spaced('inherit')}`,
+    `:where(.ir-size-small:not([class*=":ir-size-"]))${spaced('inherit')}`,
+    `${text}.ir-size-small${spaced(body)}`,
+    ...BREAKPOINT_NAMES.map(size => `@media (width >= ${widths[size]}rem){${text}[class*="ir:${size}:ir-size-"]{letter-spacing:${body}}${text}.ir\\:${size}\\:ir-size-small${spaced(body)}}`),
+    '',
+  ].join('\n');
 }
 
 /** The mark on a required field's label (`--required-mark`), as the stylesheet reads it: the symbol and its colour. */
@@ -447,7 +468,7 @@ function brandPartsWith(definition: Definition, fontBase: string, measure: Measu
   if (pictures !== '') add('pictures', inBlocksLayer(pictures));
   // The button states read what the emphasis classes set, so their defaults come first and the classes win over them.
   const steps = scaleRules(definition);
-  if (steps !== '') add('steps', inBlocksLayer(`${buttonStateRules(definition.scales['tone'], someOnRequest(definition))}${areaToneRules(definition)}${ownLookRules(definition)}${bareWordRules(definition)}${smallLeadingRules(definition)}${handedSteps(definition)}${steps}`));
+  if (steps !== '') add('steps', inBlocksLayer(`${buttonStateRules(definition.scales['tone'], someOnRequest(definition))}${areaToneRules(definition)}${ownLookRules(definition)}${bareWordRules(definition)}${smallLeadingRules(definition)}${smallTrackingRules(definition)}${handedSteps(definition)}${steps}`));
   add('canvas', canvasRules(definition));
   if (dark !== '') add('dark', dark);
   // After the dark sides, so a reader who asks for both gets both.
@@ -639,6 +660,7 @@ const AREA_TAKEN = [
   '--color-surface', '--color-overlay', '--color-raised', '--color-line', '--color-line-strong', '--color-action-hover', '--focus-ring-color', '--focus-ring-softness', '--watermark-ink', '--highlight-surface', '--card-top-color', '--card-hover-surface',
   '--field-surface', '--field-filled-surface', '--field-line', '--pick-surface', '--pick-line', '--chosen-surface', '--chosen-text', '--chosen-line', '--toggle-surface', '--badge-surface', '--badge-text', '--badge-border-color',
   '--tab-selected-text', '--tab-selected-surface', '--pages-current-edge', '--pages-current-surface', '--pages-current-text', '--table-head-line', '--table-head-surface', '--nav-current-surface', '--nav-current-mark', '--nav-current-text', '--side-link-text', '--link-line-colour',
+  '--tree-selected-surface', '--disclosure-surface', '--disclosure-filled-surface', '--disclosure-nested-surface', '--disclosure-nested-tone', '--disclosure-icon-tone',
   ...AREA_SWAPPED,
 ];
 
@@ -646,7 +668,7 @@ const AREA_TAKEN = [
 const keptName = (name: string): string => `--ir-page${name.slice(1)}`;
 
 /**
- * A pale box in a dark area is a page again: a stack, a card or a bar with a pale wash gives back what the area pointed
+ * A pale box in a dark area, or in a picked card, is a page again: a stack, a card or a bar with a pale wash gives back what the area pointed
  * elsewhere, so the words, links, edges and controls in it are drawn as the same box draws them on the page. A part with a
  * pale fill of its own (`ir-own-tones`) gives back the tones alone: its edge and its ring stand on the area.
  *
@@ -654,12 +676,14 @@ const keptName = (name: string): string => `--ir-page${name.slice(1)}`;
  * says of its muted words, in a tint, still holds.
  */
 function groundRules(tones: Scale | undefined): string[] {
-  const area = ':where([style*="--pick-surface:"],.ir\\:ir-area)';
+  const area = ':where([style*="--pick-surface:"],.ir\\:ir-area,.ir\\:ir-chosen-card)';
   const given = (tones?.steps ?? []).map(step => `${webSettingName(stepSetting(tones as Scale, step))}:var(--ir-page-tone-${step})`);
   return [
     `:where(:root,:host,[data-brand]){${AREA_TAKEN.map(name => `${keptName(name)}:var(${webSettingName(name)})`).join(';')}}`,
     ...(given.length === 0 ? [] : [`${area} .ir-own-tones,${area} .ir-ground{${given.join(';')}}`]),
-    `${area} .ir-ground{${AREA_TAKEN.map(name => `${webSettingName(name)}:var(${keptName(name)})`).join(';')};--ir-area-fill:initial;--ir-area-words:initial;--ir-area-ring:initial}`,
+    `${area} .ir-ground{${AREA_TAKEN.map(name => `${webSettingName(name)}:var(${keptName(name)})`).join(';')};--ir-area-fill:initial;--ir-area-words:initial;--ir-area-ring:initial;--ir-chosen-fill:initial;--ir-chosen-words:initial}`,
+    // A dark area in a picked card fills its own fields, not with the card's chosen fill.
+    ':where(.ir\\:ir-chosen-card) .ir\\:ir-area{--ir-chosen-fill:initial;--ir-chosen-words:initial}',
     `${area} .ir-ground[class*="--color-muted"]{--color-muted:var(--ir-wash-words)}`,
   ];
 }

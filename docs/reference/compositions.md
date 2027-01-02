@@ -931,7 +931,7 @@ A field you type in, with a list of choices that narrows as you type. The person
 | `tap` | any | `compact`, `roomy` | no |  |
 | `paddingblock` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
-| `iconsize` | any | `tiny`, `small`, `regular`, `large`, `huge` | no |  |
+| `iconsize` | any | `tiny`, `small`, `regular`, `regular-5`, `large`, `huge` | no |  |
 | `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `disabled` | boolean |  | no | The field cannot be used, and says why in its reason. |
 | `descriptions` | boolean |  | no | What is typed is looked for in each option's second line too. |
@@ -1877,6 +1877,8 @@ Pick one option, or with multiple several, from a short fixed list, drawn by the
 | `disabled` | boolean |  | no | The list cannot be opened, and the button says why in its reason. |
 | `labelunseen` | boolean |  | no | The label is read aloud and not drawn, so the button stands alone, as a shadcn/ui select does. |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
+| `boxwidth` | any | `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl`, `full` | no |  |
+| `listwidth` | any | `place`, `words` | no | How wide the list is. Place, the default, makes it as wide as the button's place, which is the button itself with a maxwidth or a boxwidth. Words makes it as wide as its longest option. |
 | `labeltone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `look` | any | `outlined`, `filled`, `underlined` | no | The look of the button, in the brand's field settings: a line all round, the filled surface with a line under it, or only the line under it. Left out, the button's own. |
 | `chips` | boolean |  | no | With multiple, each chosen option is drawn as a chip in the button, in place of the words joined by commas. A screen reader hears the words as before. |
@@ -1887,6 +1889,7 @@ Pick one option, or with multiple several, from a short fixed list, drawn by the
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `boxwidth` cannot go with `maxwidth`. Both say how wide it is.
 - `labelunseen` cannot go with `labelplace: inside` or `labelplace: raised`. A label inside is a drawn label, so one that is not drawn has no place to sit.
 - `chips` needs `multiple`. One choice is the button's own words.
 - `look` cannot go with `tone`. A field's own words colour is what is held readable on its fill.
