@@ -271,6 +271,7 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--button-padding-inline` | length, 0px to 160px in steps of 1px | `var(--space-4)` | The room to each side of a button's words, at the regular and roomy density steps and with no step. A text button has none. The default is space step 4. | `20px` | `20px` | `20px` |
 | `--button-padding-inline-compact` | length, 0px to 160px in steps of 1px | `var(--space-3)` | The room to each side of a button's words at the compact density step. The default is space step 3. | `14px` | `14px` | `14px` |
 | `--field-parts` | keyword, `full` `inside` | `full` | How tall a button or a part of a date is inside a field's frame. full (the default) gives each the whole tap size, so the frame is that and its edge. inside gives up the edge, so the frame keeps --field-height. A part is never under 24px. | `full` | `full` | `full` |
+| `--choice-row` | keyword, `tap` `words` | `tap` | How tall the row of a checkbox, a radio or a switch is. tap (the default) makes it at least the tap size. words makes it as tall as its box and words, and a press still counts within 24px of height, so leave that much from the middle of one row to the middle of the next. | `tap` | `tap` | `tap` |
 | `--field-height` | length, 0px to 160px in steps of 2px | `var(--tap-min)` | The least height of a field with no density step: a text field, a select, a number, date, time, file or colour field. It is apart from the button height, so a brand can draw 56px fields beside 36px buttons. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029). A use given a tap step takes that step's size instead. The default is the tap size. | `44px` | `44px` | `44px` |
 | `--control-height-roomy` | length, 0px to 160px | `56px` | The least height of a control at the roomy density step, for a large button or field. It may not be smaller than the regular step. | `56px` | `56px` | `56px` |
 | `--tick-mark-width` | length, 0px to 16px in steps of 0.5px | `2px` | The width of the line that draws the tick in a ticked checkbox drawn from the brand's settings. A small length such as 2px. It is drawn in the button text colour on the action colour. | `2px` | `2px` | `2px` |
@@ -854,6 +855,7 @@ A page may change a setting while it runs, on the element that carries `data-bra
 | In the brand file | On a page |
 |---|---|
 | `--card-border-image` | Read when the stylesheet is written, so a page cannot change it |
+| `--choice-row` | Read when the stylesheet is written, so a page cannot change it |
 | `--field-parts` | Read when the stylesheet is written, so a page cannot change it |
 | `--font-body` | `--ir-font-body` |
 | `--font-code` | `--ir-font-code` |

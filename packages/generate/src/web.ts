@@ -40,9 +40,9 @@ export function webSettingName(name: string): string {
  * `--letter-smoothing` as the two properties browsers have for it,
  * `--card-border-image` is written with the address of the image it names,
  * `--reason-place` and `--required-mark` are written as what the stylesheet reads for them, and
- * `--field-parts` is written as what its own rules read, and `--print-margin` is the page's `@page` margin. Every other setting is changed live under its live name (`webSettingName`).
+ * `--field-parts` and `--choice-row` are written as what their own rules read, and `--print-margin` is the page's `@page` margin. Every other setting is changed live under its live name (`webSettingName`).
  */
-export const BUILT_SETTINGS: readonly string[] = ['--icon-set', '--font-synthesis', '--letter-smoothing', '--card-border-image', '--print-margin', '--reason-place', '--required-mark', '--tap-min-coarse', '--field-parts'];
+export const BUILT_SETTINGS: readonly string[] = ['--icon-set', '--font-synthesis', '--letter-smoothing', '--card-border-image', '--print-margin', '--reason-place', '--required-mark', '--tap-min-coarse', '--field-parts', '--choice-row'];
 
 /** A value as the generated stylesheet writes it: every `var(--font-*)` it reads is the prefixed name. */
 export function webSettingValue(value: string): string {
@@ -134,6 +134,28 @@ function fieldPartsRules(definition: Definition): string {
   // Their room above and below goes where the edges are taken off, so that room never holds them taller than their words.
   const pads = (of: string, own: string): string => `${framed}.ir\\:${of}{padding-block:min(var(${own}),max(0px,0px - var(--ir-field-cut,-100vmax)))}\n`;
   return `${framed}.ir\\:min-h-ir-tap,[data-ir-parts] [data-ir-seg]${held('--tap-min')}\n${framed}.ir\\:min-h-ir-button${held('--button-height')}\n${pads('py-ir-2', '--space-2')}${pads('py-ir-button-y', '--button-padding-block')}${pads('py-ir-button-y-secondary', '--button-secondary-padding-block')}`;
+}
+
+/** Whether any brand draws the row of a tick or a switch as tall as its words. */
+function someRowsOfWords(definition: Definition): boolean {
+  return definition.manifest.brands.some(id => setting(definition, id, '--choice-row')?.trim() === 'words');
+}
+
+/** Written for every brand once one asks, so a brand section inside another has its own. */
+function choiceRow(definition: Definition, brand: string): Tokens {
+  if (!someRowsOfWords(definition)) return {};
+  const words = setting(definition, brand, '--choice-row')?.trim() === 'words';
+  return { '--ir-choice-row': words ? '0px' : 'initial', '--ir-choice-reach': words ? '""' : 'initial' };
+}
+
+/**
+ * The row of a checkbox, a radio or a switch, drawn as a plain line: no least height, and an unseen part behind it that takes a
+ * press within 24px of height (0029). Where a brand does not ask, neither value is set, so the row is the tap size as ever.
+ */
+function choiceRowRules(definition: Definition): string {
+  if (!someRowsOfWords(definition)) return '';
+  const row = ':is(ir-checkbox,ir-radio,ir-switch)>label.ir\\:min-h-ir-tap:not(.ir\\:ir-segments *,.ir\\:ir-pick-card,.ir\\:ir-pick-chip,.ir\\:ir-pick-swatch)';
+  return `${row}{min-block-size:var(--ir-choice-row,var(--tap-min));position:relative;isolation:isolate}\n${row}::after{content:var(--ir-choice-reach,none);position:absolute;z-index:-1;inset-inline:0;inset-block:min(0px,50% - 12px)}\n`;
 }
 
 /** Whether any brand shows a disabled control's reason on request. With none, the stylesheet has not one byte for it. */
@@ -448,7 +470,7 @@ function shownSet(definition: Definition, id: string): Tokens {
 function brandBlock(definition: Definition, rules: FontRules, id: string, fontBase: string, side?: 'dark'): Tokens {
   const own = definition.brands[id] ?? {};
   const { [COARSE_TAP]: _coarse, ...said } = fontStacks(definition, rules, id, own, true);
-  return { ...said, ...shownSet(definition, id), ...imageSettings(definition, id, fontBase, side), ...borderPicture(definition, id, own, fontBase, side), ...synthesis(definition, id), ...letterSmoothing(definition, id), ...reasonPlace(definition, id), ...fieldParts(definition, id), ...requiredMark(definition, id) };
+  return { ...said, ...shownSet(definition, id), ...imageSettings(definition, id, fontBase, side), ...borderPicture(definition, id, own, fontBase, side), ...synthesis(definition, id), ...letterSmoothing(definition, id), ...reasonPlace(definition, id), ...fieldParts(definition, id), ...choiceRow(definition, id), ...requiredMark(definition, id) };
 }
 
 /** One run of the brand stylesheet, in its place. The registry sends each by itself, so one brand's change sends its own. */
@@ -506,7 +528,7 @@ function brandPartsWith(definition: Definition, fontBase: string, measure: Measu
   if (pictures !== '') add('pictures', inBlocksLayer(pictures));
   // The button states read what the emphasis classes set, so their defaults come first and the classes win over them.
   const steps = scaleRules(definition);
-  if (steps !== '') add('steps', inBlocksLayer(`${buttonStateRules(definition.scales['tone'], someOnRequest(definition))}${areaToneRules(definition)}${ownLookRules(definition)}${bareWordRules(definition)}${smallLeadingRules(definition)}${smallTrackingRules(definition)}${fieldPartsRules(definition)}${handedSteps(definition)}${steps}`));
+  if (steps !== '') add('steps', inBlocksLayer(`${buttonStateRules(definition.scales['tone'], someOnRequest(definition))}${areaToneRules(definition)}${ownLookRules(definition)}${bareWordRules(definition)}${smallLeadingRules(definition)}${smallTrackingRules(definition)}${fieldPartsRules(definition)}${choiceRowRules(definition)}${handedSteps(definition)}${steps}`));
   add('canvas', canvasRules(definition));
   if (dark !== '') add('dark', dark);
   // After the dark sides, so a reader who asks for both gets both.

@@ -11,7 +11,7 @@ import { blockElementNames, blocksStylesheet } from '../../release/src/css.ts';
 /** Settings a recipe needs to look like the one it matches: named steps and choices, in Chromium. Left out, each draws as before. */
 
 const ROOT = join(import.meta.dir, '..', '..', '..');
-const SET: Record<string, string> = { '--field-parts': 'inside', '--field-height': '32px', '--tap-min': '32px', '--space-2': '0px' };
+const SET: Record<string, string> = { '--field-parts': 'inside', '--choice-row': 'words', '--tick-size': '14px', '--radio-size': '14px', '--switch-height': '16px', '--switch-width': '28px', '--switch-thumb': '12px', '--text-body': '12px', '--field-height': '32px', '--tap-min': '32px', '--space-2': '0px' };
 
 let browser: Browser;
 let server: ReturnType<typeof Bun.serve>;
@@ -28,7 +28,7 @@ beforeAll(async () => {
   Object.assign(site.brands['a'] ?? {}, SET);
   // The same brand with and without the choice, so only the choice differs.
   const plain = structuredClone(definition);
-  Object.assign(plain.brands['a'] ?? {}, { ...SET, '--field-parts': 'full' });
+  Object.assign(plain.brands['a'] ?? {}, { ...SET, '--field-parts': 'full', '--choice-row': 'tap' });
   plainSheet = brandStylesheet(plain);
   const sheets: Record<string, string> = { '/atoms.css': atoms, '/plain.css': plainSheet, '/set.css': brandStylesheet(site) };
   server = Bun.serve({
@@ -129,6 +129,26 @@ describe('the weight of a list\'s rows', () => {
     expect(await weight(2, 'button')).toBe('700');
     expect(await weight(2, 'ir-text p')).toBe('700');
     expect(await weight(1, 'ir-text p')).toBe('400');
+    await page.close();
+  }, 30_000);
+});
+
+describe('the row of a checkbox, a radio or a switch', () => {
+  const ticks = [one('checkbox', {}, { text: { label: 'Yes' } }), one('switch', {}, { text: { label: 'On' } }), one('radio', { name: 'r', value: 'a' }, { text: { label: 'A' } }), one('checkbox', { look: 'chip' }, { text: { label: 'Chip' } })];
+
+  test('tap, the default, holds the tap size; words is as tall as its words and still takes a press over 24px', async () => {
+    const plain = await open(ticks);
+    for (const kind of ['checkbox', 'switch', 'radio']) expect((await box(plain, `ir-${kind} label`)).height).toBe(32);
+    await plain.close();
+    // Rows far enough apart that no press area meets the next one's.
+    const page = await open([one('stack', { gap: '4' }, { slots: { items: ticks } })], { brands: 'set' });
+    for (const kind of ['checkbox', 'switch', 'radio']) {
+      const row = await box(page, `ir-${kind} label`);
+      expect(row.height).toBeLessThanOrEqual(24);
+      const middle = row.y + row.height / 2;
+      for (const y of [middle - 11.5, middle + 11.5]) expect(await page.evaluate(([x, at]) => document.elementFromPoint(x!, at!)?.closest('label')?.parentElement?.localName, [row.x + row.width - 2, y])).toBe(`ir-${kind}`);
+    }
+    expect((await box(page, 'ir-checkbox:nth-of-type(2) label')).height).toBe(32);
     await page.close();
   }, 30_000);
 });

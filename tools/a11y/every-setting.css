@@ -12,6 +12,7 @@
 --scrollbar-stay-long: 2s;
 --field-label-width: 9rem;
 --field-parts: inside;
+--choice-row: words;
 --tap-min: 46px;
 --tap-min-coarse: 52px;
 --tap-compact: 33px;
