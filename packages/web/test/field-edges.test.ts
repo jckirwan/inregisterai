@@ -286,6 +286,26 @@ describe('room by a step on one use', () => {
     await page.close();
   }, 30_000);
 
+  test('the line of an underlined field is the one the brand sets for its state, and no other field takes it', async () => {
+    const uses = ['text-field', 'text-area', 'number-field', 'date-field', 'time-field', 'select'];
+    const given = (use: string, look?: string) => one(use, { name: `${use}-${look}`, field: use, ...(look === undefined ? {} : { look }), ...(use === 'select' ? { options: [{ value: 'a', label: 'A' }] } : {}) }, { text: { label: 'Words' } });
+    const page = await open([...uses.map(use => given(use, 'underlined')), given('text-field')], { brands: 'set' });
+    await page.addStyleTag({ content: '*{transition:none!important} [data-brand]{--field-underline-line:#55607a;--field-underline-focus:#2447f9}' });
+    const line = (at: number): Promise<string> =>
+      page.evaluate(index => {
+        const control = document.querySelectorAll('input:not([type=hidden]), textarea, select')[index] as HTMLElement;
+        return getComputedStyle(control.closest('[data-ir-field-box]') ?? control).borderBottomColor;
+      }, at);
+    for (const at of uses.keys()) {
+      expect(await line(at)).toBe('rgb(85, 96, 122)');
+      await page.locator('input:not([type=hidden]), textarea, select').nth(at).focus();
+      expect(await line(at)).toBe('rgb(36, 71, 249)');
+    }
+    await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+    expect(await line(uses.length)).not.toBe('rgb(85, 96, 122)');
+    await page.close();
+  }, 30_000);
+
   test('the parts of a date, a row of a tree, an option and the words of a plot take a letter spacing', async () => {
     const loose = { tracking: 'wide' };
     const uses = (given: object) => [

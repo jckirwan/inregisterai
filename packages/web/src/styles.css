@@ -2779,13 +2779,15 @@ label:has(> input.ir\:sr-only[data-ir-disabled]),
   color: var(--color-disabled);
   box-shadow: none;
   cursor: not-allowed;
-  & * {
-    color: var(--color-disabled);
-    cursor: not-allowed;
-  }
   &:has(> input:checked) {
     border-width: calc(var(--tier-border-width, 1px) * 2);
   }
+}
+/* What is in it. Each is written out with its label's name, so a browser passes over them on anything not in a label (0076). */
+label:has(> input.ir\:sr-only[data-ir-disabled]) *,
+.ir\:ir-segments label:has(> input[data-ir-disabled]) * {
+  color: var(--color-disabled);
+  cursor: not-allowed;
 }
 
 /* A symbol has no room inside for an edge, so its edge is outside it. The focus ring takes that place while it is focused. */
@@ -5850,15 +5852,16 @@ ir-stack[scrimstrength='strong'][wash='scrim'] {
 
 /*
  * The line of an underlined field by state (0275). Unset, each is the colour the field draws already. An error and a field that
- * is off keep their own. Only the underlined look is asked, so every other field is as it was.
+ * is off keep their own. Only the underlined look is asked, so every other field is as it was. The frame's class is named, so
+ * a browser tries these on fields alone, and not on every element of a page (0076).
  */
-[look='underlined'] :is(input, textarea, select, [data-ir-field-box]):not(:hover, :focus-within, :focus, [aria-invalid='true'], [data-ir-disabled], :disabled, :has([aria-invalid='true'], [data-ir-disabled])) {
+[look='underlined'] .ir\:ir-frame-field:where(input, textarea, select, [data-ir-field-box]):not(:hover, :focus-within, :focus, [aria-invalid='true'], [data-ir-disabled], :disabled, :has([aria-invalid='true'], [data-ir-disabled])) {
   border-color: var(--field-underline-line, var(--field-line));
 }
-[look='underlined'] :is(input, textarea, select, [data-ir-field-box]):is(:focus, :focus-within):not([aria-invalid='true'], [data-ir-disabled], :has([aria-invalid='true'], [data-ir-disabled])) {
+[look='underlined'] .ir\:ir-frame-field:where(input, textarea, select, [data-ir-field-box]):is(:focus, :focus-within):not([aria-invalid='true'], [data-ir-disabled], :has([aria-invalid='true'], [data-ir-disabled])) {
   border-color: var(--field-underline-focus, var(--color-line-strong));
 }
-[look='underlined'] :is(input, textarea, select, [data-ir-field-box]):is([aria-expanded='true'], :has([aria-expanded='true'])):not([aria-invalid='true'], [data-ir-disabled]) {
+[look='underlined'] .ir\:ir-frame-field:where(input, textarea, select, [data-ir-field-box]):is([aria-expanded='true'], :has([aria-expanded='true'])):not([aria-invalid='true'], [data-ir-disabled]) {
   border-color: var(--field-underline-open, var(--field-underline-focus, var(--color-line-strong)));
 }
 
