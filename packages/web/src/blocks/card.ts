@@ -33,7 +33,7 @@ const REACT_CLASSES: Readonly<Record<(typeof REACTS)[number], string>> = {
   ring: 'ir:ir-card-ring',
 };
 
-const TONES = ['none', 'info', 'success', 'warning', 'danger'] as const;
+const TONES = ['none', 'info', 'success', 'warning', 'danger', 'action'] as const;
 
 /**
  * A card with a tone (0055) is a message in the page: a thin edge in the line colour, a wider one down its start side in the
@@ -46,6 +46,7 @@ const TONE_EDGES: Readonly<Record<Exclude<(typeof TONES)[number], 'none'>, strin
   success: 'ir:border-s-(--color-success)',
   warning: 'ir:border-s-(--color-warning)',
   danger: 'ir:border-s-ir-danger',
+  action: 'ir:border-s-ir-action',
 };
 
 const TONE_LINES: typeof TONE_EDGES = {
@@ -53,6 +54,7 @@ const TONE_LINES: typeof TONE_EDGES = {
   success: 'ir:border-(--color-success)',
   warning: 'ir:border-(--color-warning)',
   danger: 'ir:border-ir-danger',
+  action: 'ir:border-ir-action',
 };
 
 /**

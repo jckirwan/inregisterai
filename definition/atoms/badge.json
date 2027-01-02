@@ -37,6 +37,10 @@
     "wash?": "scale:wash",
     "outline?": "scale:edge",
     "tone?": "scale:tone",
+    "iconplace?": {
+      "enum": ["start", "end"],
+      "description": "Which side of the letters the symbol is drawn on. Start is the default."
+    },
     "icon?": {
       "type": "string",
       "format": "icon",
@@ -50,6 +54,7 @@
     }
   },
   "together": [
+    { "if": "iconplace", "needs": "icon", "why": "It places the symbol, so there must be one." },
     { "if": "washedge", "needs": "wash", "why": "The edge matches the wash, so it does nothing without one." },
     {
       "if": "tone",

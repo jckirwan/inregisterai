@@ -86,7 +86,7 @@ const MOVES = ['up', 'down'] as const;
  * `data-ir-opens`, and one a composition uses to open a box, such as a popover's, has the setting `expands`. Either adds a small arrow after its words and sizes it to its words, and the arrow turns over while the box is open.
  */
 export class IrButton extends IrBlock {
-  static readonly observedAttributes = ['boxwidth', 'chips', 'field', 'iconframe', 'move', 'label', 'spokenlabel', 'description', 'waiting', 'name', 'value', 'resets', 'density', 'emphasis', 'size', 'weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'case', 'icon', 'iconplace', 'iconsize', 'icontone', 'cardhover', 'reach', 'submits', 'disabled', 'reason', 'tap', 'controlsize', 'expands', 'maxwidth', 'iconalone', 'shadow', 'fieldheight', 'arrow', 'arrowicon', 'nowrap', 'align', 'gap', 'paddinginline', 'paddingblock', 'leading', 'dashed', 'padded', 'badgecount', 'badgelabel', 'badgetone', 'done', 'donelabel', 'cover', 'round', 'hint', 'hintlook', 'arrowplace', 'leastwidth', 'look', 'waitingplace', 'current', 'currentmark', 'fullwidth', 'motion', 'controls', 'inheritink', 'ownlook'] as const;
+  static readonly observedAttributes = ['boxwidth', 'chips', 'field', 'iconframe', 'move', 'label', 'spokenlabel', 'description', 'waiting', 'name', 'value', 'resets', 'density', 'emphasis', 'size', 'weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'case', 'icon', 'iconplace', 'iconsize', 'icontone', 'cardhover', 'reach', 'submits', 'disabled', 'reason', 'tap', 'controlsize', 'expands', 'maxwidth', 'iconalone', 'shadow', 'fieldheight', 'arrow', 'arrowicon', 'nowrap', 'align', 'gap', 'paddinginline', 'paddingblock', 'leading', 'dashed', 'padded', 'badgecount', 'badgelabel', 'badgetone', 'done', 'donelabel', 'cover', 'round', 'hint', 'hintlook', 'arrowplace', 'leastwidth', 'look', 'waitingplace', 'current', 'currentmark', 'fullwidth', 'motion', 'controls', 'inheritink', 'ownlook', 'showlabel'] as const;
 
   /** A list, so it is handed in as one and never written as an attribute. */
   declare chips: unknown;
@@ -256,14 +256,18 @@ export class IrButton extends IrBlock {
   }
 
   /** A picture as the whole button: the button holds it and is named by its label, never by the picture. */
+  /** What is written in the host after its picture was taken into the button is kept out. */
+  #guard(): void {
+    if (this.#guards) return;
+    this.#guards = true;
+    this.guardChildren(() => [this.#button]);
+  }
+
   #drawPicture(pictures: readonly ChildNode[]): void {
     this.paint('ir:inline-block ir:max-w-full');
     delete this.dataset.irMissing;
     const button = this.#control();
-    if (!this.#guards) {
-      this.#guards = true;
-      this.guardChildren(() => [this.#button]);
-    }
+    this.#guard();
     button.type = this.flag('submits') ? 'submit' : this.flag('resets') ? 'reset' : 'button';
     button.className = `ir:ir-focus ir:relative ir:block ir:max-w-full ir:min-h-ir-tap ir:min-w-ir-tap ir:cursor-pointer ir:rounded-[var(--radius-button,var(--radius-control))] ir:bg-transparent ir:p-0 ${this.looks(['round'])} ${this.flag('cover') ? 'ir:ir-cover' : ''}`.replace(/\s+/g, ' ').trim();
     button.setAttribute('aria-label', spokenName(this, this.getAttribute('label') ?? ''));
@@ -309,9 +313,10 @@ export class IrButton extends IrBlock {
 
   #draw(): void {
     this.#pictures ??= this.#given();
-    if (this.#pictures.length > 0) {
-      this.#drawPicture(this.#pictures);
-      return;
+    const pictures = this.#pictures;
+    if (pictures.length > 0) {
+      if (!this.flag('showlabel')) return this.#drawPicture(pictures);
+      this.#guard();
     }
     const move = MOVES.find(one => one === this.getAttribute('move'));
     const iconName = move === undefined ? (this.getAttribute('icon') ?? '') : 'down';
@@ -401,7 +406,7 @@ export class IrButton extends IrBlock {
     this.#words = column;
     const place = this.choice('iconplace', ['start', 'end', 'top'] as const, 'start');
     if (icon !== undefined && place === 'top') control.classList.add('ir:flex-col');
-    const label: Node[] = icon === undefined ? [column] : place === 'end' ? [column, icon] : [icon, column];
+    const label: Node[] = [...pictures, ...(icon === undefined ? [column] : place === 'end' ? [column, icon] : [icon, column])];
     if (chips !== undefined) {
       label.push(chips);
       control.classList.add('ir:py-ir-1');
@@ -409,7 +414,8 @@ export class IrButton extends IrBlock {
     describeBy(control, second);
     // The name is the words, fuller ones if given, and not the second line, which describes it.
     const hint = this.getAttribute('hint') ?? '';
-    if (second !== undefined || spokenName(this, this.getAttribute('label') ?? '') !== this.getAttribute('label')) control.setAttribute('aria-label', [this.#heard(), done ? (this.getAttribute('donelabel') ?? '') : ''].filter(one => one !== '').join(', '));
+    // Beside a picture with words of its own, the button is still named by its label alone.
+    if (pictures.length > 0 || second !== undefined || spokenName(this, this.getAttribute('label') ?? '') !== this.getAttribute('label')) control.setAttribute('aria-label', [this.#heard(), done ? (this.getAttribute('donelabel') ?? '') : ''].filter(one => one !== '').join(', '));
     // Quiet words or a key at the far end, such as a menu row's shortcut: part of the button, and so of its name.
     if (hint !== '') {
       const far = document.createElement('span');
@@ -430,11 +436,13 @@ export class IrButton extends IrBlock {
       spoken.textContent = this.getAttribute('donelabel') ?? '';
       label.push(document.createTextNode(' '), spoken);
     }
-    if (opens && !alone && this.choice('arrow', ['show', 'none'] as const, 'show') === 'show') {
+    if (opens && !alone && this.choice('arrow', ['show', 'none', 'still'] as const, 'show') !== 'none') {
       const arrow = drawIcon(this.getAttribute('arrowicon') || 'down');
       // The arrow is drawn at the brand's arrow size, which is the icon size unless the brand sets its own.
       arrow.classList.remove('ir:size-ir-icon');
-      arrow.classList.add('ir:ir-motion-turn', 'ir:size-(--arrow-size)');
+      arrow.classList.add('ir:size-(--arrow-size)');
+      // A still arrow keeps pointing where it did while the box is open, such as a submenu's arrow to the side.
+      if (this.getAttribute('arrow') !== 'still') arrow.classList.add('ir:ir-motion-turn');
       // With no icon of its own, `icontone` is the arrow's: a muted arrow beside words in their own colour.
       if (iconName === '') stepIcon(arrow, '', this.scaleStep('icontone', ''));
       // The outset is past the button's side room, and a button of words alone has none, so it keeps its arrow where it is.

@@ -18,6 +18,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - A brand may set `--avatar-fit`, and an avatar with a `size` step is then a circle that many times its letters wide.
 - `resize-parts` takes `onrelease`: a drag moves only the handle, and the parts take the size when it is let go.
 - `segment-field`: the setting `end`, the end of a range, is now `endvalue`, since the slot `end` has that name. The check says so. The `change` event still gives `end`.
+- A card's `tone` takes `action`. A button takes `showlabel`, which draws its words beside its picture, and `arrow: still`. A badge takes `iconplace: end`.
 - `unfold-cut` takes `inline`: while the words are cut, its button stands at the end of the last line, after the ellipsis.
 - `text` with `unseen` is no paragraph, so hidden words are only words.
 - `disclose` takes `picker`: a read-only field whose value is chosen in the part opens it, as a date nobody types does.

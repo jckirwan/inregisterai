@@ -102,3 +102,39 @@ describe('an avatar that follows its size step (0328)', () => {
     expect(box).toBe(32);
   });
 });
+
+describe('what cards, buttons and badges can hold (0331 to 0333)', () => {
+  test('a card edges in the action colour, and a badge draws its symbol last', async () => {
+    const { page, problems } = await h.open([
+      { card: { tone: 'action', children: [{ text: { text: 'Quoted' } }] } },
+      { badge: { label: 'Next', icon: 'info', iconplace: 'end' } },
+    ]);
+    expect(problems.filter(one => !one.startsWith('IR201'))).toEqual([]);
+    const edge = await page.locator('ir-card').first().evaluate(one => {
+      const style = getComputedStyle(one);
+      return [style.borderLeftWidth, style.borderLeftColor === style.borderTopColor];
+    });
+    expect(edge).toEqual(['4px', false]);
+    expect(await page.locator('ir-badge span').first().evaluate(one => (one.lastElementChild as HTMLElement | null)?.hasAttribute('data-ir-icon'))).toBe(true);
+  });
+
+  test('a swatch and its words are one button, named by the words', async () => {
+    const { page, problems } = await h.open([{ button: { label: 'Blue', showlabel: true, emphasis: 'secondary', picture: [{ 'colour-area': { shape: 'chip', value: 'rgb(36, 71, 249)', label: 'Blue' } }] } }]);
+    expect(problems.filter(one => !one.startsWith('IR201'))).toEqual([]);
+    const button = page.getByRole('button', { name: 'Blue', exact: true });
+    expect((await button.textContent())?.includes('Blue')).toBe(true);
+    expect(await button.locator('ir-colour-area').count()).toBe(1);
+  });
+
+  test('a still arrow does not turn while the box is open', async () => {
+    const turned = async (arrow: string): Promise<string> => {
+      const { page } = await h.open([{ button: { label: 'View', expands: true, arrow } }]);
+      return page.locator('ir-button button').evaluate(one => {
+        one.setAttribute('aria-expanded', 'true');
+        return getComputedStyle(one.querySelector(':scope > [data-ir-icon]') as Element).rotate;
+      });
+    };
+    expect(await turned('show')).toBe('180deg');
+    expect(await turned('still')).toBe('none');
+  });
+});

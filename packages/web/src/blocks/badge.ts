@@ -47,7 +47,7 @@ export function badgeSteps(step: (name: string) => string, height: 'ir:h-(--badg
 
 /** `ir-badge`: a short label that marks a status or a role. Settings: `fill`, `wash`, `outline`, `size`, `face`, `weight`, `round`, `paddinginline`, `paddingblock`, `dashed`. Text slots: `label`, and `spokenlabel`, what a screen reader says in place of the letters. */
 export class IrBadge extends IrBlock {
-  static readonly observedAttributes = ['label', 'fill', 'wash', 'outline', 'size', 'face', 'weight', 'round', 'paddinginline', 'paddingblock', 'dashed', 'spokenlabel', 'washedge', 'case', 'tone', 'icon', 'maxwidth', 'ring', 'motion'] as const;
+  static readonly observedAttributes = ['label', 'fill', 'wash', 'outline', 'size', 'face', 'weight', 'round', 'paddinginline', 'paddingblock', 'dashed', 'spokenlabel', 'washedge', 'case', 'tone', 'icon', 'maxwidth', 'ring', 'motion', 'iconplace'] as const;
 
   declare label: string;
   declare tone: string;
@@ -80,9 +80,11 @@ export class IrBadge extends IrBlock {
     const letters = this.getAttribute('label') ?? '';
     const spoken = this.getAttribute('spokenlabel') ?? '';
     const symbol = icon === '' ? [] : [badgeIcon(icon)];
+    const first = this.getAttribute('iconplace') === 'end' ? [] : symbol;
+    const last = first === symbol ? [] : symbol;
     if (spoken === '') {
       if (symbol.length === 0) this.setText(badge, letters);
-      else this.fillWith(badge, [...symbol, document.createTextNode(letters)]);
+      else this.fillWith(badge, [...first, document.createTextNode(letters), ...last]);
       return;
     }
     // A plain span may not be given a name, so the letters are hidden from a screen reader and the words stand beside them.
@@ -92,7 +94,7 @@ export class IrBadge extends IrBlock {
     const said = document.createElement('span');
     said.className = 'ir:sr-only';
     said.textContent = spoken;
-    this.fillWith(badge, [...symbol, seen, said]);
+    this.fillWith(badge, [...first, seen, said, ...last]);
   }
 }
 
