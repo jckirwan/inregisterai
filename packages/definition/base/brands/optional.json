@@ -112,6 +112,17 @@
   "--button-success-open-look": {"purpose": "What a success button looks like while the menu, popover or panel it opens is open. none keeps its look at rest, hover holds the fill, words and edge it has under a pointer, and press holds those it has while pressed.", "default": "var(--button-open-look)", "kind": "keyword", "values": ["none", "hover", "press"]},
   "--button-warning-open-look": {"purpose": "What a warning button looks like while the menu, popover or panel it opens is open. none keeps its look at rest, hover holds the fill, words and edge it has under a pointer, and press holds those it has while pressed.", "default": "var(--button-open-look)", "kind": "keyword", "values": ["none", "hover", "press"]},
   "--button-bare-open-look": {"purpose": "What a button drawn as words alone looks like while the menu, popover or panel it opens is open. none keeps its look at rest, hover holds the fill, words and edge it has under a pointer, and press holds those it has while pressed. A button in a menu bar has --menubar-open-surface.", "default": "var(--button-open-look)", "kind": "keyword", "values": ["none", "hover", "press"]},
+  "--button-leading": {
+    "purpose": "The line height of the words on a button, a toggle button and a link drawn as a button, as a plain number such as 1.25, or normal to leave it to the typeface. A leading step on one button wins. The default, initial, leaves it unset, so the words keep the line height round them, or the one for small words (--small-leading). The button's height is held by its own settings.",
+    "default": "initial",
+    "kind": "number",
+    "least": "0.8",
+    "most": "3",
+    "values": [
+      "inherit",
+      "normal"
+    ]
+  },
   "--button-quiet-border-width": {
     "purpose": "How thick the edge of a quiet button is, drawn in --button-quiet-border-color and, under a pointer and while pressed, in its hover and press edge colours. A quiet button's words already mark it, so this edge has no contrast floor and may be faint. 0px draws no edge.",
     "default": "0px",
