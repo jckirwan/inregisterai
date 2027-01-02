@@ -39,3 +39,32 @@ describe('a button with a fully clear edge (0296)', () => {
     expect(failing({ ...clear, ...dark, '--color-raised': '#555555' })).toContain('--button-surface on --color-raised');
   });
 });
+
+describe('a fill that runs under a half clear edge (0297)', () => {
+  const under = { '--button-fill-box': 'border-box' };
+  const faint = { '--button-border-color': 'rgb(0 0 0 / 0.1)' };
+
+  test('the edge is measured over the fill, and over the page where the fill stops inside it', () => {
+    expect(failing({ ...clear, ...dark, ...under, ...faint })).toEqual([]);
+    expect(failing({ ...clear, ...dark, '--button-fill-box': 'padding-box', ...faint })).toEqual(['--button-border-color on --color-surface']);
+  });
+
+  test('a pale half clear edge that lightens the fill is refused', () => {
+    expect(failing({ ...clear, ...dark, ...under, '--button-border-color': 'rgb(255 255 255 / 0.8)' })).toEqual(['--button-border-color on --color-surface']);
+  });
+
+  test('a faint edge over a pale or see-through fill is refused as before', () => {
+    for (const fill of ['#f5f5f5', 'transparent']) expect(failing({ ...clear, ...dark, ...under, ...faint, '--button-surface': fill, '--button-text': '#171717' })).toContain('--button-border-color on --color-surface');
+  });
+
+  test('a fully clear edge is held by its fill, as ever', () => {
+    expect(failing({ ...clear, ...dark, ...under })).toEqual([]);
+    expect(failing({ ...clear, ...dark, ...under, '--button-surface': 'rgb(0 0 0 / 0.5)' })).toEqual(['--button-border-color on --color-surface']);
+  });
+
+  test('only the two names are taken', () => {
+    const told = (value: string) => checkWith((d: Mutable<Definition>) => Object.assign(d.brands['a'] ?? {}, { '--button-fill-box': value })).map(one => one.code);
+    expect(told('border-box')).toEqual([]);
+    expect(told('content-box')).not.toEqual([]);
+  });
+});

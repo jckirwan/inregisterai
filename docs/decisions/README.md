@@ -257,9 +257,14 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0287](0287-a-rating-may-go-back-to-none.md) | Proposed: a press on the chosen star of a rating may let it go. No other set of radios does that | Components: atoms |
 | [0295](0295-room-may-differ-at-the-two-sides-of-a-line.md) | Proposed: `stack` takes `paddinginlinestart` and `paddinginlineend`, room at one side of a line, in place of the last line of 0102 | UI config and brand, Components: atoms |
 | [0296](0296-a-fill-may-mark-a-button-whose-edge-is-clear.md) | Proposed: where a button's edge is fully clear, its solid fill is held at 3 to 1 in the edge's place | UI config and brand: base UI config; the check |
+<<<<<<< HEAD
 | [0300](0300-a-brand-may-keep-a-frames-height-round-its-buttons-and-parts.md) | Proposed: with `--field-parts: inside`, a button or part in a field's frame gives up the frame's edges, never under 24px | UI config and brand, Components: atoms |
 | [0301](0301-a-brand-may-draw-a-tick-row-as-tall-as-its-words.md) | Proposed: with `--choice-row: words`, the row of a checkbox, radio or switch is as tall as its words and takes a press within 24px | UI config and brand, Components: atoms |
 | [0302](0302-the-size-scale-has-a-step-under-small.md) | Proposed: the size scale has a step `tiny` before `small`, set by the brand, as small while unset | UI config and brand, Components: atoms |
+||||||| 1d97d5e2
+=======
+| [0297](0297-a-buttons-fill-may-run-under-its-edge.md) | Proposed: a brand may run a button's fill under its edge, and a half clear edge is then measured over the fill | UI config |
+>>>>>>> lane/rc-faults
 
 ## Status
 

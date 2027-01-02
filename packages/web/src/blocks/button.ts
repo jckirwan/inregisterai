@@ -13,7 +13,7 @@ import { ownToneClass } from './panel.ts';
 
 /** The look every kind of button shares, but for the size of its words. Each value is a brand setting. */
 export const BUTTON_FRAME =
-  'ir:ir-focus ir:ir-frame-button ir:ir-type-button ir:inline-flex ir:cursor-pointer ir:items-center ir:justify-center ir:gap-ir-2 ir:rounded-[var(--radius-button,var(--radius-control))] ir:bg-ir-button-surface ir:bg-clip-padding ir:text-center ir:text-ir-button-ink';
+  'ir:ir-focus ir:ir-frame-button ir:ir-type-button ir:inline-flex ir:cursor-pointer ir:items-center ir:justify-center ir:gap-ir-2 ir:rounded-[var(--radius-button,var(--radius-control))] ir:bg-ir-button-surface ir:text-center ir:text-ir-button-ink';
 
 /** A keyboard key drawn inside a button, as `ir-key` draws one. */
 export const KEY_LOOK = 'ir:ir-frame-key ir:inline-block ir:rounded-ir-control ir:bg-ir-surface ir:px-ir-2 ir:font-ir-code ir:text-ir-size-small ir:text-ir-ink';

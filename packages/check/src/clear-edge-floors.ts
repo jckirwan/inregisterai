@@ -1,4 +1,4 @@
-import { ownValue, parseColour, resolveToken } from '@inregister/definition';
+import { composite, ownValue, parseColour, resolveToken } from '@inregister/definition';
 import type { Definition, Floor, Tokens } from '@inregister/definition';
 import { pressShare, pressedFill } from './press-floors.ts';
 
@@ -13,6 +13,24 @@ export function clearEdgeFill(floor: Floor, tokens: Tokens, shared: Tokens): str
   if (floor.clear === undefined) return undefined;
   const colourOf = (name: string) => parseColour(resolveToken(name, tokens, shared) ?? '');
   return colourOf(floor.text)?.alpha === 0 && colourOf(floor.clear)?.alpha === 1 ? floor.clear : undefined;
+}
+
+/**
+ * The colour each half clear edge is seen in where the brand runs a button's fill under it (0297): the edge over that fill. Nothing
+ * where the fill stops inside the edge, since the edge then lies on what is behind the button and is measured so. A fully clear
+ * edge is not among them: its fill is held in its place.
+ */
+export function edgesOverFill(definition: Definition, tokens: Tokens): Tokens {
+  const shared = definition.sharedTokens;
+  if (resolveToken('--button-fill-box', tokens, shared)?.trim() !== 'border-box') return {};
+  const seen: Record<string, string> = {};
+  for (const { text, clear } of definition.floors) {
+    if (clear === undefined) continue;
+    const [edge, fill] = [text, clear].map(name => parseColour(resolveToken(name, tokens, shared) ?? ''));
+    if (edge === undefined || fill === undefined || edge.alpha === 0 || edge.alpha === 1 || fill.alpha < 1) continue;
+    seen[text] = `rgb(${composite(edge, fill).rgb.join(' ')})`;
+  }
+  return seen;
 }
 
 /**
