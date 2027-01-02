@@ -245,8 +245,8 @@ function smallTrackingRules(definition: Definition): string {
   const all = [
     ...(small ? [`:where(.ir\\:text-ir-size-small:not(.ir\\:font-ir-code))${smallSpaced('inherit')}`] : []),
     ...(steps.length > 0 ? rules() : []),
-    // Under a text's own body leading and any leading step on one block.
-    ...(set('--tiny-leading') ? ['.ir-size-tiny:not([class*=":ir-size-"]){line-height:var(--tiny-leading,var(--body-leading,inherit))}'] : []),
+    // Over a text's own body leading. A text with a leading step of its own keeps that.
+    ...(set('--tiny-leading') ? ['.ir-size-tiny:not([class*=":ir-size-"],[class*="ir-leading-"]){line-height:var(--tiny-leading,var(--body-leading,inherit))}'] : []),
   ];
   return all.length === 0 ? '' : [...all, ''].join('\n');
 }

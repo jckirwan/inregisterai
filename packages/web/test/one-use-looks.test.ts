@@ -241,6 +241,14 @@ describe('a look for one use', () => {
     await page.context().close();
   });
 
+  test('a leading step on a tiny text wins over the line height of tiny words', async () => {
+    const tiny = (more: object = {}) => ({ text: { text: '@text.title', size: 'tiny', ...more } });
+    const page = await open([tiny(), tiny({ leading: 'tight' }), tiny({ leading: 'tight md:loose' }), { stack: { children: [tiny({ leading: 'tight' })] } }], { '--tiny-leading': '1.66', '--leading-tight': '1.2', '--leading-loose': '1.9' });
+    const seen = await page.$$eval('ir-text > *', all => all.map(one => parseFloat(getComputedStyle(one).lineHeight) / parseFloat(getComputedStyle(one).fontSize)));
+    [1.66, 1.2, 1.9, 1.2].forEach((want, at) => expect(seen[at]!).toBeCloseTo(want, 2));
+    await page.context().close();
+  });
+
   test('a panel leaves its top line to what is above it', async () => {
     const page = await open([{ stack: { wash: 'muted', washedge: true, joinedabove: true, children: [say] } }]);
     expect([...(await css(page, 'ir-stack', 'border-top-width')), ...(await css(page, 'ir-stack', 'border-bottom-width'))]).toEqual(['0px', '1px']);
