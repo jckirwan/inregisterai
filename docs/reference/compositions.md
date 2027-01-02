@@ -570,6 +570,10 @@ A month of days with a button either side to change the month, to pick one day, 
 | `contentdates` | list of string |  | no | The day of each block in the slot content, in the same order. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `titlerank` | any | `2`, `3`, `4`, `5`, `6` | no | Writes the month's title as a heading of this rank, so a screen reader finds it among the page's headings. Left out, it is not a heading. |
+| `daysize` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `headsize` | any | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `headweight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
+| `titleweight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 

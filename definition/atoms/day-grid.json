@@ -139,7 +139,13 @@
       "items": { "type": "string" },
       "description": "The day of each block in the slot content, in the same order, such as [\"2026-12-07\", \"2026-12-09\"]. A day may be named more than once, and holds each of its blocks."
     },
-    "tap?": "scale:tap"
+    "tap?": "scale:tap",
+    "size?": {
+      "type": "string",
+      "scale": "size",
+      "description": "The size of the days' numbers, and of the months, quarters and years where those are picked."
+    },
+    "headsize?": { "type": "string", "scale": "size", "description": "The size of the names of the weekdays." }
   },
   "slots": ["content"],
   "children": "free",

@@ -11,7 +11,7 @@ import { blockElementNames, blocksStylesheet } from '../../release/src/css.ts';
 /** Settings a recipe needs to look like the one it matches: named steps and choices, in Chromium. Left out, each draws as before. */
 
 const ROOT = join(import.meta.dir, '..', '..', '..');
-const SET: Record<string, string> = { '--field-parts': 'inside', '--choice-row': 'words', '--field-text': '#000000', '--segment-width': '24px', '--text-small': '14px', '--text-tiny': '12px', '--tiny-leading': '1.5', '--tiny-tracking': '0.1em', '--disclosure-summary-height-open': '56px', '--colour-knob': '18px', '--colour-strip-height': '26px', '--tick-size': '14px', '--radio-size': '14px', '--switch-height': '16px', '--switch-width': '28px', '--switch-thumb': '12px', '--text-body': '12px', '--field-height': '32px', '--tap-min': '32px', '--space-2': '0px', '--plot-room-start': '48px', '--plot-room-end': '16px', '--plot-room-top': '20px', '--plot-room-bottom': '40px', '--schedule-row-height': '30px', '--schedule-week-height': '100px', '--schedule-head-height': '36px' };
+const SET: Record<string, string> = { '--field-parts': 'inside', '--choice-row': 'words', '--field-text': '#000000', '--segment-width': '24px', '--text-small': '14px', '--text-tiny': '12px', '--tiny-leading': '1.5', '--tiny-tracking': '0.1em', '--disclosure-summary-height-open': '56px', '--colour-knob': '18px', '--colour-strip-height': '26px', '--tick-size': '14px', '--radio-size': '14px', '--switch-height': '16px', '--switch-width': '28px', '--switch-thumb': '12px', '--text-body': '12px', '--field-height': '32px', '--tap-min': '32px', '--space-2': '0px', '--plot-room-start': '48px', '--plot-room-end': '16px', '--plot-room-top': '20px', '--plot-room-bottom': '40px', '--schedule-row-height': '30px', '--schedule-week-height': '100px', '--schedule-head-height': '36px', '--day-gap-inline': '4px', '--day-gap-block': '2px', '--day-size': '36px', '--tree-selected-weight': '500' };
 
 
 let browser: Browser;
@@ -29,7 +29,7 @@ beforeAll(async () => {
   Object.assign(site.brands['a'] ?? {}, SET);
   // The same brand with and without the choice, so only the choice differs.
   const plain = structuredClone(definition);
-  Object.assign(plain.brands['a'] ?? {}, { ...SET, '--field-parts': 'full', '--choice-row': 'tap', '--field-text': 'initial', '--segment-width': 'initial', '--text-tiny': 'var(--text-small)', '--tiny-leading': 'initial', '--tiny-tracking': 'initial', '--disclosure-summary-height-open': 'initial', '--colour-knob': 'var(--tap-min)', '--colour-strip-height': 'var(--tap-min)', '--schedule-row-height': 'initial', '--schedule-week-height': 'initial', '--schedule-head-height': 'initial', '--plot-room-start': 'initial', '--plot-room-end': 'initial', '--plot-room-top': 'initial', '--plot-room-bottom': 'initial' });
+  Object.assign(plain.brands['a'] ?? {}, { ...SET, '--field-parts': 'full', '--choice-row': 'tap', '--field-text': 'initial', '--segment-width': 'initial', '--text-tiny': 'var(--text-small)', '--tiny-leading': 'initial', '--tiny-tracking': 'initial', '--disclosure-summary-height-open': 'initial', '--colour-knob': 'var(--tap-min)', '--colour-strip-height': 'var(--tap-min)', '--schedule-row-height': 'initial', '--schedule-week-height': 'initial', '--schedule-head-height': 'initial', '--day-gap-inline': 'initial', '--day-gap-block': 'initial', '--day-size': 'initial', '--tree-selected-weight': 'initial', '--plot-room-start': 'initial', '--plot-room-end': 'initial', '--plot-room-top': 'initial', '--plot-room-bottom': 'initial' });
 
   plainSheet = brandStylesheet(plain);
   const sheets: Record<string, string> = { '/atoms.css': atoms, '/plain.css': plainSheet, '/set.css': brandStylesheet(site) };
@@ -353,6 +353,40 @@ describe('the colour of what is typed in a field', () => {
     await plain.close();
     const page = await open(fields, { brands: 'set' });
     for (const selector of typed) expect(await style(page, selector, 'color')).toBe('rgb(0, 0, 0)');
+    await page.close();
+  }, 30_000);
+});
+
+describe('the days of a calendar and the rows of a tree', () => {
+  test('the numbers and the names of the days take a size, and the brand room between the days', async () => {
+    const grid = (props: Record<string, unknown> = {}) => one('day-grid', { month: '2026-06', ...props }, { text: { label: 'June' } });
+    const drawn = (page: Page) => run<Record<string, unknown>>(page, `(() => {
+      const look = one => getComputedStyle(document.querySelector('ir-day-grid ' + one));
+      return { day: look('td').fontSize, head: look('thead th').fontSize, gap: look('table').borderSpacing, width: document.querySelector('ir-day-grid td').getBoundingClientRect().width };
+    })()`);
+    const plain = await open([grid()]);
+    await plain.waitForSelector('ir-day-grid td');
+    expect((await drawn(plain)).gap).toBe('0px 1px');
+    await plain.close();
+    const page = await open([grid({ size: 'tiny', headsize: 'tiny' })], { brands: 'set' });
+    await page.waitForSelector('ir-day-grid td');
+    expect(await drawn(page)).toEqual({ day: '12px', head: '12px', gap: '4px 2px', width: 36 });
+    await page.close();
+  }, 30_000);
+
+  test('a tree takes a size for its rows and its label, a step in, a row height and the weight of the chosen row', async () => {
+    const tree = (props: Record<string, unknown> = {}) => one('data-tree', { items: [{ value: 'a', label: 'One', items: [{ value: 'b', label: 'Two' }] }], open: ['a'], select: 'one', selected: ['a'], ...props }, { text: { label: 'Files' } });
+    const drawn = (page: Page) => run<Record<string, unknown>>(page, `(() => {
+      const look = one => getComputedStyle(document.querySelector('ir-data-tree ' + one));
+      return { words: look('[role=treeitem]').fontSize, label: look('[data-ir-part=label]').fontSize, indent: look('[data-at=guide]').width, row: look('[role=treeitem]').minHeight, chosen: look('[aria-selected=true]').fontWeight };
+    })()`);
+    const plain = await open([tree()]);
+    await plain.waitForSelector('[data-at=guide]', { state: 'attached' });
+    expect(await drawn(plain)).toMatchObject({ chosen: '600' });
+    await plain.close();
+    const page = await open([tree({ size: 'tiny', labelsize: 'tiny', indent: 1, tap: 'compact' })], { brands: 'set' });
+    await page.waitForSelector('[data-at=guide]', { state: 'attached' });
+    expect(await drawn(page)).toEqual({ words: '12px', label: '12px', indent: '4px', row: '32px', chosen: '500' });
     await page.close();
   }, 30_000);
 });

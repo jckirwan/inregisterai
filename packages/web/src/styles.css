@@ -660,8 +660,8 @@
 @utility ir-days {
   table-layout: fixed;
   border-collapse: separate;
-  border-spacing: 0 var(--rule-width);
-  inline-size: calc(7 * max(var(--tap-min), var(--day-size, var(--field-height))));
+  border-spacing: var(--day-gap-inline, 0px) var(--day-gap-block, var(--rule-width));
+  inline-size: calc(7 * max(var(--tap-min), var(--day-size, var(--field-height))) + 8 * var(--day-gap-inline, 0px));
   max-inline-size: 100%;
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -3735,7 +3735,7 @@ ir-field-group[disabled='true'] .ir\:ir-tick-drawn[data-ir-disabled]:is(:checked
 @utility ir-tree-items {
   & [aria-selected='true'] {
     background-color: var(--tree-selected-surface, var(--highlight-surface));
-    font-weight: 600;
+    font-weight: var(--tree-selected-weight, 600);
   }
   & [aria-checked]::before {
     content: "";
@@ -3763,12 +3763,12 @@ ir-field-group[disabled='true'] .ir\:ir-tick-drawn[data-ir-disabled]:is(:checked
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: var(--row-height);
+  min-height: var(--ir-row, var(--row-height));
   padding-inline: var(--space-2);
   cursor: pointer;
   &[aria-selected='true'] {
     background-color: var(--tree-selected-surface, var(--highlight-surface));
-    font-weight: 600;
+    font-weight: var(--tree-selected-weight, 600);
   }
   &[aria-disabled='true'] {
     color: var(--color-muted);
@@ -3835,7 +3835,7 @@ ir-field-group[disabled='true'] .ir\:ir-tick-drawn[data-ir-disabled]:is(:checked
     position: relative;
     flex: none;
     align-self: stretch;
-    inline-size: var(--space-4);
+    inline-size: var(--ir-indent, var(--space-4));
   }
   & > [data-line='pass']::before,
   & > [data-line='tee']::before,

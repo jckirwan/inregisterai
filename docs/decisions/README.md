@@ -264,6 +264,8 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0302](0302-the-size-scale-has-a-step-under-small.md) | Proposed: the size scale has a step `tiny` before `small`, set by the brand, as small while unset | UI config and brand, Components: atoms |
 | [0310](0310-a-plots-axes-take-the-brands-room-and-may-be-drawn.md) | Proposed: a brand sets the room a plot keeps for its axes, and a plot may draw axis lines, dash its grid and start at the axis | UI config and brand, Components: atoms |
 | [0311](0311-a-schedules-columns-and-events-take-steps.md) | Proposed: a schedule's columns, column heads and events take named steps, and a brand sets the height of its rows | UI config and brand, Components: atoms |
+| [0312](0312-a-calendars-numbers-names-and-room-take-steps.md) | Proposed: a calendar's day numbers and weekday names take a size, and a brand the room between days | UI config and brand, Components: atoms |
+| [0313](0313-a-trees-rows-take-steps.md) | Proposed: a tree's rows and label take named steps, and a brand the weight of the chosen row | UI config and brand, Components: atoms |
 
 ## Status
 

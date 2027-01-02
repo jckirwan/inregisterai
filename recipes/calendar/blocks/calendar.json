@@ -144,7 +144,11 @@
     "titlerank?": {
       "enum": [2, 3, 4, 5, 6],
       "description": "Writes the month's title as a heading of this rank, so a screen reader finds it among the page's headings. Left out, it is not a heading."
-    }
+    },
+    "daysize?": "scale:size",
+    "headsize?": "scale:size",
+    "headweight?": "scale:weight",
+    "titleweight?": "scale:weight"
   },
   "slots": ["content"],
   "together": [
@@ -402,7 +406,7 @@
                                                 "date-time": {
                                                   "value": { "@local.month": "or", "else": "@props.start" },
                                                   "show": "month",
-                                                  "weight": "medium"
+                                                  "weight": { "@props.titleweight": "or", "else": "medium" }
                                                 }
                                               }
                                             ],
@@ -411,7 +415,7 @@
                                                 "heading": {
                                                   "rank": "@props.titlerank",
                                                   "size": "body",
-                                                  "weight": "medium",
+                                                  "weight": { "@props.titleweight": "or", "else": "medium" },
                                                   "text": "@local.month as month",
                                                   "when": "@local.month"
                                                 }
@@ -420,7 +424,14 @@
                                           }
                                         }
                                       ],
-                                      "children": [{ "text": { "weight": "medium", "text": "@local.title" } }]
+                                      "children": [
+                                        {
+                                          "text": {
+                                            "weight": { "@props.titleweight": "or", "else": "medium" },
+                                            "text": "@local.title"
+                                          }
+                                        }
+                                      ]
                                     }
                                   }
                                 ],
@@ -429,6 +440,7 @@
                                     "button": {
                                       "emphasis": "text",
                                       "tone": "@props.titletone",
+                                      "weight": "@props.titleweight",
                                       "label": "@local.title",
                                       "on press": { "set": { "local.view": "@local.above" } }
                                     }
@@ -539,6 +551,9 @@
               "promptunseen": "@props.promptunseen",
               "fullwidth": "@props.fullwidth",
               "view": "@local.view",
+              "size": "@props.daysize",
+              "headsize": "@props.headsize",
+              "headweight": "@props.headweight",
               "error": "@text.error",
               "startprompt": "@text.startprompt",
               "endprompt": "@text.endprompt",
