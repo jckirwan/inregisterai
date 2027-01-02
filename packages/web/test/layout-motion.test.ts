@@ -92,7 +92,7 @@ describe('text takes a measure step (#127)', () => {
 describe('an inline list runs its items on with a separator between them (#128)', () => {
   test('the items sit in one line, each still a list item, and the separator is shown after all but the last', () => {
     expect(seen.list.inline).toContain('ir:flex-row');
-    expect(seen.list.inline).toContain('ir:[&>*:not(:last-child)]:after:content-(--ir-separator)');
+    expect(seen.list.inline).toContain('ir:ir-list-inline');
     expect(seen.list.roles).toEqual(['listitem', 'listitem', 'listitem']);
   });
 

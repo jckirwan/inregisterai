@@ -123,7 +123,7 @@ await tick(150);
     fold: [attr(panel, 'data-ir-fold'), attr(toggle, 'data-ir-fold-toggle')],
     links: $$('a', nav).map(one => one.textContent),
     current: $$('a', nav).map(one => one.getAttribute('aria-current')),
-    look: (panel?.className ?? '').includes('ir:@2xl:grow'),
+    look: (panel?.className ?? '').includes('ir:ir-region-bar'),
     brand: (header?.querySelector('ir-row[look="brand"]')?.textContent ?? '').includes('Brand words'),
     action: attr(header?.querySelector('ir-button'), 'label'),
     print: attr(region, 'data-ir-print'),

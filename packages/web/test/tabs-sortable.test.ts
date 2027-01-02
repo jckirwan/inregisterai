@@ -29,7 +29,7 @@ describe('the tabs, a composition of a row, buttons, select-one and roving-focus
       row: ['ir:flex-nowrap', 'ir:overflow-x-auto', 'ir:ir-tabs-numbered', 'ir-gap-0', 'ir:sm:ir-gap-1', 'ir-tabpadding-2', 'ir:sm:ir-tabpadding-3', 'ir-numbergap-1', 'ir:sm:ir-numbergap-2', 'ir-numbertone-accent'],
       buttons: ['upper:wider:code:small', 'upper:wider:code:small', 'upper:wider:code:small'],
       faces: ['ir-face-code', 'ir-face-code', 'ir-face-code'],
-      scroll: ['ir:[&>*]:shrink-0', 'ir:[&_button]:whitespace-nowrap'],
+      scroll: ['ir:ir-row-tabs-scroll'],
       plain: ['ir:border-ir-line', 'ir:flex-wrap'],
     });
   });

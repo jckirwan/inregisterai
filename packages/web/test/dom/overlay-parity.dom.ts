@@ -120,7 +120,7 @@ const seen: Record<string, unknown> = {};
 const tipButton = target.querySelector('ir-button[iconframe=padded] button') as HTMLButtonElement;
 const note = document.getElementById(attr(tipButton, 'aria-describedby') ?? '') as HTMLElement | null;
 const tipTrigger = tipButton.closest('ir-row') as HTMLElement;
-seen['tip'] = { role: attr(note, 'role'), hidden: note?.hidden ?? null, words: note?.textContent?.trim() ?? null, surface: (note?.className ?? '').includes('ir:bg-(--tip-surface)'), coded: target.querySelectorAll('ir-tooltip').length };
+seen['tip'] = { role: attr(note, 'role'), hidden: note?.hidden ?? null, words: note?.textContent?.trim() ?? null, surface: (note?.className ?? '').includes('ir:ir-tip-look'), coded: target.querySelectorAll('ir-tooltip').length };
 tipButton.focus();
 tipButton.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
 await wait();

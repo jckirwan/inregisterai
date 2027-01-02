@@ -34,7 +34,7 @@ describe('tabs: a tone for the number, room as steps per screen, and a size (#14
   });
 
   test('left out, the row keeps the brand gap and padding', () => {
-    has(seen['tabLooks'].plain, 'ir:gap-ir-1', 'ir:[&_button]:px-[var(--ir-tab-padding,var(--tab-padding-inline))]');
+    has(seen['tabLooks'].plain, 'ir:gap-ir-1', 'ir:ir-row-tabs');
   });
 
   test('a number tone on tabs that show no numbers draws nothing (the check refuses it)', () => {
@@ -44,7 +44,7 @@ describe('tabs: a tone for the number, room as steps per screen, and a size (#14
 
 describe('a list: a tone for the separator (#144)', () => {
   test('an inline list colours its separator with the tone, and a list drawn one under another draws nothing for it', () => {
-    has(seen['lists'].toned, 'ir-separatortone-accent', 'ir:[&>*:not(:last-child)]:after:text-[color:var(--ir-separator-tone,var(--color-muted))]');
+    has(seen['lists'].toned, 'ir-separatortone-accent', 'ir:ir-list-inline');
     expect((seen['lists'].stacked as Classes).filter(name => name.includes('separatortone'))).toEqual([]);
   });
 });
