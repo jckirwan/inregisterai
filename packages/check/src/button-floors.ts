@@ -69,14 +69,17 @@ function areaTone(area: (typeof AREAS)[number], setting: string, read: (name: st
   return setting === '--color-muted' && read('--inverse-muted') !== undefined ? '--inverse-muted' : '--inverse-text';
 }
 
-/** The washes a `wash` can give: itself, or what a `match` picks between. Undefined where a value from data could give any. */
-function washSteps(value: unknown): readonly string[] | undefined {
+/** The steps a setting can give: itself, or what a `match` picks between. Undefined where a value from data could give any. */
+function givenSteps(value: unknown): readonly string[] | undefined {
   if (typeof value === 'string') return [value];
-  if (value === undefined) return [];
+  if (value === undefined || value === null) return [];
   if (!isBind(value) || value.via !== 'match') return undefined;
-  const picked = [value.args?.['then'], value.args?.['else']].map(washSteps);
+  const picked = [value.args?.['then'], value.args?.['else']].map(givenSteps);
   return picked.some(one => one === undefined) ? undefined : picked.flatMap(one => one ?? []);
 }
+
+/** Whether a setting is always given: a `match` with one answer, or an empty one, may leave it out. */
+const always = (value: unknown): boolean => value !== undefined && value !== null && (!isBind(value) || value.via !== 'match' || [value.args?.['then'], value.args?.['else']].every(always));
 
 type Props = Readonly<Record<string, unknown>>;
 
@@ -104,6 +107,28 @@ const drawsButton = (block: string, props: Props): boolean => block === 'button'
 const keeps = (props: Props): 'always' | 'never' | 'either' => (props['ownlook'] === true ? 'always' : isBind(props['ownlook']) ? 'either' : 'never');
 
 /**
+ * Whether a node draws a fill of its own over the area it stands in, so that fill is the ground of what is in it: a stack, a
+ * card or a bar with a wash or a data colour, or an inverse one. A dark one is an area itself and is read as one. `solid` says
+ * whether a setting is a solid colour in every brand, since a see-through fill still shows the area.
+ */
+function drawsGround(definition: Definition, block: string, own: Props, solid: (setting: string) => boolean): boolean {
+  if (block !== 'stack' && block !== 'card' && block !== 'bar') return false;
+  const props = { ...variantSettings(definition, block, own['variant']), ...own };
+  // A bar with a wash draws the wash, and a stack with a surface draws the surface.
+  if (block === 'bar' && props['bare'] !== undefined && props['bare'] !== false) return false;
+  if (props['surface'] === 'inverse' && (block === 'stack' || props['wash'] === undefined)) return true;
+  if (block === 'stack' && props['surface'] !== undefined) return false;
+  // A scrim is see-through, and is read as an area of its own with anything behind it.
+  const drawn = (scale: string, value: unknown): boolean => {
+    const [steps, reads] = [givenSteps(value), definition.scales[scale]];
+    return reads !== undefined && steps !== undefined && steps.length > 0 && steps.every(step => step === 'scrim' || (step !== 'clear' && solid(stepSetting(reads, step))));
+  };
+  if (block !== 'bar' && always(props['fill']) && drawn('fill', props['fill'])) return true;
+  if (props['hoverwash'] !== undefined && !drawn('wash', props['hoverwash'])) return false;
+  return always(props['wash']) && drawn('wash', props['wash']);
+}
+
+/**
  * Every button a page or composition draws, with the emphasis and tone it may take, and which of them can be inside each
  * dark area. What a slot or a composition can put in an area counts, by every use there is now; a use added later is read
  * when it comes in.
@@ -112,7 +137,8 @@ function asked(definition: Definition): { readonly tones: readonly Use[]; readon
   const steps = (definition.scales['tone']?.steps ?? []).map(String);
   /** A tone chosen by a value may be any step it can give. A disabled control's colour is exempt (WCAG 1.4.3). */
   const toneSteps = (value: unknown): readonly string[] => {
-    if (typeof value === 'string') return value === 'disabled' ? [] : [value];
+    const given = givenSteps(value);
+    if (given !== undefined) return given.filter(step => step !== 'disabled');
     if (!isBind(value)) return [];
     return steps.filter(step => (value.via === 'tone-for' ? /^data-\d+$/.test(step) : step !== 'disabled' && !/^data-\d+$/.test(step)));
   };
@@ -126,7 +152,7 @@ function asked(definition: Definition): { readonly tones: readonly Use[]; readon
       return part?.use === undefined || typeof settings !== 'object' || settings === null ? [] : [{ handle, block: part.use, props: { ...part.props, ...(settings as Props) } }];
     });
   };
-  const emphasesOf = (props: Props): readonly string[] => (typeof props['emphasis'] === 'string' ? [props['emphasis']] : isBind(props['emphasis']) ? UNSWAPPED : []);
+  const emphasesOf = (props: Props): readonly string[] => givenSteps(props['emphasis']) ?? UNSWAPPED;
   const tonesOf = (props: Props): { readonly emphasis: string; readonly tone: string; readonly min: number; readonly setting: string }[] =>
     emphasesOf(props)
       .filter(step => TONED.includes(step))
@@ -138,12 +164,24 @@ function asked(definition: Definition): { readonly tones: readonly Use[]; readon
     const own = keeps(props);
     if (own !== 'never') {
       // With no emphasis it is the primary button, which only a button keeping its own look has to be read for.
-      for (const emphasis of emphasesOf(props).length === 0 ? ['primary'] : emphasesOf(props)) held.add(`own ${emphasis}`);
+      for (const emphasis of always(props['emphasis']) ? emphasesOf(props) : ['primary', ...emphasesOf(props)]) held.add(`own ${emphasis}`);
       for (const one of tonesOf(props)) held.add(`own ${one.emphasis} ${one.tone}`);
     }
     if (own === 'always' || props['inheritink'] === true) return;
     for (const emphasis of emphasesOf(props)) held.add(emphasis);
     for (const one of tonesOf(props)) held.add(`${one.emphasis} ${one.tone}`);
+  };
+
+  const known = new Map<string, boolean>();
+  const solid = (setting: string): boolean => {
+    const before = known.get(setting);
+    if (before !== undefined) return before;
+    const is = Object.values(definition.brands).every(tokens => {
+      const value = resolveToken(setting, tokens, definition.sharedTokens);
+      return value !== undefined && measureContrast(value, value).kind === 'ratio';
+    });
+    known.set(setting, is);
+    return is;
   };
 
   const tones: Use[] = [];
@@ -175,11 +213,11 @@ function asked(definition: Definition): { readonly tones: readonly Use[]; readon
         const props = asks === undefined ? one.props : { ...one.props, ownlook: asks };
         if (block === 'overlay' && props['bare'] !== undefined && props['bare'] !== false) keys.add('bare');
         if (Object.values(props).includes('inverse')) keys.add('inverse');
-        if (block === 'stack' || block === 'card') {
+        if (block === 'stack' || block === 'card' || (block === 'bar' && !(props['hug'] === true && props['bare'] === true))) {
           // A wash taken from a value may be the action one, or the scrim, unless a match says which it can be.
           // The wash under a hover (0215) is an area too while it shows.
-          const resting = washSteps(props['wash']);
-          const hovered = washSteps(props['hoverwash']);
+          const resting = givenSteps(props['wash']);
+          const hovered = givenSteps(props['hoverwash']);
           const given = resting === undefined || hovered === undefined ? undefined : [...resting, ...hovered];
           if (given === undefined || given.includes('action')) keys.add('filled');
           if (given === undefined || given.includes('solid')) keys.add('solid');
@@ -197,6 +235,10 @@ function asked(definition: Definition): { readonly tones: readonly Use[]; readon
       if (keys.size > 0) areas.push({ node, card, keys: [...keys], washes });
     });
   }
+
+  const grounded = (node: CompositionNode, card: Card): boolean =>
+    drawsGround(definition, node.use ?? '', node.props ?? {}, solid) &&
+    (node.handle === undefined || (reachedInto.get(`${card.name} ${node.handle}`) ?? []).every(one => drawsGround(definition, one.block, one.props, solid)));
 
   /**
    * Adds what can be drawn at a node and under it. `written` says the node stands in its card's own composition, where an
@@ -224,6 +266,8 @@ function asked(definition: Definition): { readonly tones: readonly Use[]; readon
       seen.add(used.name);
       for (const child of used.composition ?? []) gather(held, { node: child, card: used }, false, seen, note);
     }
+    // A box with a fill of its own is the ground of what is in it, unless a use that reaches it may take that fill away.
+    if (node !== root && grounded(node, card)) return;
     for (const [, children] of childLists(node)) for (const child of children) gather(held, { node: child, card }, written, seen, note);
     if (!written || node.outlet === undefined) return;
     // A page's own outlet is the site's to fill (0106), with anything.
@@ -251,10 +295,12 @@ function asked(definition: Definition): { readonly tones: readonly Use[]; readon
     }
   }
   let work = 0;
+  let root: CompositionNode | undefined;
   const inside = new Map<Area, Held>();
   const unseen = new Map<string, Unseen>();
   for (const area of areas) {
     const held: Held = new Set();
+    root = area.node;
     gather(held, area, true, new Set([area.card.name]), (block, props, card) => {
       // A button that keeps its own fill keeps its tone (issue 350).
       if (area.washes[0] === undefined || (drawsButton(block, props) && (keeps(props) === 'always' || emphasesOf(props).some(step => TONED.includes(step))))) return;
