@@ -131,6 +131,7 @@ export const CASES: Readonly<Record<string, AtomCase>> = {
   button: {
     when: {
       chips: { values: [['One', 'Two']] },
+      showlabel: { slots: { picture: [use('colour-area', { value: '#993366', shape: 'chip' }, { label: 'Red' })] }, values: [true] },
       waiting: {},
       name: { props: { submits: true } },
       iconframe: { props: { icon: 'close' } },
@@ -147,6 +148,8 @@ export const CASES: Readonly<Record<string, AtomCase>> = {
   checkbox: {
     base: { props: {} },
     when: {
+      chosenlook: { props: { look: 'chip', checked: true } },
+      chosenwash: { props: { look: 'chip', checked: true } },
       chosenfill: { props: { look: 'card', checked: true } },
       chosentone: { props: { look: 'card', checked: true } },
     },
@@ -201,6 +204,9 @@ export const CASES: Readonly<Record<string, AtomCase>> = {
       openon: { act: async page => void (await page.hover('ir-data-tree [role="treeitem"] >> text=Design')) },
       endrows: { props: { open: ['design'] }, slots: { ends: [use('button', {}, { label: 'Go' })] }, values: [['logos']] },
       lines: { props: { open: ['design'] } },
+      indent: { props: { open: ['design'] } },
+      // Left out, the block stands at the far end of its row, so the other place is the one to try.
+      endplace: { props: { endrows: ['design', 'notes'] }, slots: { ends: [use('button', {}, { label: 'Go' }), use('button', {}, { label: 'Stop' })] }, values: ['words'] },
       find: { values: ['Colo'] },
       first: { props: { select: 'one' }, values: ['2026-06-15'] },
       last: { props: { select: 'one' }, values: ['2026-06-15'] },
@@ -351,7 +357,7 @@ export const CASES: Readonly<Record<string, AtomCase>> = {
   list: {
     base: { slots: { items: [text('One'), text('Two'), text('Three')] } },
     when: {
-      corner: { ...pages, values: ['card', 'pill'] },
+      round: { ...pages, values: ['card', 'pill'] },
       pageframe: pages,
       stepmarker: { ...steps, values: ['dot'] },
       markertone: { props: { kind: 'bullets' } },
@@ -405,6 +411,8 @@ export const CASES: Readonly<Record<string, AtomCase>> = {
       drawback: { props: { giveway: true, side: 'end' }, wrap: node => [node, use('overlay', { open: true }, { label: 'Over it' }, { slots: { body: [text('More')] } })] },
       describedby: { slots: { body: [{ ...text('What it is about'), handle: 'note' }] }, values: [bound('handle.note')] },
       firstfocus: { values: ['footer', 'body'] },
+      // Only a field that already holds words has any to pick out.
+      selectfirst: { slots: { body: [use('text-field', { field: 'f', name: 'f', value: 'Old name' }, { label: 'Name' })] }, values: [true] },
     },
   },
   progress: {
@@ -426,6 +434,8 @@ export const CASES: Readonly<Record<string, AtomCase>> = {
     base: { props: { name: 'r', value: '1' } },
     unseen: { clears: 'It is what a press on the chosen symbol does, and draws nothing.' },
     when: {
+      chosenlook: { props: { look: 'chip', checked: true } },
+      chosenwash: { props: { look: 'chip', checked: true } },
       chosenfill: { props: { look: 'card', checked: true } },
       chosentone: { props: { look: 'card', checked: true } },
       emptytone: { props: { markicon: 'close' } },
@@ -456,6 +466,7 @@ export const CASES: Readonly<Record<string, AtomCase>> = {
     base: { slots: { items: [text('One'), text('Two')] } },
     when: {
       barthickness: tabbed({}),
+      itempadding: tabbed({}),
       chosenweight: tabbed({}),
       tabweight: tabbed({}),
       shown: unhovered,
@@ -497,7 +508,10 @@ export const CASES: Readonly<Record<string, AtomCase>> = {
     base: { props: { field: 'f', name: 'f' }, text: { emptylabel: 'empty' } },
     when: {
       value: { values: ['2026-12-07'] },
-      end: { props: { range: true, value: '2026-12-01' }, text: { startlabel: 'Start', endlabel: 'End' }, values: ['2026-12-07'] },
+      endvalue: { props: { range: true, value: '2026-12-01' }, text: { startlabel: 'Start', endlabel: 'End' }, values: ['2026-12-07'] },
+      // Only a figure under ten has a nought to drop, and only a twelve hour clock has the part for before or after noon.
+      leadingzero: { props: { value: '2026-01-05' }, values: ['drop'] },
+      periodplaceholder: { props: { holds: 'time', hourcycle: 'h12' } },
       fullwidth: wide,
       endlook: ends,
       hourplaceholder: { props: { holds: 'time' } },
@@ -536,6 +550,7 @@ export const CASES: Readonly<Record<string, AtomCase>> = {
       shown: unhovered,
       react: focused('stack'),
       washwords: { props: { wash: 'warning' } },
+      itempadding: { props: { look: 'menu' }, slots: { items: [use('button', {}, { label: 'One' }), use('button', {}, { label: 'Two' })] } },
       hoverwash: { act: hover('ir-stack') },
       chosenfill: listed({}),
       chosentone: listed({ chosenfill: true }),
@@ -555,7 +570,7 @@ export const CASES: Readonly<Record<string, AtomCase>> = {
     slow: true,
     base: { ...table, text: { caption: 'A table' } },
     when: {
-      headless: { props: { rowheadercolumns: '1' }, slots: { headers: [], cells: [text('Name'), text('Ann')] }, values: [2] },
+      columncount: { props: { rowheadercolumns: '1' }, slots: { headers: [], cells: [text('Name'), text('Ann')] }, values: [2] },
       rowheadercolumns: { values: ['1 2'] },
       numeric: { values: ['2'] },
       stretch: { slots: { headers: [text('Name')], cells: [use('button', {}, { label: 'Go' })] } , values: ['1'] },
@@ -641,6 +656,8 @@ export const CASES: Readonly<Record<string, AtomCase>> = {
       scale: { values: ['log'] },
       endscale: { props: { series: [{ value: 'sales' }, { value: 'costs', axis: 'end' }] }, values: ['log'] },
       thickness: { props: { look: 'donut' } },
+      // Bars need the half place at each end, so only lines run from one end to the other.
+      flush: { props: { series: [{ value: 'sales', kind: 'line' }] }, values: [true] },
       columntop: { props: { look: 'cells' }, values: ['head'] },
       valueplace: { props: { look: 'pie', values: true }, values: ['outside', 'inside'] },
       shown: { values: [['costs']] },
