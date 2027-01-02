@@ -803,6 +803,7 @@ One colour typed as a hex value or channel by channel: red, green, blue and how 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `name` | string |  | yes | The name the hex value is sent under. |
+| `value` | string |  | no | The colour it starts with. A new one given later is shown in every field, so a picker beside it sets them. |
 
 **Words**
 
@@ -824,7 +825,7 @@ One colour typed as a hex value or channel by channel: red, green, blue and how 
 
 | Name | Type | Starts at | What it is for |
 |---|---|---|---|
-| `colour` | string | `"#336699"` | The one colour every field shows. |
+| `colour` | string | `""` | The one colour every field shows, once one has been typed or given anew. |
 
 ### column-table
 

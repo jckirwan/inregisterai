@@ -282,3 +282,25 @@ test('a column of hours in a scrolling box opens with the chosen hour in view, s
   expect(await seen(1)).toEqual(wanted);
   await page.close();
 }, 30_000);
+
+test('the fields of a colour are set by a picker beside them, and the picker by the fields', async () => {
+  const page = await open('colours');
+  const fields = (): Promise<string[]> => Promise.all([...['Hex'].map(name => page.getByRole('textbox', { name })), ...['Red', 'Green', 'Blue', 'Opacity'].map(name => page.getByRole('spinbutton', { name }))].map(one => one.inputValue()));
+  expect(await fields()).toEqual(['#102030', '16', '32', '48', '100']);
+  const typed = page.getByRole('textbox', { name: 'Typed' });
+  await typed.fill('#ff8000');
+  await typed.press('Tab');
+  await settle(page);
+  expect(await fields()).toEqual(['#ff8000', '255', '128', '0', '100']);
+  const blue = page.getByRole('spinbutton', { name: 'Blue' });
+  await blue.fill('255');
+  await blue.press('Tab');
+  await settle(page);
+  expect(await typed.inputValue()).toBe('#ff80ff');
+  // The picker again, once the fields have been used.
+  await typed.fill('#001122');
+  await typed.press('Tab');
+  await settle(page);
+  expect(await fields()).toEqual(['#001122', '0', '17', '34', '100']);
+  await page.close();
+}, 30_000);

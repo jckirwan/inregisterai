@@ -1,5 +1,7 @@
 /** The page `last-behaviours.test.ts` loads in a browser: one case at a time, picked by the address. */
 import optionList from '../../../../recipes/option-list/blocks/option-list.json';
+import colourFields from '../../../../recipes/colour-fields/blocks/colour-fields.json';
+import colourPanel from '../../../../recipes/colour-panel/blocks/colour-panel.json';
 import choiceTags from '../../../../recipes/choice-tags/blocks/choice-tags.json';
 import { expandCardComposition } from '../../../definition/src/shorthand.ts';
 import { drawPage } from '../../src/render/render-page.ts';
@@ -20,6 +22,19 @@ const HOURS = Array.from({ length: 24 }, (_, at) => String(at).padStart(2, '0'))
 const own = [
   choiceTags,
   optionList,
+  colourFields,
+  colourPanel,
+  {
+    name: 'x-paint',
+    level: 'block',
+    kind: 'composition',
+    purpose: 'A picker and the fields of one colour, kept by what holds them.',
+    local: { paint: { shape: 'string', start: '#102030', purpose: 'The colour.' } },
+    composition: [
+      { 'colour-panel': { name: 'picked', value: '@local.paint', format: 'hex', label: 'Paint', arealabel: 'Shade', saturationlabel: 'Saturation', brightnesslabel: 'Brightness', huelabel: 'Hue', typedlabel: 'Typed', systemlabel: 'System', badwords: 'No colour', 'on change': { set: { 'local.paint': '@event.value' } } } },
+      { 'colour-fields': { name: 'paint', value: '@local.paint', hex: 'Hex', red: 'Red', green: 'Green', blue: 'Blue', opacity: 'Opacity', 'on change': { set: { 'local.paint': '@event.value' } } } },
+    ],
+  },
   {
     name: 'x-hours',
     level: 'block',
@@ -83,6 +98,7 @@ const own = [
 const cases: Record<string, unknown[]> = {
   tags: [{ 'x-chosen-tags': {} }],
   column: [{ 'x-hours': {} }],
+  colours: [{ 'x-paint': {} }],
   typed: [
     { stack: { gap: 1, behaviours: [{ 'grid-list': { label: 'Files', typeahead: true } }], children: ['Budget', 'Brief', 'Notes'].map(name => ({ row: { gap: 2, key: name, children: [{ text: { text: name } }, { button: { label: `Open ${name}` } }, { 'text-field': { name, field: name, label: 'Note' } }] } })) } },
   ],
