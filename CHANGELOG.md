@@ -151,6 +151,7 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - A button may hold its look under a pointer, or pressed, while the menu, popover or panel it opens is open: `--button-open-look`, and one for each kind, such as `--button-quiet-open-look`.
 - A brand may run a button's fill under its edge with `--button-fill-box: border-box`. It always stopped inside, so a clear edge showed a thin ring of the page.
 - A button with no fill of its own, in the `corner` of an `overlay`, is drawn in the scrim's words. It kept the words it has on the page, which could be black on black. The check now reads a button there as it does elsewhere on a scrim (IR528).
+- A side or a rail whose parts are all hidden or left out takes no room. It stayed a bare strip as wide as the side.
 - A label resting in a field with a `density` stands on the field's middle. In a compact field it was 6px low.
 - `--field-disabled-tint` reaches a file field drawn as a box or an area.
 - `migrate` reads a swap rule whose looks hold a step written as a number, or a step for each screen. Such a rule was ignored.

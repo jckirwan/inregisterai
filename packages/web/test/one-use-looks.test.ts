@@ -297,6 +297,26 @@ describe('a look for one use', () => {
     await page.context().close();
   });
 
+  test('a side that shows nothing takes no room, and the button outside it brings it back', async () => {
+    const link = { link: { to: '/', label: '#nav.pricing' } };
+    const side = (look: string, more: object, held: object) => ({ stack: { look, ...more, children: [held] } });
+    const folding = { name: 'folding', level: 'block', kind: 'composition', purpose: 'Two sides and the button that folds them.', local: { open: { shape: 'boolean', start: true, purpose: 'Whether they show.' } }, composition: [{ row: { narrow: 'keep', gap: 0, children: [side('side', {}, { stack: { when: '@local.open', children: [link] } }), side('rail', { edge: 'start' }, { link: { ...link.link, when: '@local.open' } }), { button: { label: '#nav.pricing', 'on press': { set: { 'local.open': { '@local.open': 'not' } } } } }] } }] };
+    const { page, problems } = await drawn.open([{ folding: {} }], { cards: [folding], width: 900, brand: { '--sidebar-folded-width': '80px' } });
+    expect(problems).toEqual([]);
+    const wide = () => page.$$eval("[look='side'], [look='rail'], ir-button", all => all.map(one => Math.round(one.getBoundingClientRect().width)));
+    const at = () => page.$eval('ir-button', one => one.getBoundingClientRect().x);
+    const [first, start] = [await wide(), await at()];
+    expect(first.every(one => one > 0)).toBe(true);
+    await page.locator('ir-button button').click();
+    await page.waitForFunction(() => document.querySelectorAll("[look='side'] a").length === 0);
+    expect((await wide()).slice(0, 2)).toEqual([0, 0]);
+    expect(await at()).toBe(start - first[0]! - first[1]!);
+    await page.keyboard.press('Enter');
+    await page.waitForSelector("[look='side'] a");
+    expect(await wide()).toEqual(first);
+    await page.context().close();
+  });
+
   describe('links only as tall as their words keep what comes next out of reach of their middles', () => {
     const LINE = { '--leading-tight': '1.1', '--trail-gap': '0px', '--table-cell-padding-block': '0px' };
     const link = (more: object = {}) => ({ 'outside-link': { label: 'I', href: '/x', underline: 'none', reach: 'words', size: 'tiny', leading: 'tight', ...more } });
