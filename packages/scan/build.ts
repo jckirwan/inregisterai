@@ -5,6 +5,7 @@
  */
 import { copyFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { refuseMachinePaths } from '../../tools/machine-paths/machine-paths.ts';
 
 const here = import.meta.dir;
 const root = resolve(here, '..', '..');
@@ -48,4 +49,5 @@ copyFileSync(join(here, 'README.md'), join(out, 'README.md'));
 copyFileSync(join(here, 'CHANGELOG.md'), join(out, 'CHANGELOG.md'));
 copyFileSync(join(root, 'LICENSE'), join(out, 'LICENSE'));
 copyFileSync(join(root, 'NOTICE'), join(out, 'NOTICE'));
+refuseMachinePaths(out);
 console.log(`Built ${pkg.name}@${version} in ${out}`);
