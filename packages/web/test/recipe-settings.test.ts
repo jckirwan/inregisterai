@@ -11,7 +11,7 @@ import { blockElementNames, blocksStylesheet } from '../../release/src/css.ts';
 /** Settings a recipe needs to look like the one it matches: named steps and choices, in Chromium. Left out, each draws as before. */
 
 const ROOT = join(import.meta.dir, '..', '..', '..');
-const SET: Record<string, string> = { '--field-parts': 'inside', '--choice-row': 'words', '--text-small': '14px', '--text-tiny': '12px', '--tiny-leading': '1.5', '--tiny-tracking': '0.1em', '--disclosure-summary-height-open': '56px', '--colour-knob': '18px', '--colour-strip-height': '26px', '--tick-size': '14px', '--radio-size': '14px', '--switch-height': '16px', '--switch-width': '28px', '--switch-thumb': '12px', '--text-body': '12px', '--field-height': '32px', '--tap-min': '32px', '--space-2': '0px', '--plot-room-start': '48px', '--plot-room-end': '16px', '--plot-room-top': '20px', '--plot-room-bottom': '40px', '--schedule-row-height': '30px' };
+const SET: Record<string, string> = { '--field-parts': 'inside', '--choice-row': 'words', '--text-small': '14px', '--text-tiny': '12px', '--tiny-leading': '1.5', '--tiny-tracking': '0.1em', '--disclosure-summary-height-open': '56px', '--colour-knob': '18px', '--colour-strip-height': '26px', '--tick-size': '14px', '--radio-size': '14px', '--switch-height': '16px', '--switch-width': '28px', '--switch-thumb': '12px', '--text-body': '12px', '--field-height': '32px', '--tap-min': '32px', '--space-2': '0px', '--plot-room-start': '48px', '--plot-room-end': '16px', '--plot-room-top': '20px', '--plot-room-bottom': '40px', '--schedule-row-height': '30px', '--schedule-week-height': '100px', '--schedule-head-height': '36px' };
 
 let browser: Browser;
 let server: ReturnType<typeof Bun.serve>;
@@ -28,7 +28,7 @@ beforeAll(async () => {
   Object.assign(site.brands['a'] ?? {}, SET);
   // The same brand with and without the choice, so only the choice differs.
   const plain = structuredClone(definition);
-  Object.assign(plain.brands['a'] ?? {}, { ...SET, '--field-parts': 'full', '--choice-row': 'tap', '--text-tiny': 'var(--text-small)', '--tiny-leading': 'initial', '--tiny-tracking': 'initial', '--disclosure-summary-height-open': 'initial', '--colour-knob': 'var(--tap-min)', '--colour-strip-height': 'var(--tap-min)', '--schedule-row-height': 'initial', '--plot-room-start': 'initial', '--plot-room-end': 'initial', '--plot-room-top': 'initial', '--plot-room-bottom': 'initial' });
+  Object.assign(plain.brands['a'] ?? {}, { ...SET, '--field-parts': 'full', '--choice-row': 'tap', '--text-tiny': 'var(--text-small)', '--tiny-leading': 'initial', '--tiny-tracking': 'initial', '--disclosure-summary-height-open': 'initial', '--colour-knob': 'var(--tap-min)', '--colour-strip-height': 'var(--tap-min)', '--schedule-row-height': 'initial', '--schedule-week-height': 'initial', '--schedule-head-height': 'initial', '--plot-room-start': 'initial', '--plot-room-end': 'initial', '--plot-room-top': 'initial', '--plot-room-bottom': 'initial' });
   plainSheet = brandStylesheet(plain);
   const sheets: Record<string, string> = { '/atoms.css': atoms, '/plain.css': plainSheet, '/set.css': brandStylesheet(site) };
   server = Bun.serve({
@@ -286,6 +286,34 @@ describe('a schedule\'s time view', () => {
     expect(after).toMatchObject({ height: 8 * 30, edge: '0px', head: '700', corner: '0px', words: '12px', title: '700', time: '', said: true });
     expect(after.gap).not.toBe(before.gap);
     expect(after.room).not.toBe(before.room);
+    await page.close();
+  }, 30_000);
+});
+
+describe('a schedule\'s month', () => {
+  const month = (props: Record<string, unknown> = {}) => one('schedule', { view: 'month', start: '2026-06-01', events: [], ...props }, { text: { label: 'June' } });
+  const drawn = (page: Page) => run<Record<string, unknown>>(page, `(() => {
+    const head = document.querySelector('[data-ir-part="days"] > :first-child');
+    const look = getComputedStyle(head);
+    return {
+      weeks: document.querySelectorAll('[data-ir-column]').length,
+      week: document.querySelector('[data-ir-column]').getBoundingClientRect().height,
+      head: head.getBoundingClientRect().height,
+      weight: look.fontWeight,
+      rule: look.borderBottomWidth,
+      day: getComputedStyle(document.querySelector('[data-ir-day="0"]')).textAlign,
+    };
+  })()`);
+
+  test('takes a week height, six weeks, looks for the names of its days and a place for each number', async () => {
+    const plain = await open([month()]);
+    await plain.waitForSelector('[data-ir-day]', { state: 'attached' });
+    const before = await drawn(plain);
+    expect(before).toMatchObject({ weeks: 5, rule: '0px', day: 'center' });
+    await plain.close();
+    const page = await open([month({ weekrows: 'six', headweight: 'bold', headrule: true, dayalign: 'end' })], { brands: 'set' });
+    await page.waitForSelector('[data-ir-day]', { state: 'attached' });
+    expect(await drawn(page)).toMatchObject({ weeks: 6, week: 100, head: 36, weight: '700', rule: '1px', day: 'end' });
     await page.close();
   }, 30_000);
 });

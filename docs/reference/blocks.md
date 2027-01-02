@@ -3355,16 +3355,20 @@ Events on a grid of time, by their start and end, over one to seven days or over
 | `hourcycle` | any | `12`, `24` | no | A 12 hour clock with a part for before and after noon, or 24 hours. Left out, the page's region decides. |
 | `headlook` | any | `plain`, `number` | no | How the column heads of the time view are drawn. Number sets the day's number large under its weekday, filled in a circle on today. |
 | `boxheight` | any | `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl`, `full` | no |  |
-| `cut` | boolean |  | no | Each event's title and time are one line, cut where they do not fit. The whole of both is shown under the pointer and in focus, and a screen reader always has it. |
+| `cut` | boolean |  | no | Each event's title and time are one line each, cut where they do not fit. The whole of both is shown under the pointer and in focus, and a screen reader always has it. |
 | `hourheight` | any | `regular`, `large`, `xlarge` | no | How tall an hour is, and a row of a timeline. Large gives a one hour event room for its two lines. |
 | `columngap` | string | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no | The room between the columns of the time view. Step 0 joins them, with one line between two. |
-| `headsize` | string | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no | The size of the words that head the columns of the time view. |
-| `headweight` | string | `regular`, `medium`, `semibold`, `bold`, `heavy` | no | How heavy the words that head the columns of the time view are. |
+| `headsize` | string | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no | The size of the words that head the columns of the time view and of a month. |
+| `headweight` | string | `regular`, `medium`, `semibold`, `bold`, `heavy` | no | How heavy the words that head the columns of the time view and of a month are. |
 | `eventsize` | string | `tiny`, `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no | The size of the words of an event. |
 | `eventweight` | string | `regular`, `medium`, `semibold`, `bold`, `heavy` | no | How heavy an event's title is. |
 | `eventround` | string | `none`, `small`, `medium`, `control`, `card`, `round` | no | How round the corners of an event are. |
 | `eventpadding` | string | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no | The room inside an event. |
 | `notime` | boolean |  | no | Events show their title only. A screen reader still hears the time. |
+| `headtone` | string | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no | The colour of the words that head the columns of the time view and of a month. |
+| `headrule` | boolean |  | no | A line under the names of the days of a month. |
+| `weekrows` | any | `six`, `month` | no | How many weeks a month draws. Month, the default, draws the weeks that hold a day of the month. Six draws six, so what stands under it does not move as the month changes. |
+| `dayalign` | any | `start`, `center`, `end` | no | Where a day's number stands in its cell of a month. Center, unless said. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
@@ -3375,9 +3379,13 @@ Events on a grid of time, by their start and end, over one to seven days or over
 - `boxheight` needs `view: month`. Only the weeks of a month share a height. An hour takes its height from size.
 - `span` needs `view: days`. Only the days view has a span of days.
 - `headlook` cannot go with `view: timeline` or `view: days` or `view: month`. Only the time view has column heads.
-- `columngap` cannot go with `view: timeline` or `view: days` or `view: month`. Only the time view has column heads and columns side by side.
-- `headsize` cannot go with `view: timeline` or `view: days` or `view: month`. Only the time view has column heads and columns side by side.
-- `headweight` cannot go with `view: timeline` or `view: days` or `view: month`. Only the time view has column heads and columns side by side.
+- `columngap` cannot go with `view: timeline` or `view: days` or `view: month`. Only the time view has columns side by side.
+- `headsize` cannot go with `view: timeline` or `view: days`. Only the time view and a month have these column heads.
+- `headweight` cannot go with `view: timeline` or `view: days`. Only the time view and a month have these column heads.
+- `headtone` cannot go with `view: timeline` or `view: days`. Only the time view and a month have these column heads.
+- `headrule` needs `view: month`. Only a month has weeks, day numbers and a row of day names.
+- `weekrows` needs `view: month`. Only a month has weeks, day numbers and a row of day names.
+- `dayalign` needs `view: month`. Only a month has weeks, day numbers and a row of day names.
 
 **Words**
 

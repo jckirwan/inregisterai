@@ -2995,6 +2995,22 @@
     "most": "160px",
     "step": "1px"
   },
+  "--schedule-week-height": {
+    "purpose": "How tall a week of a schedule's month is at least, such as 100px. Left unset, as tall as its events ask for.",
+    "default": "initial",
+    "kind": "length",
+    "least": "24px",
+    "most": "320px",
+    "step": "1px"
+  },
+  "--schedule-head-height": {
+    "purpose": "How tall the row of day names of a schedule's month is at least, such as 36px. Left unset, as tall as its words.",
+    "default": "initial",
+    "kind": "length",
+    "least": "24px",
+    "most": "96px",
+    "step": "1px"
+  },
   "--controlsize-small": {
     "purpose": "The height of a control given controlsize small: a button, a toggle or a tab, and the row of a checkbox, radio or switch. It may not be under 24px (WCAG 2.2 AA 2.5.8).",
     "default": "32px"

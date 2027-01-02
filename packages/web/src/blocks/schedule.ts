@@ -126,7 +126,7 @@ export class IrSchedule extends IrBlock {
   protected override get ownTurn(): boolean {
     return true;
   }
-  static readonly observedAttributes = ['label', 'events', 'start', 'days', 'resources', 'from', 'to', 'step', 'edit', 'hint', 'tint', 'view', 'span', 'now', 'hourcycle', 'headlook', 'hourheight', 'follows', 'boxheight', 'cut', 'firstday', 'weekends', 'daypress', 'allday', 'resourcehead', 'columngap', 'headsize', 'headweight', 'eventsize', 'eventweight', 'eventround', 'eventpadding', 'notime'] as const;
+  static readonly observedAttributes = ['label', 'events', 'start', 'days', 'resources', 'from', 'to', 'step', 'edit', 'hint', 'tint', 'view', 'span', 'now', 'hourcycle', 'headlook', 'hourheight', 'follows', 'boxheight', 'cut', 'firstday', 'weekends', 'daypress', 'allday', 'resourcehead', 'columngap', 'headsize', 'headweight', 'eventsize', 'eventweight', 'eventround', 'eventpadding', 'notime', 'headtone', 'headrule', 'weekrows', 'dayalign'] as const;
 
   declare label: string;
   declare events: unknown;
@@ -294,7 +294,7 @@ export class IrSchedule extends IrBlock {
       const next = Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1) / 60_000;
       const chosen = WEEKDAYS.indexOf(this.getAttribute('firstday') as (typeof WEEKDAYS)[number]);
       const lead = (new Date(start * 60_000).getUTCDay() - (chosen < 0 ? firstWeekday(this.locale()) : chosen) + 7) % 7;
-      const weeks = Math.ceil((lead + (next - start) / DAY) / 7);
+      const weeks = this.getAttribute('weekrows') === 'six' ? 6 : Math.ceil((lead + (next - start) / DAY) / 7);
       return Array.from({ length: weeks }, (_, at) => {
         const base = start + (at * 7 - lead) * DAY;
         return { base, from: 0, to: 7 * DAY, step: DAY, resource: '', name: day.format(base * 60_000), allday: false };
@@ -424,7 +424,7 @@ export class IrSchedule extends IrBlock {
     };
     const columngap = stepped('columngap', 'gap');
     const between = columngap || 'ir:gap-ir-1';
-    const headed = [stepped('headsize', 'size'), stepped('headweight', 'weight')].filter(Boolean).join(' ');
+    const headed = [stepped('headsize', 'size'), stepped('headweight', 'weight'), stepped('headtone', 'tone')].filter(Boolean).join(' ');
     const round = stepped('eventround', 'round');
     const padding = stepped('eventpadding', 'padding');
     let dressed = round === '' ? EVENT : EVENT.replace('ir:rounded-ir-control', round);
@@ -625,7 +625,7 @@ export class IrSchedule extends IrBlock {
       }
     } else {
       above?.remove();
-      this.#turnedGrid(body, columns, view, lane);
+      this.#turnedGrid(body, columns, view, lane, headed);
     }
     this.#paintCursor(body, columns);
     this.#roam(root);
@@ -700,7 +700,7 @@ export class IrSchedule extends IrBlock {
   }
 
   /** A timeline, a span of days or a month: a head row, then a row for each lane, with its name before it where it has one. */
-  #turnedGrid(body: HTMLElement, columns: readonly Column[], view: string, lane: (parent: HTMLElement, column: Column, at: number, flat: boolean) => HTMLDivElement): void {
+  #turnedGrid(body: HTMLElement, columns: readonly Column[], view: string, lane: (parent: HTMLElement, column: Column, at: number, flat: boolean) => HTMLDivElement, headed: string): void {
     const first = columns[0]!;
     const named = view !== 'month' && columns.some(column => column.name !== '');
     const tracks = first.tracks ?? 1;
@@ -749,6 +749,8 @@ export class IrSchedule extends IrBlock {
       if (view !== 'month') cell.style.setProperty('flex', '1 1 0');
       if (view === 'month') {
         cell.textContent = weekday.format((first.base + at * DAY) * 60_000);
+        if (headed !== '') cell.className += ` ${headed}`;
+        if (this.flag('headrule')) cell.style.setProperty('border-block-end', 'var(--rule-width) solid var(--color-line)', 'important');
         tint(cell, first.base + at * DAY);
       } else if (view === 'days') {
         // The weekday over the number, and the month under it where it starts.
@@ -816,7 +818,7 @@ export class IrSchedule extends IrBlock {
           // Out of hearing, unless the number is a thing to press.
           if (press) cell.removeAttribute('aria-hidden');
           else cell.setAttribute('aria-hidden', 'true');
-          cell.className = `ir:absolute ir:top-0 ir:text-center ir:pointer-events-none${new Date(day * 60_000).getUTCMonth() === shownMonth ? '' : ' ir:text-ir-muted'}`;
+          cell.className = `ir:absolute ir:top-0 ir:text-${this.choice('dayalign', ['start', 'center', 'end'] as const, 'center')} ir:pointer-events-none${new Date(day * 60_000).getUTCMonth() === shownMonth ? '' : ' ir:text-ir-muted'}`;
           cell.style.setProperty('inset-inline-start', `${Math.round((index * 10_000) / 7) / 100}%`);
           cell.style.setProperty('inline-size', `${Math.round(10_000 / 7) / 100}%`);
           this.#dayNumber(cell, day, press);
