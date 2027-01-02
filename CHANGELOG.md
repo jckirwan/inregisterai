@@ -104,6 +104,7 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - The data grid's `select` event said 0 rows were picked.
 - A rich text editor on a page drawn by `drawPage` can be typed in at once.
 - Names round a radial plot are no longer cut, and radial rings past half a turn draw as rings.
+- `active-descendant` with `escapekeeps`: Escape where no choice fits what was typed puts the list away as Tab does, so the chosen words can be put back. It did nothing.
 
 ### Upgrading from 0.25.0
 

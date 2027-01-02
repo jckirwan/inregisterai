@@ -39,7 +39,8 @@ const valueOf = (item: Item): string => item.element.getAttribute('value') ?? wo
  * also raises `take` with the choice's `value`, or its words when it has none, and its `words`. Asking to
  * open or close raises `open`; the composition sets `open`. The list is shown only while `open` and some choice is shown.
  * With `homeend`, Home and End go to the first and last choice while one is active. With `escapekeeps`, Escape never empties
- * the field. With `showfirst`, a list that `stays` marks its first choice before the field has focus.
+ * the field: where nothing fits what was typed, and so no list is shown, it still raises `open` with false, as Tab does, so a use can
+ * put the chosen words back. With `showfirst`, a list that `stays` marks its first choice before the field has focus.
  *
  * The field may be a button (the select-only combobox): it is named by `labelledby`, Enter or Space takes the active choice,
  * Home and End go to the ends, and typing a letter moves to the choice that starts with it.
@@ -72,6 +73,8 @@ export const behaviour: Behaviour = {
     let letters = '';
     let lettersAt = 0;
     let open = false;
+    /** What was last asked for. With no fitting choice the list is not shown, though it was asked for and not yet put away. */
+    let asked = false;
     let stays = false;
     let autoselect = false;
     /** The person is typing, and has not moved the active choice or put the list away since. */
@@ -159,7 +162,10 @@ export const behaviour: Behaviour = {
       // Without focus the page is not scrolled to the list.
       if (first ? active !== (choices[0]?.control ?? null) : !choices.some(item => item.control === active)) activate((pick !== '' && !typing ? chosenIn(choices) : undefined) ?? choices[0], focused);
     };
-    const ask = (wanted: boolean): void => void context.raise('open', { open: wanted });
+    const ask = (wanted: boolean): void => {
+      asked = wanted;
+      context.raise('open', { open: wanted });
+    };
     const settle = (words: string): void => {
       if (field === null || field.localName === 'button') return;
       field.value = words;
@@ -248,6 +254,10 @@ export const behaviour: Behaviour = {
           event.preventDefault();
           ask(false);
           settle('');
+        } else if (escapeKeeps && asked && !stays) {
+          // With no fitting choice there is no list to close. It is still put away, so the use can put the chosen words back, as Tab does.
+          event.preventDefault();
+          ask(false);
         }
       } else if (event.key === 'Tab') {
         // Focus goes on as it would. When the use asks for it, the active choice is taken on the way.
@@ -371,7 +381,10 @@ export const behaviour: Behaviour = {
     return {
       update(reads) {
         fieldId = reads['field'];
+        const was = open;
         open = truth(reads['open']);
+        // The page put the list away itself.
+        if (was && !open && shownItems().length > 0) asked = false;
         stays = truth(reads['stays']);
         autoselect = truth(reads['autoselect']);
         multiple = truth(reads['multiple']);

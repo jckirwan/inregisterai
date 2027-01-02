@@ -1,0 +1,71 @@
+/** The page `last-behaviours.test.ts` loads in a browser: one case at a time, picked by the address. */
+import { expandCardComposition } from '../../../definition/src/shorthand.ts';
+import { drawPage } from '../../src/render/render-page.ts';
+import { useDefinition } from '../../src/defaults.ts';
+import { definition as bundle } from '../../src/definition.ts';
+import { defineBlocks } from '../../src/index.ts';
+
+defineBlocks();
+
+const button = (label: string, more: object = {}) => ({ button: { label, ...more } });
+const option = (value: string, label: string, more: object = {}) => ({ option: { value, label, ...more } });
+const cities = [option('ams', 'Amsterdam'), option('ath', 'Athens'), option('par', 'Paris'), option('por', 'Porto', { disabled: true, reason: 'Closed' }), option('pra', 'Prague')];
+
+/** The cards a case needs of its own. */
+const own = [
+  {
+    name: 'x-kept',
+    level: 'block',
+    kind: 'composition',
+    purpose: 'A field over a list that keeps its choice: what was typed goes when the list is put away.',
+    local: {
+      open: { shape: 'boolean', start: false, purpose: 'Whether the list is asked for.' },
+      typed: { shape: 'string', start: 'Paris', purpose: 'The words in the field.' },
+      words: { shape: 'string', start: 'Paris', purpose: 'The words of the choice.' },
+      count: { shape: 'number', start: 0, purpose: 'How many choices fit.' },
+    },
+    composition: [
+      { stack: { gap: 0, children: [
+        { 'text-field': { name: 'city', label: 'City', expands: true, handle: 'field', behaviours: [{ 'live-value': { value: '@local.typed' } }], 'on value': { set: { 'local.typed': '@event.value' } } } },
+        { stack: { look: 'options', gap: 0, handle: 'list', behaviours: [
+          { filter: { typed: '@local.typed' } },
+          { 'active-descendant': { field: '@handle.field', escapekeeps: true, open: { '@local.count': 'match', to: 0, then: false, else: '@local.open' } } },
+          { 'anchor-position': { anchor: '@handle.field', active: { '@local.count': 'match', to: 0, then: false, else: '@local.open' }, samewidth: true } },
+        ], 'on filtered': { set: { 'local.count': '@event.count' } }, 'on open': { set: { 'local.open': '@event.open', 'local.typed': { '@event.open': 'match', to: false, then: '@local.words', else: '@local.typed' } } }, 'on take': { set: { 'local.words': '@event.words', 'local.typed': '@event.words' } }, children: cities } },
+      ] } },
+    ],
+  },
+  {
+    name: 'x-button-list',
+    level: 'block',
+    kind: 'composition',
+    purpose: 'A select made of a button that keeps focus and a list.',
+    local: { open: { shape: 'boolean', start: false, purpose: 'Whether the list is shown.' }, words: { shape: 'string', start: 'Pick', purpose: 'The words of the choice.' } },
+    composition: [
+      { stack: { gap: 1, children: [
+        { text: { text: 'Town', handle: 'name' } },
+        { button: { label: '@local.words', expands: true, handle: 'trigger', behaviours: [{ disclose: { open: '@local.open', panel: '@handle.list' } }], 'on expand': { set: { 'local.open': '@event.open' } } } },
+        { stack: { look: 'options', gap: 0, handle: 'list', behaviours: [{ 'active-descendant': { field: '@handle.trigger', labelledby: '@handle.name', open: '@local.open' } }, { 'anchor-position': { anchor: '@handle.trigger', active: '@local.open' } }], 'on open': { set: { 'local.open': '@event.open' } }, 'on take': { set: { 'local.words': '@event.words' } }, children: cities } },
+      ] } },
+    ],
+  },
+];
+
+const cases: Record<string, unknown[]> = {
+  kept: [{ 'x-kept': {} }],
+  named: [{ 'x-button-list': {} }],
+};
+
+const name = new URL(location.href).searchParams.get('case') ?? 'kept';
+const problems: string[] = [];
+const entries: Record<string, unknown> = { ...bundle.entries };
+const written = { name: 't-page', level: 'page', kind: 'composition', route: '/t', purpose: 'Test page.', frame: 'plain', composition: cases[name] };
+for (const card of [...own, written]) entries[card.name] = expandCardComposition(card as never, entries as never, problems) as never;
+const definition = { ...bundle, entries };
+useDefinition(definition as never);
+const target = document.createElement('div');
+document.body.append(target);
+drawPage(target, { definition: definition as never, page: 't-page' });
+Reflect.set(window, 'problems', problems);
+document.body.dataset.ready = 'true';
+void button;

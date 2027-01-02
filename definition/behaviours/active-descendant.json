@@ -74,7 +74,7 @@
     },
     "escapekeeps": {
       "type": "boolean",
-      "description": "With true, Escape closes the list and never empties the field."
+      "description": "With true, Escape closes the list and never empties the field. With no fitting choice and so no list shown, it still raises open with false, as Tab does, so the chosen words can be put back."
     },
     "showfirst": {
       "type": "boolean",
