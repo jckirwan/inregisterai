@@ -243,3 +243,24 @@ test('a field of tags that can each be chosen and taken away is walked by its ke
   expect(await page.getByRole('row').count()).toBe(2);
   await page.close();
 }, 30_000);
+
+test('typing finds a row of a grid list, and a field in a row keeps its letters', async () => {
+  const page = await open('typed');
+  const row = (): Promise<string> => run(page, `document.activeElement.getAttribute('role') === 'row' ? document.activeElement.textContent.trim().split('Open')[0] : document.activeElement.localName`);
+  await page.getByRole('row').first().focus();
+  await page.keyboard.press('b');
+  expect(await row()).toBe('Brief');
+  await page.waitForTimeout(800);
+  await page.keyboard.type('bu');
+  expect(await row()).toBe('Budget');
+  // From a button in a row too.
+  await page.waitForTimeout(800);
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('n');
+  expect(await row()).toBe('Notes');
+  const field = page.getByRole('textbox').first();
+  await field.focus();
+  await page.keyboard.type('no');
+  expect(await field.inputValue()).toBe('no');
+  await page.close();
+}, 30_000);

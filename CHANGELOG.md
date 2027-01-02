@@ -43,6 +43,7 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - Page buttons take `corner`, `pageframe`, `chosentone`, `siblings` and `boundaries` ([0260](docs/decisions/0260-page-buttons-take-looks-per-use-and-a-tree-branch-may-be-a-link.md)). Recipes `pagination-every` and `pagination-every-button` show every page number.
 - A card can take a list that names its icons, checked where the list is written ([0231](docs/decisions/0231-a-list-a-card-takes-may-name-its-icons.md)).
 - `data-tree` takes `select` beside `tick` with `foldby: arrow`: a press on a row's words chooses it, its box ticks it and its arrow folds it.
+- `grid-list` takes `typeahead`: typing goes to the next row whose words start with the letters, as `grid-cells` has it for the rows of a table.
 
 **Tables, the schedule and dates**
 

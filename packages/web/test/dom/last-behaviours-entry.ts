@@ -67,6 +67,9 @@ const own = [
 
 const cases: Record<string, unknown[]> = {
   tags: [{ 'x-chosen-tags': {} }],
+  typed: [
+    { stack: { gap: 1, behaviours: [{ 'grid-list': { label: 'Files', typeahead: true } }], children: ['Budget', 'Brief', 'Notes'].map(name => ({ row: { gap: 2, key: name, children: [{ text: { text: name } }, { button: { label: `Open ${name}` } }, { 'text-field': { name, field: name, label: 'Note' } }] } })) } },
+  ],
   kept: [{ 'x-kept': {} }],
   group: [{ row: { gap: 2, children: ['One', 'Two', 'Three'].map(label => ({ popover: { label, group: 'tools', body: [button(`${label} first`), button(`${label} last`)] } })) } }, button('After')],
   alone: [{ row: { gap: 2, children: ['One', 'Two'].map(label => ({ popover: { label, body: [button(`${label} first`)] } })) } }],
