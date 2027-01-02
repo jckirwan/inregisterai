@@ -1,7 +1,7 @@
 import { childLists, isBind, ownValue } from '@inregister/definition';
 import type { BlockCard, CompositionNode, Definition, Schema, SettingGiven, SettingValue, Together } from '@inregister/definition';
 import { canAllHold } from './holds.ts';
-import type { Domain, When } from './holds.ts';
+import type { Domain, Given, When } from './holds.ts';
 import { error } from './problem.ts';
 import type { Problem } from './problem.ts';
 
@@ -152,6 +152,7 @@ function neverBoth(one: Holds, two: Holds): boolean {
 interface Standing {
   readonly domain?: Domain;
   readonly whens?: readonly When[];
+  readonly given?: Given;
 }
 
 /** Whether a use gives both sides of a fight at once. */
@@ -169,7 +170,7 @@ function fight(read: Read, rule: Together, maybe: (value: unknown) => boolean = 
     const { name, values } = parts(given);
     return { set: read(name), values };
   });
-  return canAllHold(sides, standing.whens ?? [], standing.domain);
+  return canAllHold(sides, standing.whens ?? [], standing.domain, standing.given);
 }
 
 /** Whether the rule's `unless` is met, or cannot be told before the page runs. */
@@ -261,6 +262,13 @@ export function handedOnProblems(
     if (given === undefined) return [ownValue(used.props?.properties, setting)?.['default' as keyof Schema]];
     return isBind(given) ? own(path) : [given];
   };
+  // A setting the use bound is read as that bind, so two parts of one answer are seen to come from it.
+  const given: Given = path => {
+    const [head, setting, deeper] = path.split('.');
+    if (head !== 'props' || setting === undefined || deeper !== undefined) return undefined;
+    const value = ownValue(node.props, setting);
+    return isBind(value) ? fromOuter(value) : undefined;
+  };
   const visit = (nodes: readonly CompositionNode[], above: readonly When[]): void => {
     for (const part of nodes) {
       const whens = part.when === undefined ? above : [...above, { bind: part.when, truthy: true }];
@@ -295,7 +303,7 @@ export function handedOnProblems(
       const read: Read = name => (Object.hasOwn(after, name) ? ownValue(after, name) : ownValue(part.text, name) ?? ownValue(look, name));
       const alone: Read = name => (Object.hasOwn(own, name) ? ownValue(own, name) : ownValue(part.text, name) ?? ownValue(look, name));
       const before = new Set(broken(rulesOf(block), alone, optional).map(one => one.rule));
-      for (const { rule, kind } of broken(rulesOf(block), read, undefined, { domain, whens })) {
+      for (const { rule, kind } of broken(rulesOf(block), read, undefined, { domain, whens, given })) {
         if (kind !== 'refuses' || before.has(rule) || rule.idle === true) continue;
         const setting = handed.get(parts(rule.if).name) ?? handed.get(parts(rule.refuses as SettingGiven).name);
         if (setting === undefined) continue;
