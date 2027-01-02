@@ -40,6 +40,10 @@
       "enum": ["thin", "auto", "hover"],
       "description": "The browser's own scroll bar. Thin, the default. Auto is the browser's usual width. Hover is thin and seen only under a pointer or with focus inside; the box still scrolls by keyboard and touch."
     },
+    "scrollbarstays?": {
+      "enum": ["short", "long"],
+      "description": "How long a scroll bar shown on hover stays after the pointer or focus has gone: the brand's --scrollbar-stay-short or --scrollbar-stay-long. Left out, it goes at once."
+    },
     "tabstop?": {
       "enum": ["always", "needed"],
       "description": "Whether the box is a Tab stop. Always, the default. Needed: only while what it holds overflows it and nothing in it can be reached with the keyboard, such as a box of options or links."
@@ -60,6 +64,11 @@
   "children": "free",
   "together": [
     { "if": "fadestart", "needs": "fade", "why": "It fades to the same surface, so the surface must be named." },
+    {
+      "if": "scrollbarstays",
+      "needs": { "scrollbar": "hover" },
+      "why": "Only a scroll bar shown on hover goes away again."
+    },
     {
       "if": "boxheight",
       "refuses": { "height": ["rest", "all"] },

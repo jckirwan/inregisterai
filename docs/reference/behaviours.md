@@ -134,9 +134,10 @@ Makes the atom the list of choices of a field you type in, as the combobox patte
 | `value` | string | no | The value of the choice the field starts with: its words go in the field while the field is empty, and the list opens at it. With one choice. |
 | `picked` | string | no | The value of the choice already picked, for a list whose field only searches: it is marked, the list opens at it, and the field stays empty. It raises named with the choice's words, for a button that shows them. With one choice. |
 | `sends` | string | no | With multiple, the name every chosen value is sent under with the field's form, one entry for each. |
-| `labelledby` | handle | no | The part that names a field that is a button, such as its label, as @handle.name. |
+| `labelledby` | handle | no | The part that names a field that is a button, such as its label, as @handle.name. A press on it puts focus on the button, as on a select's label. |
+| `lettertakes` | boolean | no | With true, a letter on the closed button picks the next choice that starts with it, as a browser's own select does: the list stays closed and a screen reader hears the choice. Left out, a letter opens the list at the match. Only with one choice. |
 | `homeend` | boolean | no | With true, Home and End go to the first and last choice while a choice is active. With none active they move the caret, as in any field. |
-| `escapekeeps` | boolean | no | With true, Escape closes the list and never empties the field. |
+| `escapekeeps` | boolean | no | With true, Escape closes the list and never empties the field. With no fitting choice and so no list shown, it still raises open with false, as Tab does, so the chosen words can be put back. |
 | `showfirst` | boolean | no | With true, and stays, the first choice is marked before the field has focus. |
 
 **Raises**
@@ -482,6 +483,7 @@ Lets a person put away what the atom shows, with Escape or a press outside it. A
 | `besides` | handle | no | A part that counts as inside too, as @handle.name, such as the button that opened it: a press on it is not a press outside, and Escape on it puts the atom away. |
 | `side` | `below`, `end` | no | Where the atom sits beside what opened it. With end, as a submenu, the arrow toward the start (Left, or Right in a language read right to left) puts it away too, and goes no further. Left out, below, and only Escape does. |
 | `onpick` | boolean | no | With true, picking a radio or an option inside puts it away too, by a press, Enter or Space. The arrow keys, which move between radios, close nothing. |
+| `group` | string | no | A name the panels of one set of buttons share, such as site-menu. The panel then stays open while focus is on another button of the group, so Shift with Tab from there goes back into it. It is put away when focus leaves the group, when another panel of the group opens, and by Escape on any of the buttons. A button the panel would hide puts it away. |
 
 **Raises**
 
@@ -496,6 +498,7 @@ Lets a person put away what the atom shows, with Escape or a press outside it. A
 | 2.1.1 Keyboard | Escape puts it away, so a person who cannot press outside it can still close it. |  |
 | 2.4.11 Focus Not Obscured (Minimum) | A panel opened by a button is put away when focus leaves it, so it never lies over what has focus. |  |
 | 1.4.13 Content on Hover or Focus | What it shows can be put away without moving the pointer or focus. |  |
+| 2.4.3 Focus Order | With a group, a panel a person has just left is still there when they go back to it with Shift and Tab. |  |
 
 ## drop-files
 
@@ -1749,6 +1752,7 @@ Makes the atom a list of options a person picks from, as a listbox the page draw
 | `multiple` | boolean | no | With true any number of options may be chosen. Left out, one. |
 | `chosen` | list | no | With multiple, the values of the chosen options. A person's picks are kept until the page gives a new list. |
 | `tabtakes` | boolean | no | With true, Tab on an option chooses it and goes on, as some listboxes do. Only with one choice. |
+| `lettertakes` | boolean | no | With true, a letter on the closed button picks the next choice that starts with it, as a browser's own select does: the list stays closed and a screen reader hears the choice. Left out, a letter opens the list at the match. Only with one choice. |
 | `required` | boolean | no | A choice must be made: the form the list sits in is not sent without one, and says why under it, or in a field-error for the same field with atsend. The label takes the brand's required mark. |
 | `invalid` | string | no | The words said when a required list has no choice. Left out, the browser's own. |
 | `disabled` | boolean | no | The list stands but nothing in it can be chosen. It is still reached and read, with its reason. For a list behind a button, disable the button. |
@@ -2458,6 +2462,7 @@ One plate or line behind the chosen item of the atom, which slides to the next o
 | Name | Kind | Needed | What it is |
 |---|---|---|---|
 | `look` | `plate`, `line` | no | A plate behind the item, the default, or a line under it. |
+| `marks` | `chosen`, `open` | no | Which item it stands behind. Chosen, the default, is the current, chosen, pressed or open one, in that order. Open is only the one that is open, such as a button of a navigation whose panel is shown, where the current page's link stands in the same row. |
 
 **WCAG 2.2**
 

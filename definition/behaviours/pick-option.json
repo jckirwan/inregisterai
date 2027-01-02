@@ -25,6 +25,7 @@
     "multiple": { "type": "boolean", "description": "With true any number of options may be chosen. Left out, one." },
     "chosen": { "type": "list", "description": "With multiple, the values of the chosen options. A person's picks are kept until the page gives a new list." },
     "tabtakes": { "type": "boolean", "description": "With true, Tab on an option chooses it and goes on, as some listboxes do. Only with one choice." },
+    "lettertakes": { "type": "boolean", "description": "With true, a letter on the closed button picks the next choice that starts with it, as a browser's own select does: the list stays closed and a screen reader hears the choice. Left out, a letter opens the list at the match. Only with one choice." },
     "required": { "type": "boolean", "description": "A choice must be made: the form the list sits in is not sent without one, and says why under it, or in a field-error for the same field with atsend. The label takes the brand's required mark." },
     "invalid": { "type": "string", "description": "The words said when a required list has no choice. Left out, the browser's own." },
     "disabled": { "type": "boolean", "description": "The list stands but nothing in it can be chosen. It is still reached and read, with its reason. For a list behind a button, disable the button." },

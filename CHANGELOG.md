@@ -28,6 +28,8 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - `highlight` takes a colour for each term (`washes`) and finds words with or without accents (`noaccents`). An avatar takes a registered `image` and raises `loading`. A dial writes `marks` round its ring. `progress` draws `sections` on a bar, with `shownames`.
 - The `time-left` behaviour counts down to a moment (`until`) or up from one (`since`).
 - The rich text editor has highlight, subscript, superscript, clear, rule and alignment ([0264](docs/decisions/0264-an-editor-sets-a-side-and-no-first-level-heading.md)).
+- `listbox-select` takes `lettertakes`, as do `pick-option` and `active-descendant`: a letter on the closed button picks its match, as a browser's own select does ([0286](docs/decisions/0286-panels-of-one-group-and-a-letter-that-picks.md)).
+- A field's own label may stand beside it: `labelplace: beside` on `text-field`, `text-area`, `select` and the number, date, time and segment fields. Labels are as wide as `--field-label-width`, so a form lines up, and stand above by themselves where there is no room.
 
 **Buttons, links and marks**
 
@@ -60,6 +62,9 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - `row` takes `direction` by screen, `columns` takes `auto` and `grow`, `columns` and `masonry` can be read as a list, and `row` and `stack` can show on hover ([0228](docs/decisions/0228-direction-and-shares-by-screen-lists-and-actions-shown-on-hover.md)). The sidebar opens as a sheet on a narrow screen ([0229](docs/decisions/0229-a-side-bar-opens-as-a-sheet-with-one-copy.md)). The sidebar recipe takes `side`, `surface` and `closelabel`. `disclose` unfolds sideways, and `page-contents` and `mark-in-view` take `line` ([0230](docs/decisions/0230-sideways-unfold-and-the-line-a-contents-list-reads-by.md)). Notices and toasts take `jumpkeys`, `cornerlabel` and `notelabel`, and a tooltip takes `keylabel`.
 - `disclosure` takes `closedicon`, `openicon`, `arrowturn`, `arrowgap` and `look: filled-summary`. `stack` takes `scrimstrength`, and `stack` and `card` take `joinedabove` ([0275](docs/decisions/0275-one-use-takes-more-named-looks.md)).
 - Behaviour `print-when-asked` ([0265](docs/decisions/0265-a-rule-across-two-inputs-and-printing-asked-from-elsewhere.md)).
+- `dismiss` takes `group`, as do the recipes `popover` and `nav-disclosure`: a panel stays open while focus is on another button of its group, so Shift with Tab goes back into it, and one panel of the group is open at a time ([0286](docs/decisions/0286-panels-of-one-group-and-a-letter-that-picks.md)).
+- `scroll-box` takes `scrollbarstays`: how long a scroll bar shown on hover stays after the pointer has gone, by the brand settings `--scrollbar-stay-short` and `--scrollbar-stay-long`.
+- `slide-mark` takes `marks: open`, so the line of a navigation goes to the open button and not to the current page's link.
 
 **Charts, pictures and words**
 
@@ -112,6 +117,8 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - The data grid's `select` event said 0 rows were picked.
 - A rich text editor on a page drawn by `drawPage` can be typed in at once.
 - Names round a radial plot are no longer cut, and radial rings past half a turn draw as rings.
+- `active-descendant` with `escapekeeps`: Escape where no choice fits what was typed puts the list away as Tab does, so the chosen words can be put back. It did nothing.
+- A press on the words that name a button over an `active-descendant` list puts focus on the button, as it does where the list is `pick-option`.
 
 ### Upgrading from 0.25.0
 

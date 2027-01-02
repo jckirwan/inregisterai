@@ -39,7 +39,7 @@ export const behaviour: Behaviour = {
       // A disabled button opens nothing, so its arrows are left to the list it sits in.
       if (event.altKey || event.ctrlKey || event.metaKey || context.control().hasAttribute('data-ir-disabled')) return;
       // A letter on the button of a list box opens it at the choice that starts with it, as the select-only combobox does.
-      if (!beside && event.key.length === 1 && event.key !== ' ' && context.control().getAttribute('aria-haspopup') === 'listbox') {
+      if (!beside && event.key.length === 1 && event.key !== ' ' && !event.defaultPrevented && context.control().getAttribute('aria-haspopup') === 'listbox') {
         event.preventDefault();
         letter = event.key.toLowerCase();
         if (open) focusItem();

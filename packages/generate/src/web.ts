@@ -113,7 +113,7 @@ const ON_REQUEST_RULES: readonly string[] = [
 ];
 
 /** The typed fields whose box can stand beside the reason it is off. */
-const REASON_FIELDS = ':is(ir-text-field:not([expands],[labelplace=inside],[labelplace=raised]),ir-number-field,ir-date-field,ir-time-field,ir-text-area):has(>[data-ir-reason]):not([hidden])';
+const REASON_FIELDS = ':is(ir-text-field:not([expands],[labelplace=inside],[labelplace=raised]),ir-number-field,ir-date-field,ir-time-field,ir-text-area):not([labelplace=beside]):has(>[data-ir-reason]):not([hidden])';
 
 /** The small words whose line height a brand sets: what names a field or is said about it, and what is on a button. */
 const SMALL_WORDS = ':where(ir-field-label,ir-text-field,ir-text-area,ir-number-field,ir-date-field,ir-time-field,ir-select)>label,span:where([data-ir-description]),:where(ir-field-hint,ir-field-error)>p,:where(ir-field-group>fieldset)>legend,span:where([data-ir-reason]),:where(ir-button,ir-toggle-button):where(:not([size]))>button,:where(ir-outside-link[look=button]:not([size]))>a';
@@ -551,8 +551,8 @@ export function buttonStateRules(tones?: Scale, onRequest = false): string {
     ...(onRequest ? ON_REQUEST_RULES : []),
     ':is(ir-checkbox,ir-radio,ir-switch)>label:has(+[data-ir-reason]){margin-inline-end:var(--ir-reason-gap,0px)}',
     // A typed field's box gives up room for its reason where the line has it, and keeps at least the width of the brand's
-    // narrow step. A select's arrow sits at the end of its block, and a field that opens a list or holds its label lays itself
-    // out its own way, so those say it below.
+    // narrow step. A select's arrow sits at the end of its block, and a field that opens a list, or holds its label or has it beside
+    // it, lays itself out its own way, so those say it below.
     `${REASON_FIELDS}{flex-direction:var(--ir-reason-flow,column);flex-wrap:wrap;align-items:var(--ir-reason-align,normal);column-gap:var(--ir-reason-gap,0px)}`,
     // A text field's block already lays its parts out. The others are blocks until a brand puts the reason beside them.
     `${REASON_FIELDS}:not(ir-text-field){display:var(--ir-reason-field,block)}`,

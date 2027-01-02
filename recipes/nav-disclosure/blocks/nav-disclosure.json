@@ -2,10 +2,14 @@
   "name": "nav-disclosure",
   "level": "block",
   "kind": "composition",
-  "purpose": "A button in a site's navigation that shows a panel of links under it, such as \"Getting started\" opening its pages. It is for going to pages, not for actions: the button says whether its panel is open and the links stay links in a list, with no menu roles, so a screen reader reads them as the navigation they are. Enter or Space opens and closes it; Tab moves through the links, and the Up and Down arrows, Home and End move between them too; Escape, or a press outside, closes it and puts focus back on the button. Give it link blocks, and place it among a navigation's links. Use menu for a list of actions. It is made of a button, a card and a list, with the disclose, anchor-position, dismiss, focus-restore and roving-focus behaviours. To draw a line under the open button, put slide-mark with look line on the row that holds these.",
+  "purpose": "A button in a site's navigation that shows a panel of links under it, such as \"Getting started\" opening its pages. It is for going to pages, not for actions: the button says whether its panel is open and the links stay links in a list, with no menu roles, so a screen reader reads them as the navigation they are. Enter or Space opens and closes it; Tab moves through the links, and the Up and Down arrows, Home and End move between them too; Escape, or a press outside, closes it and puts focus back on the button. Give it link blocks, and place it among a navigation's links. Use menu for a list of actions. It is made of a button, a card and a list, with the disclose, anchor-position, dismiss, focus-restore and roving-focus behaviours. To draw a line under the open button, put slide-mark with look line on the row that holds these. Where the row holds the current page's link too, give it marks open, so the line goes to the open button and not to that link.",
   "aliases": ["navigation-menu", "nav-dropdown", "mega-menu", "link-panel", "flyout-links"],
   "props": {
     "tap?": "scale:tap",
+    "group?": {
+      "type": "string",
+      "description": "A name the buttons of one navigation share, such as site-menu. A panel then stays open while keyboard focus is on another button of the navigation, so Shift with Tab goes back into it, and one panel is open at a time."
+    },
     "openonhover?": {
       "type": "boolean",
       "description": "With true a mouse that rests on its button also opens the panel, and resting on the next button moves to that one. A press and the keyboard work as before."
@@ -42,7 +46,7 @@
         "handle": "panel",
         "behaviours": [
           { "anchor-position": { "anchor": "@handle.trigger", "active": "@local.open" } },
-          { "dismiss": { "active": "@local.open", "besides": "@handle.trigger" } },
+          { "dismiss": { "active": "@local.open", "besides": "@handle.trigger", "group": "@props.group" } },
           { "focus-restore": { "active": "@local.open" } }
         ],
         "on dismiss": { "set": { "local.open": false } },

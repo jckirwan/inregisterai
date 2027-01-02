@@ -2,6 +2,8 @@ import { setAttr, text, type Behaviour } from './behaviour.ts';
 
 /** How an item says it is the chosen one, the surest first. */
 const CHOSEN = ['[aria-current]:not([aria-current="false"])', '[aria-selected="true"]', '[aria-checked="true"]', '[aria-pressed="true"]', '[aria-expanded="true"]', 'input:checked'];
+/** With `marks` at `open`, only what is open is marked, such as the button of an open menu beside the link of the current page. */
+const OPEN = ['[aria-expanded="true"]'];
 
 /**
  * `slide-mark`: one plate or line behind the chosen item, which slides to the next one chosen, over any layout, several rows too.
@@ -12,11 +14,12 @@ export const behaviour: Behaviour = {
   name: 'slide-mark',
   attach(context) {
     let look = 'plate';
+    let marks = CHOSEN;
     let box: { x: number; y: number; w: number; h: number } | undefined;
     const control = context.control();
     const view = context.element.ownerDocument.defaultView;
     const chosen = (): Element | null => {
-      for (const mark of CHOSEN) {
+      for (const mark of marks) {
         for (const item of context.items()) {
           const found = item.control.matches(mark) ? item.control : item.element.querySelector(mark);
           // A radio's input in a segment is not seen: the mark takes the place of the label round it.
@@ -57,6 +60,7 @@ export const behaviour: Behaviour = {
     control.addEventListener('change', place);
     return {
       update(reads) {
+        marks = text(reads['marks']) === 'open' ? OPEN : CHOSEN;
         look = text(reads['look']) === 'line' ? 'line' : 'plate';
         if (box !== undefined) setAttr(control, 'data-ir-mark', look);
         // Once every behaviour on the atom has run, so the chosen item says so.

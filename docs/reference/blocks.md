@@ -1112,7 +1112,7 @@ A field for one date. It is the first choice for a date in a form: the browser's
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `labeltone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
-| `labelplace` | any | `above`, `inside`, `raised`, `within` | no | Where the field's own label sits. Above is the default. Inside draws it as a floating label in the field's box, which lifts onto the border while the field has focus or something in it. Raised keeps it on the border. It needs the label words. Within is inside with the label lifted over the typed words, in the box and not on its border, as a filled or underlined field wants it. |
+| `labelplace` | any | `above`, `beside`, `inside`, `raised`, `within` | no | Where the field's own label sits. Above is the default. Beside puts it at the field's side, as wide as the brand's --field-label-width so the fields of a form line up, and above it by itself where there is no room for both. Inside draws it as a floating label in the field's box, which lifts onto the border while the field has focus or something in it. Raised keeps it on the border. It needs the label words. Within is inside with the label lifted over the typed words, in the box and not on its border, as a filled or underlined field wants it. |
 | `field` | string |  | yes | The name of the field on the page. A field-label, field-hint or field-error with the same "for" is tied to it. |
 | `name` | string |  | yes | The name the value is sent under. |
 | `value` | string |  | no | A date such as 2026-12-07. |
@@ -1133,7 +1133,7 @@ A field for one date. It is the first choice for a date in a form: the browser's
 - `labeltone` needs `label`. It colours the field's own label, so there must be one.
 - `labelplace` needs `label`. There must be words to place.
 - `fullwidth` needs `maxwidth`. It says the field takes its whole step, so with no step there is nothing to take. A field with no step already fills a stack.
-- `description` cannot go with `labelplace: inside` or `labelplace: raised` or `labelplace: within`. A label in the box is placed from the top of the field, where the description would stand.
+- `description` cannot go with `labelplace: beside` or `labelplace: inside` or `labelplace: raised` or `labelplace: within`. The description stands between the label and the field, which a label in the box or beside it leaves no room for. Use a field-hint.
 
 **Words**
 
@@ -2384,7 +2384,7 @@ A field for a number. An iPhone zooms the page in when a person enters a field w
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `labeltone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
-| `labelplace` | any | `above`, `inside`, `raised`, `within` | no | Where the field's own label sits. Above is the default. Inside draws it as a floating label in the field's box, which lifts onto the border while the field has focus or something in it. Raised keeps it on the border. It needs the label words. Within is inside with the label lifted over the typed words, in the box and not on its border, as a filled or underlined field wants it. |
+| `labelplace` | any | `above`, `beside`, `inside`, `raised`, `within` | no | Where the field's own label sits. Above is the default. Beside puts it at the field's side, as wide as the brand's --field-label-width so the fields of a form line up, and above it by itself where there is no room for both. Inside draws it as a floating label in the field's box, which lifts onto the border while the field has focus or something in it. Raised keeps it on the border. It needs the label words. Within is inside with the label lifted over the typed words, in the box and not on its border, as a filled or underlined field wants it. |
 | `field` | string |  | yes | The name of the field on the page. A field-label, field-hint or field-error with the same "for" is tied to it. |
 | `name` | string |  | yes | The name the value is sent under. |
 | `value` | number |  | no |  |
@@ -2407,7 +2407,7 @@ A field for a number. An iPhone zooms the page in when a person enters a field w
 - `labeltone` needs `label`. It colours the field's own label, so there must be one.
 - `labelplace` needs `label`. There must be words to place.
 - `fullwidth` needs `maxwidth`. It says the field takes its whole step, so with no step there is nothing to take. A field with no step already fills a stack.
-- `description` cannot go with `labelplace: inside` or `labelplace: raised` or `labelplace: within`. A label in the box is placed from the top of the field, where the description would stand.
+- `description` cannot go with `labelplace: beside` or `labelplace: inside` or `labelplace: raised` or `labelplace: within`. The description stands between the label and the field, which a label in the box or beside it leaves no room for. Use a field-hint.
 
 **Words**
 
@@ -3382,12 +3382,14 @@ An area that scrolls inside itself. With follow it starts at its end and stays t
 | `fade` | any | `page`, `raised`, `overlay`, `inverse` | no |  |
 | `fadestart` | boolean |  | no | With fade, the words also fade below the start of the box, until it is scrolled back to the start. |
 | `scrollbar` | any | `thin`, `auto`, `hover` | no | The browser's own scroll bar. Thin, the default. Auto is the browser's usual width. Hover is thin and seen only under a pointer or with focus inside; the box still scrolls by keyboard and touch. |
+| `scrollbarstays` | any | `short`, `long` | no | How long a scroll bar shown on hover stays after the pointer or focus has gone: the brand's --scrollbar-stay-short or --scrollbar-stay-long. Left out, it goes at once. |
 | `tabstop` | any | `always`, `needed` | no | Whether the box is a Tab stop. Always, the default. Needed: only while what it holds overflows it and nothing in it can be reached with the keyboard, such as a box of options or links. |
 | `follow` | boolean |  | no | Starts scrolled to its end and stays there as rows are added or words grow, unless the person has scrolled up; scrolling back to the end follows again. For a chat or a log. To have new rows read out too, add the live-region behaviour. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
 - `fadestart` needs `fade`. It fades to the same surface, so the surface must be named.
+- `scrollbarstays` needs `scrollbar: hover`. Only a scroll bar shown on hover goes away again.
 - `boxheight` cannot go with `height: rest` or `height: all`. Rest and all take the box's height from what is round it or in it, so a height of its own would fight it.
 
 **Words**
@@ -3438,7 +3440,7 @@ A date, a time, or both, typed part by part in the brand's own look, with one ed
 | `fullwidth` | boolean |  | no | The field takes its whole maxwidth step in a row too, such as a 250px filter beside a button. Without it a field in a row is only as wide as what it holds, and maxwidth is only the most it may be. It still gets narrower where the row does. |
 | `look` | any | `outlined`, `filled`, `underlined` | no | This field's own look, in place of the brand's. Outlined has a line all round, filled has the brand's --field-filled-surface and a line under it, underlined has only the line under it. |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
-| `labelplace` | any | `above`, `inside`, `raised`, `within` | no | Where the field's own label sits. Above is the default. Inside rests it in the box while nothing is filled in, and lifts it onto the border with focus or a filled part. Raised keeps it on the border. Within lifts it inside the box, over the parts. It needs the label words. |
+| `labelplace` | any | `above`, `beside`, `inside`, `raised`, `within` | no | Where the field's own label sits. Above is the default. Beside puts it at the field's side, as wide as the brand's --field-label-width so the fields of a form line up, and above it by itself where there is no room for both. Inside rests it in the box while nothing is filled in, and lifts it onto the border with focus or a filled part. Raised keeps it on the border. Within lifts it inside the box, over the parts. It needs the label words. |
 | `endlook` | any | `ruled`, `column` | no | What stands at the ends of the box is parted from what is typed by a line, as words joined before a field are. Column also stacks what is at the end with lines between, such as two step buttons. |
 | `endsnamed` | boolean |  | no | Each end of a range shows its startlabel or endlabel before its parts. |
 | `divider` | any | `dash`, `arrow` | no | The mark between the two ends of a range. A dash is the default. |
@@ -3521,7 +3523,7 @@ Pick one from a list. To start with nothing chosen and no words, give value "" a
 | `arrowicon` | string (icon) |  | no | The icon drawn as the arrow at the end, by name from the brand's icon set, such as a filled triangle, in place of the brand's down symbol. |
 | `iconsize` | any | `tiny`, `small`, `regular`, `regular-5`, `large`, `huge` | no |  |
 | `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
-| `labelplace` | any | `above`, `inside`, `raised`, `within` | no | Where the select's own label sits. Above is the default. Inside draws it in the select's box, resting while the placeholder is picked and lifting onto the border once there is a choice. Raised keeps it on the border. It is then the select's name, so use no field-label for it. Within is inside with the label lifted over the typed words, in the box and not on its border, as a filled or underlined field wants it. |
+| `labelplace` | any | `above`, `beside`, `inside`, `raised`, `within` | no | Where the select's own label sits. Above is the default. Beside puts it at the field's side, as wide as the brand's --field-label-width so the fields of a form line up, and above it by itself where there is no room for both. Inside draws it in the select's box, resting while the placeholder is picked and lifting onto the border once there is a choice. Raised keeps it on the border. It is then the select's name, so use no field-label for it. Within is inside with the label lifted over the typed words, in the box and not on its border, as a filled or underlined field wants it. |
 | `controlsize` | any | `small`, `large` | no |  |
 | `endlook` | any | `ruled`, `column` | no | What stands at the ends of the box is parted from what is typed by a line, as words joined before a field are. Column also stacks what is at the end with lines between, such as two step buttons. |
 
@@ -3533,15 +3535,15 @@ Pick one from a list. To start with nothing chosen and no words, give value "" a
 - `rows` needs `multiple`. A list that drops down shows as many as fit.
 - `multiple` cannot go with `value`. Several choices are given as chosen.
 - `multiple` cannot go with `placeholder`. A standing list shows its choices, with nothing to stand in their place.
-- `multiple` cannot go with `labelplace`. A label inside would lie over the choices.
+- `multiple` cannot go with `labelplace: inside` or `labelplace: raised` or `labelplace: within`. A label inside would lie over the choices.
 - `multiple` cannot go with `arrowicon`. A standing list has no arrow.
 - `fullwidth` needs `maxwidth`. It says the field takes its whole step, so with no step there is nothing to take. A field with no step already fills a stack.
-- `labelplace` needs `label`. There must be words to place inside.
+- `labelplace` needs `label`. There must be words to place.
 - `density` cannot go with `tap`. Both set the least height of the same control, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall the control is drawn.
 - `controlsize` cannot go with `tap`. A control size sets the height and the words together.
 - `controlsize` cannot go with `density`. A control size sets the height and the words together.
 - `controlsize` cannot go with `size`. A control size sets the height and the words together.
-- `description` cannot go with `labelplace: inside` or `labelplace: raised` or `labelplace: within`. A label in the box is placed from the top of the field, where the description would stand.
+- `description` cannot go with `labelplace: beside` or `labelplace: inside` or `labelplace: raised` or `labelplace: within`. The description stands between the label and the field, which a label in the box or beside it leaves no room for. Use a field-hint.
 
 **Words**
 
@@ -4122,7 +4124,7 @@ Several lines of typed input. It grows with what is typed. An iPhone zooms the p
 |---|---|---|---|---|
 | `labeltone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
-| `labelplace` | any | `above`, `inside`, `raised`, `within` | no | Where the field's own label sits. Above is the default. Inside draws it as a floating label in the field's box, which lifts onto the border while the field has focus or something in it. Raised keeps it on the border. It needs the label words. Within is inside with the label lifted over the typed words, in the box and not on its border, as a filled or underlined field wants it. |
+| `labelplace` | any | `above`, `beside`, `inside`, `raised`, `within` | no | Where the field's own label sits. Above is the default. Beside puts it at the field's side, as wide as the brand's --field-label-width so the fields of a form line up, and above it by itself where there is no room for both. Inside draws it as a floating label in the field's box, which lifts onto the border while the field has focus or something in it. Raised keeps it on the border. It needs the label words. Within is inside with the label lifted over the typed words, in the box and not on its border, as a filled or underlined field wants it. |
 | `field` | string |  | yes | The name of the field on the page. A field-label, field-hint or field-error with the same "for" is tied to it. |
 | `name` | string |  | yes | The name the value is sent under. |
 | `value` | string |  | no |  |
@@ -4154,7 +4156,7 @@ Several lines of typed input. It grows with what is typed. An iPhone zooms the p
 - `labelplace` needs `label`. There must be words to place.
 - `fullwidth` needs `maxwidth`. It says the field takes its whole step, so with no step there is nothing to take. A field with no step already fills a stack.
 - `look: bare` needs `placeholder`. A field with no edge is found by the words in it, so an empty one needs words that show (WCAG 1.4.11).
-- `description` cannot go with `labelplace: inside` or `labelplace: raised` or `labelplace: within`. A label in the box is placed from the top of the field, where the description would stand.
+- `description` cannot go with `labelplace: beside` or `labelplace: inside` or `labelplace: raised` or `labelplace: within`. The description stands between the label and the field, which a label in the box or beside it leaves no room for. Use a field-hint.
 
 **Words**
 
@@ -4241,7 +4243,7 @@ One line of typed input, such as a name or a search box. It is drawn filled, or 
 | `gap` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
-| `labelplace` | any | `above`, `inside`, `raised`, `within` | no | Where the label sits. Above is the default. Inside draws it as a floating label in the field's own box, which lifts onto the border while the field has focus or words, so the field is as tall as the brand draws it and the label is still a real label tied to it. Raised is inside with the label kept on the border, over an empty field too, so its placeholder shows. Within is inside with the label lifted over the typed words, in the box and not on its border, as a filled or underlined field wants it. |
+| `labelplace` | any | `above`, `beside`, `inside`, `raised`, `within` | no | Where the label sits. Above is the default. Beside puts it at the field's side, as wide as the brand's --field-label-width so the fields of a form line up, and above it by itself where there is no room for both. Inside draws it as a floating label in the field's own box, which lifts onto the border while the field has focus or words, so the field is as tall as the brand draws it and the label is still a real label tied to it. Raised is inside with the label kept on the border, over an empty field too, so its placeholder shows. Within is inside with the label lifted over the typed words, in the box and not on its border, as a filled or underlined field wants it. |
 | `endlook` | any | `ruled`, `column` | no | What stands at the ends of the box is parted from what is typed by a line, as words joined before a field are. Column also stacks what is at the end with lines between, such as two step buttons. |
 | `characters` | any | `2`, `3`, `4`, `5`, `6`, `8`, `10`, `12`, `16`, `20` | no | The field is as wide as this many characters, for a value of a known length such as a year or one part of a code. |
 | `iconsize` | any | `tiny`, `small`, `regular`, `regular-5`, `large`, `huge` | no |  |
@@ -4292,7 +4294,7 @@ One line of typed input, such as a name or a search box. It is drawn filled, or 
 - `digits` needs `invalid`. A rule needs words that say it.
 - `letters` needs `invalid`. A rule needs words that say it.
 - `digits` cannot go with `kind: email` or `kind: url`. An address is not digits alone.
-- `labelunseen` cannot go with `labelplace: inside` or `labelplace: raised`. A floating label is a drawn label, so one that is not drawn has no place to sit.
+- `labelunseen` cannot go with `labelplace: beside` or `labelplace: inside` or `labelplace: raised`. A label that is not drawn has no place to sit.
 - `maskletters` needs `mask`. Letters are limited in the places of a mask.
 - `restore` needs `mask`. Only a mask says when a value is unfinished.
 - `restore` needs `invalid`. A value put back is said, in your words, so nothing changes unheard.
@@ -4306,11 +4308,12 @@ One line of typed input, such as a name or a search box. It is drawn filled, or 
 - `labelunseen` cannot go with `labelweight`. A label that is not drawn has no weight.
 - `labelunseen` cannot go with `labelleading`. A label that is not drawn has no line height.
 - `density` cannot go with `tap`. Both set the least height of the same control, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall the control is drawn.
-- `description` cannot go with `labelplace: inside` or `labelplace: raised` or `labelplace: within`. A label in the box is placed from the top of the field, where the description would stand.
+- `description` cannot go with `labelplace: beside` or `labelplace: inside` or `labelplace: raised` or `labelplace: within`. The description stands between the label and the field, which a label in the box or beside it leaves no room for. Use a field-hint.
 - `characters` cannot go with `fullwidth`. Each says how wide the field is.
 - `characters` cannot go with `maxwidth`. Each says how wide the field is.
 - `characters` cannot go with `boxes`. The boxes say how wide the field is.
 - `characters` cannot go with `expands`. A field that opens a list is laid out in the width of its row.
+- `expands` cannot go with `labelplace: beside`. A field that opens a list lays its arrow over its words, in a grid with the label above.
 - `description` cannot go with `expands`. A field that opens a list has no row for the line.
 - `iconsize` needs `expands`. It sizes the arrow, so it needs one.
 - `icontone` needs `expands`. It colours the arrow, so it needs one.
@@ -4351,7 +4354,7 @@ A field for a time. It uses the browser's own time control. An iPhone zooms the 
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `labelplace` | any | `above`, `inside`, `raised`, `within` | no | Where the field's own label sits. Above is the default. Inside draws it as a floating label in the field's box, which lifts onto the border while the field has focus or something in it. Raised keeps it on the border. It needs the label words. Within is inside with the label lifted over the typed words, in the box and not on its border, as a filled or underlined field wants it. |
+| `labelplace` | any | `above`, `beside`, `inside`, `raised`, `within` | no | Where the field's own label sits. Above is the default. Beside puts it at the field's side, as wide as the brand's --field-label-width so the fields of a form line up, and above it by itself where there is no room for both. Inside draws it as a floating label in the field's box, which lifts onto the border while the field has focus or something in it. Raised keeps it on the border. It needs the label words. Within is inside with the label lifted over the typed words, in the box and not on its border, as a filled or underlined field wants it. |
 | `field` | string |  | yes | The name of the field on the page. A field-label, field-hint or field-error with the same "for" is tied to it. |
 | `name` | string |  | yes | The name the value is sent under. |
 | `value` | string |  | no | A time such as 09:30. |
@@ -4371,7 +4374,7 @@ A field for a time. It uses the browser's own time control. An iPhone zooms the 
 
 - `labelplace` needs `label`. There must be words to place.
 - `fullwidth` needs `maxwidth`. It says the field takes its whole step, so with no step there is nothing to take. A field with no step already fills a stack.
-- `description` cannot go with `labelplace: inside` or `labelplace: raised` or `labelplace: within`. A label in the box is placed from the top of the field, where the description would stand.
+- `description` cannot go with `labelplace: beside` or `labelplace: inside` or `labelplace: raised` or `labelplace: within`. The description stands between the label and the field, which a label in the box or beside it leaves no room for. Use a field-hint.
 
 **Words**
 
