@@ -11,6 +11,7 @@ import { findPage } from '../lookup.ts';
 import { earlyMarks } from './early-press.ts';
 import type { RenderPageOptions } from '../render/render-page.ts';
 import { readColumns } from '../responsive.ts';
+import { withSiteAtoms } from './site-atoms.ts';
 
 /** What a page drawn on the server needs. The same as drawing in the browser, without actions. */
 export type ServerPageOptions = Omit<RenderPageOptions, 'onAction'> & {
@@ -237,7 +238,7 @@ function draw(options: ServerPageOptions): string {
   try {
     // Nothing opens on a server: a stack of its own for this one drawing, so no drawing stays subscribed to a shared one.
     const early = earlyMarks(options.definition ?? defaultDefinition());
-    drawPage(host, { ...options, overlays: createOverlayStack() }, early.drew);
+    withSiteAtoms(options.definition ?? defaultDefinition(), options.at === undefined ? '' : startOf(options.at), () => drawPage(host, { ...options, overlays: createOverlayStack() }, early.drew));
     // A press that only opens or closes a window is marked, for the script that answers it before the runtime does (issue 410).
     early.mark();
     // Each element the runtime made is marked, so the browser's runtime adopts it instead of drawing it again (issue 184).

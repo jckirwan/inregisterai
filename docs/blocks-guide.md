@@ -243,11 +243,26 @@ A setting whose shape is a list or an object, such as `rows` above, arrives as a
 - Read `this.rows` in `update()`. A new value draws the atom again. So does a value set before the element was defined.
 - Set a new list, not the same one changed in place: `chart.rows = [...chart.rows, row]`.
 - When the page takes the value away, such as when a visitor signs out, the property is cleared and the atom is drawn again. `this.rows` is empty text then, as before the first value, so keep the `Array.isArray` test and keep no copy of your own.
-- A server's HTML does not hold it. The atom is drawn when the browser hands it over.
+- A server's HTML does not hold the list itself. The atom is drawn from it again when the browser hands it over.
 
 ### On a server
 
-`web/registered.ts` is safe to import on a server, as Next does for a client component. Nothing is drawn there by it. `web/server.js` draws your own atom's element with its words and plain settings, and the browser fills it in.
+`web/registered.ts` is safe to import on a server, as Next does for a client component. By itself it draws nothing there.
+
+To have your own atoms in the HTML a server draws, import `web/server.js` first, then register them:
+
+```js
+import { renderPageToHtml } from '@inregister/release/server'; // first: it brings the document your atoms are made in
+import { registerOwnBlocks } from './src/inregister/web/registered';
+
+registerOwnBlocks();
+const html = renderPageToHtml({ definition, page: 'home-page', language: 'en' });
+```
+
+- The order matters. With the core loaded first, your atoms' elements are left empty for the browser to fill, and the console says so.
+- `update()` runs once on the server and again in the browser, over what the server drew. So write it to draw the whole atom each time, and never to add to what is there.
+- An atom that throws on the server, such as one that needs a canvas, is left empty for the browser, and the console names it. The rest of the page is drawn.
+- `inregister draw` and the registry run no code of yours, so they leave your own atoms empty.
 
 ### Its look on a site built on a release
 
