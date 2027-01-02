@@ -125,6 +125,7 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - `file-field` drawn `plain` is as tall as the brand's fields and its words are the body size. They were small, in the room of a button it does not draw.
 - A field's description, and the label of every kind of field, take `--small-leading`.
 - A filled button may have a fully clear edge (`--button-border-color: transparent`, and the same for each kind and state). Its fill is then held at 3 to 1 in the edge's place (IR505).
+- `outside-link` takes `tracking`, a step of letter spacing, as `link` does.
 - Brand setting `--side-item-room-block`: the room above and below the words of a link, a button or a group heading in a side navigation, so its rows can have a height of their own. Never under 24px.
 - Brand setting `--button-leading`: the line height of the words on a button, as a number, or `normal` to leave it to the typeface.
 - A button may hold its look under a pointer, or pressed, while the menu, popover or panel it opens is open: `--button-open-look`, and one for each kind, such as `--button-quiet-open-look`.

@@ -230,6 +230,17 @@ describe('a look for one use', () => {
     expect(await read({ '--side-item-room-block': '10px' }, true)).toEqual(plain);
   });
 
+  test('a link takes a letter spacing, in a navigation and as a button too', async () => {
+    const link = (more: object = {}) => ({ 'outside-link': { label: 'SKU', href: '/x', ...more } });
+    const nav = (look: string, more: object) => ({ region: { kind: 'navigation', look, label: 'SKU', children: [link(more)] } });
+    const uses = (more: object) => [link(more), link({ look: 'button', ...more }), nav('side', more), nav('bar', more)];
+    const page = await open([...uses({ tracking: 'wider' }), ...uses({})]);
+    const seen = (await css(page, 'ir-outside-link a', 'letter-spacing')).map(one => parseFloat(one) || 0);
+    expect(seen.length).toBe(8);
+    for (let at = 0; at < 4; at += 1) expect([at, seen[at]! > seen[at + 4]!]).toEqual([at, true]);
+    await page.context().close();
+  });
+
   test('a panel leaves its top line to what is above it', async () => {
     const page = await open([{ stack: { wash: 'muted', washedge: true, joinedabove: true, children: [say] } }]);
     expect([...(await css(page, 'ir-stack', 'border-top-width')), ...(await css(page, 'ir-stack', 'border-bottom-width'))]).toEqual(['0px', '1px']);
