@@ -15,6 +15,7 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - `option-group` takes `ruleabove`, a line that parts it from the group before. `stack` takes `paddinginlinestart` and `paddinginlineend`, room at one side of its lines.
 - The icon scale has a step `regular-5` between `regular` and `large` (`--icon-size-regular-5`), half way between them unless the brand says another, such as 24px between 16px and 32px. So has every `iconsize`, and the `size` of `busy`.
 - `day-grid` takes `weekrows: month`, which draws only the weeks its month has. Six weeks stay the default.
+- Brand setting `--small-tracking`: the letter spacing of every word drawn small, as `--small-leading` is their line height.
 - `field-label` takes a `leading` step, as `text` does.
 - Fields take `labeltone`. `text-field` takes `format: money` with `currency` and `format: percent`, and `disclose` may sit on it, so the field opens its own dialog, such as a calendar for a typed date ([0234](docs/decisions/0234-a-text-field-may-open-its-own-dialog.md)).
 - `listbox-select` takes `look`, `chips`, `framed` and a slot `end`, `button` takes `chips`, `row` takes `look: field`, `combobox` takes slots `start` and `end`, and `option` a slot `content`. `text-area` takes `signlook: tokens` ([0235](docs/decisions/0235-a-drawn-list-and-typed-words-take-more-of-a-fields-shape.md)).
@@ -102,6 +103,7 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - A link with `reach: words` in a list with the trail look is as tall as its words.
 - `select` takes `paddingblock`, as `text-field` does. With the room it has of its own it could not be as low as a small `--field-height`.
 - `file-field` drawn `plain` is as tall as the brand's fields and its words are the body size. They were small, in the room of a button it does not draw.
+- A field's description, and the label of every kind of field, take `--small-leading`.
 - The current page button keeps its fill under a pointer, and a button with no fill on a bare overlay takes the scrim's words colour.
 - A page's handle reaches a window that is a composition of a composition, however many wrap it, and `resize-parts` and `move-panel` work on one.
 - A button with `when` and `otherwise` passes the check again, and the share-bar recipe no longer clashes with `copy-button`.

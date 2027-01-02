@@ -11,7 +11,7 @@ import { blockElementNames, blocksStylesheet } from '../../release/src/css.ts';
 /** Edges, labels, ends and notes of a field (record 0192), in Chromium. */
 
 const ROOT = join(import.meta.dir, '..', '..', '..');
-const SET = { '--max-width-regular': '250px', '--text-small': '14px', '--button-size': '14px', '--small-leading': '1.43', '--reason-place': 'beside' };
+const SET = { '--max-width-regular': '250px', '--text-small': '14px', '--button-size': '14px', '--small-leading': '1.43', '--small-tracking': '0.02em', '--reason-place': 'beside', '--extent-sm': '120px' };
 
 let browser: Browser;
 let server: ReturnType<typeof Bun.serve>;
@@ -176,5 +176,33 @@ describe('field settings', () => {
     }
     expect(await page.locator('[data-ir-reason]').count()).toBe(1);
     await page.close();
+  }, 30_000);
+});
+
+describe('small words (--small-leading, --small-tracking)', () => {
+  const named = ['text-field', 'text-area', 'number-field', 'date-field', 'time-field', 'select'];
+  const words = (page: Page, selector: string) => page.$$eval(selector, all => all.map(one => { const { fontSize, lineHeight, letterSpacing } = getComputedStyle(one); return [fontSize, parseFloat(lineHeight).toFixed(2), letterSpacing].join(' '); }));
+
+  test('the label and the description of every field take both', async () => {
+    const page = await open([form(...named.map(use => one(use, { name: use, field: use }, { text: { label: 'Name', description: 'More' }, ...(use === 'select' ? { slots: { options: [option('A')] } } : {}) })))], { brands: 'set' });
+    for (const selector of ['label', '[data-ir-description]']) expect(await words(page, selector)).toEqual(named.map(() => '14px 20.02 0.28px'));
+    await page.close();
+  }, 30_000);
+
+  test('small text is spaced by it at the screen sizes where it is small, and a tracking step, body words and code are not', async () => {
+    const text = (props: Record<string, unknown>) => one('text', props, { text: { text: 'Words' } });
+    const body = [text({ size: 'small' }), text({ size: 'small', tracking: 'wide' }), text({}), text({ size: 'small md:body' }), text({ size: 'body md:small' }), one('inline-code', {}, { text: { code: 'x' } })];
+    const spaced = (page: Page) => page.$$eval('ir-text > p, ir-inline-code code', all => all.map(each => getComputedStyle(each).letterSpacing));
+    const wide = await open(body, { brands: 'set', width: 1000 });
+    const [small, step, ...rest] = await spaced(wide);
+    expect([small, ...rest]).toEqual(['0.28px', 'normal', 'normal', '0.28px', 'normal']);
+    expect(step).not.toBe('0.28px');
+    await wide.setViewportSize({ width: 500, height: 600 });
+    expect((await spaced(wide)).slice(3, 5)).toEqual(['0.28px', 'normal']);
+    await wide.close();
+    const plain = await open(body, { width: 1000 });
+    expect((await spaced(plain))[0]).toBe('normal');
+    expect(plainSheet).not.toContain('--small-tracking,');
+    await plain.close();
   }, 30_000);
 });

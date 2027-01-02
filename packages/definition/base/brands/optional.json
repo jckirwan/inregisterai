@@ -1791,6 +1791,16 @@
       "inherit"
     ]
   },
+  "--small-tracking": {
+    "purpose": "The space added between the letters of small words, such as 0.01em: text at the small size, field labels, hints, errors, captions and every other word drawn small. A tracking step on one block wins, and buttons, tabs and headings keep their own. The default, initial, leaves it unset, so small words keep the spacing round them.",
+    "default": "initial",
+    "kind": "tracking",
+    "least": "-0.1em",
+    "most": "0.5em",
+    "values": [
+      "inherit"
+    ]
+  },
   "--notice-inset": {
     "purpose": "How far a toast stands from the corner of the screen it comes up in, such as 24px. The default is the fourth space step.",
     "default": "var(--space-4)",

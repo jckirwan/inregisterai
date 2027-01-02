@@ -116,7 +116,7 @@ const ON_REQUEST_RULES: readonly string[] = [
 const REASON_FIELDS = ':is(ir-text-field:not([expands],[labelplace=inside],[labelplace=raised]),ir-number-field,ir-date-field,ir-time-field,ir-text-area):has(>[data-ir-reason]):not([hidden])';
 
 /** The small words whose line height a brand sets: what names a field or is said about it, and what is on a button. */
-const SMALL_WORDS = ':where(ir-field-label,ir-text-field)>label,:where(ir-field-hint,ir-field-error)>p,:where(ir-field-group>fieldset)>legend,span:where([data-ir-reason]),:where(ir-button,ir-toggle-button):where(:not([size]))>button,:where(ir-outside-link[look=button]:not([size]))>a';
+const SMALL_WORDS = ':where(ir-field-label,ir-text-field,ir-text-area,ir-number-field,ir-date-field,ir-time-field,ir-select)>label,span:where([data-ir-description]),:where(ir-field-hint,ir-field-error)>p,:where(ir-field-group>fieldset)>legend,span:where([data-ir-reason]),:where(ir-button,ir-toggle-button):where(:not([size]))>button,:where(ir-outside-link[look=button]:not([size]))>a';
 
 /**
  * The line height of small words (`--small-leading`), written only when a brand sets it, so a brand that does not has not one
@@ -125,6 +125,27 @@ const SMALL_WORDS = ':where(ir-field-label,ir-text-field)>label,:where(ir-field-
 function smallLeadingRules(definition: Definition): string {
   const set = definition.manifest.brands.some(id => (setting(definition, id, '--small-leading')?.trim() ?? 'initial') !== 'initial');
   return set ? `${SMALL_WORDS}{line-height:var(--small-leading,inherit)}\n` : '';
+}
+
+/**
+ * The letter spacing of small words (`--small-tracking`), written only when a brand sets it. It follows the class that makes
+ * words small, whatever the atom, and weighs nothing, so a tracking step, a heading, a button and a tab keep their own. Code
+ * keeps the spacing of its typeface. Each rule starts from one class or one element, so no other element is tried against it.
+ */
+function smallTrackingRules(definition: Definition): string {
+  if (!definition.manifest.brands.some(id => (setting(definition, id, '--small-tracking')?.trim() ?? 'initial') !== 'initial')) return '';
+  const spaced = (fallback: string): string => `{letter-spacing:var(--small-tracking,${fallback})}`;
+  // A text says the brand's body tracking itself, so its small words have to say more, and say it again where a screen size changes the step.
+  const text = 'ir-text:not([tracking])>';
+  const body = 'var(--body-tracking,inherit)';
+  const widths = screenWidths(definition.manifest.screens);
+  return [
+    `:where(.ir\\:text-ir-size-small:not(.ir\\:font-ir-code))${spaced('inherit')}`,
+    `:where(.ir-size-small:not([class*=":ir-size-"]))${spaced('inherit')}`,
+    `${text}.ir-size-small${spaced(body)}`,
+    ...BREAKPOINT_NAMES.map(size => `@media (width >= ${widths[size]}rem){${text}[class*="ir:${size}:ir-size-"]{letter-spacing:${body}}${text}.ir\\:${size}\\:ir-size-small${spaced(body)}}`),
+    '',
+  ].join('\n');
 }
 
 /** The mark on a required field's label (`--required-mark`), as the stylesheet reads it: the symbol and its colour. */
@@ -447,7 +468,7 @@ function brandPartsWith(definition: Definition, fontBase: string, measure: Measu
   if (pictures !== '') add('pictures', inBlocksLayer(pictures));
   // The button states read what the emphasis classes set, so their defaults come first and the classes win over them.
   const steps = scaleRules(definition);
-  if (steps !== '') add('steps', inBlocksLayer(`${buttonStateRules(definition.scales['tone'], someOnRequest(definition))}${areaToneRules(definition)}${ownLookRules(definition)}${bareWordRules(definition)}${smallLeadingRules(definition)}${handedSteps(definition)}${steps}`));
+  if (steps !== '') add('steps', inBlocksLayer(`${buttonStateRules(definition.scales['tone'], someOnRequest(definition))}${areaToneRules(definition)}${ownLookRules(definition)}${bareWordRules(definition)}${smallLeadingRules(definition)}${smallTrackingRules(definition)}${handedSteps(definition)}${steps}`));
   add('canvas', canvasRules(definition));
   if (dark !== '') add('dark', dark);
   // After the dark sides, so a reader who asks for both gets both.
