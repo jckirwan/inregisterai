@@ -3,6 +3,7 @@
   "matches": [
     {
       "library": "mui-x",
+      "libraryName": "MUI X",
       "component": "EventCalendar",
       "importFrom": "@mui/x-scheduler/event-calendar",
       "parity": null,

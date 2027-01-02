@@ -91,6 +91,9 @@ describe('the formatter settings of 0211', () => {
 
   test('a clock, seconds, a 24 hour clock and a site\'s own words for the halves of the day', () => {
     expect(formatWith({ kind: 'duration', unit: 'seconds', clock: true }, 3723, {}, en)).toBe('1:02:03');
+    // With keephour the hour stays under an hour too, so a running time does not change its width.
+    expect(formatWith({ kind: 'duration', unit: 'seconds', clock: true, keephour: true }, 123, {}, en)).toBe('0:02:03');
+    expect(formatWith({ kind: 'duration', unit: 'seconds', clock: true, keephour: true }, 3723, {}, en)).toBe('1:02:03');
     expect(formatWith({ kind: 'date', shows: 'time', seconds: true, hours: '24' }, '15:40:05', {}, en)).toBe('15:40:05');
     expect(formatWith({ kind: 'date', shows: 'time', am: 'x.am', pm: 'x.pm' }, '15:40', {}, { locale: 'en', words: { 'x.am': 'morning', 'x.pm': 'evening' } })).toContain('evening');
   });

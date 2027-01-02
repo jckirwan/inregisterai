@@ -1,4 +1,4 @@
-import { partAt, type Behaviour } from './behaviour.ts';
+import { listed, partAt, type Behaviour } from './behaviour.ts';
 
 /** Whether a file is one the field takes, as its `accept` says: `.pdf`, `image/*` or `image/png`. */
 function fits(file: File, accept: string): boolean {
@@ -15,7 +15,8 @@ function fits(file: File, accept: string): boolean {
  *
  * `over` is raised as a file is carried over the atom and as it leaves, so the page can show where to let go. Its `fits` says
  * whether every file carried is of a kind the field takes, as far as the browser tells a kind before the drop. With `words`,
- * text let go over the atom or pasted on it, outside a field, raises `words` with it. A file let go beside
+ * text let go over the atom or pasted on it, outside a field, raises `words` with it. With `kinds`, an item that is neither, such
+ * as a card of the page's own, raises `item` with the first of those kinds it holds and what it holds of it. A file let go beside
  * the atom is not opened by the browser in place of the page while the atom is there.
  */
 export const behaviour: Behaviour = {
@@ -27,6 +28,7 @@ export const behaviour: Behaviour = {
     let over = false;
     let fitting = true;
     let words = false;
+    let kinds: readonly string[] = [];
     const input = (): HTMLInputElement | undefined => {
       const part = partAt(element, field);
       const control = part === null ? undefined : context.controlOf(part);
@@ -62,10 +64,16 @@ export const behaviour: Behaviour = {
     };
     const carries = (event: DragEvent): boolean => event.dataTransfer?.types.includes('Files') === true;
     const carriesWords = (event: DragEvent): boolean => words && event.dataTransfer?.types.includes('text/plain') === true;
+    /** The first of the kinds asked for that is carried. A browser writes kinds in small letters. */
+    const kindOf = (data: DataTransfer | null): string | undefined => kinds.find(kind => data?.types.includes(kind) === true);
     /** A field takes its own words. */
     const typing = (target: EventTarget | null): boolean => target instanceof Element && target.closest('input, textarea, [contenteditable]') !== null;
     const onOver = (event: DragEvent): void => {
       if (!carries(event)) {
+        const inside = event.composedPath().includes(element) && !typing(event.target) && kindOf(event.dataTransfer) !== undefined;
+        if (inside) event.preventDefault();
+        if (kinds.length > 0) say(inside);
+        if (inside) return;
         if (carriesWords(event) && event.composedPath().includes(element) && !typing(event.target)) event.preventDefault();
         return;
       }
@@ -76,6 +84,13 @@ export const behaviour: Behaviour = {
     };
     const onDrop = (event: DragEvent): void => {
       if (!carries(event)) {
+        say(false);
+        const kind = typing(event.target) ? undefined : kindOf(event.dataTransfer);
+        if (kind !== undefined && event.composedPath().includes(element)) {
+          event.preventDefault();
+          context.raise('item', { kind, value: event.dataTransfer?.getData(kind) ?? '' });
+          return;
+        }
         const dropped = event.dataTransfer?.getData('text/plain') ?? '';
         if (!carriesWords(event) || dropped === '' || !event.composedPath().includes(element) || typing(event.target)) return;
         event.preventDefault();
@@ -94,6 +109,12 @@ export const behaviour: Behaviour = {
     const onPaste = (event: ClipboardEvent): void => {
       const files = [...(event.clipboardData?.files ?? [])];
       if (files.length === 0) {
+        const kind = typing(event.target) ? undefined : kindOf(event.clipboardData);
+        if (kind !== undefined) {
+          event.preventDefault();
+          context.raise('item', { kind, value: event.clipboardData?.getData(kind) ?? '' });
+          return;
+        }
         const pasted = event.clipboardData?.getData('text/plain') ?? '';
         if (!words || pasted === '' || typing(event.target)) return;
         event.preventDefault();
@@ -111,6 +132,7 @@ export const behaviour: Behaviour = {
       update(reads) {
         field = reads['field'];
         words = reads['words'] === true;
+        kinds = listed(reads['kinds']).map(kind => kind.toLowerCase());
       },
       detach() {
         doc.removeEventListener('dragover', onOver);

@@ -9,10 +9,11 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { RELEASE_VERSION } from '../../web/src/release.ts';
 import type { FindingRow, FindingsFile } from './findings.ts';
-import { partsOf, readMatches } from './libraries.ts';
+import { isUsual, partsOf, readMatches } from './libraries.ts';
 import type { RecipeMatch } from './libraries.ts';
 import { filesUnder, isSource, pathAliases } from './project.ts';
 import { bundledRecipes } from './recipes-folder.ts';
+import { isRecord } from './swap-rule.ts';
 import type { SwapLeft } from './swap.ts';
 
 /** The site's own settings, by whether the brand serves them now. */
@@ -28,7 +29,7 @@ export interface Connected {
 export interface LeftInput {
   readonly findings: FindingsFile;
   readonly swapLeft: readonly SwapLeft[];
-  readonly noRule: readonly { file: string; name: string; recipe?: string }[];
+  readonly noRule: readonly { file: string; name: string; recipe?: string; library?: string }[];
   readonly fixLeft: readonly { finding: FindingRow; reason: string }[];
   readonly held: ReadonlyMap<string, number>;
   readonly draft: string | undefined;
@@ -99,15 +100,23 @@ interface Part {
   left: Map<string, number[]>;
 }
 
-/** One line for each library component a file imports, however many of its parts are used. */
+/** One line for each library component a file uses, however many of its parts are used. Each library is read by itself, since two may share a name. */
 function partLines(file: string, input: LeftInput, matches: readonly RecipeMatch[], used: Set<string>): string[] {
+  const swapLeft = input.swapLeft.filter(l => l.file === file);
+  const noRule = input.noRule.filter(l => l.file === file);
+  return [...new Set([...swapLeft, ...noRule].map(l => l.library))].flatMap(library =>
+    libraryLines(file, { ...input, swapLeft: swapLeft.filter(l => l.library === library), noRule: noRule.filter(l => l.library === library) }, matches.filter(m => (library === undefined ? isUsual(m.library) : m.library === library)), used),
+  );
+}
+
+function libraryLines(file: string, input: LeftInput, matches: readonly RecipeMatch[], used: Set<string>): string[] {
   const groups = new Map<string, Part>();
   const names = [...input.swapLeft.filter(l => l.file === file).map(l => l.name), ...input.noRule.filter(l => l.file === file).map(l => l.name)];
   /** The whole a name is a part of: the shortest name among this file's that starts it, or a match's component. */
   const headOf = (name: string): string => {
     const whole = matches.find(m => m.component === name) ?? matches.find(m => partsOf(m.swap).has(name) && names.includes(m.component));
     if (whole !== undefined) return whole.component;
-    return [...names, ...matches.map(m => m.component), ...Object.keys(ATOM_FOR)].filter(one => name !== one && name.startsWith(one) && /^[A-Z]/.test(name.slice(one.length))).sort((a, b) => a.length - b.length)[0] ?? name;
+    return [...names, ...matches.map(m => m.component), ...Object.keys(ATOM_FOR)].filter(one => name !== one && name.startsWith(one) && /^[A-Z.]/.test(name.slice(one.length))).sort((a, b) => a.length - b.length)[0] ?? name;
   };
   const group = (name: string): Part => {
     const head = headOf(name);
@@ -134,7 +143,7 @@ function partLines(file: string, input: LeftInput, matches: readonly RecipeMatch
   }
   for (const l of input.noRule.filter(one => one.file === file)) group(l.name);
   return [...groups].map(([head, part]) => {
-    if (part.recipe !== undefined) used.add(part.recipe);
+    if (part.recipe !== undefined) for (const m of matches) if (m.recipe === part.recipe) used.add(m.folder ?? m.recipe);
     const many = part.names.size > 1 ? ` and ${part.names.size - 1} of its parts` : '';
     const use = [part.atom, part.recipe === undefined ? undefined : `the recipe \`${part.recipe}\``].filter(one => one !== undefined).join(', or ');
     const why = [...part.left].map(([reason, at]) => `Not swapped, ${lines(at)}: ${clean(reason, 400)}`).join(' ');
@@ -157,19 +166,21 @@ function findingLines(findings: readonly FindingRow[], reasons: ReadonlyMap<stri
   });
 }
 
-/** The settings each recipe in use has no equal for, from its `recipe.json`. */
+/** The settings each recipe in use has no equal for, from its `recipe.json`. `used` holds the folder of each. */
 function gapLines(recipes: string | undefined, used: ReadonlySet<string>): string[] {
   const out: string[] = [];
   for (const name of [...used].sort()) {
     if (recipes === undefined) break;
-    let data: { matches?: { props?: Record<string, unknown> }[] };
+    let data: unknown;
     try {
       data = JSON.parse(readFileSync(join(recipes, name, 'recipe.json'), 'utf8'));
     } catch {
       continue;
     }
-    const gaps = new Set((data.matches ?? []).flatMap(m => Object.entries(m.props ?? {}).flatMap(([prop, to]) => (typeof to === 'string' && /\bgap\b/.test(to) ? [prop] : []))));
-    if (gaps.size > 0) out.push(`- \`${name}\`: ${some([...gaps], 6)}`);
+    const matches: unknown = isRecord(data) ? data['matches'] : undefined;
+    if (!Array.isArray(matches)) continue;
+    const gaps = new Set(matches.filter(isRecord).flatMap(m => [m['props'], m['other']].filter(isRecord).flatMap(Object.entries<unknown>).flatMap(([prop, to]) => (typeof to === 'string' && /\bgap\b/.test(to) ? [prop] : []))));
+    if (gaps.size > 0) out.push(`- \`${name.split('/').pop()}\`: ${some([...gaps].map(gap => clean(gap, 80)), 6)}`);
   }
   return out;
 }

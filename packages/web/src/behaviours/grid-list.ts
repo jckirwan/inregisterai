@@ -1,4 +1,4 @@
-import { partAt, setAttr, text, type Behaviour, type Item } from './behaviour.ts';
+import { partAt, setAttr, text, truth, type Behaviour, type Item } from './behaviour.ts';
 
 const CONTROLS = 'button, a[href], input, select, textarea, [tabindex]';
 /** Controls whose own arrows matter: they keep their keys and their own Tab stop. */
@@ -7,6 +7,8 @@ const TYPED = 'textarea, select, input:not([type=checkbox], [type=radio], [type=
 const APART = '[popover], dialog, [role=menu], [role=listbox], [role=dialog], [hidden], [inert]';
 /** What in a row says whether the row is chosen: its box to tick, or a button that stays pressed. */
 const CHOOSER = 'input[type=checkbox], [aria-pressed]';
+/** How long typed letters add up, as in `type-ahead`. */
+const TYPING = 700;
 /** Words and rules among the rows are no rows. */
 const NOT_ROWS = /^(p|h[1-6]|hr)$/;
 
@@ -21,7 +23,8 @@ const cellsOf = (row: HTMLElement): Element[] => {
  * stop for the Tab key, on a row. Up and Down move between rows, and Home and End go to the first and last. Toward the end goes
  * into the row's controls one by one, and toward the start back to the row. With `orientation` `horizontal`, for rows that
  * stand side by side, the arrows toward the end and start run through every row and its controls in turn. Enter on a row
- * presses its first link or button, and Space ticks its box or presses its pressed button.
+ * presses its first link or button, and Space ticks its box or presses its pressed button. With `typeahead` letters go to the next
+ * row whose words start with them, except in a field, which keeps what is typed.
  *
  * Each item is a `row` and what it holds are its `gridcell`s. A row with a box to tick or a button that stays pressed says
  * whether it is selected, as that control does, so the choice is always seen on the control itself. Each move raises `move`.
@@ -32,6 +35,9 @@ export const behaviour: Behaviour = {
     const { element } = context;
     let orientation = 'vertical';
     let asked = '';
+    let typing = false;
+    let typed = '';
+    let typedAt = 0;
     /** The row, or the control in one, that holds the stop. */
     let current: HTMLElement | undefined;
 
@@ -73,6 +79,15 @@ export const behaviour: Behaviour = {
       if (item !== undefined) context.raise('move', { key: item.key, index: index + 1 });
     };
 
+    /** The next row whose words start with what was typed. One letter looks from the next row on, and more from this one. */
+    const find = (key: string, all: readonly Item[], at: number): HTMLElement | undefined => {
+      const now = Date.now();
+      typed = (now - typedAt > TYPING ? key : typed + key).toLowerCase();
+      typedAt = now;
+      const from = at + (typed.length === 1 ? 1 : 0);
+      return [...all.slice(from), ...all.slice(0, from)].find(item => (item.element.textContent ?? '').trim().toLowerCase().startsWith(typed))?.element;
+    };
+
     const onKey = (event: KeyboardEvent): void => {
       if (event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
       const all = rows();
@@ -89,12 +104,18 @@ export const behaviour: Behaviour = {
       const across = orientation === 'horizontal';
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') go(all[at + (event.key === 'ArrowDown' ? 1 : -1)]?.element ?? row);
       else if (event.key === 'Home' || event.key === 'End') go(all[event.key === 'Home' ? 0 : all.length - 1]?.element);
-      else if (event.key === onward) go(inside[place + 1] ?? (across ? all[at + 1]?.element : undefined) ?? target);
+      else if (event.key === onward) {
+        const next = inside[place + 1] ?? (across ? all[at + 1]?.element : undefined);
+        // Past the last of rows side by side there is nothing here. What they stand in, such as a field of tags, may take the key.
+        if (next === undefined && across) return event.preventDefault();
+        go(next ?? target);
+      }
       else if (event.key === back) {
         const before = across && target === row ? all[at - 1]?.element : undefined;
         go(before !== undefined ? (controlsIn(before).at(-1) ?? before) : (inside[place - 1] ?? row));
       } else if (target === row && event.key === 'Enter') inside.find(one => one.matches('a[href], button:not([aria-pressed])'))?.click();
       else if (target === row && event.key === ' ') row.querySelector<HTMLElement>(CHOOSER)?.click();
+      else if (typing && event.key.length === 1 && event.key !== ' ') go(find(event.key, all, at));
       else return;
       event.preventDefault();
       // A group inside with keys of its own does not move as well.
@@ -122,6 +143,7 @@ export const behaviour: Behaviour = {
       update(reads) {
         orientation = text(reads['orientation']) || 'vertical';
         asked = text(reads['current']);
+        typing = truth(reads['typeahead']);
         const control = context.control();
         const by = partAt(element, reads['labelledby'])?.id;
         const label = text(reads['label']);

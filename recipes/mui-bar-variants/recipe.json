@@ -8,7 +8,7 @@
       "parity": null,
       "reason": "No page compares it yet.",
       "props": {
-        "variant=regular, dense": "bar variant: mui.regular, mui.dense"
+        "variant": "regular, dense: bar variant: mui.regular, mui.dense"
       }
     }
   ],

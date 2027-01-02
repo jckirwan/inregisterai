@@ -144,6 +144,33 @@ test('a chosen symbol stands where the empty one stood', async () => {
   await page.close();
 });
 
+test('a rating that clears goes back to none by a press or Space on the chosen star, and its empty stars take a tone', async () => {
+  const star = (value: string) => ({ use: 'radio', props: { name: 'stars', value, field: `s${value}`, markicon: 'star', upto: true, clears: true, tone: 'accent', emptytone: 'muted', labelunseen: true, ...(value === '2' ? { checked: true } : {}) }, text: { label: `${value} stars` } });
+  const page = await open([{ use: 'row', slots: { items: ['1', '2', '3'].map(star) } }]);
+  await page.evaluate(() => {
+    Reflect.set(window, 'said', []);
+    document.addEventListener('change', event => void (event instanceof CustomEvent && (Reflect.get(window, 'said') as unknown[]).push((event.detail as { value: string }).value)), true);
+  });
+  const on = async () => {
+    await page.waitForTimeout(60);
+    return page.locator('ir-radio input').evaluateAll(all => all.filter(one => (one as HTMLInputElement).checked).map(one => (one as HTMLInputElement).value));
+  };
+  const press = (value: string) => page.locator(`ir-radio[value="${value}"] label`).click();
+  const colour = (value: string, state: string) => page.locator(`ir-radio[value="${value}"] [data-ir-when-mark="${state}"]`).evaluate(one => getComputedStyle(one).color);
+  expect(new Set([await colour('1', 'on'), await colour('3', 'off'), await colour('3', 'on')]).size).toBe(2);
+  await press('2');
+  expect(await on()).toEqual([]);
+  await press('3');
+  expect(await on()).toEqual(['3']);
+  // The arrows choose as they move, and let nothing go.
+  await page.keyboard.press('ArrowLeft');
+  expect(await on()).toEqual(['2']);
+  await page.keyboard.press('Space');
+  expect(await on()).toEqual([]);
+  expect(await page.evaluate(() => Reflect.get(window, 'said'))).toEqual(['', '3', '2', '']);
+  await page.close();
+});
+
 test('what is in the content of a checkbox card stands in the card, above the words, and pressing it ticks', async () => {
   const page = await open([{ use: 'checkbox', props: { name: 'plan', look: 'card' }, text: { label: 'Large' }, slots: { content: [{ use: 'text', text: { text: 'Ten people' } }] } }]);
   const [held, words] = [await page.getByText('Ten people').boundingBox(), await page.getByText('Large').boundingBox()];

@@ -103,7 +103,7 @@ export const FORMATTER_SETTINGS: Readonly<Record<FormatterKind, readonly string[
   number: ['precision', 'steps', 'sign', 'grouping', 'marks'],
   money: ['currency', 'precision', 'steps', 'sign', 'grouping', 'marks'],
   percent: ['precision', 'steps', 'sign', 'grouping', 'marks'],
-  duration: ['unit', 'display', 'clock'],
+  duration: ['unit', 'display', 'clock', 'keephour'],
   compact: ['precision', 'display'],
   ordinal: ['word'],
   list: ['join', 'display'],
@@ -267,6 +267,8 @@ export interface Formatter {
   readonly marks?: NumberMarks;
   /** For a duration: `true` writes it as a clock does, `1:02:03`, and not in words. */
   readonly clock?: boolean;
+  /** For a duration written with `clock`: `true` writes the hour under an hour too, `0:02:03`, so a running time keeps its width. */
+  readonly keephour?: boolean;
   /** For a time: `true` writes the seconds too. */
   readonly seconds?: boolean;
   /** For a time: a clock of 12 or of 24 hours. */

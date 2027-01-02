@@ -111,7 +111,8 @@
           {
             "dismiss": {
               "active": "@local.open1",
-              "besides": "@handle.button1"
+              "besides": "@handle.button1",
+              "group": "site-panels"
             }
           }
         ],
@@ -149,7 +150,8 @@
           {
             "dismiss": {
               "active": "@local.open2",
-              "besides": "@handle.button2"
+              "besides": "@handle.button2",
+              "group": "site-panels"
             }
           }
         ],

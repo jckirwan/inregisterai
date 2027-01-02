@@ -74,8 +74,8 @@
     },
     "size?": "scale:size per screen",
     "labelplace?": {
-      "enum": ["above", "inside", "raised", "within"],
-      "description": "Where the field's own label sits. Above is the default. Inside rests it in the box while nothing is filled in, and lifts it onto the border with focus or a filled part. Raised keeps it on the border. Within lifts it inside the box, over the parts. It needs the label words."
+      "enum": ["above", "beside", "inside", "raised", "within"],
+      "description": "Where the field's own label sits. Above is the default. Beside puts it at the field's side, as wide as the brand's --field-label-width so the fields of a form line up, and above it by itself where there is no room for both. Inside rests it in the box while nothing is filled in, and lifts it onto the border with focus or a filled part. Raised keeps it on the border. Within lifts it inside the box, over the parts. It needs the label words."
     },
     "endlook?": {
       "enum": ["ruled", "column"],

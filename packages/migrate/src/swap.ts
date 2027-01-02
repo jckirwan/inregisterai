@@ -1,23 +1,25 @@
 /**
- * The swap as a codemod: a use of a shadcn/ui or MUI component whose every prop maps becomes the recipe's atom.
+ * The swap as a codemod: a use of a library component whose every prop maps becomes the recipe's atom.
  * The mapping is data, the `swap` rule of a match in `recipe.json`. A use with a prop the rule does not name is left alone, with the reason.
  * Classes (`className`, `cn()`) and `sx` are never mapped: they stay as findings for the scan. Only names and the site's own words are
  * written, and a string from the source is written with JSON.stringify.
  */
-import { existsSync, readFileSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
-import { around } from './around.ts';
-import type { Around } from './around.ts';
+import { readFileSync } from 'node:fs';
+import { relative } from 'node:path';
 import { readTokens } from './brand.ts';
 import { readTag } from './codemods.ts';
 import type { Attr, Edit } from './codemods.ts';
 import type { FileChange, FixResult } from './fix.ts';
-import { libraryUsesIn, matchUses, partsOf } from './libraries.ts';
+import { importsIn } from './imports.ts';
+import { isGiven, isUsual, libraryUsesIn, matchesFor, matchUses, mayUse, partsOf, samePlace, standsFor } from './libraries.ts';
 import { losesItsLook } from './kept.ts';
 import { readMuiThemes } from './mui-theme.ts';
-import type { RecipeMatch, SwapAttribute, SwapRule } from './libraries.ts';
+import type { LibraryUse, RecipeMatch, SwapAttribute, SwapRule } from './libraries.ts';
 import { filesUnder, isSource } from './project.ts';
+import { reactMajor } from './react-major.ts';
 import { callsServerDrawing, serverFramework } from './server-drawn.ts';
+import { readTree } from './tree.ts';
+import type { Around, Element, Tree } from './tree.ts';
 
 /** A use that was left alone, and why. */
 export interface SwapLeft {
@@ -25,10 +27,14 @@ export interface SwapLeft {
   readonly line: number;
   readonly name: string;
   readonly reason: string;
+  /** What the recipes call the library. Left out for shadcn/ui and MUI. */
+  readonly library?: string;
 }
 
 const CLASSES = new Set(['className', 'class', 'sx', 'style']);
 const PLAIN_NAME = /^[A-Za-z_$][\w$]*$/;
+/** A name as an element may be written: plain, or a member, such as `Tabs.List`. */
+const ELEMENT = /^[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*$/;
 
 /** The text of a quoted literal, or undefined when the value is anything else. */
 const literal = (value: string | undefined): string | undefined => {
@@ -84,25 +90,11 @@ export function readSpaceSteps(files: readonly string[]): Map<number, string> {
 
 type Span = { from: number; to: number; text: string };
 
-/** The `</Name>` that closes the element whose opening tag ends at `from`, counting elements of the same name inside it. */
-function closeOf(text: string, from: number, name: string): { at: number; end: number } | undefined {
-  const re = new RegExp(`<(/?)${escape(name)}(?=[\\s/>])`, 'g');
-  re.lastIndex = from;
-  let depth = 0;
-  for (let m = re.exec(text); m !== null; m = re.exec(text)) {
-    if (m[1] === '/') {
-      const end = text.indexOf('>', m.index);
-      if (end < 0) return undefined;
-      if (depth === 0) return { at: m.index, end: end + 1 };
-      depth--;
-    } else {
-      // An inner element of the same name that cannot be read (a spread, say) could be the one this closing tag belongs to, so the whole use is left alone.
-      const inner = readTag(text, m.index);
-      if (inner === undefined) return undefined;
-      if (!inner.selfClosing) depth++;
-    }
-  }
-  return undefined;
+/** The element that starts at `at` with what its tag says, or undefined when the text of the tag does not say all of it, as with a spread. */
+function read(file: File, at: number): { element: Element; tag: Tag } | undefined {
+  const element = file.tree.at(at);
+  const tag = element === undefined ? undefined : readTag(file.text, at);
+  return element === undefined || tag === undefined || tag.end !== element.end || tag.selfClosing !== (element.close === undefined) || tag.attrs.length !== element.attributes ? undefined : { element, tag };
 }
 
 /** A number written as a prop, `{2}`, or undefined when it is anything else (a string, a variable, an object for screen sizes). */
@@ -128,23 +120,6 @@ const isFunction = (text: string, name: string): boolean =>
   new RegExp(`\\bfunction\\s+${escape(name)}\\s*[(<]|\\bconst\\s+${escape(name)}\\s*=\\s*(?:useCallback\\(\\s*)?(?:async\\s*)?(?:\\([^()]*\\)|[A-Za-z_$][\\w$]*)\\s*=>|\\[\\s*[\\w$]+\\s*,\\s*${escape(name)}\\s*\\]\\s*=\\s*(?:React\\.)?useState`).test(text);
 
 const TEXT = String.raw`(?:'[^'\\\n]*'|"[^"\\\n]*")`;
-/** The React major the site asks for, from the nearest package.json that names it. */
-export function reactMajor(folder: string): number | undefined {
-  for (let at = resolve(folder); ; at = dirname(at)) {
-    const file = join(at, 'package.json');
-    if (existsSync(file)) {
-      try {
-        const pkg = JSON.parse(readFileSync(file, 'utf8')) as { dependencies?: Record<string, unknown>; peerDependencies?: Record<string, unknown> };
-        const version = pkg.dependencies?.['react'] ?? pkg.peerDependencies?.['react'];
-        const major = typeof version === 'string' ? /^[\^~>=v\s]*(\d+)\./.exec(version)?.[1] : undefined;
-        if (version !== undefined) return major === undefined ? undefined : Number(major);
-      } catch {
-        return undefined;
-      }
-    }
-    if (dirname(at) === at) return undefined;
-  }
-}
 
 /** Elements that give no colour of their own to the words in them, and no list to the things in them. The MUI ones by the library's name. */
 const PLAIN_HTML = new Set(['div', 'section', 'main', 'article', 'header', 'footer', 'nav', 'aside', 'span', 'form', 'p']);
@@ -152,29 +127,52 @@ const PLAIN_MUI = new Set(['Box', 'Stack', 'Grid', 'Container', 'Paper', 'Card',
 /** Components that hand their own props to the element inside them, such as a name, a handler or an id. */
 const HANDS_ON = new Set(['Slot', 'FormControl', 'Tooltip', 'ButtonGroup', 'ToggleButtonGroup', 'ClickAwayListener', 'Fade', 'Grow', 'Zoom', 'Slide']);
 
+/** The library's name for an element around another, or nothing when it is not the library's. */
+const known = (file: File, one: Around): string => (one.imported ? (file.imported.get(one.name) ?? '') : '');
+
 /** Whether an element around another is known to add no colour and no list. A class, or a style that is not plain, may add either. */
 function plainAround(file: File, one: Around): boolean {
-  const known = PLAIN_HTML.has(one.name) || PLAIN_MUI.has(file.imported.get(one.name) ?? '');
-  if (!known || one.inAttribute || /(?:^|\s)(?:className|class|color|bgcolor|component)\s*=|\{\s*\.\.\./.test(one.attrs)) return false;
+  // Which of its own components add no colour is known for the two given libraries. Any other's may.
+  const plain = PLAIN_HTML.has(one.name) || (file.given && PLAIN_MUI.has(known(file, one)));
+  if (!plain || one.inAttribute || /(?:^|\s)(?:className|class|color|bgcolor|component)\s*=|\{\s*\.\.\./.test(one.attrs)) return false;
   // A style written out as an object with no colour in it is the only one that can be read.
   return [...one.attrs.matchAll(/(?:^|\s)(?:sx|style)\s*=\s*([\s\S]*)/g)].every(m => /^\{\{(?:(?!color|background|\.\.\.)[\s\S])*?\}\}(?=\s|$)/i.test(m[1] as string));
 }
 
 /** Whether nothing around the element could colour it or make a list item of it. With nothing around it here, nothing is known. */
-const standsPlain = (file: File, at: number): boolean => {
-  const all = around(file.text, at);
+const standsPlain = (file: File, at: Element): boolean => {
+  const all = file.tree.around(at);
   return all.length > 0 && all.every(one => plainAround(file, one));
 };
 
 /** Whether the element right around this one hands it props of its own. */
-function handedOn(file: File, at: number): boolean {
-  const all = around(file.text, at);
-  const parent = all[all.length - 1];
+function handedOn(file: File, at: Element): boolean {
+  const parent = file.tree.around(at).at(-1);
   if (parent === undefined) return false;
   // An element handed over as a prop may be cloned with more, and a trigger hands its press and state to what it wraps.
   if (parent.inAttribute || /(?:Trigger|Close|Anchor)$/.test(parent.name)) return true;
   if (/(?:^|\s)asChild(?!\s*=\s*\{\s*false)(?=[\s=]|$)/.test(parent.attrs)) return true;
-  return HANDS_ON.has(file.imported.get(parent.name) ?? (parent.name === 'Slot' || parent.name === 'FormControl' ? parent.name : ''));
+  return HANDS_ON.has(known(file, parent) || (parent.name === 'Slot' || parent.name === 'FormControl' ? parent.name : ''));
+}
+
+/** MUI components that tell others about themselves at any depth, and which of them listen. */
+const FIELD_PARTS = ['Input', 'InputBase', 'OutlinedInput', 'FilledInput', 'NativeSelect', 'Select', 'Checkbox', 'Radio', 'Switch', 'InputLabel', 'InputAdornment', 'FormLabel', 'FormHelperText', 'FormControlLabel'];
+const TELLS = new Map([['RadioGroup', ['Radio', 'FormControlLabel']], ['ButtonGroup', ['Button']], ['ToggleButtonGroup', ['ToggleButton']], ['FormControl', FIELD_PARTS]]);
+
+/**
+ * The elements around this one, at any depth, that may hand it something. For MUI which ones do is known. In any other library
+ * only one whose own rule keeps its children as they are is known not to, and a component of the site may be the library's under
+ * another name. One that is itself swapped is no longer there, which only the whole plan can say. `part` says it is read inside its whole.
+ */
+function mayTell(file: File, at: Element, groups: readonly string[], part: boolean): { name: string; from: number }[] {
+  const use = file.imported.get(at.name) ?? '';
+  return file.tree.around(at).flatMap(one => {
+    const own = known(file, one);
+    const counts = file.given
+      ? groups.includes(own) || (file.mui && TELLS.get(own)?.includes(use) === true)
+      : (/^[A-Z]/.test(one.name) || one.name.includes('.') || file.others.has(one.name)) && !one.silent && !(one.imported && (file.holders.has(one.name) || (part && (one.name === file.root || file.family.has(one.name)))));
+    return counts ? [{ name: one.name, from: one.at }] : [];
+  });
 }
 
 /** MUI components that space what is in them by each child's margin, unless an attribute turns that off. */
@@ -184,11 +182,13 @@ const MARGIN_SPACED = new Map([['CardActions', 'disableSpacing'], ['DialogAction
  * The name of the element right around this one, when it makes room for this one with a margin: a MUI Stack with `spacing`, card
  * or dialog actions, or Tailwind's `space-*` and `divide-*`. An atom's reset takes the margin off the atom itself, so the room would be lost.
  */
-function spacedBy(file: File, at: number): { name: string; from: number } | undefined {
-  const parent = around(file.text, at).at(-1);
+function spacedBy(file: File, at: Element): { name: string; from: number } | undefined {
+  const parent = file.tree.around(at).at(-1);
   if (parent === undefined) return undefined;
   const has = (attribute: string): boolean => new RegExp(`(?:^|\\s)${attribute}(?!\\s*=\\s*\\{\\s*false)(?=[\\s=]|$)`).test(parent.attrs);
-  const mui = file.imported.get(parent.name) ?? '';
+  // How another library's component makes room is not known, so one that stays around this one counts.
+  if (!file.given && parent.imported && file.others.has(parent.name)) return { name: parent.name, from: parent.at };
+  const mui = known(file, parent);
   const off = MARGIN_SPACED.get(mui);
   const spaced = (mui === 'Stack' && has('spacing') && !has('useFlexGap')) || (off !== undefined && !has(off)) || /(?<![a-z])(?:space|divide)-[xy](?![a-z])/.test(parent.attrs);
   return spaced ? { name: parent.name, from: parent.at } : undefined;
@@ -234,11 +234,20 @@ function handled(file: File, map: SwapAttribute, value: string | undefined, elem
 
 /** What rewriting one use needs to know about its file. */
 interface File {
+  /** The library is shadcn/ui or MUI, whose components are known here. */
+  readonly given: boolean;
+  /** The library is MUI. */
+  readonly mui: boolean;
+  /** Everything the file takes from any library the recipes name, by the name it writes. */
+  readonly others: ReadonlySet<string>;
+  /** Those of them whose own rule keeps their children as they are. */
+  readonly holders: ReadonlySet<string>;
   /** Whether the file is TypeScript, so a cast may be written. */
   readonly typed: boolean;
   /** The name the file calls each thing it imports by, keyed by the library's name, for a sibling such as `Label`. */
   readonly labels: ReadonlyMap<string, string>;
   readonly text: string;
+  readonly tree: Tree;
   readonly context: SwapContext;
   readonly steps: ReadonlyMap<number, string>;
   /** The parts of this component the file imports: the name it calls each by, and the library's name for it. */
@@ -259,6 +268,8 @@ interface Done {
   readonly gone: Set<string>;
   /** Where the site's own content stands inside an atom. */
   readonly kept: [number, number][];
+  /** What stands around it, or around a part of it, and may hand it something. */
+  readonly under: { name: string; from: number }[];
 }
 
 type Tag = NonNullable<ReturnType<typeof readTag>>;
@@ -347,6 +358,7 @@ function mapProps(file: File, tag: Tag, rule: SwapRule, skip: string | undefined
       continue;
     }
     if (map.scale === 'spacing') {
+      if (!file.given) return { reason: `${attr.name} is a size from the library's own theme, and only MUI's theme is read, so the use is left alone.` };
       const n = numberOf(attr.value);
       if (n === undefined) return { reason: `The value of ${attr.name} is not a plain number (a screen-size object or a variable), so the use is left alone.` };
       if (file.context.spacingPx === undefined) return { reason: `The site's own theme does not set spacing, and MUI's default is never assumed, so ${attr.name} is left alone.` };
@@ -371,6 +383,7 @@ function mapProps(file: File, tag: Tag, rule: SwapRule, skip: string | undefined
   // A layout atom has a gap of its own, while MUI's Stack has none until it is given spacing, so a missing spacing is 0px and needs its own step.
   for (const [prop, map] of Object.entries(rule.attributes)) {
     if (seen.has(prop) || map.scale !== 'spacing') continue;
+    if (!file.given) return { reason: `${prop} is a size from the library's own theme, and only MUI's theme is read, so the use is left alone.` };
     const step = file.steps.get(0);
     if (step === undefined || !/^\d+$/.test(step)) return { reason: `A Stack with no ${prop} has no gap, and no brand space step measures 0px, so the use is left alone.` };
     out.push(`${map.to}="${step}"`);
@@ -396,7 +409,7 @@ function expression(value: string | undefined, test = false): string | undefined
 /** The attribute a body of words, or of one value, becomes. */
 function wordsOf(file: File, rule: SwapRule, raw: string, gone: Set<string>): { attr: string } | { reason: string } {
   let body = raw.trim();
-  const wrapper = /^<([A-Z][\w$]*)\s*>([\s\S]*)<\/\1\s*>$/.exec(body);
+  const wrapper = /^<([A-Z][\w$.]*)\s*>([\s\S]*)<\/\1\s*>$/.exec(body);
   if (wrapper !== null && rule.unwrap?.includes(file.imported.get(wrapper[1] as string) ?? '') === true) {
     gone.add(wrapper[1] as string);
     body = (wrapper[2] as string).trim();
@@ -413,22 +426,18 @@ function wordsOf(file: File, rule: SwapRule, raw: string, gone: Set<string>): { 
 
 /** The parts found between two places, each rewritten. A use of the same component inside is skipped: it is read by itself. */
 function inParts(file: File, from: number, to: number, parts: Readonly<Record<string, SwapRule>>, done: Done): string | undefined {
-  const names = [file.root, ...file.family.keys()].map(escape).join('|');
-  const re = new RegExp(`<(${names})(?=[\\s/>])`, 'g');
-  re.lastIndex = from;
-  for (let m = re.exec(file.text); m !== null && m.index < to; m = re.exec(file.text)) {
-    const local = m[1] as string;
-    const tag = readTag(file.text, m.index);
-    if (tag === undefined) return `${local} could not be read with certainty (a spread, or an attribute that is not plain).`;
-    const close = tag.selfClosing ? undefined : closeOf(file.text, tag.end, local);
-    if (!tag.selfClosing && close === undefined) return `The closing tag of ${local} could not be found, or an element inside it could not be read.`;
+  let past = from;
+  for (const one of file.tree.elements) {
+    const local = one.name;
+    if (one.at < past || one.at >= to || !one.imported || (local !== file.root && !file.family.has(local))) continue;
+    if (read(file, one.at) === undefined) return `${local} could not be read with certainty (a spread, or an attribute that is not plain).`;
     if (local !== file.root) {
       const rule = own(parts, file.family.get(local) as string);
       if (rule === undefined || rule.lift !== undefined) return `${local} stands where the recipe does not map it, so the whole use is left alone.`;
-      const reason = element(file, m.index, local, rule, parts, done);
+      const reason = element(file, one.at, local, rule, parts, done);
       if (reason !== undefined) return `${local}: ${reason}`;
     }
-    re.lastIndex = close?.end ?? tag.end;
+    past = one.close?.end ?? one.end;
   }
   return undefined;
 }
@@ -445,14 +454,15 @@ function onlyParts(file: File, from: number, to: number, rule: SwapRule, done: D
   };
   for (const want of rule.only ?? []) {
     skip();
-    const local = /^<([A-Za-z_$][\w$]*)(?=[\s/>])/.exec(file.text.slice(at, at + 80))?.[1];
-    if (local === undefined || file.family.get(local) !== want) {
+    const one = file.tree.at(at);
+    const local = one?.name;
+    if (one === undefined || local === undefined || !one.imported || file.family.get(local) !== want) {
       if (own(parts, want)?.optional === true) continue;
       return wrong;
     }
-    const tag = readTag(file.text, at);
-    const close = tag === undefined || tag.selfClosing ? undefined : closeOf(file.text, tag.end, local);
-    if (tag === undefined || (!tag.selfClosing && close === undefined)) return `${local} could not be read with certainty.`;
+    const tag = read(file, at)?.tag;
+    const { close } = one;
+    if (tag === undefined) return `${local} could not be read with certainty.`;
     const part = own(parts, want) as SwapRule;
     if (part.lift === undefined) {
       const reason = element(file, at, local, part, parts, done);
@@ -481,19 +491,16 @@ function onlyParts(file: File, from: number, to: number, rule: SwapRule, done: D
 }
 
 /** Whether nothing but whole elements, space and comments stands between two places, so what is at each end shares a parent. */
-function siblings(text: string, from: number, to: number): boolean {
+function siblings({ text, tree }: File, from: number, to: number): boolean {
   let at = from;
   const space = /(?:\s|\{\s*\/\*[\s\S]*?\*\/\s*\})*/y;
   for (;;) {
     space.lastIndex = at;
     at += space.exec(text)?.[0].length ?? 0;
     if (at >= to) return at === to;
-    const name = /^<([A-Za-z][\w.-]*)(?=[\s/>])/.exec(text.slice(at, at + 80))?.[1];
-    const tag = name === undefined ? undefined : readTag(text, at);
-    if (name === undefined || tag === undefined) return false;
-    const close = tag.selfClosing ? undefined : closeOf(text, tag.end, name);
-    if (!tag.selfClosing && close === undefined) return false;
-    at = close?.end ?? tag.end;
+    const one = tree.at(at);
+    if (one === undefined) return false;
+    at = one.close?.end ?? one.end;
   }
 }
 
@@ -502,13 +509,13 @@ function sibling(file: File, at: number, tag: Tag, by: { component: string; to: 
   const id = literal(tag.attrs.find(a => a.name === 'id')?.value);
   const local = file.labels.get(by.component);
   if (id === undefined || local === undefined || !/^[\w:-]+$/.test(id)) return undefined;
-  const named = [...file.text.matchAll(new RegExp(`<${escape(local)}\\s+htmlFor=(["'])${escape(id)}\\1\\s*>`, 'g'))];
+  const named = [...file.text.matchAll(new RegExp(`<${escape(local)}\\s+htmlFor=(["'])${escape(id)}\\1\\s*>`, 'g'))].filter(m => file.tree.at(m.index)?.imported === true);
   if (named.length !== 1 || [...file.text.matchAll(new RegExp(`\\sid=(["'])${escape(id)}\\1`, 'g'))].length !== 1) return undefined;
   const from = named[0]?.index ?? 0;
   const head = from + (named[0]?.[0].length ?? 0);
-  const close = closeOf(file.text, head, local);
-  const own = tag.selfClosing ? tag.end : closeOf(file.text, tag.end, /^<([\w$]+)/.exec(file.text.slice(at))?.[1] ?? '')?.end;
-  if (close === undefined || own === undefined || !(from < at ? siblings(file.text, close.end, at) : siblings(file.text, own, from))) return undefined;
+  const close = file.tree.at(from)?.close;
+  const own = file.tree.at(at)?.close?.end ?? tag.end;
+  if (close === undefined || !(from < at ? siblings(file, close.end, at) : siblings(file, own, from))) return undefined;
   const words = wordsOf(file, { tag: '', attributes: {}, text: by.to }, file.text.slice(head, close.at), done.gone);
   if ('reason' in words || file.text.slice(head, close.at).trim() === '') return undefined;
   done.spans.push({ from, to: close.end, text: '' });
@@ -520,9 +527,15 @@ function sibling(file: File, at: number, tag: Tag, by: { component: string; to: 
 function element(file: File, at: number, name: string, whole: SwapRule, parts: Readonly<Record<string, SwapRule>> | undefined, done: Done): string | undefined {
   const { text } = file;
   if (whole.leave !== undefined) return whole.leave;
-  const tag = readTag(text, at);
-  if (tag === undefined) return 'The element could not be read with certainty (a spread, or an attribute that is not plain).';
-  if (handedOn(file, at)) return 'The parent passes its own props with asChild or by cloning, so the use is left alone.';
+  const one = read(file, at);
+  if (one === undefined) return 'The element could not be read with certainty (a spread, or an attribute that is not plain).';
+  const { tag, element: here } = one;
+  const groups = whole.group ?? [];
+  if (groups.length > 0 && !file.tree.around(here).some(around => groups.includes(known(file, around)))) return `It reads the ${groups.join(' or ')} around it, and none stands around it in this file, so the use is left alone.`;
+  const handed = file.given ? undefined : file.tree.handedOver(here);
+  if (handed !== undefined) return handed;
+  done.under.push(...mayTell(file, here, groups, parts !== undefined));
+  if (handedOn(file, here)) return 'The parent passes its own props with asChild or by cloning, so the use is left alone.';
   let rule = whole;
   if (whole.choose !== undefined) {
     const attr = tag.attrs.find(a => a.name === whole.choose?.prop);
@@ -537,8 +550,8 @@ function element(file: File, at: number, name: string, whole: SwapRule, parts: R
   const props = mapProps(file, tag, rule, whole.choose?.prop, done.gone);
   if ('reason' in props) return props.reason;
   const { out, inside } = props;
-  if (rule.inherits === true && !out.some(a => a.startsWith('tone=')) && !standsPlain(file, at)) return 'It takes the colour of what is around it, and the atom does not. What is around it here may give it one, so the use is left alone. A color prop the recipe maps would settle it.';
-  if (rule.outsideLists === true && !standsPlain(file, at)) return 'In a list or a menu this is a list item, and this file does not show that it stands in neither, so the use is left alone.';
+  if (rule.inherits === true && !out.some(a => a.startsWith('tone=')) && !standsPlain(file, here)) return 'It takes the colour of what is around it, and the atom does not. What is around it here may give it one, so the use is left alone. A color prop the recipe maps would settle it.';
+  if (rule.outsideLists === true && !standsPlain(file, here)) return 'In a list or a menu this is a list item, and this file does not show that it stands in neither, so the use is left alone.';
   if (rule.notHeading === true && !file.noHeading(file.family.get(name) ?? name)) return `The site's own ${file.family.get(name) ?? name} is a heading, or its file could not be read, and the swap would write plain words, so it stays.`;
   done.gone.add(name);
   const written = (attr: string, list: readonly string[] = out): boolean => list.some(a => a === attr || a.startsWith(`${attr}=`));
@@ -558,8 +571,7 @@ function element(file: File, at: number, name: string, whole: SwapRule, parts: R
     done.spans.push({ from: at, to: tag.end, text: inside.length === 0 ? open(rule.tag, out, true) : `${open(rule.tag, out, false)}${inside.join('')}</${rule.tag}>` });
     return undefined;
   }
-  const close = closeOf(text, tag.end, name);
-  if (close === undefined) return 'The closing tag could not be found, or an element inside it could not be read.';
+  const close = here.close as NonNullable<Element['close']>;
   if (inside.length > 0 && text.slice(tag.end, close.at).trim() !== '') return 'The use has both children and props that become children.';
   if (rule.only !== undefined || rule.keep === true) {
     const lifted: string[] = [];
@@ -606,29 +618,20 @@ const own = <T>(table: Readonly<Record<string, T>> | undefined, key: string): T 
 
 const escape = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** The lines of each import statement, first and last, counted from 0. */
-function importsOf(lines: readonly string[]): [number, number][] {
-  const out: [number, number][] = [];
-  for (let i = 0; i < lines.length; i++) {
-    if (!/^\s*import\b/.test(lines[i] ?? '')) continue;
-    let end = i;
-    if (/\{[^}]*$/.test(lines[i] ?? '')) while (end + 1 < lines.length && !(lines[end] ?? '').includes('}')) end++;
-    out.push([i, end]);
-    i = end;
-  }
-  return out;
-}
-
 /** Takes `name` out of the import that brings it in, or the whole import when it was the only name. Left alone when anything else still uses it. */
-function dropImport(lines: readonly string[], name: string, edits: Map<number, string | null>): void {
+function dropImport(lines: readonly string[], imports: Tree['importLines'], name: string, edits: Map<number, string | null>): void {
   const now = lines.map((l, i) => (edits.has(i + 1) ? (edits.get(i + 1) ?? '') : l));
-  const imports = importsOf(now);
   const inImport = new Set(imports.flatMap(([from, to]) => Array.from({ length: to - from + 1 }, (_, i) => from + i)));
   const rest = now.filter((_, i) => !inImport.has(i)).join('\n');
   if (new RegExp(`(?<![\\w$.])${escape(name)}(?![\\w$])`).test(rest)) return;
   const local = (n: string): string => n.split(/\s+as\s+/).pop() ?? n;
   for (const [from, to] of imports) {
     const statement = now.slice(from, to + 1).join('\n');
+    // `import * as Dialog from 'x'`, the whole module under one name.
+    if (from === to && /^\s*import\s+\*\s*as\s+([\w$]+)\s+from\s*(?:'[^']+'|"[^"]+");?\s*$/.exec(statement)?.[1] === name) {
+      edits.set(from + 1, null);
+      continue;
+    }
     const m = /^(\s*import\s+(?:type\s+)?)(?:([\w$]+)\s*,?\s*)?(?:\{([^}]*)\})?(\s*from\s*(['"][^'"]+['"];?))\s*$/.exec(statement);
     if (m === null) continue;
     const names = (m[3] ?? '').split(',').map(n => n.trim()).filter(Boolean);
@@ -645,6 +648,24 @@ function dropImport(lines: readonly string[], name: string, edits: Map<number, s
       if (at >= 0) edits.set(at + 1, null);
     }
   }
+}
+
+/** Where each line starts. */
+function lineStarts(text: string): number[] {
+  const out = [0];
+  for (let at = text.indexOf('\n'); at >= 0; at = text.indexOf('\n', at + 1)) out.push(at + 1);
+  return out;
+}
+/** The line a place is on, counted from 1. */
+function lineOf(starts: readonly number[], at: number): number {
+  let low = 0;
+  let high = starts.length;
+  while (high - low > 1) {
+    const middle = (low + high) >> 1;
+    if ((starts[middle] as number) <= at) low = middle;
+    else high = middle;
+  }
+  return low + 1;
 }
 
 /** Why nothing moves on a site drawn on a server. */
@@ -683,15 +704,31 @@ export function planSwaps(project: string, matches: readonly RecipeMatch[], cont
   };
   for (const { path, text } of sources) {
     const file = relative(project, path);
-    const uses = libraryUsesIn(file, text);
+    if (!mayUse(text, matches)) continue;
+    const tree = readTree(file, text);
+    const starts = lineStarts(text);
+    const lineAt = (at: number): number => lineOf(starts, at);
+    // A file that could not be parsed still says what stays in it, as far as its text tells.
+    const uses = libraryUsesIn(file, text, matches, tree.broken === undefined ? { imports: tree.imports, tags: new Set(tree.elements.map(one => one.name)) } : { imports: tree.imports.length > 0 ? tree.imports : importsIn(text).map(one => ({ ...one, plain: true })) });
     const entries = matchUses(uses, matches);
     if (!entries.some(e => e.recipe !== undefined)) continue;
     const original = text.split('\n');
-    let planned: { at: number; name: string; library: 'shadcn' | 'mui'; done: Done; spaced?: { name: string; from: number } }[] = [];
+    const written = (u: LibraryUse): string => u.local ?? u.name;
+    const others = new Set(uses.map(written));
+    const holders = new Set(entries.flatMap(e => (e.swap !== undefined && (e.swap.choose === undefined ? [e.swap] : Object.values(e.swap.choose.values)).every(rule => rule.keep === true) ? [written(e.use)] : [])));
+    const shared = (a: LibraryUse, b: LibraryUse): boolean => (a.package === undefined || b.package === undefined ? a.package === b.package && a.library === b.library : a.package === b.package);
+    const left = (use: LibraryUse, line: number, reason: string, library = use.library): SwapLeft => ({ file, line, name: use.name, reason, ...(isUsual(library) ? {} : { library }) });
+    if (tree.broken !== undefined) {
+      for (const { use, swap, part, library } of entries) {
+        if (swap === undefined && part !== true) continue;
+        for (const m of text.matchAll(new RegExp(`<${escape(written(use))}(?=[\\s/<>])`, 'g'))) leftUses.push(left(use, lineAt(m.index), tree.broken, library));
+      }
+      continue;
+    }
+    let planned: { at: number; name: string; library: string; given: boolean; use: LibraryUse; done: Done; spaced?: { name: string; from: number } }[] = [];
     /** Where each use left alone starts, so one that another use then takes away is not reported. */
     const leftAt: [number, SwapLeft][] = [];
     const gone = new Set<string>();
-    const lineAt = (at: number): number => text.slice(0, at).split('\n').length;
     /** Where each use of a component made of parts begins and ends, whether it was rewritten or not. */
     const wholes: [number, number][] = [];
     // What names another element goes first, so the sibling it takes with it is not then rewritten on its own.
@@ -699,26 +736,32 @@ export function planSwaps(project: string, matches: readonly RecipeMatch[], cont
     for (const entry of [...entries].sort((a, b) => Number(b.swap?.labelledBy !== undefined) - Number(a.swap?.labelledBy !== undefined))) {
       if (entry.swap === undefined) continue;
       const name = entry.use.local ?? entry.use.name;
-      if (!PLAIN_NAME.test(name)) continue;
+      if (!ELEMENT.test(name)) continue;
+      const given = isGiven(entry.use);
+      const named = partsOf(entry.swap);
       // Its parts are the other names from the same place: one file of shadcn/ui, or MUI names that start with its own.
-      const family = new Map(uses.filter(u => u.library === entry.use.library && u.name !== entry.use.name && (u.library === 'shadcn' ? u.module === entry.use.module : u.name.startsWith(entry.use.name))).map(u => [u.local ?? u.name, u.name]));
-      const labels = new Map(uses.filter(u => u.library === entry.use.library).map(u => [u.name, u.local ?? u.name]));
-      const reading: File = { noHeading: part => drawsNoHeading(entry.use.module, part), ownDefault: prop => setsDefault(entry.use.module, prop), text, typed: /\.tsx?$/.test(file), labels, context: ctx, steps, family, root: name, imported: new Map(uses.filter(u => u.library === entry.use.library).map(u => [u.local ?? u.name, u.name])) };
-      const opening = new RegExp(`<${escape(name)}(?=[\\s/>])`, 'g');
-      for (let m = opening.exec(text); m !== null; m = opening.exec(text)) {
-        const rule = entry.swap;
-        if (rule.parts !== undefined || rule.choose !== undefined) {
-          const tag = readTag(text, m.index);
-          const close = tag === undefined || tag.selfClosing ? undefined : closeOf(text, tag.end, name);
-          if (tag !== undefined) wholes.push([m.index, close?.end ?? tag.end]);
+      // In any other library they are also those the rule names, and the members of the same thing.
+      const isPart = (u: LibraryUse): boolean =>
+        entry.use.package === undefined ? u.module === entry.use.module : given ? u.name.startsWith(entry.use.name) : named.has(u.name) || u.name.startsWith(entry.use.name.includes('.') ? `${entry.use.name.split('.')[0]}.` : entry.use.name);
+      const same = uses.filter(u => shared(u, entry.use) && (given || samePlace(u, entry.use)));
+      const family = new Map(same.filter(u => u.name !== entry.use.name && isPart(u)).map(u => [written(u), u.name]));
+      const labels = new Map(same.map(u => [u.name, written(u)]));
+      const reading: File = { given, mui: given && entry.use.package !== undefined, others, holders, noHeading: part => drawsNoHeading(entry.use.module, part), ownDefault: prop => setsDefault(entry.use.module, prop), text, tree, typed: /\.tsx?$/.test(file), labels, context: ctx, steps, family, root: name, imported: new Map(same.map(u => [written(u), u.name])) };
+      for (const one of tree.named(name)) {
+        const { at } = one;
+        if (!one.imported) {
+          leftAt.push([at, left(entry.use, lineAt(at), `${name.split('.')[0]} is something of the file's own here, and not the library's, so it is left alone.`, entry.library)]);
+          continue;
         }
-        if (taken.some(([from, to]) => m !== null && m.index >= from && m.index < to)) continue;
-        const done: Done = { spans: [], gone: new Set(), kept: [] };
-        const reason = element(reading, m.index, name, rule, undefined, done) ?? (server ? ON_A_SERVER : undefined);
-        if (reason !== undefined) leftAt.push([m.index, { file, line: lineAt(m.index), name: entry.use.name, reason }]);
+        const rule = entry.swap;
+        if (rule.parts !== undefined || rule.choose !== undefined) wholes.push([at, one.close?.end ?? one.end]);
+        if (taken.some(([from, to]) => at >= from && at < to)) continue;
+        const done: Done = { spans: [], gone: new Set(), kept: [], under: [] };
+        const reason = element(reading, at, name, rule, undefined, done) ?? (server ? ON_A_SERVER : undefined);
+        if (reason !== undefined) leftAt.push([at, left(entry.use, lineAt(at), reason, entry.library)]);
         else {
-          const spaced = done.spans.some(x => x.from === m?.index && x.text.startsWith('<ir-')) ? spacedBy(reading, m.index) : undefined;
-          planned.push({ at: m.index, name: entry.use.name, library: entry.use.library, done, ...(spaced === undefined ? {} : { spaced }) });
+          const spaced = done.spans.some(x => x.from === at && x.text.startsWith('<ir-')) ? spacedBy(reading, one) : undefined;
+          planned.push({ at, name: entry.use.name, library: entry.library ?? entry.use.library, given, use: entry.use, done, ...(spaced === undefined ? {} : { spaced }) });
           if (rule.labelledBy !== undefined) taken.push(...done.spans.filter(x => x.text === '').map(x => [x.from, x.to] as [number, number]));
         }
       }
@@ -728,29 +771,32 @@ export function planSwaps(project: string, matches: readonly RecipeMatch[], cont
       const spans = planned.flatMap(one => one.done.spans);
       const replaced = (at: number): boolean => spans.some(s => at >= s.from && at < s.to);
       const stays = planned.flatMap(one => {
-        const lost = one.done.kept.map(([from, to]) => losesItsLook(text, from, to, one.library, replaced)).find(found => found !== undefined);
+        const lost = one.done.kept.map(([from, to]) => losesItsLook(text, tree.elements, from, to, one.library, replaced)).find(found => found !== undefined);
         if (lost !== undefined) return [{ one, reason: `The atom's reset would take the margin, padding, border or type off ${lost} inside it, so the use is left alone.` }];
+        const teller = one.done.under.findLast(around => !replaced(around.from));
+        if (teller !== undefined) return [{ one, reason: `${teller.name} is around it and may hand it props or a setting, so the use is left alone.` }];
         // A parent that is itself swapped spaces its children with a gap, so only one that stays takes its margin with it.
         if (one.spaced === undefined || replaced(one.spaced.from)) return [];
-        return [{ one, reason: `The ${one.spaced.name} around it makes room with a margin, which the atom's reset takes off, so the use is left alone.` }];
+        return [{ one, reason: one.given ? `The ${one.spaced.name} around it makes room with a margin, which the atom's reset takes off, so the use is left alone.` : `The ${one.spaced.name} around it stays, and may make room with a margin, which the atom's reset takes off, so the use is left alone.` }];
       });
       if (stays.length === 0) break;
-      for (const { one, reason } of stays) leftAt.push([one.at, { file, line: lineAt(one.at), name: one.name, reason }]);
+      for (const { one, reason } of stays) leftAt.push([one.at, left(one.use, lineAt(one.at), reason, one.library)]);
       planned = planned.filter(one => !stays.some(s => s.one === one));
     }
     const replacements = planned.flatMap(one => one.done.spans);
     for (const one of planned) for (const n of one.done.gone) gone.add(n);
     // A part with no whole around it in this file (handed in from another, say) cannot be rewritten on its own.
     for (const use of uses) {
-      const whole = matches.find(m => m.library === use.library && m.component !== use.name && (use.library === 'mui' ? use.name.startsWith(m.component) : use.module.endsWith(m.importFrom.slice(m.importFrom.indexOf('components/ui/')))) && partsOf(m.swap).has(use.name));
+      const inPackage = use.package !== undefined && !isGiven(use);
+      const mine = inPackage ? matchesFor(use, matches).filter(m => standsFor(use, m) === 2) : matches.filter(m => m.library === use.library && m.tag === undefined);
+      if (inPackage && mine.some(m => m.component === use.name && m.swap !== undefined)) continue;
+      const whole = mine.find(m => m.component !== use.name && (inPackage || (use.library === 'mui' ? use.name.startsWith(m.component) : use.module.endsWith(m.importFrom.slice(m.importFrom.indexOf('components/ui/'))))) && partsOf(m.swap).has(use.name));
       if (whole === undefined) continue;
-      const opening = new RegExp(`<${escape(use.local ?? use.name)}(?=[\\s/>])`, 'g');
-      for (let m = opening.exec(text); m !== null; m = opening.exec(text)) {
-        const at = m.index;
-        if (!wholes.some(([from, to]) => at >= from && at < to)) leftUses.push({ file, line: lineAt(at), name: use.name, reason: `It is used outside a ${whole.component} in this file, so it is left alone.` });
+      for (const { at, imported } of tree.named(use.local ?? use.name)) {
+        if (imported && !wholes.some(([from, to]) => at >= from && at < to)) leftUses.push(left(use, lineAt(at), `It is used outside a ${whole.component} in this file, so it is left alone.`, whole.library));
       }
     }
-    leftUses.push(...leftAt.filter(([at]) => !replacements.some(r => at >= r.from && at < r.to)).map(([, left]) => left));
+    leftUses.push(...leftAt.filter(([at]) => !replacements.some(r => at >= r.from && at < r.to)).map(([, one]) => one));
     if (replacements.length === 0) continue;
     // From the last to the first, so each offset still holds. A span of several lines keeps its newlines, so the lines stay numbered as they were.
     let next = text;
@@ -763,7 +809,8 @@ export function planSwaps(project: string, matches: readonly RecipeMatch[], cont
       if (line === original[i]) return;
       edits.set(i + 1, line.trim() === '' && (original[i] ?? '').trim() !== '' ? null : line);
     });
-    for (const name of gone) dropImport(after, name, edits);
+    // A member goes with the name in front of its dot.
+    for (const name of new Set([...gone].map(one => one.split('.')[0] as string))) dropImport(after, tree.importLines, name, edits);
     changes.push({
       file,
       edits: [...edits].sort((a, b) => a[0] - b[0]).map(([line, to]) => ({ line, after: to, before: original[line - 1] ?? '' }) satisfies Edit & { before: string }),

@@ -58,14 +58,15 @@ const BARE_START_FADE = START_FADE.replace('ir:ir-fade-framed-start', 'ir:before
  * scrolled up; scrolling back to the end follows again.
  *
  * With `tabstop: needed`, the box is a Tab stop only while it overflows and nothing in it can be reached with the keyboard.
- * `scrollbar` picks the browser's bar: thin, its usual width, or thin and seen on hover and focus. With `fadestart` beside
+ * `scrollbar` picks the browser's bar: thin, its usual width, or thin and seen on hover and focus.
+ * `scrollbarstays` is how long that last one stays once the pointer has gone, a step of the brand's times. With `fadestart` beside
  * `fade`, the words fade at the start too.
  *
  * With `fade`, the words fade out above the end of the box, to show there is more, in the colour of the surface named. The fade
  * goes once the box is scrolled to its end, and is not drawn when everything fits.
  */
 export class IrScrollBox extends IrBlock {
-  static readonly observedAttributes = ['fade', 'follow', 'label', 'look', 'height', 'contentwidth', 'boxwidth', 'boxheight', 'tabstop', 'scrollbar', 'fadestart'] as const;
+  static readonly observedAttributes = ['fade', 'follow', 'label', 'look', 'height', 'contentwidth', 'boxwidth', 'boxheight', 'tabstop', 'scrollbar', 'fadestart', 'scrollbarstays'] as const;
 
   declare fade: string;
   declare label: string;
@@ -73,6 +74,7 @@ export class IrScrollBox extends IrBlock {
   declare tabstop: string;
   declare scrollbar: string;
   declare fadestart: string;
+  declare scrollbarstays: string;
 
   #needed: (() => void) | undefined;
 

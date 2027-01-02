@@ -1,7 +1,7 @@
 {
   "name": "drop-files",
   "kind": "behaviour",
-  "purpose": "Files let go over the atom, or pasted while focus is in it, are given to the file field \"field\" points at, which tells the page as if they had been chosen there. The field takes as many as it would by itself and only the kinds it accepts, and refused says how many were left out. It raises over as a file is carried over the atom and as it leaves, and fits says whether the field takes what is carried, judged by its kind alone. With words, text let go over the atom or pasted on it raises words. A file let go beside it does not open in place of the page.",
+  "purpose": "Files let go over the atom, or pasted while focus is in it, are given to the file field \"field\" points at, which tells the page as if they had been chosen there. The field takes as many as it would by itself and only the kinds it accepts, and refused says how many were left out. It raises over as a file is carried over the atom and as it leaves, and fits says whether the field takes what is carried, judged by its kind alone. With words, text let go over the atom or pasted on it raises words. With kinds, an item that is neither a file nor words, such as a card of the page's own, raises item with its kind and what it holds. A file let go beside it does not open in place of the page.",
   "aliases": [
     "dropzone",
     "file-drop",
@@ -14,12 +14,15 @@
   "reads": {
     "field": {
       "type": "handle",
-      "required": true,
-      "description": "The file-field that takes the files."
+      "description": "The file-field that takes the files. Left out, files are refused, for a place that takes only words or kinds."
     },
     "words": {
       "type": "boolean",
       "description": "With true, text let go over the atom, or pasted while focus is in it outside a field, raises words with it."
+    },
+    "kinds": {
+      "type": "list",
+      "description": "The kinds of item taken besides files and words, the one wanted most first, as a browser names them, such as \"application/x-card\" or \"text/uri-list\". Each is taken when it is pasted too. Say beside it how to do the same with a button."
     }
   },
   "raises": {
@@ -32,6 +35,10 @@
     },
     "words": {
       "value": "string"
+    },
+    "item": {
+      "kind": "string",
+      "value": "string"
     }
   },
   "gestures": [
@@ -41,7 +48,7 @@
     {
       "criterion": "2.1.1",
       "name": "Keyboard",
-      "how": "The file field opens the browser's own chooser with Enter or Space, and files can be pasted."
+      "how": "The file field opens the browser's own chooser with Enter or Space, and files, words and items can be pasted."
     },
     {
       "criterion": "2.5.7",

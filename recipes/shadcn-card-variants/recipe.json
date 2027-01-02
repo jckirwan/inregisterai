@@ -7,8 +7,10 @@
       "importFrom": "@/components/ui/card",
       "page": "shadcn-card",
       "props": {
-        "CardHeader, CardContent, CardFooter": "stack sections with their own padding, a divider, and a wash on the footer stack",
         "max-w-sm": "card variant: shadcn.panel"
+      },
+      "other": {
+        "CardHeader, CardContent, CardFooter": "stack sections with their own padding, a divider, and a wash on the footer stack"
       },
       "parity": {
         "visual": 15.06,

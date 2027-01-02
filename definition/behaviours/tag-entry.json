@@ -16,7 +16,7 @@
   "reads": {
     "before": {
       "type": "handle",
-      "description": "The part that holds the entries taken so far, which Backspace in an empty field goes to."
+      "description": "The part that holds the entries taken so far, which Backspace in an empty field goes to. Entries that can be both chosen and taken away are the recipe choice-tags."
     },
     "split": {
       "type": "string",

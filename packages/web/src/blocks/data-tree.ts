@@ -744,8 +744,10 @@ export class IrDataTree extends IrBlock {
     const columns = this.#says('layout') === 'columns';
     const isOpen = columns ? chainOf(this.#all.get(this.#column)).includes(node) : this.#open.has(node.value);
     if (this.#is('tick')) {
+      // With rows to choose as well, the words choose, the box ticks and the arrow folds.
+      if (this.#says('select') !== '' && this.#says('foldby') === 'arrow' && !this.#is('drop')) this.#choose(node);
       // By the arrow alone, a press on a branch's words ticks it and folds nothing.
-      if (branch && this.#says('foldby') !== 'arrow') this.#unfold(node, columns || !isOpen);
+      else if (branch && this.#says('foldby') !== 'arrow') this.#unfold(node, columns || !isOpen);
       else this.#tick(node);
       return this.#draw();
     }

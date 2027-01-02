@@ -7,13 +7,16 @@
       "importFrom": "@/components/ui/popover",
       "page": "shadcn-popover",
       "props": {
-        "PopoverTrigger asChild Button variant": "trigger.<setting> by handle, e.g. trigger.emphasis: secondary",
-        "PopoverTrigger text": "word `label`",
-        "PopoverContent className w-80": "panelwidth: 2xl",
-        "align/side": "gap: anchor-position side is fixed by the composition (below)"
+        "align": "gap: anchor-position side is fixed by the composition (below)",
+        "side": "gap: anchor-position side is fixed by the composition (below)"
       },
       "events": {
         "onOpenChange": "openchange, with open; give shown to hold it on the page"
+      },
+      "other": {
+        "PopoverTrigger asChild Button variant": "trigger.<setting> by handle, e.g. trigger.emphasis: secondary",
+        "PopoverTrigger text": "word `label`",
+        "PopoverContent className w-80": "panelwidth: 2xl"
       },
       "parity": {
         "visual": 31.03,
@@ -31,12 +34,15 @@
       "importFrom": "@mui/material",
       "page": "mui-popover",
       "props": {
-        "anchorEl + open": "the composition's own trigger and local.open",
-        "anchorOrigin": "gap: side fixed",
-        "Typography sx p:2": "card padding 4 is fixed in the composition (reach panel.padding)"
+        "anchorEl": "the composition's own trigger and local.open",
+        "open": "the composition's own trigger and local.open",
+        "anchorOrigin": "gap: side fixed"
       },
       "events": {
         "onClose": "none"
+      },
+      "other": {
+        "Typography sx p:2": "card padding 4 is fixed in the composition (reach panel.padding)"
       },
       "parity": {
         "visual": 6.9,

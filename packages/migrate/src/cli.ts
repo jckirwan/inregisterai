@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { draftDefinition, readFindingsFile } from './draft-definition.ts';
@@ -6,7 +6,7 @@ import { FindingsError, parseFindings } from './findings.ts';
 import { importLineFor, PLAIN_TAG } from './codemods.ts';
 import { formatDiff, planFixes, verifyCleared, writeFixes } from './fix.ts';
 import type { FixOptions } from './fix.ts';
-import { planSwaps } from './swap.ts';
+import { checkRecipes, readBlocks } from './check-recipes.ts';
 import { readMatches } from './libraries.ts';
 import { openByHandle } from './open-by-handle.ts';
 import { ProjectError, readProjectConfig } from './project.ts';
@@ -24,6 +24,7 @@ const USAGE = [
   '  migrate draft <findings.json> --out <folder> [--project <folder>] [--tokens <css>] [--library <path>] [--library-release <folder>] [--against <definition>] [--recipes <folder>] [--name <text>]',
   '  migrate fix <findings.json> [--project <folder>] [--tokens <css>] [--brand-css <brands.css>] [--words <words.json> --word-call <name> [--word-from <module>]] [--button <Tag> [--button-from <module>]] [--text-field <Tag> [--text-field-from <module>]] [--write] [--keys-out <file>]',
   '  migrate swap <project folder> [--recipes <folder>] [--brand <css>] [--write]',
+  '  migrate recipes <folder> [--library <release or definition folder>]',
   '  migrate verify <before.json> <after.json> --keys <file>',
   '  migrate upgrade <definition folder> [--write]',
   '  migrate sidebar-groups <definition folder> [--write]',
@@ -118,7 +119,7 @@ function runDraft(): void {
     `  ${result.settings} brand settings, ${result.words} words (${result.wordsRestored} read back in full from the source, ${result.wordsLeftOut} left out because they could not be), ${result.calls.length} calls (${result.callsLeftOut} hand-written calls left for the to-do list).`,
   );
   console.log(`  ${result.cards.length} library components: ${count('matched')} use a shared block; ${count('probable')} look like one and ${count('new')} have none, so they are on the to-do list.`);
-  if (result.swaps > 0) console.log(`  ${result.swaps} uses of shadcn/ui or MUI components: matched to recipes on the to-do list.`);
+  if (result.swaps > 0) console.log(`  ${result.swaps} uses of ${result.swapLibraries.every(one => one === 'shadcn/ui' || one === 'MUI') ? 'shadcn/ui or MUI' : result.swapLibraries.join(', ')} components: matched to recipes on the to-do list.`);
   console.log(`  ${result.todo.length} things for the check to be happy about. They are in ${result.out}/TODO.md, most findings first.`);
 }
 
@@ -173,23 +174,39 @@ function runFix(): void {
   console.log(`${write ? 'Changed' : 'Would change'} ${result.changes.length} files, clearing ${edits} findings.${write ? '' : ' This was a dry run. Add --write to change the files.'}`);
   console.log(`Left alone on purpose: ${result.left.length}. Not looked at: ${result.untouched}. They stay in the report for the AI loop or a person.`);
   for (const [kind, n] of Object.entries(result.untouchedKinds)) if (SWITCH[kind] !== undefined) console.log(`  ${n} ${kind} not looked at: ${SWITCH[kind]}.`);
-  for (const l of result.left.slice(0, 20)) console.log(`  ${l.finding.file}:${l.finding.line} ${l.reason}`);
+  for (const l of result.left.slice(0, 20)) console.log(plain(`  ${l.finding.file}:${l.finding.line} ${l.reason}`));
   const keysOut = one('--keys-out');
   if (keysOut !== undefined) writeFileSync(keysOut, `${JSON.stringify({ expected: result.expected }, null, 2)}\n`);
 }
 
-function runSwap(): void {
+async function runSwap(): Promise<void> {
   const input = positional[0];
   const recipes = one('--recipes') ?? bundledRecipes();
   if (input === undefined || recipes === undefined) fail(USAGE);
   const project = resolve(input);
+  // The swap reads the source with a parser, which is large, so it is loaded only here.
+  const { planSwaps } = await import('./swap.ts');
   const result = planSwaps(project, readMatches(resolve(recipes)), { brand: (values.get('--brand') ?? []).map(f => resolve(f)) });
   const write = on.has('--write');
   console.log(result.changes.length === 0 ? 'Nothing is certain enough to swap.' : formatDiff(result));
   if (write) writeFixes(project, result);
   console.log(`${write ? 'Changed' : 'Would change'} ${result.changes.length} files.${write ? '' : ' This was a dry run. Add --write to change the files.'}`);
   console.log(`Left alone: ${result.leftUses.length} uses. Classes, sx and props the recipe does not map stay as findings for the scan.`);
-  for (const l of result.leftUses.slice(0, 20)) console.log(`  ${l.file}:${l.line} ${l.name}: ${l.reason}`);
+  for (const l of result.leftUses.slice(0, 20)) console.log(plain(`  ${l.file}:${l.line} ${l.name}: ${l.reason}`));
+}
+
+/** Says what the tool would ignore in a recipes folder, and why. Exits with 1 when there is anything. */
+function runRecipes(): void {
+  const folder = positional[0];
+  if (folder === undefined) fail(USAGE);
+  if (!existsSync(folder)) fail(`There is no folder at ${resolve(folder)}.`);
+  const library = one('--library');
+  const result = checkRecipes(resolve(folder), library === undefined ? undefined : readBlocks(library));
+  if (result.recipes === 0) fail(`There are no recipes in ${resolve(folder)}. A recipe is <name>/recipe.json or <library>/<name>/recipe.json.`);
+  for (const problem of result.problems) console.log(plain(`${problem.recipe}${problem.match === undefined ? '' : `, ${problem.match}`}: ${problem.why}`));
+  console.log(`${result.recipes} recipes, ${result.matches} matches read, ${result.rules} with a swap rule. ${result.problems.length} problem${result.problems.length === 1 ? '' : 's'}.`);
+  if (library === undefined) console.log('What a swap rule writes was not held to the blocks. Give --library <release or definition folder> for that.');
+  if (result.problems.length > 0) process.exitCode = 1;
 }
 
 async function runAll(): Promise<void> {
@@ -335,7 +352,8 @@ try {
   else if (command === 'sidebar-groups') runSidebarGroups();
   else if (command === 'open-by-handle') runOpenByHandle();
   else if (command === 'fix') runFix();
-  else if (command === 'swap') runSwap();
+  else if (command === 'swap') await runSwap();
+  else if (command === 'recipes') runRecipes();
   else if (command === 'verify') runVerify();
   else fail(USAGE);
 } catch (error) {

@@ -11,7 +11,10 @@
     "web": "../../packages/web/src/behaviours/dismiss.ts"
   },
   "reads": {
-    "stays": { "type": "boolean", "description": "A panel opened by a button stays open when focus moves on, unless what takes focus is wholly under it. Escape and a press outside still put it away." },
+    "stays": {
+      "type": "boolean",
+      "description": "A panel opened by a button stays open when focus moves on, unless what takes focus is wholly under it. Escape and a press outside still put it away."
+    },
     "active": {
       "type": "boolean",
       "required": true,
@@ -36,6 +39,10 @@
     "onpick": {
       "type": "boolean",
       "description": "With true, picking a radio or an option inside puts it away too, by a press, Enter or Space. The arrow keys, which move between radios, close nothing."
+    },
+    "group": {
+      "type": "string",
+      "description": "A name the panels of one set of buttons share, such as site-menu. The panel then stays open while focus is on another button of the group, so Shift with Tab from there goes back into it. It is put away when focus leaves the group, when another panel of the group opens, and by Escape on any of the buttons. A button the panel would hide puts it away."
     }
   },
   "raises": {
@@ -66,6 +73,11 @@
       "criterion": "1.4.13",
       "name": "Content on Hover or Focus",
       "how": "What it shows can be put away without moving the pointer or focus."
+    },
+    {
+      "criterion": "2.4.3",
+      "name": "Focus Order",
+      "how": "With a group, a panel a person has just left is still there when they go back to it with Shift and Tab."
     }
   ]
 }

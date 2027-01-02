@@ -8,8 +8,8 @@
       "parity": null,
       "reason": "No page compares it yet.",
       "props": {
-        "color=action, primary and so on": "icon variant: mui.action and so on",
-        "fontSize=small, large": "iconsize: small, large"
+        "color": "action, primary and so on: icon variant: mui.action and so on",
+        "fontSize": "small, large: iconsize: small, large"
       }
     }
   ],

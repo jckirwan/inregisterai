@@ -6,6 +6,13 @@
   "aliases": ["rating-with-labels", "described-rating"],
   "props": {
     "name": { "type": "string", "description": "The name the chosen value is sent under." },
+    "clears?": {
+      "type": "boolean",
+      "description": "A press or Space on the chosen star lets it go, so the rating can go back to none. change then says an empty value."
+    },
+    "tone?": "scale:tone",
+    "emptytone?": "scale:tone",
+    "iconsize?": "scale:icon",
     "stars": {
       "type": "array",
       "items": {
@@ -53,11 +60,15 @@
                     "spokenlabel": { "@star.label": "join", "with": "@star.note" },
                     "markicon": "star",
                     "upto": true,
+                    "clears": "@props.clears",
+                    "tone": "@props.tone",
+                    "emptytone": "@props.emptytone",
+                    "iconsize": "@props.iconsize",
                     "labelunseen": true,
                     "on change": [
-                      { "set": { "local.chosen": "@star.value" } },
-                      { "set": { "local.shown": "@star.value" } },
-                      { "raise": { "change": { "value": "@star.value" } } }
+                      { "set": { "local.chosen": "@event.value" } },
+                      { "set": { "local.shown": "@event.value" } },
+                      { "raise": { "change": { "value": "@event.value" } } }
                     ]
                   }
                 }

@@ -1,9 +1,9 @@
 /**
  * Builds the npm package @inregisterai/migrate into a folder (packages/migrate/dist by default):
- * one bundled file for Node 22 or later, its package.json, the README and the licence.
+ * bundled files for Node 22 or later, its package.json, the README and the licence.
  * Publish from that folder: `cd packages/migrate/dist && npm publish --access public`.
  */
-import { copyFileSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
 const here = import.meta.dir;
@@ -45,7 +45,7 @@ const pkg = {
   license: 'Apache-2.0',
   type: 'module',
   bin: { 'inregisterai-migrate': 'dist/cli.js' },
-  files: ['dist', 'recipes', 'README.md', 'LICENSE', 'NOTICE', 'CHANGELOG.md'],
+  files: ['dist', 'recipes', 'README.md', 'LICENSE', 'NOTICE', 'THIRD-PARTY.txt', 'CHANGELOG.md'],
   engines: { node: '>=22' },
   peerDependencies: { playwright: '>=1.40' },
   peerDependenciesMeta: { playwright: { optional: true } },
@@ -58,5 +58,8 @@ writeFileSync(join(out, 'package.json'), `${JSON.stringify(pkg, null, 2)}\n`);
 copyFileSync(join(here, 'README.md'), join(out, 'README.md'));
 copyFileSync(join(here, 'CHANGELOG.md'), join(out, 'CHANGELOG.md'));
 copyFileSync(join(root, 'LICENSE'), join(out, 'LICENSE'));
-copyFileSync(join(root, 'NOTICE'), join(out, 'NOTICE'));
+// The swap reads a site's source with TypeScript's parser. It is in a chunk of its own, loaded only then, so the package needs no other.
+const parser = join(root, 'node_modules', 'typescript');
+writeFileSync(join(out, 'NOTICE'), `${readFileSync(join(root, 'NOTICE'), 'utf8').trimEnd()}\n\nTypeScript (in dist)\n  Copyright Microsoft Corporation. Licensed under the Apache License, Version 2.0.\n  https://github.com/microsoft/TypeScript\n  What it holds of others is listed in THIRD-PARTY.txt.\n`);
+copyFileSync(join(parser, 'ThirdPartyNoticeText.txt'), join(out, 'THIRD-PARTY.txt'));
 console.log(`Built ${pkg.name}@${version} in ${out}`);

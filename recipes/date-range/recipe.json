@@ -3,6 +3,7 @@
   "matches": [
     {
       "library": "mui-x",
+      "libraryName": "MUI X",
       "component": "DateRangePicker",
       "importFrom": "@mui/x-date-pickers-pro/DateRangePicker",
       "parity": null,

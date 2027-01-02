@@ -8,10 +8,12 @@ import { IrTick } from './tick.ts';
  * `padding` is the room inside the card, a step of the space scale.
  * Event: `change` with `{ value }`, the value of the radio now chosen.
  *
+ * With `clears`, a rating can go back to none: a press or Space on the chosen radio lets it go, and `change` says an empty value.
+ *
  * Radios with the same `name` work as a set: the browser lets one be chosen, and the arrow keys move between them.
  */
 export class IrRadio extends IrTick {
-  static readonly observedAttributes = ['label', 'spokenlabel', 'description', 'name', 'value', 'checked', 'field', 'disabled', 'reason', 'tap', 'controlsize', 'size', 'weight', 'leading', 'tracking', 'gap', 'drawn', 'look', 'icon', 'tone', 'padding', 'required', 'controlplace', 'labelunseen', 'chosenfill', 'markicon', 'markpart', 'upto', 'iconsize', 'wordstone', 'chosentone'] as const;
+  static readonly observedAttributes = ['label', 'spokenlabel', 'description', 'name', 'value', 'checked', 'field', 'disabled', 'reason', 'tap', 'controlsize', 'size', 'weight', 'leading', 'tracking', 'gap', 'drawn', 'look', 'icon', 'tone', 'padding', 'required', 'controlplace', 'labelunseen', 'chosenfill', 'markicon', 'markpart', 'upto', 'clears', 'emptytone', 'iconsize', 'wordstone', 'chosentone'] as const;
 
   declare label: string;
   declare name: string;

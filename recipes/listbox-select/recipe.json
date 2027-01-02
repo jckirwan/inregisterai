@@ -8,15 +8,18 @@
       "page": "shadcn-select",
       "props": {
         "SelectTrigger": "select (the browser's own control; gap: the custom listbox popup is left out)",
-        "SelectValue placeholder": "word `placeholder` on select (a first choice that cannot be picked)",
-        "SelectGroup + SelectLabel": "option-group with word `label`",
-        "SelectItem value": "option value + word `label`",
-        "defaultValue/value": "value",
+        "defaultValue": "value",
+        "value": "value",
         "SelectSeparator": "gap: no separator inside a select",
-        "SelectTrigger look": "emphasis: secondary, outline: faint, weight: regular, tone: muted (the placeholder), shadow: none, labelunseen, fieldheight"
+        "SelectValue.placeholder": "word `placeholder` on select (a first choice that cannot be picked)",
+        "SelectItem.value": "option value + word `label`"
       },
       "events": {
         "onValueChange": "on change -> @event.value"
+      },
+      "other": {
+        "SelectGroup + SelectLabel": "option-group with word `label`",
+        "SelectTrigger look": "emphasis: secondary, outline: faint, weight: regular, tone: muted (the placeholder), shadow: none, labelunseen, fieldheight"
       },
       "parity": {
         "visual": 48.65,
@@ -34,15 +37,17 @@
       "importFrom": "@mui/material",
       "page": "mui-select",
       "props": {
-        "InputLabel / label": "the label above the button, or labelplace: inside, which rests it on the button and raises it onto the edge",
         "value": "value",
-        "MenuItem value": "option value + word `label`",
         "multiple": "multiple on listbox-select, with chosen and picks",
         "native": "select is always native",
-        "Select look": "emphasis: secondary, outline: faint, weight: regular, tone: text, shadow: none, case: none, size: body, maxwidth: full, fieldheight"
+        "MenuItem.value": "option value + word `label`"
       },
       "events": {
         "onChange": "on change"
+      },
+      "other": {
+        "InputLabel / label": "the label above the button, or labelplace: inside, which rests it on the button and raises it onto the edge",
+        "Select look": "emphasis: secondary, outline: faint, weight: regular, tone: text, shadow: none, case: none, size: body, maxwidth: full, fieldheight"
       },
       "parity": {
         "visual": 86.85,

@@ -6,7 +6,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ## 0.26.0 - 2027-01-02
 
-A release's core no longer holds every behaviour, so a page loads far less. The rest is what rebuilding other libraries' components showed was missing or broken in 0.25.0. Each new decision record, [0222](docs/decisions/0222-settings-are-refused-only-where-they-can-hold-together.md) to 0284, says what is left out, and why.
+A release's core no longer holds every behaviour, so a page loads far less. The rest is what rebuilding other libraries' components showed was missing or broken in 0.25.0. Each new decision record, [0222](docs/decisions/0222-settings-are-refused-only-where-they-can-hold-together.md) to 0285, says what is left out, and why.
 
 ### Added
 
@@ -31,6 +31,10 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - `highlight` takes a colour for each term (`washes`) and finds words with or without accents (`noaccents`). An avatar takes a registered `image` and raises `loading`. A dial writes `marks` round its ring. `progress` draws `sections` on a bar, with `shownames`.
 - The `time-left` behaviour counts down to a moment (`until`) or up from one (`since`).
 - The rich text editor has highlight, subscript, superscript, clear, rule and alignment ([0264](docs/decisions/0264-an-editor-sets-a-side-and-no-first-level-heading.md)).
+- `listbox-select` takes `lettertakes`, as do `pick-option` and `active-descendant`: a letter on the closed button picks its match, as a browser's own select does ([0286](docs/decisions/0286-panels-of-one-group-and-a-letter-that-picks.md)).
+- A field's own label may stand beside it: `labelplace: beside` on `text-field`, `text-area`, `select` and the number, date, time and segment fields. Labels are as wide as `--field-label-width`, so a form lines up, and stand above by themselves where there is no room.
+- A rating of radios with `upto` takes `clears`, so the chosen star can be let go, and `emptytone` for its empty stars. `noted-stars` takes both, with `tone` and `iconsize` ([0287](docs/decisions/0287-a-rating-may-go-back-to-none.md)).
+- The `colour-fields` recipe takes `value`, and it and `colour-panel` show a new value given later, so a picker and the number boxes beside it set each other.
 
 **Buttons, links and marks**
 
@@ -40,6 +44,7 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - A current link may be marked by `underline`, `beside` or `solid`, with `--current-mark-width` and `--current-mark-offset` ([0271](docs/decisions/0271-the-current-link-may-be-marked-by-a-line-the-brand-places.md)).
 - A button's picture may be an avatar or a colour chip. Any button takes `paddinginline` and `paddingblock`.
 - The `radius` scale has the steps `small` and `medium`, for one use in a square brand ([0275](docs/decisions/0275-one-use-takes-more-named-looks.md)).
+- `drop-files` takes `kinds`: an item that is neither a file nor words, dropped or pasted, raises `item` with its kind and what it holds. `field` may be left out where no file is taken.
 
 **Lists, trees and steps**
 
@@ -48,6 +53,8 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - Steps may be marked by dots, and a row may draw tabs as steps. The tabs recipe takes the looks cards and steps, `barside`, `tabweight`, `chosenweight`, `barthickness` and `railthickness`, and tabs that are disabled or done. Recipe `closable-tabs` ([0259](docs/decisions/0259-steps-take-dots-and-tabs-and-tabs-close-by-a-mark.md)).
 - Page buttons take `corner`, `pageframe`, `chosentone`, `siblings` and `boundaries` ([0260](docs/decisions/0260-page-buttons-take-looks-per-use-and-a-tree-branch-may-be-a-link.md)). Recipes `pagination-every` and `pagination-every-button` show every page number.
 - A card can take a list that names its icons, checked where the list is written ([0231](docs/decisions/0231-a-list-a-card-takes-may-name-its-icons.md)).
+- `data-tree` takes `select` beside `tick` with `foldby: arrow`: a press on a row's words chooses it, its box ticks it and its arrow folds it.
+- `grid-list` takes `typeahead`: typing goes to the next row whose words start with the letters, as `grid-cells` has it for the rows of a table.
 
 **Tables, the schedule and dates**
 
@@ -63,17 +70,22 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - `row` takes `direction` by screen, `columns` takes `auto` and `grow`, `columns` and `masonry` can be read as a list, and `row` and `stack` can show on hover ([0228](docs/decisions/0228-direction-and-shares-by-screen-lists-and-actions-shown-on-hover.md)). The sidebar opens as a sheet on a narrow screen ([0229](docs/decisions/0229-a-side-bar-opens-as-a-sheet-with-one-copy.md)). The sidebar recipe takes `side`, `surface` and `closelabel`. `disclose` unfolds sideways, and `page-contents` and `mark-in-view` take `line` ([0230](docs/decisions/0230-sideways-unfold-and-the-line-a-contents-list-reads-by.md)). Notices and toasts take `jumpkeys`, `cornerlabel` and `notelabel`, and a tooltip takes `keylabel`.
 - `disclosure` takes `closedicon`, `openicon`, `arrowturn`, `arrowgap` and `look: filled-summary`. `stack` takes `scrimstrength`, and `stack` and `card` take `joinedabove` ([0275](docs/decisions/0275-one-use-takes-more-named-looks.md)).
 - Behaviour `print-when-asked` ([0265](docs/decisions/0265-a-rule-across-two-inputs-and-printing-asked-from-elsewhere.md)).
+- `dismiss` takes `group`, as do the recipes `popover` and `nav-disclosure`: a panel stays open while focus is on another button of its group, so Shift with Tab goes back into it, and one panel of the group is open at a time ([0286](docs/decisions/0286-panels-of-one-group-and-a-letter-that-picks.md)).
+- `scroll-box` takes `scrollbarstays`: how long a scroll bar shown on hover stays after the pointer has gone, by the brand settings `--scrollbar-stay-short` and `--scrollbar-stay-long`.
+- `slide-mark` takes `marks: open`, so the line of a navigation goes to the open button and not to the current page's link.
 
 **Charts, pictures and words**
 
 - `plot` takes `shade: bands`, `barfill: soft`, `rowheight`, `narrow` and `mark` for a bullet chart, `nokey` and `fallfill: hatched` ([0261](docs/decisions/0261-a-plot-lists-marks-bands-and-hatches.md)).
 - QR codes take a tone, a ground and an error level. Watermarks take a second line, an angle and a picture. Recipes `marked-code` and `moment-clock`. Carousel slides follow a drag, the compare slider can sit on the pictures, and `zoom-picture` takes `turn` and `flip` ([0232](docs/decisions/0232-what-a-picture-or-mark-may-be-asked-for.md)).
+- A `duration` formatter written as a clock takes `keephour`: `0:02:03` under an hour, so a running time keeps its width.
 
 **The check and the guards**
 
 - Warning IR296: an embed that will show nothing because of `frameHosts`. IR317 says when a whole number is wanted. In the shorthand, `slot name` gives a slot that shares its name with a setting ([0251](docs/decisions/0251-a-slot-may-be-written-slot-name.md)).
 - Every setting of every atom is drawn with and without it, and a setting that changes nothing fails ([0224](docs/decisions/0224-every-setting-is-drawn-with-and-without.md)).
 - `bun run size` holds the download of the core, the stylesheet and a typical page.
+- A recipe may match a component of any library, by its package or by its tag in a template, and the migration tool uses it. `migrate recipes <folder>` says what it would ignore ([0285](docs/decisions/0285-what-a-library-is-comes-from-the-recipes.md)). In a `recipe.json`, a key of `props` or `events` is one prop, and `other` holds the rest.
 
 ### Changed
 
@@ -115,6 +127,10 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - The data grid's `select` event said 0 rows were picked.
 - A rich text editor on a page drawn by `drawPage` can be typed in at once.
 - Names round a radial plot are no longer cut, and radial rings past half a turn draw as rings.
+- `active-descendant` with `escapekeeps`: Escape where no choice fits what was typed puts the list away as Tab does, so the chosen words can be put back. It did nothing.
+- A press on the words that name a button over an `active-descendant` list puts focus on the button, as it does where the list is `pick-option`.
+- A field with `tag-entry` whose tags stand in a `grid-list`, such as `choice-tags`: Backspace goes to the last tag, and the arrow past the last one goes back to the field.
+- A standing list of options in a popover, such as an `option-list` of hours in a `scroll-box`, opens with the chosen one in view.
 
 ### Upgrading from 0.25.0
 
