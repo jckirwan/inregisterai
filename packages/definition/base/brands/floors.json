@@ -133,6 +133,13 @@
     "why": "What is typed in a field must be readable on the field."
   },
   {
+    "text": "--field-text",
+    "on": "--field-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "What is typed in a field must be readable on the field in its own colour too."
+  },
+  {
     "text": "--color-muted",
     "on": "--field-surface",
     "min": 4.5,

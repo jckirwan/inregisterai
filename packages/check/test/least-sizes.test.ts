@@ -130,3 +130,8 @@ describe('the least sizes a brand may set (0029, 0030)', () => {
     expect(leastPixels('calc(var(--x) * 2)')).toBeUndefined();
   });
 });
+
+test('a colour of its own for what is typed is held on the field, and left unset says nothing', () => {
+  expect(brandWith('a', { '--field-text': '#000000' }).codes).toEqual([]);
+  expect(brandWith('a', { '--field-text': '#cccccc' }).codes).toContain('IR505');
+});

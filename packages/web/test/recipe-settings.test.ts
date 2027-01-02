@@ -11,7 +11,7 @@ import { blockElementNames, blocksStylesheet } from '../../release/src/css.ts';
 /** Settings a recipe needs to look like the one it matches: named steps and choices, in Chromium. Left out, each draws as before. */
 
 const ROOT = join(import.meta.dir, '..', '..', '..');
-const SET: Record<string, string> = { '--field-parts': 'inside', '--choice-row': 'words', '--segment-width': '24px', '--text-small': '14px', '--text-tiny': '12px', '--tiny-leading': '1.5', '--tiny-tracking': '0.1em', '--disclosure-summary-height-open': '56px', '--colour-knob': '18px', '--colour-strip-height': '26px', '--tick-size': '14px', '--radio-size': '14px', '--switch-height': '16px', '--switch-width': '28px', '--switch-thumb': '12px', '--text-body': '12px', '--field-height': '32px', '--tap-min': '32px', '--space-2': '0px' };
+const SET: Record<string, string> = { '--field-parts': 'inside', '--choice-row': 'words', '--field-text': '#000000', '--segment-width': '24px', '--text-small': '14px', '--text-tiny': '12px', '--tiny-leading': '1.5', '--tiny-tracking': '0.1em', '--disclosure-summary-height-open': '56px', '--colour-knob': '18px', '--colour-strip-height': '26px', '--tick-size': '14px', '--radio-size': '14px', '--switch-height': '16px', '--switch-width': '28px', '--switch-thumb': '12px', '--text-body': '12px', '--field-height': '32px', '--tap-min': '32px', '--space-2': '0px' };
 
 let browser: Browser;
 let server: ReturnType<typeof Bun.serve>;
@@ -28,7 +28,7 @@ beforeAll(async () => {
   Object.assign(site.brands['a'] ?? {}, SET);
   // The same brand with and without the choice, so only the choice differs.
   const plain = structuredClone(definition);
-  Object.assign(plain.brands['a'] ?? {}, { ...SET, '--field-parts': 'full', '--choice-row': 'tap', '--segment-width': 'initial', '--text-tiny': 'var(--text-small)', '--tiny-leading': 'initial', '--tiny-tracking': 'initial', '--disclosure-summary-height-open': 'initial', '--colour-knob': 'var(--tap-min)', '--colour-strip-height': 'var(--tap-min)' });
+  Object.assign(plain.brands['a'] ?? {}, { ...SET, '--field-parts': 'full', '--choice-row': 'tap', '--field-text': 'initial', '--segment-width': 'initial', '--text-tiny': 'var(--text-small)', '--tiny-leading': 'initial', '--tiny-tracking': 'initial', '--disclosure-summary-height-open': 'initial', '--colour-knob': 'var(--tap-min)', '--colour-strip-height': 'var(--tap-min)' });
   plainSheet = brandStylesheet(plain);
   const sheets: Record<string, string> = { '/atoms.css': atoms, '/plain.css': plainSheet, '/set.css': brandStylesheet(site) };
   server = Bun.serve({
@@ -237,6 +237,29 @@ describe('the parts and the label of a segment-field', () => {
     await plain.close();
     const page = await open([field({})], { brands: 'set' });
     expect((await box(page, 'ir-segment-field [data-ir-seg=day]')).width).toBe(24);
+    await page.close();
+  }, 30_000);
+});
+
+describe('the colour of what is typed in a field', () => {
+  const words = { emptylabel: 'Empty' };
+  const fields = [
+    one('text-field', { name: 't', value: 'x' }, { text: { label: 'Name' } }),
+    one('text-field', { name: 'u', value: 'x' }, { text: { label: 'Boxed' }, slots: { end: [button('Go')] } }),
+    one('text-area', { name: 'a', value: 'x' }, { text: { label: 'Note' } }),
+    one('select', { name: 's' }, { text: { label: 'Size' }, slots: { options: [option('A')] } }),
+    one('segment-field', { name: 'd', value: '2026-06-05' }, { text: words }),
+    one('text', {}, { text: { text: 'Plain' } }),
+  ];
+  const typed = ['ir-text-field:nth-of-type(1) input', 'ir-text-field:nth-of-type(2) input', 'textarea', 'select', '[data-ir-seg=day]'];
+
+  test('it is the text colour unless the brand gives it one', async () => {
+    const plain = await open(fields);
+    const ink = await style(plain, 'ir-text p', 'color');
+    for (const selector of typed) expect(await style(plain, selector, 'color')).toBe(ink);
+    await plain.close();
+    const page = await open(fields, { brands: 'set' });
+    for (const selector of typed) expect(await style(page, selector, 'color')).toBe('rgb(0, 0, 0)');
     await page.close();
   }, 30_000);
 });

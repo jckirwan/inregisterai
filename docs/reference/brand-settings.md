@@ -278,6 +278,7 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--colour-knob` | length, 0px to 160px in steps of 2px | `var(--tap-min)` | How big the knob of a colour square or strip is. A press on the square or the strip moves it, so the knob may be small. | `44px` | `44px` | `44px` |
 | `--colour-strip-height` | length, 0px to 160px in steps of 2px | `var(--tap-min)` | How thick a colour strip is. It is never under 24px, since a press lands on it. | `44px` | `44px` | `44px` |
 | `--segment-width` | length, 0px to 160px in steps of 2px | `initial` | The least width of each part of a date or a time in a segment-field, such as 24px. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029). The default, initial, leaves it unset, so a part is as wide as the tap size. | `initial` | `initial` | `initial` |
+| `--field-text` | colour | `initial` | The colour of what is typed or chosen in a field, such as darker than the words of the page. The default, initial, leaves it unset, so it is the brand's text colour. | `initial` | `initial` | `initial` |
 | `--field-height` | length, 0px to 160px in steps of 2px | `var(--tap-min)` | The least height of a field with no density step: a text field, a select, a number, date, time, file or colour field. It is apart from the button height, so a brand can draw 56px fields beside 36px buttons. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029). A use given a tap step takes that step's size instead. The default is the tap size. | `44px` | `44px` | `44px` |
 | `--control-height-roomy` | length, 0px to 160px | `56px` | The least height of a control at the roomy density step, for a large button or field. It may not be smaller than the regular step. | `56px` | `56px` | `56px` |
 | `--tick-mark-width` | length, 0px to 16px in steps of 0.5px | `2px` | The width of the line that draws the tick in a ticked checkbox drawn from the brand's settings. A small length such as 2px. It is drawn in the button text colour on the action colour. | `2px` | `2px` | `2px` |
@@ -903,6 +904,7 @@ A floor is a pair that must stay readable. The check refuses a brand that goes u
 | `--avatar-text` | `--avatar-surface` | 4.5 | text | Initials must be readable on the avatar. | 6.28 | 16.57 | 5.49 |
 | `--tip-text` | `--tip-surface` | 4.5 | text | A tooltip's words must be readable on the tooltip. | 17.22 | 16.57 | 13.46 |
 | `--color-text` | `--field-surface` | 4.5 | text | What is typed in a field must be readable on the field. | 17.22 | 21.00 | 13.46 |
+| `--field-text` | `--field-surface` | 4.5 | text | What is typed in a field must be readable on the field in its own colour too. | not measurable | not measurable | not measurable |
 | `--color-muted` | `--field-surface` | 4.5 | text | Hint words inside a field must be readable on the field. | 6.24 | 17.04 | 7.69 |
 | `--color-danger` | `--field-surface` | 4.5 | text | An error shown with a field must be readable on the field. | 6.54 | 8.41 | 7.73 |
 | `--field-line` | `--field-surface` | 3 | non-text | A field's edge must be visible against the field itself. | 3.77 | 21.00 | 4.49 |
