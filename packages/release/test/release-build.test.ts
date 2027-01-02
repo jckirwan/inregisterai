@@ -68,7 +68,9 @@ describe('a release as a site receives it', () => {
     // with words in its track, and a tick in a set that is off.
     const HANDS_ON = /^(?:\.ir\\:ir-(?:area|inverse|filled|look-(?:outlined|filled|underlined|bare)|tick-toned|chosen-toned|scrim-light)|\.ir\\:\\\[--color-muted\\:var\\\(--ir-wash-words\\\)\\\]|\[data-ir-code\]>\.ir\\:border-dashed)$/;
     // A section's arrow that turns another way, the words of a wrong field in the field's own tone, and tabs with no rail are asked for too.
-    const SCRIM = /(?:^| )ir-stack\[scrimstrength=(?:soft|strong)\]\[wash=scrim\]:/;
+    const SCRIM = /(?:^| )ir-stack\[scrimstrength=(?:soft|strong)\]\[wash=scrim\](?::|$)/;
+    // Segments in the page's own fill, which a row asks for: the chosen one then takes the page's words, or the tone's.
+    const SEGMENTS = /^\.ir\\:ir-segments-surface\.ir\\:ir-segments(?: |\.ir\\:ir-chosen-toned )/;
     const NAMED = new Set([
       '.ir\\:\\[--color-muted\\:var\\(--color-text\\)\\]',
       '.ir\\:open\\:\\[--color-muted\\:var\\(--color-text\\)\\]:is([open],:popover-open,:open)',
@@ -94,11 +96,11 @@ describe('a release as a site receives it', () => {
     sheet.walkRules(rule => {
       const selector = selectorOf(rule);
       // Rules that say the same are written as one, with a list of selectors.
-      if (!postcss.list.comma(selector).every(one => HANDS_ON.test(one) || NAMED.has(one) || SCRIM.test(one))) return;
+      if (!SEGMENTS.test(selector) && !postcss.list.comma(selector).every(one => HANDS_ON.test(one) || NAMED.has(one) || SCRIM.test(one))) return;
       aside += 1;
       for (const node of [...rule.nodes]) if (node.type === 'decl') node.remove();
     });
-    expect(aside).toBe(30);
+    expect(aside).toBe(31);
     const css = sheet.toString();
     const definition = loadDefinition(join(ROOT, 'definition'));
     const settings = new Set([...Object.keys(definition.sharedTokens), ...Object.values(definition.brands).flatMap(tokens => Object.keys(tokens))]);
@@ -106,7 +108,9 @@ describe('a release as a site receives it', () => {
     // in that same setting, kept under a name only the sheet says, which a release writes short. Unsetting the chosen colours, in a
     // panel with its own pair, sets no look either.
     const keeps = new Map([...whole.matchAll(/(--ir_\w+)\s*:\s*var\((--[\w-]+)/g)].map(([, short = '', name = '']) => [short, name]));
+    // A field's own text colour is let go of there, so a field in a chosen control takes the chosen words too.
     const handsOn = (name: string, value: string): boolean =>
+      (name === '--field-text' && value === 'initial') ||
       keeps.get(/^var\(--(?:chosen-text|ir-chosen-fill),\s*var\((--ir_\w+)\)\)$/.exec(value)?.[1] ?? '') === name || ((name.startsWith('--chosen-') || ['--toggle-surface', '--tab-selected-surface', '--table-head-surface', '--card-hover-surface'].includes(name)) && value === 'initial');
     const declared = [...css.matchAll(/(?:^|[;{\s])(--[\w-]+)\s*:\s*([^;}]*)/g)].filter(match => !handsOn(match[1] ?? '', (match[2] ?? '').trim())).map(match => match[1] ?? '');
     expect(settings.size).toBeGreaterThan(100);
