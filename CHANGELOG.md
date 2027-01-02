@@ -6,7 +6,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ## 0.26.0 - 2027-01-02
 
-A release's core no longer holds every behaviour, so a page loads far less. The rest is what rebuilding other libraries' components showed was missing or broken in 0.25.0. Each new decision record, [0222](docs/decisions/0222-settings-are-refused-only-where-they-can-hold-together.md) to 0284, says what is left out, and why.
+A release's core no longer holds every behaviour, so a page loads far less. The rest is what rebuilding other libraries' components showed was missing or broken in 0.25.0. Each new decision record, [0222](docs/decisions/0222-settings-are-refused-only-where-they-can-hold-together.md) to 0285, says what is left out, and why.
 
 ### Added
 
@@ -65,6 +65,7 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - Warning IR296: an embed that will show nothing because of `frameHosts`. IR317 says when a whole number is wanted. In the shorthand, `slot name` gives a slot that shares its name with a setting ([0251](docs/decisions/0251-a-slot-may-be-written-slot-name.md)).
 - Every setting of every atom is drawn with and without it, and a setting that changes nothing fails ([0224](docs/decisions/0224-every-setting-is-drawn-with-and-without.md)).
 - `bun run size` holds the download of the core, the stylesheet and a typical page.
+- A recipe may match a component of any library, by its package or by its tag in a template, and the migration tool uses it. `migrate recipes <folder>` says what it would ignore ([0285](docs/decisions/0285-what-a-library-is-comes-from-the-recipes.md)). In a `recipe.json`, a key of `props` or `events` is one prop, and `other` holds the rest.
 
 ### Changed
 
