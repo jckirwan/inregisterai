@@ -2240,7 +2240,7 @@ The bar across the top of a site: a brand, the links and the actions, such as si
 A list of options that stands on the page, under its name, to pick one or, with multiple, several. It opens scrolled to the chosen one. The arrow keys, Home, End, Page Up, Page Down and typing a letter move, Enter, Space or a press picks, and Tab goes to the chosen one. A screen reader hears a list box, its name and whether it takes several. It raises change with the option pressed and picks with every chosen value. Give it option blocks, or option-group blocks holding them, with a text first in a group as its title. It is made of a text and a stack with the options look, with the pick-option, roving-focus and type-ahead behaviours. Use listbox-select for a list behind a button.
 
 - **Level:** block
-- **Other names:** `standing-list`, `list-box`, `multi-select-list`
+- **Other names:** `standing-list`, `list-box`, `multi-select-list`, `time-column`, `column-of-hours`
 - **Drawn by:** web
 - **Made from:** [stack](blocks.md#stack), [text](blocks.md#text)
 - **Parts a use can set:** `name` ([text](blocks.md#text)). Write `<handle>.<setting>` on the use, such as `name.motion`

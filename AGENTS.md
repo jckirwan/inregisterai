@@ -21,6 +21,8 @@ The diagram and the gap map, which says what is built, partial or missing, are i
 
 Before you design anything, read the decision records for the box you are in: [docs/decisions/](docs/decisions/README.md). If your change goes against one, stop and say so. A record is replaced by a new record, never by a quiet change.
 
+Before you build something that seems missing, look in [docs/how-do-i.md](docs/how-do-i.md) and run `bun run find`. Most things are there under another name.
+
 ## Who owns what
 
 Specialist agents live in `.claude/agents/`. Pick the one whose box the work is in:

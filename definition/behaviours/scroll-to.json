@@ -6,8 +6,7 @@
     "scroll-into-view",
     "jump-to-message",
     "scroll-anchoring",
-    "restore-scroll"
-  ],
+    "restore-scroll", "load-older-messages", "keep-scroll-position"],
   "targets": {
     "web": "../../packages/web/src/behaviours/scroll-to.ts"
   },

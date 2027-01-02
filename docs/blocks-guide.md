@@ -8,7 +8,7 @@ There are three ways to add to the shared list, from the least to the most work:
 | A new control or drawing the product does not have | A **coded atom**: a card and a web element | Yes |
 | An atom from outside the product, like a company's own | A coded atom in your own folder, named in `registerFrom` | Yes |
 
-Always ask the list first: `bun run find <words>`. What you want may exist. The rules for every block are further down.
+Always ask the list first: `bun run find <words>`. What you want may exist, and [How do I](how-do-i.md) lists things that are there under another name. The rules for every block are further down.
 
 ## A composition or a page
 

@@ -12,7 +12,8 @@
     "json-viewer",
     "tree-grid",
     "nested-data",
-    "miller-columns"
+    "miller-columns",
+    "checkbox-tree"
   ],
   "targets": { "web": "../../packages/web/src/blocks/data-tree.ts" },
   "control": "div",

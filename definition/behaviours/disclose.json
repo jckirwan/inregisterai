@@ -5,8 +5,7 @@
   "aliases": [
     "expand-collapse",
     "show-hide",
-    "toggle-section"
-  ],
+    "toggle-section", "read-only-date-field"],
   "targets": {
     "web": "../../packages/web/src/behaviours/disclose.ts"
   },
