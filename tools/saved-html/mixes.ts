@@ -15,20 +15,35 @@ export const ID = 'zq';
 const MIXES = 150;
 
 /**
- * What needs two or three settings at once, drawn every time, so that a new setting on a card, which moves every mix after it, never
- * drops one. A list is every value of a setting, each in its turn with the rest.
+ * What an atom writes only where two or three settings meet, drawn every time, since the mixes by chance may miss it. A list is the
+ * values a setting takes in turn, with each value of the others, and `every` is every value it has.
  */
-const TOGETHER: Readonly<Record<string, readonly Readonly<Record<string, unknown>>[]>> = {
-  overlay: [{ side: ['start', 'end', 'top', 'bottom'], giveway: true }],
-  slider: [{ value: 40, tone: 'every' }],
+const TOGETHER: Readonly<Record<string, readonly Readonly<Record<string, 'every' | readonly unknown[]>>[]>> = {
+  bar: [{ hug: [true], stick: ['top', 'bottom'], offset: ['2'] }],
+  card: [{ wash: 'every', washedge: [true], emphasis: ['bare', 'plain'] }],
+  columns: [{ split: 'every', stick: 'every', proportions: ['1:2'] }],
+  container: [{ max: 'every', widen: 'every' }],
+  divider: [{ line: 'every', tone: ['muted'] }],
+  'file-field': [{ drawn: ['button'], emphasis: 'every' }],
+  heading: [{ rank: 'every', wrap: 'every' }, { rank: 'every', align: 'every' }, { rank: 'every', size: 'every' }],
+  list: [{ kind: ['bare'], columns: 'every' }],
+  overlay: [{ side: 'every', giveway: [true] }],
+  plot: [{ rows: 'every', series: 'every', keyalign: 'every', keyplace: 'every' }],
+  progress: [{ shownames: [true], sections: [[{ name: WORDS, value: 40, fill: 'data-1' }]] }],
+  slider: [{ value: [40], tone: 'every' }],
 };
 
-/** The same mixes every time. */
-let seed = 1;
-const any = (below: number): number => {
-  seed = (seed * 48271) % 2147483647;
-  return seed % below;
-};
+/**
+ * The same mixes every time. What a setting holds in a mix comes from the names of the atom and the setting alone, so a new setting
+ * on one card changes no mix of another card, and nothing else in its own.
+ */
+function drawn(below: number, ...from: readonly (string | number)[]): number {
+  let hash = 2166136261;
+  for (const sign of from.join(' ')) hash = Math.imul(hash ^ sign.charCodeAt(0), 16777619);
+  // The last signs reach the low bits only, so the high ones are mixed in before the rest is taken.
+  hash = Math.imul(hash ^ (hash >>> 15), 2246822507);
+  return ((hash ^ (hash >>> 13)) >>> 0) % below;
+}
 
 const listOf = (definition: WebDefinition): Readonly<Record<string, readonly string[]>> => ({
   image: Object.keys(definition.images?.items ?? {}).slice(0, 2),
@@ -63,12 +78,16 @@ export const mixesOf = (definition: WebDefinition) => function* (card: Pick<Bloc
   yield { props: least, text: {} };
   yield { props: Object.fromEntries(shapes.map(([name, values]) => [name, values[0]])), text };
   for (const [name, values] of shapes) for (const value of values) yield { props: { ...least, [name]: value }, text };
-  for (const fixed of ownValue(TOGETHER, card.name) ?? []) {
-    const [name, given] = Object.entries(fixed).find(([, value]) => Array.isArray(value) || value === 'every') ?? [];
-    const turns = given === 'every' ? (shapes.find(([one]) => one === name)?.[1] ?? []) : (given as readonly unknown[]);
-    for (const value of turns) yield { props: { ...least, ...fixed, [name as string]: value }, text };
+  for (const met of ownValue(TOGETHER, card.name) ?? []) {
+    let turns: Record<string, unknown>[] = [least];
+    for (const [name, given] of Object.entries(met)) {
+      const values = given === 'every' ? (shapes.find(([one]) => one === name)?.[1] ?? []) : given;
+      turns = turns.flatMap(one => values.map(value => ({ ...one, [name]: value })));
+    }
+    // With its words and without: a line with words is drawn in another way than a bare one.
+    for (const props of turns) for (const words of [text, {}]) yield { props, text: words };
   }
-  for (let mix = 0; mix < MIXES; mix += 1) yield { props: { ...least, ...Object.fromEntries(shapes.filter(() => any(3) === 0).map(([name, values]) => [name, values[any(values.length)]])) }, text };
+  for (let mix = 0; mix < MIXES; mix += 1) yield { props: { ...least, ...Object.fromEntries(shapes.filter(([name]) => drawn(3, card.name, name, mix) === 0).map(([name, values]) => [name, values[drawn(values.length, card.name, name, mix, 'value')]])) }, text };
 };
 
 /**
