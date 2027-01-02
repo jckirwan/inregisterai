@@ -394,7 +394,7 @@ export class IrTextField extends IrBlock {
     const input = this.#input;
     if (label === undefined || input === undefined || !this.#floating) return;
     const lifted = this.getAttribute('labelplace') === 'raised' || focusedIn(input) === input || input.value !== '' || held(this, 'start').length > 0;
-    label.className = `${tonedLabel(floatingLabel(lifted, this.getAttribute('labelplace') === 'within'), this.scaleStep('labeltone', ''))} ${this.looks(['tracking'])}`;
+    label.className = `${tonedLabel(floatingLabel(lifted, this.getAttribute('labelplace') === 'within', this.scaleStep('density', '')), this.scaleStep('labeltone', ''))} ${this.looks(['tracking'])}`;
   }
 
   /**

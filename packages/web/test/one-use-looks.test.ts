@@ -281,6 +281,14 @@ describe('a look for one use', () => {
     await page.context().close();
   });
 
+  test('a label resting in a field stands on its middle at each density', async () => {
+    const fields = [undefined, 'compact', 'regular', 'roomy'].flatMap(density => ['inside', 'within'].map(labelplace => ({ 'text-field': { name: `${density}${labelplace}`, label: 'SKU', labelplace, ...(density === undefined ? {} : { density }) } })));
+    const page = await open(fields, { '--control-height-compact': '32px', '--control-height-roomy': '56px' });
+    const off = await page.$$eval('ir-text-field', all => all.map(one => { const mid = (part: Element) => { const { top, height } = part.getBoundingClientRect(); return top + height / 2; }; return Math.abs(mid(one.querySelector('label')!) - mid(one.querySelector('input')!)); }));
+    expect(off.map(one => Math.round(one))).toEqual(off.map(() => 0));
+    await page.context().close();
+  });
+
   describe('links only as tall as their words keep what comes next out of reach of their middles', () => {
     const LINE = { '--leading-tight': '1.1', '--trail-gap': '0px', '--table-cell-padding-block': '0px' };
     const link = (more: object = {}) => ({ 'outside-link': { label: 'I', href: '/x', underline: 'none', reach: 'words', size: 'tiny', leading: 'tight', ...more } });
