@@ -51,6 +51,7 @@
       "format": "icon",
       "description": "An icon before the words, by name from the brand's icon set. It is hidden from a screen reader. Only with drawn set to button, box or area."
     },
+    "iconsize?": "scale:icon",
     "icontone?": "scale:tone",
     "iconalone?": {
       "type": "boolean",
@@ -60,6 +61,7 @@
     "maxwidth?": "scale:maxwidth"
   },
   "together": [
+    { "if": "iconsize", "needs": "icon", "why": "It sizes the symbol." },
     {
       "if": { "drawn": "button" },
       "needs": "button",

@@ -21,7 +21,7 @@ import { nextId } from './ids.ts';
 const FACES = ['button', 'box', 'area'] as const;
 type Face = (typeof FACES)[number];
 export class IrFileField extends IrInputField {
-  static readonly observedAttributes = ['field', 'name', 'accept', 'required', 'drawn', 'emphasis', 'button', 'tap', 'maxwidth', 'icon', 'iconalone', 'multiple', 'folder', 'capture', 'disabled', 'reason', 'placeholder', 'hint', 'size', 'icontone'] as const;
+  static readonly observedAttributes = ['field', 'name', 'accept', 'required', 'drawn', 'emphasis', 'button', 'tap', 'maxwidth', 'icon', 'iconalone', 'multiple', 'folder', 'capture', 'disabled', 'reason', 'placeholder', 'hint', 'size', 'icontone', 'iconsize'] as const;
 
   declare multiple: string;
   declare folder: string;
@@ -120,10 +120,11 @@ export class IrFileField extends IrInputField {
     else words.textContent = this.getAttribute('button') ?? '';
     const name = this.getAttribute('icon') ?? '';
     const tone = this.scaleStep('icontone', '');
-    const drawnIcon = name === '' ? '' : `${name} ${tone}`;
+    const step = this.scaleStep('iconsize', '');
+    const drawnIcon = name === '' ? '' : `${name} ${tone} ${step}`;
     if (drawnIcon !== this.#drawnIcon) {
       this.#icon?.remove();
-      this.#icon = name === '' ? undefined : stepIcon(drawIcon(name), '', tone);
+      this.#icon = name === '' ? undefined : stepIcon(drawIcon(name), step, tone);
       if (this.#icon !== undefined) words.before(this.#icon);
       this.#drawnIcon = drawnIcon;
     }

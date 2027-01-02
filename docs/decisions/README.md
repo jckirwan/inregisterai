@@ -283,6 +283,9 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0328](0328-an-avatar-may-follow-its-size-step.md) | Proposed: with `--avatar-fit`, an avatar with a `size` step is that many times its letters wide | UI config and brand: brand settings |
 | [0329](0329-a-drag-may-size-its-parts-on-release.md) | Proposed: with `onrelease`, `resize-parts` moves only its button while dragged | Components: behaviours |
 | [0330](0330-a-rule-that-names-one-of-the-products-own-elements-needs-no-mark.md) | Proposed: a rule of the stylesheet that names one of the product's own elements says no mark and is written once | Components: atoms (the shared stylesheet) |
+| [0336](0336-a-file-fields-symbol-takes-a-size.md) | Proposed: a file field's symbol takes a size | Components: atoms |
+| [0337](0337-a-busy-sign-may-take-a-data-colour.md) | Proposed: a busy sign may take a data colour | Components: atoms |
+| [0338](0338-a-scroll-box-fades-at-a-side-that-has-more.md) | Proposed: a scroll box fades at a side that has more | Components: atoms |
 
 ## Status
 

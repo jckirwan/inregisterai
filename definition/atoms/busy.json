@@ -8,6 +8,7 @@
   "control": "div",
   "props": {
     "tone?": "scale:tone",
+    "fill?": "scale:fill",
     "size?": "scale:icon",
     "look?": {
       "enum": ["ring", "dots", "bars", "square"],
@@ -28,6 +29,7 @@
   },
   "print": "hidden",
   "together": [
+    { "if": "fill", "refuses": "tone", "why": "A ring has one colour." },
     {
       "if": "thickness",
       "refuses": { "look": ["dots", "bars", "square"] },

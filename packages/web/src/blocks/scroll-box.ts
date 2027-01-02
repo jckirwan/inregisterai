@@ -85,6 +85,26 @@ export class IrScrollBox extends IrBlock {
     const end = this.scrollHeight - this.clientHeight - this.scrollTop <= 1;
     this.toggleAttribute('data-ir-end', end);
     if (this.flag('fadestart')) this.toggleAttribute('data-ir-start', this.scrollTop <= 1);
+    this.#sides();
+  };
+
+  /**
+   * With `fade`, a box that scrolls sideways fades at each side that has more, by a mask written on it, so a box that never
+   * asks adds nothing to the stylesheet. Not while it holds the focus, whose ring a mask would fade, nor in forced colours.
+   */
+  readonly #sides = (): void => {
+    const most = this.scrollWidth - this.clientWidth;
+    const rtl = most > 1 && getComputedStyle(this).direction === 'rtl';
+    const from = Math.abs(this.scrollLeft);
+    const off = this.scaleStep('fade', '') === '' || most <= 1 || this.matches(':focus-within') || (typeof matchMedia === 'function' && matchMedia('(forced-colors: active)').matches);
+    const before = !off && from > 1;
+    const after = !off && from < most - 1;
+    const [left, right] = rtl ? [after, before] : [before, after];
+    if (!left && !right) {
+      if (this.style.maskImage !== '') this.style.removeProperty('mask-image');
+      return;
+    }
+    this.style.setProperty('mask-image', `linear-gradient(to right, ${left ? 'transparent, currentColor var(--space-6)' : 'currentColor'}, ${right ? 'currentColor calc(100% - var(--space-6)), transparent' : 'currentColor'})`);
   };
 
   /** Whether it stays at its end: true until a person scrolls up, and again once they scroll back down. */
@@ -148,13 +168,21 @@ export class IrScrollBox extends IrBlock {
     if (fade !== '' && !this.#listening) {
       this.#listening = true;
       this.addEventListener('scroll', this.#atEnd, { passive: true });
-      if (typeof ResizeObserver !== 'undefined') new ResizeObserver(this.#atEnd).observe(this);
+      this.addEventListener('focusin', this.#atEnd);
+      // After the focus has left, so the box no longer says it holds it.
+      this.addEventListener('focusout', () => setTimeout(this.#atEnd));
+      if (typeof ResizeObserver !== 'undefined') {
+        // The box, and what is in it, which may grow as the blocks there are drawn.
+        const sized = new ResizeObserver(this.#atEnd);
+        for (const one of [this, ...this.children]) sized.observe(one);
+      }
       this.watchChildren(this.#atEnd);
     }
     if (fade !== '') this.#atEnd();
     else {
       this.removeAttribute('data-ir-end');
       this.removeAttribute('data-ir-start');
+      this.#sides();
     }
     const label = this.getAttribute('label') ?? '';
     if (label === '') {
