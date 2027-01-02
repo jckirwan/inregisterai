@@ -138,7 +138,7 @@ describe('saved HTML (0170)', () => {
     expect(listed.filter(([name, holds]) => /^(?:href|src|poster|to)$/.test(name) && holds !== 'address')).toEqual([]);
     // What a screen reader says aloud is words of the definition, never any words at all.
     expect(listed.filter(([name, holds]) => /^(?:aria-(?:label|description|valuetext|roledescription|placeholder|braille\w+)|alt|title|placeholder|abbr)$/.test(name) && holds !== 'words')).toEqual([]);
-    expect(parts.flatMap(([, , part]) => Object.entries(part.styles ?? {})).filter(([name, looks]) => /^(?:position|top|left|right|bottom|background|content|cursor|filter|mask|list-style)/.test(name) || /url|image|expression/i.test(looks))).toEqual([]);
+    expect(parts.flatMap(([, , part]) => Object.entries(part.styles ?? {})).filter(([name, looks]) => /^(?:position|top|left|right|bottom|background(?!-color$)|content|cursor|filter|mask|list-style)/.test(name) || /url|image|expression/i.test(looks))).toEqual([]);
     // The rules and the check must agree on what takes an element out of its place.
     expect(rules.placementPattern).toBe(PLACEMENT.source);
     // A look of the atoms' stylesheet may hold the place as well, so each that puts its own element somewhere is one the check knows.

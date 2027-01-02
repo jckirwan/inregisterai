@@ -25,6 +25,7 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - The icon scale has a step `regular-5` between `regular` and `large` (`--icon-size-regular-5`), half way between them unless the brand says another, such as 24px between 16px and 32px. So has every `iconsize`, and the `size` of `busy`.
 - `day-grid` takes `weekrows: month`, which draws only the weeks its month has. Six weeks stay the default.
 - Room above and below on one use, by a step of the space scale: `itempadding` on a row of tabs or segments, a list of pages or a trail and a stack of menu rows or options, and on the recipes `tabs`, `segmented`, `pagination`, `menu` and `listbox-select`; `paddingblock` on `toggle-button`. Each part is then as tall as its words and that room, and never under 24px.
+- The icon scale has two more steps between small and regular: `small-5` and `small-75`, half way and three quarters of the way unless a brand sets them.
 - A brand may ask for thinner letters in the browsers that draw them, `--letter-smoothing: antialiased`. Nothing is written for a brand that does not.
 - A brand may set how thick the line under a link is, `--link-line-width`: a length, `auto` or `from-font`. The default is the rule width, as before.
 - `field-hint` takes `tone`, `option` takes `weight`, `day-grid` takes `headweight` and `headtone` for the names of the weekdays, and `plot` takes `iconsize` for the marks of its key.
@@ -133,6 +134,10 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - `file-field` drawn `plain` is as tall as the brand's fields and its words are the body size. They were small, in the room of a button it does not draw.
 - A field's description, and the label of every kind of field, take `--small-leading`.
 - A filled button may have a fully clear edge (`--button-border-color: transparent`, and the same for each kind and state). Its fill is then held at 3 to 1 in the edge's place (IR505).
+- What a waiting `layer` covers stays out of reach when a page a server drew wakes. It could be pressed and reached by the keyboard again.
+- A head in the body or the foot of a table keeps no id but its own when a saved page wakes.
+- A card's own setting may hold a value for each screen size, such as `"down md:along"`, and hand it to a setting that changes with the screen, such as `direction` on `row`. It was refused (IR105).
+- A card whose `slots` is not a list is told so (IR184) wherever another card places it. The check stopped with an error.
 - Radios drawn as cards in a `joined` row stand in one frame. Each kept its own round corners.
 - The current page button keeps its fill under a pointer, and a button with no fill on a bare overlay takes the scrim's words colour.
 - A page's handle reaches a window that is a composition of a composition, however many wrap it, and `resize-parts` and `move-panel` work on one.

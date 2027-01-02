@@ -300,10 +300,10 @@ interface Names {
   has(name: string): boolean;
 }
 
-/** The names a card takes. Asked for every placed block, so the card is asked and its names are never gathered. */
+/** The names a card takes. Asked for every placed block, so the card is asked and its names are never gathered. Slots that are no list have no names: the check says so (IR184). */
 function names(card: CardIndex[string]): { settings: Names; words: Names; slots: readonly string[] } {
   const [settings, words] = [card?.props?.properties ?? {}, card?.text ?? {}];
-  return { settings: { has: name => Object.hasOwn(settings, name) }, words: { has: name => Object.hasOwn(words, name) }, slots: card?.slots ?? [] };
+  return { settings: { has: name => Object.hasOwn(settings, name) }, words: { has: name => Object.hasOwn(words, name) }, slots: Array.isArray(card?.slots) ? card.slots : [] };
 }
 
 function expandChildren(children: Json, cards: CardIndex, problems: string[], where: string): readonly CompositionNode[] {

@@ -54,10 +54,10 @@
         "itempadding": {
           "--tab-padding-block": "{setting}",
           "--ir-item-room": "{setting}",
-          "--row-height": "calc(max(24px, 1lh + var({setting}) * 2))",
-          "--tab-height": "calc(max(24px, 1lh + var({setting}) * 2))",
-          "--pages-size": "calc(max(24px, 1lh + var({setting}) * 2))",
-          "--tap-min": "calc(max(24px, 1lh + var({setting}) * 2))"
+          "--row-height": "calc(max(var(--ir-target-least), 1lh + var({setting}) * 2))",
+          "--tab-height": "calc(max(var(--ir-target-least), 1lh + var({setting}) * 2))",
+          "--pages-size": "calc(max(var(--ir-target-least), 1lh + var({setting}) * 2))",
+          "--tap-min": "calc(max(var(--ir-target-least), 1lh + var({setting}) * 2))"
         },
         "fieldpadding": {
           "--field-padding-inline": "{setting}"
@@ -589,6 +589,8 @@
       "steps": [
         "tiny",
         "small",
+        "small-5",
+        "small-75",
         "regular",
         "regular-5",
         "large",

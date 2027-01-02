@@ -717,7 +717,7 @@ export class IrTable extends IrBlock {
       cell.removeAttribute('headers');
       cell.removeAttribute('aria-description');
       cell.removeAttribute('aria-sort');
-      if (cell.parentElement?.parentElement === table.tHead) cell.removeAttribute('id');
+      cell.removeAttribute('id');
     }
     // The rows of the head and the foot take no class of their own, and a column's head runs over its own column alone.
     for (const cell of table.tHead?.lastElementChild?.children ?? []) cell.removeAttribute('colspan');

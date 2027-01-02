@@ -345,6 +345,8 @@ function clearTag(page: Taken, { element, given }: TakenAtom, name: string, name
     if (said?.wrote.includes(attribute) === true || own?.includes(attribute) === true || held?.includes(attribute) === true) continue;
     // A wall of blocks read as a list says so itself (0228), and a choice that is off says so on its own tag.
     if ((attribute === 'role' && element.hasAttribute('list') && element.getAttribute(attribute) === 'list') || (attribute === 'aria-disabled' && element.hasAttribute('disabled') && name === 'ir-option')) continue;
+    // What a layer that waits has put out of reach.
+    if ((attribute === 'inert' || attribute === 'aria-busy') && element.parentElement?.localName === 'ir-layer' && element.parentElement.hasAttribute('waiting')) continue;
     if (said?.behaved === true && (BEHAVED.includes(attribute) || attribute.startsWith('aria-') || attribute.startsWith('data-'))) continue;
     if (attribute === 'style') {
       if (ours) clearStyles(element, said, own, held);
