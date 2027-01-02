@@ -199,3 +199,33 @@ describe('a button that keeps its own fill (#350)', () => {
     );
   });
 });
+
+describe('the corner of an overlay (0275)', () => {
+  /** A button in the corner of a window, in a brand with these settings. */
+  const inCorner = (props: Readonly<Record<string, unknown>>, settings: Readonly<Record<string, string>> = {}) =>
+    checkWith((d: Mutable<Definition>) => {
+      const button = { use: 'button', props, text: { label: 'Go' } };
+      const composition = [{ use: 'overlay', props: { backdrop: 'scrim' }, slots: { corner: [button] } }];
+      (d.entries as Record<string, unknown>)['lightbox'] = { name: 'lightbox', kind: 'composition', level: 'block', file: 'compositions/lightbox.json', purpose: 'x', props: {}, slots: [], composition };
+      delete (d as { sides?: unknown }).sides;
+      Object.assign(d.brands['a'] ?? {}, settings);
+    }).filter(one => one.code === 'IR528' && one.message.includes('corner'));
+
+  test('a button that fills nothing is drawn in the scrim\'s words, so black words of its own are no fault', () => {
+    for (const emphasis of ['quiet', 'secondary', 'text']) {
+      const base = `--button-${emphasis === 'text' ? 'bare' : emphasis}`;
+      expect(inCorner({ emphasis }, { [`${base}-surface`]: 'transparent', [`${base}-text`]: '#000000' })).toEqual([]);
+    }
+  });
+
+  test('IR528: a pale fill the scrim shows through cannot be read in the scrim\'s pale words', () => {
+    const problems = inCorner({ emphasis: 'quiet' }, { '--button-quiet-surface': 'rgb(255 255 255 / 0.9)', '--button-quiet-text': '#000000' });
+    expect(codes(problems)).toEqual(['IR528']);
+    expect(problems[0]?.message).toContain('"--wash-scrim-text"');
+  });
+
+  test('IR528: a button that keeps its own look and fills nothing cannot be read there', () => {
+    const problems = inCorner({ emphasis: 'quiet', ownlook: true }, { '--button-quiet-surface': 'transparent', '--button-quiet-text': '#000000' });
+    expect(codes(problems)).toEqual(['IR528']);
+  });
+});

@@ -9,8 +9,8 @@ const say = words('title');
 const css = (page: Page, selector: string, property: string, pseudo?: string) =>
   page.$$eval(selector, (all, [name, part]) => all.map(one => getComputedStyle(one, part || undefined).getPropertyValue(name!)), [property, pseudo ?? ''] as const);
 
-async function open(composition: readonly object[]): Promise<Page> {
-  const { page, problems } = await drawn.open(composition);
+async function open(composition: readonly object[], brand?: Readonly<Record<string, string>>): Promise<Page> {
+  const { page, problems } = await drawn.open(composition, brand === undefined ? {} : { brand });
   expect(problems.filter(one => !one.startsWith('IR201') && !one.startsWith('IR30'))).toEqual([]);
   return page;
 }
@@ -78,6 +78,46 @@ describe('a look for one use', () => {
     await page.keyboard.press('Tab');
     await page.locator('[data-ir-part=corner] button').click();
     expect(await page.$eval('dialog', one => (one as HTMLDialogElement).open)).toBe(false);
+    await page.context().close();
+  });
+
+  test('what stands in the corner is drawn in words that read on the scrim', async () => {
+    const press = { close: 'win' };
+    const kinds = ['quiet', 'secondary', 'text'];
+    // A brand whose see-through buttons have black words.
+    const brand = Object.fromEntries(['quiet', 'secondary', 'bare'].flatMap(kind => ['', '-hover', '-press'].flatMap(state => [[`--button-${kind}${state}-surface`, 'transparent'], [`--button-${kind}${state}-text`, '#000000']])));
+    const page = await open([
+      {
+        overlay: {
+          handle: 'win',
+          label: 'SKU',
+          backdrop: 'scrim',
+          corner: [
+            ...kinds.map(emphasis => ({ button: { label: 'SKU', emphasis, icon: 'close', 'on press': press } })),
+            ...kinds.map(emphasis => ({ 'outside-link': { label: 'SKU', href: '/x', look: 'button', emphasis } })),
+            { 'outside-link': { label: 'SKU', href: '/x' } },
+          ],
+          body: [say],
+        },
+      },
+      { button: { label: 'SKU', handle: 'opener', 'on press': { open: 'win' } } },
+    ], brand);
+    await page.locator('ir-button button').last().click();
+    const words = await page.$eval('[data-ir-part=corner]', one => getComputedStyle(one).color);
+    const held = page.locator('[data-ir-part=corner] :is(button, a)');
+    expect(await held.count()).toBe(7);
+    for (let at = 0; at < 7; at += 1) {
+      await page.mouse.move(600, 700);
+      const colour = () => held.nth(at).evaluate(one => getComputedStyle(one).color);
+      expect([at, 'rest', await colour()]).toEqual([at, 'rest', words]);
+      await held.nth(at).hover();
+      await page.waitForTimeout(300);
+      expect([at, 'hover', await colour()]).toEqual([at, 'hover', words]);
+      await page.mouse.down();
+      expect([at, 'press', await colour()]).toEqual([at, 'press', words]);
+      await page.mouse.move(600, 700);
+      await page.mouse.up();
+    }
     await page.context().close();
   });
 
