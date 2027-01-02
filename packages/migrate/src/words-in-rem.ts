@@ -1,8 +1,9 @@
 import { wordSettings } from '@inregister/check';
 import { BASE_CONFIG } from '@inregister/definition';
 
-const LINE = /^(--[\w-]+): ([^;]*);/gm;
-const IN_PX = /(?<![\w.-])(\d*\.?\d+)px(?![\w-])/g;
+// A value ends on its line, and each digit is read once: a site's own files are read here, however they are written.
+const LINE = /^(--[\w-]+): ([^;\n]*);/gm;
+const IN_PX = /(?<![\w.-])(\d+(?:\.\d+)?|\.\d+)px(?![\w-])/g;
 
 /**
  * A drafted brand's sizes of words in rem, at the same size, so they grow with the words a person sets in their browser and the

@@ -15,7 +15,7 @@ export type { CodeRead } from './place.ts';
 export { SIDE_FILE, SIDE_NAMES, SIDE_WORDS, darkPictureKey, sideFile, sideOf, withSide } from './sides.ts';
 export type { BrandSides, SideName } from './sides.ts';
 export { fillOptional, writtenSettings } from './optional.ts';
-export { SETTING_KINDS, borderImage, gradientStops, heldKinds, stepReads, isExtent, isPlace, kindFault, kindWords, offStep, settingTakes, spanOf } from './kinds.ts';
+export { followValue, SETTING_KINDS, borderImage, gradientStops, heldKinds, stepReads, isExtent, isPlace, kindFault, kindWords, offStep, settingTakes, spanOf } from './kinds.ts';
 export { BIND_LIMITS, bindProblem, givesTypedWords, HELPER_LIMITS, isStepBind, runSteps, stepsProblem } from './steps.ts';
 export type { StepsProblem } from './steps.ts';
 export type { FoundIcon } from './icons.ts';
