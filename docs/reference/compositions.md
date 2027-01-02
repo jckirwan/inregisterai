@@ -2253,6 +2253,7 @@ A list of options that stands on the page, under its name, to pick one or, with 
 | `value` | string |  | no | The value of the chosen option. |
 | `multiple` | boolean |  | no | Any number of options may be chosen. |
 | `chosen` | list of string |  | no |  |
+| `chosenat` | string | `top`, `middle` | no | Where the chosen option stands as the list opens, where it scrolls. In the middle, unless said. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 

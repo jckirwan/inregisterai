@@ -297,6 +297,64 @@ describe('a look for one use', () => {
     await page.context().close();
   });
 
+  test('a window may open with the words of its first field picked out', async () => {
+    const field = (name: string) => ({ 'text-field': { name, label: 'SKU', value: 'SKU-1' } });
+    const page = await open([{ overlay: { handle: 'rename', label: 'SKU', selectfirst: true, body: [field('a')] } }, { overlay: { handle: 'plain', label: 'SKU', body: [field('b')] } }, { overlay: { handle: 'none', label: 'SKU', selectfirst: true, body: [say], footer: [{ button: { label: 'SKU', 'on press': { close: 'none' } } }] } }, ...['rename', 'plain', 'none'].map(one => ({ button: { label: 'SKU', 'on press': { open: one } } }))]);
+    const picked = async (at: number) => {
+      await page.locator('main > ir-button button, ir-button:not(dialog *) button').nth(at).click();
+      await page.waitForSelector('dialog[open]');
+      const said = await page.evaluate(() => { const one = document.activeElement; return one instanceof HTMLInputElement ? one.value.slice(one.selectionStart ?? 0, one.selectionEnd ?? 0) : one?.localName; });
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => document.querySelector('dialog[open]') === null);
+      return said;
+    };
+    expect([await picked(0), await picked(1), await picked(2)]).toEqual(['SKU-1', '', 'button']);
+    await page.context().close();
+  });
+
+  test('a part that opens under a resting mouse has waits of its own', async () => {
+    const card = { name: 'waiting', level: 'block', kind: 'composition', purpose: 'A part that opens under a mouse.', props: { wait: 'string', linger: 'string' }, local: { open: { shape: 'boolean', start: false, purpose: 'Whether it shows.' } }, composition: [{ button: { expands: true, label: '#nav.pricing', behaviours: [{ disclose: { open: '@local.open', panel: '@handle.part', hover: true, wait: '@props.wait', linger: '@props.linger' } }], 'on expand': { set: { 'local.open': '@event.open' } } } }, { stack: { handle: 'part', children: [{ text: { text: '#nav.pricing' } }] } }] };
+    const { page, problems } = await drawn.open([{ waiting: { wait: 'none', linger: 'short' } }, { waiting: { wait: 'long', linger: 'long' } }], { cards: [card], motion: true });
+    expect(problems).toEqual([]);
+    /** How long, in the page's own time, from the mouse coming or going until the part is as it should be. */
+    const took = async (at: number, shown: boolean): Promise<number> => {
+      const wait = page.evaluate(([index, open]) => new Promise<number>(done => {
+        const button = document.querySelectorAll('ir-button')[index]!;
+        const part = document.querySelectorAll<HTMLElement>('ir-stack')[index]!;
+        button.addEventListener(open === 1 ? 'pointerenter' : 'pointerleave', () => { const from = performance.now(); const look = () => { if (part.hidden === (open === 0)) done(performance.now() - from); else requestAnimationFrame(look); }; look(); }, { once: true });
+      }), [at, shown ? 1 : 0] as const);
+      if (shown) await page.locator('ir-button button').nth(at).hover();
+      else await page.mouse.move(600, 500);
+      return wait;
+    };
+    const times = [await took(0, true), await took(0, false), await took(1, true), await took(1, false)];
+    expect(times[0]).toBeLessThan(290);
+    expect(times[1]).toBeGreaterThan(140);
+    expect(times[2]).toBeGreaterThan(780);
+    expect(times[3]).toBeGreaterThan(780);
+    await page.context().close();
+  });
+
+  test('a side that shows nothing takes no room, and the button outside it brings it back', async () => {
+    const link = { link: { to: '/', label: '#nav.pricing' } };
+    const side = (look: string, more: object, held: object) => ({ stack: { look, ...more, children: [held] } });
+    const folding = { name: 'folding', level: 'block', kind: 'composition', purpose: 'Two sides and the button that folds them.', local: { open: { shape: 'boolean', start: true, purpose: 'Whether they show.' } }, composition: [{ row: { narrow: 'keep', gap: 0, children: [side('side', {}, { stack: { when: '@local.open', children: [link] } }), side('rail', { edge: 'start' }, { link: { ...link.link, when: '@local.open' } }), { button: { label: '#nav.pricing', 'on press': { set: { 'local.open': { '@local.open': 'not' } } } } }] } }] };
+    const { page, problems } = await drawn.open([{ folding: {} }], { cards: [folding], width: 900, brand: { '--sidebar-folded-width': '80px' } });
+    expect(problems).toEqual([]);
+    const wide = () => page.$$eval("[look='side'], [look='rail'], ir-button", all => all.map(one => Math.round(one.getBoundingClientRect().width)));
+    const at = () => page.$eval('ir-button', one => one.getBoundingClientRect().x);
+    const [first, start] = [await wide(), await at()];
+    expect(first.every(one => one > 0)).toBe(true);
+    await page.locator('ir-button button').click();
+    await page.waitForFunction(() => document.querySelectorAll("[look='side'] a").length === 0);
+    expect((await wide()).slice(0, 2)).toEqual([0, 0]);
+    expect(await at()).toBe(start - first[0]! - first[1]!);
+    await page.keyboard.press('Enter');
+    await page.waitForSelector("[look='side'] a");
+    expect(await wide()).toEqual(first);
+    await page.context().close();
+  });
+
   describe('links only as tall as their words keep what comes next out of reach of their middles', () => {
     const LINE = { '--leading-tight': '1.1', '--trail-gap': '0px', '--table-cell-padding-block': '0px' };
     const link = (more: object = {}) => ({ 'outside-link': { label: 'I', href: '/x', underline: 'none', reach: 'words', size: 'tiny', leading: 'tight', ...more } });

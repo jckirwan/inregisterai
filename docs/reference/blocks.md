@@ -2686,6 +2686,7 @@ The browser's own modal window, drawn once and kept, with three parts for what i
 | `describedby` | string |  | no | The id of the words inside that describe it, by their handle: "@handle.description". A screen reader says them after its name. Words that are not drawn leave it undescribed. |
 | `alert` | boolean |  | no | With true it is an alert window (role alertdialog): a question the person must answer before going on, such as whether to delete something. A screen reader says so as it opens. |
 | `firstfocus` | any | `start`, `body`, `footer`, `window` | no | Where focus goes as it opens. Start is the first thing in it, the browser's own way. Body and footer are the first thing to press in that part, such as the first field, or the answer a person is most likely to give. Window is the window itself, so a screen reader starts at its title. The default is start. |
+| `selectfirst` | boolean |  | no | With true, when focus goes to a field as it opens, the words already in the field are picked out, so typing takes their place, such as the name in a rename window. The default is false: the words are kept and typing adds to them. |
 | `hug` | boolean |  | no | With true it is as wide as what it holds, such as a picture shown full size, and never wider or taller than the screen less the brand's fifth space on each side. |
 | `footerbar` | boolean |  | no | With true the footer is a bar of its own: the brand's --footer-surface under a thin line, with the room all round it, as a row of answers at the foot of a window. Without it the footer has the surface of the window. |
 | `stacking` | boolean |  | no | Whether it may open on top of another open overlay, such as a confirm on top of an edit dialog. Left out, the overlay stack refuses it while another is open. |
@@ -2701,6 +2702,7 @@ The browser's own modal window, drawn once and kept, with three parts for what i
 - `width: full` cannot go with `place`. An overlay at the full width fills the screen, so it has no place to move to.
 - `drawback` needs `giveway`. It draws back as it gives way, so it must give way.
 - `drawback` needs `side`. A centred window draws back as it gives way already.
+- `selectfirst` cannot go with `firstfocus: window`. Focus on the window itself is in no field.
 - `edgeside` needs `side`. Only an overlay on a side has one side that faces the page.
 - `edgeside: page` cannot go with `float`. One that floats shows the page all round it.
 - `edgeside: page` cannot go with `bare`. A bare window has no edge.

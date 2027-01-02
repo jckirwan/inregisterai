@@ -29,6 +29,8 @@ export interface Series {
   readonly fall?: number | undefined;
   /** A falling bar is filled and hatched, not hollow. The hatch then says it fell, so the series takes no pattern of its own. */
   readonly hatched?: boolean | undefined;
+  /** A falling bar is solid and a rising one hollow, so the two still differ by more than their colours. */
+  readonly solidfall?: boolean | undefined;
   /** A narrow bar over the other bars, in the middle of their room. */
   readonly narrow?: boolean | undefined;
 }
@@ -80,6 +82,7 @@ export function seriesOf(value: unknown): readonly Series[] {
         thin: item['thin'] === true,
         fall: /^data-([1-8])$/.test(text(item['fall'])) ? Number(text(item['fall']).slice(5)) : undefined,
         hatched: item['fallfill'] === 'hatched' && text(item['fall']) !== '',
+        solidfall: item['fallfill'] === 'solid' && text(item['fall']) !== '',
         narrow: item['narrow'] === true,
       };
     });

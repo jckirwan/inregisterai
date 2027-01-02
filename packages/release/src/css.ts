@@ -131,8 +131,9 @@ export { NO_RESET_ATTRIBUTE };
 const MARK_OF_A_CLASS = `:where([${ATOM_ATTRIBUTE}],[${ATOM_ATTRIBUTE}] *,&,& *)`;
 
 /**
- * Whether a selector names one of the product's own names outside `:not()`: a class with the `ir:` prefix, an `ir-` class or a
- * `data-ir` attribute. Only the atoms write those, so such a selector needs no mark to keep it to them (record 0219).
+ * Whether a selector names one of the product's own names outside `:not()`: a class with the `ir:` prefix, an `ir-` class, a
+ * `data-ir` attribute or an `ir-` element. Only the product writes those, so such a selector needs no mark to keep it to the
+ * atoms (record 0219).
  */
 function namesTheProducts(selector: string): boolean {
   let rest = selector;
@@ -140,7 +141,7 @@ function namesTheProducts(selector: string): boolean {
     last = rest;
     rest = rest.replace(/:not\((?:\\.|[^()\\]|\((?:\\.|[^()\\])*\))*\)/g, '');
   }
-  return /\.ir(?:\\:|-)|\[data-ir/.test(rest);
+  return /\.ir(?:\\:|-)|\[data-ir|(?:^|[\s>+~(,])ir-[a-z]/.test(rest);
 }
 
 /** A selector about the document. It keeps its mark and is not folded, so the gate reads it as written (`anchorProblems`). */

@@ -270,6 +270,8 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0315](0315-a-schedules-day-heads-week-number-and-today.md) | Proposed: a schedule heads a day on one line, numbers the week and takes the brand's today colours | Components: atoms, UI config and brand |
 | [0316](0316-a-tree-may-drop-its-arrow-and-end-after-the-words.md) | Proposed: a tree may drop its fold arrow and end a row after its words | Components: atoms |
 | [0317](0317-a-page-of-months-or-years-takes-cells-per-row.md) | Proposed: a page of months or years takes how many cells stand in a row | Components: atoms |
+| [0318](0318-a-standing-list-may-open-with-its-chosen-row-at-the-top.md) | Proposed: a standing list may open with its chosen row at the top | Components: behaviours |
+| [0319](0319-a-falling-bar-may-be-solid-beside-a-hollow-rise.md) | Proposed: a falling bar may be solid beside a hollow rise | Components: atoms |
 | [0320](0320-a-double-press-is-a-second-way-to-press-a-button.md) | Proposed: the `double-press` behaviour presses a button that is always there when a person presses twice on the atom | Components: behaviours |
 | [0321](0321-words-only-heard-are-no-paragraph.md) | Proposed: `text` with `unseen` is read aloud as before and is no paragraph of the page | Components: atoms |
 | [0322](0322-a-more-button-may-stand-in-the-last-line.md) | Proposed: with `inline`, the button of `unfold-cut` stands at the end of the last cut line, after the ellipsis | Components: behaviours |
@@ -279,6 +281,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0326](0326-a-brand-rounds-its-dialogs-and-drawers.md) | Proposed: `--overlay-radius` rounds the corners of a dialog, a drawer or a sheet that face the page | UI config and brand: brand settings |
 | [0327](0327-a-brand-may-stand-the-required-mark-first.md) | Proposed: `--required-mark-place` stands the required mark of a field's label before its words | UI config and brand: brand settings |
 | [0328](0328-an-avatar-may-follow-its-size-step.md) | Proposed: with `--avatar-fit`, an avatar with a `size` step is that many times its letters wide | UI config and brand: brand settings |
+| [0330](0330-a-rule-that-names-one-of-the-products-own-elements-needs-no-mark.md) | Proposed: a rule of the stylesheet that names one of the product's own elements says no mark and is written once | Components: atoms (the shared stylesheet) |
 
 ## Status
 

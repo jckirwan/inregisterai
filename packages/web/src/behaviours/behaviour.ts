@@ -180,13 +180,13 @@ export function pageOf(box: HTMLElement, item: HTMLElement | undefined): number 
 }
 
 /**
- * Scrolls a list that scrolls so that a choice is in its middle. A list that does not scroll itself but stands in a scroll box,
+ * Scrolls a list that scrolls so that a choice is in its middle, or with `top` at its top. A list that does not scroll itself but stands in a scroll box,
  * such as a column of a time picker, scrolls that box. The page round it does not move.
  */
-export function bringIn(list: HTMLElement, item: HTMLElement): void {
+export function bringIn(list: HTMLElement, item: HTMLElement, top = false): void {
   const box = list.scrollHeight > list.clientHeight ? list : list.closest<HTMLElement>('ir-scroll-box');
   if (box === null || box.scrollHeight <= box.clientHeight) return;
-  box.scrollTop += item.getBoundingClientRect().top - box.getBoundingClientRect().top - (box.clientHeight - item.getBoundingClientRect().height) / 2;
+  box.scrollTop += item.getBoundingClientRect().top - box.getBoundingClientRect().top - (top ? 0 : (box.clientHeight - item.getBoundingClientRect().height) / 2);
 }
 
 /**
@@ -282,3 +282,9 @@ export function choicesOf(context: Pick<BehaviourContext, 'items' | 'controlOf'>
     });
   });
 }
+
+/**
+ * The product's named waits of a resting pointer, in milliseconds. Any other name is the brand's `--tip-wait`. What may be moved onto
+ * never goes at once (WCAG 1.4.13), so no reader of how long it stays offers `none`.
+ */
+export const WAITS: Readonly<Record<string, number>> = { none: 0, short: 150, long: 800 };

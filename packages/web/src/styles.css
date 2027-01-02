@@ -5042,7 +5042,8 @@ ir-row > ir-plot[data-ir-atom] {
 }
 
 /* A brand's own heights for the weeks of a schedule's month and the names of its days. */
-ir-schedule [data-ir-view='month'] > [data-ir-column] {
+/* Not where the month has a height to share: there each week's own least height is on it, and this rule would take it away. */
+ir-schedule:not([boxheight]) [data-ir-view='month'] > [data-ir-column] {
   min-block-size: var(--schedule-week-height, auto);
 }
 
@@ -6282,6 +6283,10 @@ ir-stack[scrimstrength='strong'][wash='scrim'] {
   width: var(--sidebar-width);
   &:has( > [hidden]) {
     width: var(--sidebar-folded-width, fit-content);
+  }
+  /* With nothing left to show it is folded away whole: no strip, no line, no room. What brings it back stands outside it. */
+  &:not(:has(> :not([hidden]))) {
+    display: none !important;
   }
 }
 

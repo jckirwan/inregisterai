@@ -72,7 +72,8 @@ export function earlyMarks(source: WebDefinition): EarlyMarks {
       for (const { element, verb, id } of controls) {
         const overlay = overlays.get(id);
         // A window that leaves the page usable is not opened early: the script would make it modal.
-        if (overlay === undefined || heard(element) || overlay.getAttribute('modal') === 'false') continue;
+        // Nor is one that picks out the words of its first field: the runtime does that as it opens it.
+        if (overlay === undefined || heard(element) || overlay.getAttribute('modal') === 'false' || overlay.getAttribute('selectfirst') === 'true') continue;
         element.setAttribute(verb === 'open' ? EARLY_OPEN : EARLY_CLOSE, id);
         overlay.setAttribute(EARLY, id);
       }

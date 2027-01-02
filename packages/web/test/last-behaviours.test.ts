@@ -283,6 +283,14 @@ test('a column of hours in a scrolling box opens with the chosen hour in view, s
   await page.close();
 }, 30_000);
 
+test('a column of hours may open with the chosen hour at its top', async () => {
+  const page = await open('columntop');
+  await settle(page);
+  const gap = await run<number>(page, `(() => { const list = document.querySelector('[role=listbox]'); const box = list.scrollHeight > list.clientHeight ? list : list.closest('ir-scroll-box'); return list.querySelector('[aria-selected=true]').getBoundingClientRect().top - box.getBoundingClientRect().top; })()`);
+  expect(Math.abs(gap)).toBeLessThanOrEqual(2);
+  await page.close();
+}, 30_000);
+
 test('the fields of a colour are set by a picker beside them, and the picker by the fields', async () => {
   const page = await open('colours');
   const fields = (): Promise<string[]> => Promise.all([...['Hex'].map(name => page.getByRole('textbox', { name })), ...['Red', 'Green', 'Blue', 'Opacity'].map(name => page.getByRole('spinbutton', { name }))].map(one => one.inputValue()));

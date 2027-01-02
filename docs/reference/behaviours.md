@@ -438,6 +438,8 @@ Makes a button show and hide one part of the page. A press raises expand with th
 | `pace` | `quick`, `steady`, `slow` | no | How long that takes: the brand's quick or steady motion time, or twice the steady one. Left out, steady. |
 | `escape` | boolean | no | Escape in the open part, or on the button, asks to fold it and puts focus back on the button. |
 | `hover` | boolean | no | With true a mouse that rests on the button for the brand's --tip-wait also opens the part, and it goes again once the mouse has left both and focus is not in them. A press and the keyboard work as before. |
+| `wait` | `none`, `short`, `regular`, `long` | no | With hover, or on a link, how long a mouse rests before the part opens: not at all, a short time, the brand's --tip-wait, or a long time. Left out, regular. |
+| `linger` | `short`, `regular`, `long` | no | With hover, or on a link, how long the part stays once the mouse has left both, so it can be moved onto. There is no none, since a part must be able to be pointed at. Left out, regular, the brand's --tip-wait. |
 | `onfocus` | boolean | no | With true keyboard focus on the button also opens the part, and focus stays on the button. |
 | `picker` | boolean | no | With true, on a text field or the from part, a read-only field opens the part too, because choosing there is how its value is set: a press, the Down arrow, Enter or Space. Left out, a read-only field opens nothing. |
 | `from` | handle | no | A second part that opens it, such as a text or date field beside the button, as @handle.name: a press in its field, or Alt with the Down arrow there. The button stays the control a screen reader hears. Give dismiss a besides that holds both. |
@@ -1781,6 +1783,7 @@ Makes the atom a list of options a person picks from, as a listbox the page draw
 | `lettertakes` | boolean | no | With true, a letter on the closed button picks the next choice that starts with it, as a browser's own select does: the list stays closed and a screen reader hears the choice. Left out, a letter opens the list at the match. Only with one choice. |
 | `required` | boolean | no | A choice must be made: the form the list sits in is not sent without one, and says why under it, or in a field-error for the same field with atsend. The label takes the brand's required mark. |
 | `invalid` | string | no | The words said when a required list has no choice. Left out, the browser's own. |
+| `chosenat` | `top`, `middle` | no | Where the chosen option of a standing list that scrolls stands as it opens: in the middle, the default, or at the top. |
 | `disabled` | boolean | no | The list stands but nothing in it can be chosen. It is still reached and read, with its reason. For a list behind a button, disable the button. |
 | `reason` | string | no | Why the list cannot be used, shown under it and read with it. |
 
