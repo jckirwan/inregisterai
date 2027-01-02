@@ -107,7 +107,7 @@ export class IrLink extends IrBlock {
   }
 
   protected override update(): void {
-    // With reach set to words it is only as tall as its words, held by the spacing exception the gate measures (0048).
+    // With reach set to words it is only as tall as its words, with room round it that keeps other targets out of reach (0048, WCAG 2.5.8).
     const short = this.choice('reach', REACHES, 'tap') === 'words';
     this.paint(short ? 'ir:inline-flex' : 'ir:inline-block');
     const link = this.inner('a');
@@ -136,7 +136,7 @@ export class IrLink extends IrBlock {
     const lined = underline === 'line' ? 'ir:underline' : underline === 'hover' ? 'ir:no-underline ir:hover:underline ir:focus-visible:underline' : 'ir:no-underline';
     const mark = this.choice('currentmark', [...CURRENT_MARKS, ''] as const, '');
     const current0 = mark === '' ? '' : `ir-current-${mark}`;
-    link.className = `ir:ir-focus ${atEnd ? 'ir:flex' : 'ir:inline-flex'} ${alone ? 'ir:min-w-ir-tap ir:justify-center' : ''} ${short ? '' : 'ir:min-h-ir-tap'} ir:items-center ir:gap-ir-2 ir:font-ir-body ${this.scaleStep('size', '') === '' ? 'ir:text-ir-size-body' : ''} ${this.scaleStep('tone', '') === '' ? 'ir:text-ir-ink' : ''} ${this.looks(['size', 'weight', 'face', 'tone', 'tracking', 'leading'])} ${this.hasAttribute('leading') ? '' : 'ir:leading-(--body-leading,inherit)'} ${this.letterCase()} ${lined} ${current0} ${NAV_LINE} ${NAV_ITEM} ir:decoration-(length:--link-line-width) ir:decoration-(color:--link-line-colour) ir:underline-offset-(--link-underline-offset) ${this.flag('cover') && this.scaleStep('tone', '') !== '' ? '' : 'ir:aria-[current=page]:text-ir-muted'} ir:aria-[current=page]:no-underline ${this.flag('cover') ? 'ir:ir-cover' : ''} ${this.flag('gradient') ? 'ir:ir-words-fill' : ''} ${CARD_HOVER_CLASSES[this.choice('cardhover', CARD_HOVERS, 'none')]}`;
+    link.className = `ir:ir-focus ${atEnd ? 'ir:flex' : 'ir:inline-flex'} ${alone ? 'ir:min-w-ir-tap ir:justify-center' : ''} ${short ? 'ir:ir-words-target' : 'ir:min-h-ir-tap'} ir:items-center ir:gap-ir-2 ir:font-ir-body ${this.scaleStep('size', '') === '' ? 'ir:text-ir-size-body' : ''} ${this.scaleStep('tone', '') === '' ? 'ir:text-ir-ink' : ''} ${this.looks(['size', 'weight', 'face', 'tone', 'tracking', 'leading'])} ${this.hasAttribute('leading') ? '' : 'ir:leading-(--body-leading,inherit)'} ${this.letterCase()} ${lined} ${current0} ${NAV_LINE} ${NAV_ITEM} ir:decoration-(length:--link-line-width) ir:decoration-(color:--link-line-colour) ir:underline-offset-(--link-underline-offset) ${this.flag('cover') && this.scaleStep('tone', '') !== '' ? '' : 'ir:aria-[current=page]:text-ir-muted'} ir:aria-[current=page]:no-underline ${this.flag('cover') ? 'ir:ir-cover' : ''} ${this.flag('gradient') ? 'ir:ir-words-fill' : ''} ${CARD_HOVER_CLASSES[this.choice('cardhover', CARD_HOVERS, 'none')]}`;
     // The words sit in a span of their own when an icon is drawn beside them. The icon is hidden from a screen reader, so the link is named by its words alone.
     const place = this.choice('iconplace', ['start', 'end', 'top'] as const, 'start');
     const words = withIcon(this.getAttribute('label') ?? '', icon, place === 'end' ? 'end' : 'start');

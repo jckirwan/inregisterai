@@ -388,6 +388,21 @@ export function windowedTableProblems(node: CompositionNode, where: string, card
   );
 }
 
+/**
+ * IR374: a link or a button only as tall as its words in a row whose items overlap. Room round it keeps other targets out of its
+ * reach (WCAG 2.2, 2.5.8), and the row draws the next item over that room.
+ */
+export function overlappedTargetProblems(node: CompositionNode, where: string, card: string): Problem[] {
+  if (node.use !== 'row' || ownValue(node.props, 'overlap') === undefined) return [];
+  return childLists(node).flatMap(([slot, children]) =>
+    children.flatMap((child, index) =>
+      ownValue(child.props, 'reach') !== 'words'
+        ? []
+        : [error('IR374', `A row in "${card}" has "overlap", and a "${child.use}" in it with "reach" set to "words". The next item is drawn over the room that makes it a target of its own (WCAG 2.2, 2.5.8).`, `${where}.slots.${slot}[${index}].props.reach`, `Take "reach" off the "${child.use}", or take "overlap" off the row.`)],
+    ),
+  );
+}
+
 /** IR136 on a card: every rule names settings or words the card has, and values they take. */
 export function checkTogetherRules(card: BlockCard, out: Problem[]): void {
   const props = card.props?.properties ?? {};

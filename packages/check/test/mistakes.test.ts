@@ -443,6 +443,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'table-with-no-headers.json': ['IR247'],
   'table-groups-that-do-not-fit.json': ['IR248'],
   'table-windowed-with-levels.json': ['IR373'],
+  'short-links-that-overlap.json': ['IR374'],
   'two-pictures-in-one-link.json': ['IR219'],
   'image-told-to-link.json': ['IR105', 'IR105', 'IR105'],
   // Outlets that pick the page's blocks for one item (0057).

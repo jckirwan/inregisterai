@@ -6395,9 +6395,31 @@ ir-stack[scrimstrength='strong'][wash='scrim'] {
   }
 }
 
-/* A link or a button only as tall as its words is never narrower than a target, so two side by side keep 24px between their middles. */
-:where(ir-link, ir-outside-link, ir-button):where([reach='words']) > :is(a, button) {
+/*
+ * A link or a button only as tall as its words is a target of its own wherever it stands (WCAG 2.2, 2.5.8). It is never narrower
+ * than 24px, and where its line is shorter than that, room above and below keeps whatever comes next out of reach of its middle.
+ * The room is outside what is pressed. Between two parts of a column, and in a cell, what the column or the cell already leaves is
+ * taken off it, so only what is missing is added. `1lh` is the line of the link itself.
+ */
+@utility ir-words-target {
+  --ir-near: 0px;
   min-width: var(--ir-target-least);
+  margin-block: max(0px, (var(--ir-target-least) - 1lh) / 2 - var(--ir-near));
+  :where(ir-stack:not([look]), ir-list:not([look], [across], [kind^='inline'])):where([class*='ir-gap-']) > * > & {
+    --ir-near: calc(var(--ir-gap) / 2);
+  }
+  :where(ir-stack, ir-list) > :first-child > & {
+    margin-top: max(0px, (var(--ir-target-least) - 1lh) / 2);
+  }
+  :where(ir-stack, ir-list) > :last-child > & {
+    margin-bottom: max(0px, (var(--ir-target-least) - 1lh) / 2);
+  }
+  :where(td) > * > & {
+    --ir-near: var(--table-cell-padding-block);
+  }
+  :where(td):where([class*='ir-gap-']) > * > & {
+    --ir-near: var(--ir-gap);
+  }
 }
 
 /* A trail of links, the page being shown heavier. */
@@ -6407,19 +6429,6 @@ ir-stack[scrimstrength='strong'][wash='scrim'] {
   /* A link that reaches as far as its words says so itself, and is no taller. */
   & a:not(:where([reach='words'] > *)) {
     min-height: var(--row-height);
-  }
-  /*
-   * Such links wrap onto lines at least 24px apart from middle to middle, so each keeps its own target whatever the page (WCAG
-   * 2.2, 2.5.8). One line is as tall as it was. The trail takes its links' size here, so `1lh` is the height of one of them.
-   */
-  &:has([reach='words']) {
-    row-gap: max(var(--space-1), var(--ir-target-least) - 1lh);
-    &:not([size]) {
-      font-size: var(--text-small);
-      & > [data-ir-separator] {
-        font-size: var(--text-body);
-      }
-    }
   }
   & a {
     color: var(--color-muted);

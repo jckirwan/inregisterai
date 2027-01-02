@@ -188,6 +188,7 @@ Run `bun run check --json` for every problem as data. The first digit of a code 
 | IR329 | `"deep-page" names a path of 65 parts, and a path has at most 64.` | Shorten the path. To reach deep into data, hand a group inside it to a block as one setting, and read from that. Only the first 64 parts are read, so what is said of the cut path goes once it is short |
 | IR330 | `"notes-page" shows rich text with struck words in the "en" content, and gives no "strucklabel", so nobody who cannot see the line is told.` | Give the `rich-text` its `strucklabel` word, such as "Removed", or take `"strike": true` off the part. See [0210](decisions/0210-text-code-marks-and-an-editor.md) |
 | IR373 | `A table in "long-levels" has "window" on its rows and "levels" on the table.` Or `spans`, or `detail`. Such a table is not windowed | Take `window` off the row, or take that setting off the table. See [0213](decisions/0213-long-rows-mount-only-what-is-near.md) |
+| IR374 | `A row in "tags" has "overlap", and a "link" in it with "reach" set to "words".` The next item is drawn over the room that makes it a target of its own | Take `reach` off the link, or take `overlap` off the row |
 
 ### Duplicates (IR4xx)
 

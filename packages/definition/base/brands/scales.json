@@ -23,7 +23,7 @@
       "most": "320px",
       "ramp": true,
       "css": {
-        "gap": "gap",
+        "gap": { "gap": "{setting}", "--ir-gap": "{setting}" },
         "gap-x": "column-gap",
         "gapinline": "column-gap",
         "gapblock": "row-gap",
