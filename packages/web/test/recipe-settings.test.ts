@@ -11,7 +11,7 @@ import { blockElementNames, blocksStylesheet } from '../../release/src/css.ts';
 /** Settings a recipe needs to look like the one it matches: named steps and choices, in Chromium. Left out, each draws as before. */
 
 const ROOT = join(import.meta.dir, '..', '..', '..');
-const SET: Record<string, string> = { '--field-parts': 'inside', '--choice-row': 'words', '--button-tone-hover': 'tone', '--tick-wrong-box-surface': '#fdecec', '--label-leading': '2', '--table-caption-gap': '10px', '--field-text': '#000000', '--segment-width': '24px', '--text-small': '14px', '--text-tiny': '12px', '--tiny-leading': '1.5', '--tiny-tracking': '0.1em', '--disclosure-summary-height-open': '56px', '--colour-knob': '18px', '--colour-strip-height': '26px', '--tick-size': '14px', '--radio-size': '14px', '--switch-height': '16px', '--switch-width': '28px', '--switch-thumb': '12px', '--text-body': '12px', '--field-height': '32px', '--tap-min': '32px', '--space-2': '0px' };
+const SET: Record<string, string> = { '--field-parts': 'inside', '--choice-row': 'words', '--button-tone-hover': 'tone', '--tick-wrong-box-surface': '#fdecec', '--label-leading': '2', '--table-caption-gap': '10px', '--field-text': '#000000', '--segment-width': '24px', '--text-small': '14px', '--text-tiny': '12px', '--tiny-leading': '1.5', '--tiny-tracking': '0.1em', '--disclosure-summary-height-open': '56px', '--colour-knob': '18px', '--colour-strip-height': '26px', '--tick-size': '14px', '--radio-size': '14px', '--switch-height': '16px', '--switch-width': '28px', '--switch-thumb': '12px', '--text-body': '12px', '--field-height': '32px', '--tap-min': '32px', '--space-2': '0px', '--plot-room-start': '48px', '--plot-room-end': '16px', '--plot-room-top': '20px', '--plot-room-bottom': '40px', '--schedule-row-height': '30px', '--schedule-week-height': '100px', '--schedule-head-height': '36px' };
 
 let browser: Browser;
 let server: ReturnType<typeof Bun.serve>;
@@ -28,7 +28,7 @@ beforeAll(async () => {
   Object.assign(site.brands['a'] ?? {}, SET);
   // The same brand with and without the choice, so only the choice differs.
   const plain = structuredClone(definition);
-  Object.assign(plain.brands['a'] ?? {}, { ...SET, '--field-parts': 'full', '--choice-row': 'tap', '--button-tone-hover': 'own', '--tick-wrong-box-surface': 'initial', '--label-leading': 'initial', '--table-caption-gap': 'initial', '--field-text': 'initial', '--segment-width': 'initial', '--text-tiny': 'var(--text-small)', '--tiny-leading': 'initial', '--tiny-tracking': 'initial', '--disclosure-summary-height-open': 'initial', '--colour-knob': 'var(--tap-min)', '--colour-strip-height': 'var(--tap-min)' });
+  Object.assign(plain.brands['a'] ?? {}, { ...SET, '--field-parts': 'full', '--choice-row': 'tap', '--button-tone-hover': 'own', '--tick-wrong-box-surface': 'initial', '--label-leading': 'initial', '--table-caption-gap': 'initial', '--field-text': 'initial', '--segment-width': 'initial', '--text-tiny': 'var(--text-small)', '--tiny-leading': 'initial', '--tiny-tracking': 'initial', '--disclosure-summary-height-open': 'initial', '--colour-knob': 'var(--tap-min)', '--colour-strip-height': 'var(--tap-min)', '--schedule-row-height': 'initial', '--schedule-week-height': 'initial', '--schedule-head-height': 'initial', '--plot-room-start': 'initial', '--plot-room-end': 'initial', '--plot-room-top': 'initial', '--plot-room-bottom': 'initial' });
   plainSheet = brandStylesheet(plain);
   const sheets: Record<string, string> = { '/atoms.css': atoms, '/plain.css': plainSheet, '/set.css': brandStylesheet(site) };
   server = Bun.serve({
@@ -223,6 +223,97 @@ describe('the empty part for before or after noon', () => {
     const field = (name: string, text: Record<string, string>) => one('segment-field', { name, field: name, holds: 'time', hourcycle: '12' }, { text: { emptylabel: 'Empty', ...text } });
     const page = await open([field('a', {}), field('b', { periodplaceholder: 'am' })]);
     expect(await page.$$eval('[data-ir-seg=period]', all => all.map(one => one.textContent))).toEqual(['--', 'am']);
+    await page.close();
+  }, 30_000);
+});
+
+describe('the axes of a plot', () => {
+  const rows = [{ m: 'Jan', n: 2 }, { m: 'Feb', n: 8 }, { m: 'Mar', n: 5 }];
+  const plot = (props: Record<string, unknown> = {}) => one('plot', { rows, x: 'm', series: [{ value: 'n', kind: 'line' }], ...props }, { text: { label: 'Orders' } });
+  const lines = (page: Page) => page.$eval('ir-plot svg', svg => {
+    const all = [...svg.querySelectorAll('line')].map(line => ({ x1: Number(line.getAttribute('x1')), x2: Number(line.getAttribute('x2')), y1: Number(line.getAttribute('y1')), y2: Number(line.getAttribute('y2')), dash: line.getAttribute('stroke-dasharray') }));
+    return { all, width: Number(svg.getAttribute('viewBox')!.split(' ')[2]), height: Number(svg.getAttribute('viewBox')!.split(' ')[3]), first: Number(svg.querySelector('circle, path[transform]')?.getAttribute('transform')?.match(/translate\(([\d.]+)/)?.[1]) };
+  });
+
+  test('the brand keeps room round them, and axisline, griddash and flush draw them', async () => {
+    const plain = await open([plot()]);
+    await plain.waitForSelector('ir-plot svg line', { state: 'attached' });
+    const before = await lines(plain);
+    expect(before.all.every(line => line.dash === null)).toBe(true);
+    await plain.close();
+    const page = await open([plot({ axisline: true, griddash: true, flush: true })], { brands: 'set' });
+    await page.waitForSelector('ir-plot svg line', { state: 'attached' });
+    const after = await lines(page);
+    expect(after.all.filter(line => line.dash === '5 5').length).toBe(before.all.length);
+    // The side axis and the one along the bottom stand where the brand's room says.
+    expect(after.all.some(line => line.x1 === 48 && line.x2 === 48 && line.y1 === 20 && line.y2 === after.height - 40)).toBe(true);
+    expect(after.all.some(line => line.x1 === 48 && line.x2 === after.width - 16 && line.y1 === after.height - 40)).toBe(true);
+    expect(after.first).toBe(48);
+    await page.close();
+  }, 30_000);
+});
+
+describe('a schedule\'s time view', () => {
+  const schedule = (props: Record<string, unknown> = {}) => one('schedule', { start: '2026-06-15', days: 2, from: 8, to: 12, events: [{ id: 'a', title: 'Planning', start: '2026-06-15T09:00', end: '2026-06-15T10:00' }], ...props }, { text: { label: 'Week' } });
+  const drawn = (page: Page) => run<Record<string, unknown>>(page, `(() => {
+    const look = one => getComputedStyle(document.querySelector(one));
+    const event = '[data-ir-event]';
+    return {
+      height: document.querySelector('[data-ir-part="body"]').getBoundingClientRect().height,
+      gap: look('[data-ir-part="body"]').columnGap,
+      edge: look('[data-ir-part="body"] > [data-ir-column="1"]').borderInlineStartWidth,
+      head: look('[data-ir-part="head"] > :nth-child(2)').fontWeight,
+      corner: look(event).borderTopLeftRadius,
+      room: look(event).paddingTop,
+      words: look(event).fontSize,
+      title: look(event + ' > :first-child').fontWeight,
+      time: document.querySelector(event + ' > :last-child').textContent,
+      said: document.querySelector(event).getAttribute('aria-label').includes('09:00'),
+    };
+  })()`);
+
+  test('its columns, its column heads and its events take the steps a use names, and the brand its row height', async () => {
+    const plain = await open([schedule({ hourcycle: '24' })]);
+    await plain.waitForSelector('[data-ir-event]');
+    const before = await drawn(plain);
+    // Four hours of half hours, each the compact tap size.
+    expect(before.height).toBe(8 * 32);
+    expect(before.time).not.toBe('');
+    await plain.close();
+    const page = await open([schedule({ hourcycle: '24', columngap: 0, headweight: 'bold', eventsize: 'tiny', eventweight: 'bold', eventround: 'none', eventpadding: 2, notime: true })], { brands: 'set' });
+    await page.waitForSelector('[data-ir-event]');
+    const after = await drawn(page);
+    expect(after).toMatchObject({ height: 8 * 30, edge: '0px', head: '700', corner: '0px', words: '12px', title: '700', time: '', said: true });
+    expect(after.gap).not.toBe(before.gap);
+    expect(after.room).not.toBe(before.room);
+    await page.close();
+  }, 30_000);
+});
+
+describe('a schedule\'s month', () => {
+  const month = (props: Record<string, unknown> = {}) => one('schedule', { view: 'month', start: '2026-06-01', events: [], ...props }, { text: { label: 'June' } });
+  const drawn = (page: Page) => run<Record<string, unknown>>(page, `(() => {
+    const head = document.querySelector('[data-ir-part="days"] > :first-child');
+    const look = getComputedStyle(head);
+    return {
+      weeks: document.querySelectorAll('[data-ir-column]').length,
+      week: document.querySelector('[data-ir-column]').getBoundingClientRect().height,
+      head: head.getBoundingClientRect().height,
+      weight: look.fontWeight,
+      rule: look.borderBottomWidth,
+      day: getComputedStyle(document.querySelector('[data-ir-day="0"]')).textAlign,
+    };
+  })()`);
+
+  test('takes a week height, six weeks, looks for the names of its days and a place for each number', async () => {
+    const plain = await open([month()]);
+    await plain.waitForSelector('[data-ir-day]', { state: 'attached' });
+    const before = await drawn(plain);
+    expect(before).toMatchObject({ weeks: 5, rule: '0px', day: 'center' });
+    await plain.close();
+    const page = await open([month({ weekrows: 'six', headweight: 'bold', headrule: true, dayalign: 'end' })], { brands: 'set' });
+    await page.waitForSelector('[data-ir-day]', { state: 'attached' });
+    expect(await drawn(page)).toMatchObject({ weeks: 6, week: 100, head: 36, weight: '700', rule: '1px', day: 'end' });
     await page.close();
   }, 30_000);
 });

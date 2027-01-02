@@ -83,6 +83,14 @@ export interface PlotGiven {
   readonly soft?: boolean | undefined;
   /** The box is as tall as its rows, so no room is kept that nothing is written in. */
   readonly tight?: boolean | undefined;
+  /** Room for the axes at each side, where the brand sets it (`--plot-room-*`), in place of the room the words ask for. */
+  readonly room?: { readonly start?: number | undefined; readonly end?: number | undefined; readonly top?: number | undefined; readonly bottom?: number | undefined } | undefined;
+  /** A line up the side and along the bottom, with a tick at each figure and label. */
+  readonly axisline?: boolean | undefined;
+  /** The lines behind the marks are dashed. */
+  readonly griddash?: boolean | undefined;
+  /** The first and the last row stand on the ends of the axis, where no series is a bar. */
+  readonly flush?: boolean | undefined;
 }
 
 /** A reference line: at a figure of an axis, or, on the axis `x`, at a place along the rows. */
@@ -233,26 +241,29 @@ export function axes(given: PlotGiven): Drawing {
   const outside = (at: number): boolean => xScale !== undefined && numbers[at] !== undefined && (numbers[at]! < xScale.low || numbers[at]! > xScale.high);
   // The last figure or label along the bottom is centred on the end of the drawing, so half of it needs room there.
   const lastBelow = bare ? '' : across ? (figured ? given.write(scales.get('start')!.marks.at(-1) ?? 0, 'start') : '') : named && xScale !== undefined ? given.writeX(xMarks.at(-1) ?? 0) : '';
-  const left = gutter('start');
+  const flush = given.flush === true && !series.some(one => one.kind === 'bar' && one.value !== '') && rows.length > 1 && !given.numberX;
+  // Flush, half of the first and the last label stands past its end of the axis.
+  const overhang = (label: string | undefined): number => (flush && named && !across ? wide(label ?? '', em) / 2 + 2 : 0);
+  const left = given.room?.start ?? Math.max(gutter('start'), overhang(labels[0]));
   // Bars that lie across write their figure past their end, so the longest needs room there.
   const past = given.values !== undefined && across && !inside && series.some(one => one.kind === 'bar' && one.stack === '' && one.from === '')
     ? long(series.flatMap((one, index) => rows.flatMap(row => { const value = numberIn(row, one.value); return value === undefined ? [] : [writing(given.values, given.names[index] ?? '', given.write(value, one.axis))]; }))) + em / 2
     : 0;
-  const right = width - Math.max(gutter('end') + past, lastBelow === '' ? 0 : wide(lastBelow, em) / 2 + 2);
+  const right = width - (given.room?.end ?? Math.max(gutter('end') + past, lastBelow === '' ? 0 : wide(lastBelow, em) / 2 + 2, overhang(labels.at(-1))));
   const turned = given.turn === true && !across && named && xScale === undefined;
   const tight = given.tight === true && !figured;
-  const top = (bare ? 4 : tight ? 0 : em * (scales.has('end') && across ? 1.8 : 0.8)) + (given.ytitle ? em * 1.4 : 0) + (given.values !== undefined && !across ? em : 0);
-  const bottom = height - (bare ? 4 : tight ? 0 : turned ? long(labels) + em : em * 1.8) - (given.xtitle ? em * 1.4 : 0);
+  const top = given.room?.top ?? ((bare ? 4 : tight ? 0 : em * (scales.has('end') && across ? 1.8 : 0.8)) + (given.ytitle ? em * 1.4 : 0) + (given.values !== undefined && !across ? em : 0));
+  const bottom = height - (given.room?.bottom ?? (bare ? 4 : tight ? 0 : turned ? long(labels) + em : em * 1.8) + (given.xtitle ? em * 1.4 : 0));
   // In a language read right to left the drawing is mirrored, and its words are placed to match.
   const side = (x: number): number => (rtl ? width - x : x);
   const before = rtl ? 'start' : 'end';
   const after = rtl ? 'end' : 'start';
   const count = Math.max(rows.length, 1);
-  const band = (across ? bottom - top : right - left) / count;
+  const band = (across ? bottom - top : right - left) / (flush ? count - 1 : count);
   const [along0, along1] = across ? [top, bottom] : [left, right];
   /** The middle of a row's place along the categories. */
   const place = (at: number): number => {
-    if (!given.numberX) return along0 + band * (at + 0.5);
+    if (!given.numberX) return along0 + band * (flush ? at : at + 0.5);
     return along0 + xShare(numbers[at] ?? (xScale?.low ?? 0)) * (along1 - along0);
   };
   const high = (value: number, axis: 'start' | 'end'): number => {
@@ -265,22 +276,48 @@ export function axes(given: PlotGiven): Drawing {
   let rowLabels = (): void => {};
   if (!bare) {
     const grid = given.grid ?? 'value';
+    const behind = (ends: Readonly<Record<string, number>>): SVGElement => {
+      const made = paint(shape('line', ends), 'none', LINE);
+      if (given.griddash === true) made.setAttribute('stroke-dasharray', '5 5');
+      return made;
+    };
     for (const axis of sides) {
       for (const mark of scales.get(axis)!.marks) {
         const at = high(mark, axis);
         const lined = axis === 'start' && (grid === 'value' || grid === 'both');
         if (across) {
-          if (lined) parts.push(paint(shape('line', { x1: side(at), x2: side(at), y1: top, y2: bottom }), 'none', LINE));
+          if (lined) parts.push(behind({ x1: side(at), x2: side(at), y1: top, y2: bottom }));
           if (figured) parts.push(words(side(at), axis === 'start' ? bottom + em : top - em, 'middle', given.write(mark, axis)));
         } else {
-          if (lined) parts.push(paint(shape('line', { x1: side(left), x2: side(right), y1: round(at), y2: round(at) }), 'none', LINE));
+          if (lined) parts.push(behind({ x1: side(left), x2: side(right), y1: round(at), y2: round(at) }));
           if (figured) parts.push(words(side(axis === 'start' ? left - em / 2 : right + em / 2), at, axis === 'start' ? before : after, given.write(mark, axis)));
         }
       }
     }
     if (grid === 'rows' || grid === 'both') {
       for (const at of xScale === undefined ? rows.map((_, index) => place(index)) : xMarks.map(mark => along0 + xShare(mark) * (along1 - along0))) {
-        parts.push(paint(shape('line', across ? { x1: side(left), x2: side(right), y1: round(at), y2: round(at) } : { x1: round(side(at)), x2: round(side(at)), y1: top, y2: bottom }), 'none', LINE));
+        parts.push(behind(across ? { x1: side(left), x2: side(right), y1: round(at), y2: round(at) } : { x1: round(side(at)), x2: round(side(at)), y1: top, y2: bottom }));
+      }
+    }
+    if (given.axisline === true) {
+      const tick = em / 2;
+      const rule = (x1: number, y1: number, x2: number, y2: number): void => {
+        parts.push(paint(shape('line', { x1: round(side(x1)), x2: round(side(x2)), y1: round(y1), y2: round(y2) }), 'none', INK));
+      };
+      if (shows('y')) rule(left, top, left, bottom);
+      if (shows('x')) rule(left, bottom, right, bottom);
+      if (figured) {
+        for (const mark of scales.get('start')!.marks) {
+          const at = high(mark, 'start');
+          if (across) rule(at, bottom, at, bottom + tick);
+          else rule(left - tick, at, left, at);
+        }
+      }
+      if (named) {
+        for (const at of xScale === undefined ? rows.map((_, index) => place(index)) : xMarks.map(mark => along0 + xShare(mark) * (along1 - along0))) {
+          if (across) rule(left - tick, at, left, at);
+          else rule(at, bottom, at, bottom + tick);
+        }
       }
     }
     // Every label when there is room, or every second, third and so on.

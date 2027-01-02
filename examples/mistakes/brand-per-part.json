@@ -16,6 +16,7 @@
   },
   "brands": {
     "chip": {
+      "--side-item-room-block": "initial",
       "--button-leading": "initial",
       "--button-open-look": "none",
       "--button-secondary-open-look": "var(--button-open-look)",

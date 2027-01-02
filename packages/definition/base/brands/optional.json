@@ -1047,6 +1047,14 @@
     "most": "160px",
     "step": "1px"
   },
+  "--side-item-room-block": {
+    "purpose": "The room above and below the words of a row in a navigation down the side of a page (a region with look side): a link, a button drawn as words, and a group heading. The row is then as tall as one line of its words with that room, and never under 24px. 10px round a 21px line is a 41px row. The default, initial, leaves it unset, so a link is as tall as --row-height, a button as --tap-min and a heading as --group-label-height. A link or a button with a tap step of its own keeps it.",
+    "default": "initial",
+    "kind": "length",
+    "least": "0px",
+    "most": "160px",
+    "step": "0.5px"
+  },
   "--side-item-gap": {
     "purpose": "The room between the icon and the words of a link in a navigation down the side of a page (a region with look side), and between its words and a count beside them. The default is step 2 of the space scale.",
     "default": "var(--space-2)",
@@ -3011,6 +3019,62 @@
     "kind": "length",
     "least": "0px",
     "most": "999px",
+    "step": "1px"
+  },
+  "--plot-room-start": {
+    "purpose": "The room a plot on axes keeps before the side axis, where its figures are written, such as 48px. Left unset, as much as its words ask for.",
+    "default": "initial",
+    "kind": "length",
+    "least": "0px",
+    "most": "200px",
+    "step": "1px"
+  },
+  "--plot-room-end": {
+    "purpose": "The room a plot on axes keeps after the far end of the axis along the bottom, such as 48px. Left unset, as much as its words ask for.",
+    "default": "initial",
+    "kind": "length",
+    "least": "0px",
+    "most": "200px",
+    "step": "1px"
+  },
+  "--plot-room-top": {
+    "purpose": "The room a plot on axes keeps over the plot, such as 48px. Left unset, as much as its words ask for.",
+    "default": "initial",
+    "kind": "length",
+    "least": "0px",
+    "most": "200px",
+    "step": "1px"
+  },
+  "--plot-room-bottom": {
+    "purpose": "The room a plot on axes keeps under the plot, where the labels along the bottom are written, such as 48px. Left unset, as much as its words ask for.",
+    "default": "initial",
+    "kind": "length",
+    "least": "0px",
+    "most": "200px",
+    "step": "1px"
+  },
+  "--schedule-row-height": {
+    "purpose": "How tall one step of the time view of a schedule is, such as 30px for half an hour. Never under 24px. Left unset, the compact tap size.",
+    "default": "initial",
+    "kind": "length",
+    "least": "24px",
+    "most": "160px",
+    "step": "1px"
+  },
+  "--schedule-week-height": {
+    "purpose": "How tall a week of a schedule's month is at least, such as 100px. Left unset, as tall as its events ask for.",
+    "default": "initial",
+    "kind": "length",
+    "least": "24px",
+    "most": "320px",
+    "step": "1px"
+  },
+  "--schedule-head-height": {
+    "purpose": "How tall the row of day names of a schedule's month is at least, such as 36px. Left unset, as tall as its words.",
+    "default": "initial",
+    "kind": "length",
+    "least": "24px",
+    "most": "96px",
     "step": "1px"
   },
   "--controlsize-small": {

@@ -23,6 +23,9 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - `colour-area` takes `boxwidth`, `ratio` for its square and `valueplace: beside`. A brand may set `--colour-knob` and `--colour-strip-height`.
 - A brand may set `--choice-row: words`, so the row of a checkbox, a radio or a switch is as tall as its box and words. A press still counts within 24px of height.
 - `list` takes `weight`, how heavy the words of its rows are, its steps among them. Left out, each row keeps its own.
+- `plot` takes `axisline`, `griddash` and `flush`. A brand may set `--plot-room-start`, `--plot-room-end`, `--plot-room-top` and `--plot-room-bottom`, the room a plot keeps for its axes.
+- `schedule` takes `columngap`, `headsize`, `headweight`, `eventsize`, `eventweight`, `eventround`, `eventpadding` and `notime`. A brand may set `--schedule-row-height`, never under 24px.
+- A month of a `schedule` takes `weekrows`, `headtone`, `headrule` and `dayalign`, and `headsize` and `headweight`. A brand may set `--schedule-week-height` and `--schedule-head-height`.
 
 ## 0.26.0 - 2027-01-02
 
@@ -145,6 +148,8 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - `file-field` drawn `plain` is as tall as the brand's fields and its words are the body size. They were small, in the room of a button it does not draw.
 - A field's description, and the label of every kind of field, take `--small-leading`.
 - A filled button may have a fully clear edge (`--button-border-color: transparent`, and the same for each kind and state). Its fill is then held at 3 to 1 in the edge's place (IR505).
+- `outside-link` takes `tracking`, a step of letter spacing, as `link` does.
+- Brand setting `--side-item-room-block`: the room above and below the words of a link, a button or a group heading in a side navigation, so its rows can have a height of their own. Never under 24px.
 - Brand setting `--button-leading`: the line height of the words on a button, as a number, or `normal` to leave it to the typeface.
 - A button may hold its look under a pointer, or pressed, while the menu, popover or panel it opens is open: `--button-open-look`, and one for each kind, such as `--button-quiet-open-look`.
 - A brand may run a button's fill under its edge with `--button-fill-box: border-box`. It always stopped inside, so a clear edge showed a thin ring of the page.

@@ -258,6 +258,15 @@
     "within?": {
       "type": "string",
       "description": "The field in each row that holds the rows under it, for a sunburst. A row stands for their sum, or for its own figure when that is more."
+    },
+    "axisline?": {
+      "type": "boolean",
+      "description": "A line up the side and along the bottom, with a tick at each figure and each label."
+    },
+    "griddash?": { "type": "boolean", "description": "The lines behind the marks are dashed." },
+    "flush?": {
+      "type": "boolean",
+      "description": "The first and the last row stand on the ends of the axis, as a line over time does. A plot with bars keeps a place for each row."
     }
   },
   "together": [
@@ -610,7 +619,67 @@
     { "if": "within", "needs": { "look": "sunburst" }, "why": "Only a sunburst draws nested rows." },
     { "if": "middle", "needs": { "look": "donut" }, "why": "Only a donut has a hole to put words in." },
     { "if": "currency", "needs": { "kind": "money" }, "why": "A currency is only written for money." },
-    { "if": "endcurrency", "needs": { "endkind": "money" }, "why": "A currency is only written for money." }
+    { "if": "endcurrency", "needs": { "endkind": "money" }, "why": "A currency is only written for money." },
+    {
+      "if": "axisline",
+      "refuses": {
+        "look": [
+          "pie",
+          "donut",
+          "cells",
+          "radar",
+          "radial",
+          "funnel",
+          "pyramid",
+          "tree",
+          "waffle",
+          "map",
+          "flows",
+          "sunburst"
+        ]
+      },
+      "why": "It is about axes, and this look has none."
+    },
+    {
+      "if": "griddash",
+      "refuses": {
+        "look": [
+          "pie",
+          "donut",
+          "cells",
+          "radar",
+          "radial",
+          "funnel",
+          "pyramid",
+          "tree",
+          "waffle",
+          "map",
+          "flows",
+          "sunburst"
+        ]
+      },
+      "why": "It is about axes, and this look has none."
+    },
+    {
+      "if": "flush",
+      "refuses": {
+        "look": [
+          "pie",
+          "donut",
+          "cells",
+          "radar",
+          "radial",
+          "funnel",
+          "pyramid",
+          "tree",
+          "waffle",
+          "map",
+          "flows",
+          "sunburst"
+        ]
+      },
+      "why": "It is about axes, and this look has none."
+    }
   ],
   "text": {
     "label": {

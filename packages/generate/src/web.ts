@@ -264,6 +264,27 @@ function buttonLeadingRules(definition: Definition): string {
 }
 
 /**
+ * The room above and below a row of a side navigation (`--side-item-room-block`), written only when a brand sets it. A row is a
+ * line of its words with that room, and 24px at the least. Where a brand leaves it unset the sum reads nothing, and each row
+ * falls back to the height it had. A button of a brand that asks for larger targets by touch keeps them there. Every rule is found
+ * by the link, the button or the heading itself.
+ */
+function sideRoomRules(definition: Definition): string {
+  const asks = (name: string): boolean => definition.manifest.brands.some(id => (setting(definition, id, name)?.trim() ?? 'initial') !== 'initial');
+  if (!asks('--side-item-room-block')) return '';
+  const side = 'ir-region[look="side"][look]';
+  const row = (least: string, room: string): string => `{min-height:var(--ir-side-row,var(${least}));padding-block:var(--side-item-room-block,${room})}`;
+  const button = `${side} ir-button[emphasis="text"]:not([density],[tap],[reach],[padded],[fieldheight],[iconframe],[iconalone],[paddingblock],[paddinginline])>button${row('--tap-min', 'var(--space-2)')}`;
+  return [
+    `${side}{--ir-side-row:max(var(--ir-target-least),1lh + var(--side-item-room-block)*2)}`,
+    `${side} :not([tap],[look=button])>a${row('--row-height', '0px')}`,
+    `${side} :is(h1,h2,h3,h4,h5,h6)${row('--group-label-height', '0px')}`,
+    asks('--tap-min-coarse') ? `@media not all and (pointer:coarse){${button}}` : button,
+    '',
+  ].join('\n');
+}
+
+/**
  * The letter spacing of small words (`--small-tracking`), written only when a brand sets it. It follows the class that makes
  * words small, whatever the atom, and weighs nothing, so a tracking step, a heading, a button and a tab keep their own. Code
  * keeps the spacing of its typeface. Each rule starts from one class or one element, so no other element is tried against it.
@@ -631,6 +652,7 @@ function brandPartsWith(definition: Definition, fontBase: string, measure: Measu
       smallLeadingRules(definition),
       labelLeadingRules(definition),
       buttonLeadingRules(definition),
+      sideRoomRules(definition),
       smallTrackingRules(definition),
       fieldPartsRules(definition),
       choiceRowRules(definition),
